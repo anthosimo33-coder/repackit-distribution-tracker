@@ -36,6 +36,7 @@ import type * as baremeTermes from "../baremeTermes.js";
 import type * as billingCountries from "../billingCountries.js";
 import type * as bonusSync from "../bonusSync.js";
 import type * as bootstrap from "../bootstrap.js";
+import type * as briqueSuppression from "../briqueSuppression.js";
 import type * as calendarStatus from "../calendarStatus.js";
 import type * as cancelReasons from "../cancelReasons.js";
 import type * as challengePortal from "../challengePortal.js";
@@ -403,6 +404,7 @@ declare const fullApi: ApiFromModules<{
   billingCountries: typeof billingCountries;
   bonusSync: typeof bonusSync;
   bootstrap: typeof bootstrap;
+  briqueSuppression: typeof briqueSuppression;
   calendarStatus: typeof calendarStatus;
   cancelReasons: typeof cancelReasons;
   challengePortal: typeof challengePortal;

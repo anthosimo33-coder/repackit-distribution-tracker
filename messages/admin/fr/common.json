@@ -947,6 +947,8 @@
       "videos_exemples_mission": "Vidéos à reproduire d'une mission",
       "ajouter_hooks": "Ajouter des hooks",
       "activer_briques": "Activer / désactiver des briques",
+      "allumer_notif": "Allumer / éteindre la notif d’une campagne",
+      "supprimer_briques": "Supprimer des briques inutilisées",
       "graduer_hook": "Graduer un hook",
       "classer_campagne": "Classer une campagne parlé / muet (Pilote)",
       "confirmer_publication": "Coller un lien de post",

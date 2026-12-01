@@ -247,4 +247,147 @@ test.describe("MCP — scénarios de conversation", () => {
     const [hook] = await briques("hook");
     expect(hook).toMatchObject({ libre: true, direction: "Le choc de la découverte", autresExemples: [`3 jours. Trois. ${ts}`] });
   });
+
+  /**
+   * « Active tout et allume la notif » (01/12/2026) : les deux gestes manquaient
+   * à Claude. `activer_briques` prend le rôle notif ; `allumer_notif` bascule
+   * l'interrupteur de la campagne et DIT quand l'assignation sera refusée. Les
+   * deux se défont.
+   */
+  test("notif d'une campagne : activer_briques role notif, allumer_notif, défaire", async ({ page }) => {
+    test.setTimeout(150_000);
+    const ts = Date.now();
+    const { appel, defaire } = await cle(page, `E2E notif campagne ${ts}`);
+    const nom = `[E2E_TEST] Démo muette notif ${ts} 🇫🇷`;
+    const campaignId = await admin.mutation(api.scripts.createCampaign, { name: nom });
+    const campagne = async () => (await admin.query(api.scripts.getCampaign, { id: campaignId }))!;
+    const actives = async () => (await campagne()).bricks.filter((b) => b.kind === "notif").map((b) => b.active);
+    const ajout = await appel("ajouter_notifs", {
+      campagne: nom,
+      notifs: [{ texte: `Yanis : « t'es où ? » 👀 ${ts}` }, { texte: `Maman : rappelle-moi stp ${ts}` }],
+    });
+    expect(ajout.erreur, ajout.texte).toBe(false);
+    expect(await actives()).toEqual([false, false]);
+
+    // Allumée sans notif active : fait, et la réponse dit que l'assignation sera refusée.
+    const allume = await appel("allumer_notif", { campagne: nom, allumee: true });
+    expect(allume.erreur, allume.texte).toBe(false);
+    const a = JSON.parse(allume.texte) as { fait: string; attention?: string; notifsActives: number };
+    expect(a.fait).toContain("« Notif dans la vidéo » allumée (aucune notif active)");
+    expect(a.attention).toContain("ERR_NO_ACTIVE_NOTIF");
+    expect(a.notifsActives).toBe(0);
+    expect((await campagne()).notifEnabled).toBe(true);
+    expect(JSON.parse((await appel("allumer_notif", { campagne: nom, allumee: true })).texte).fait).toContain("rien n'a changé");
+
+    // Les notifs s'activent par activer_briques, rôle écrit comme Claude l'écrit.
+    const active = await appel("activer_briques", { campagne: nom, briques: ["Yanis", "Maman"], role: "Notif", actif: true });
+    expect(active.erreur, active.texte).toBe(false);
+    const r = JSON.parse(active.texte) as { fait: string; attention?: string };
+    expect(r.fait).toContain("2 briques activées");
+    expect(r.fait).toContain("notif « Yanis");
+    expect(r.attention).toBeUndefined();
+    expect(await actives()).toEqual([true, true]);
+
+    // Sans rôle aussi : la notif est désignable. Les éteindre toutes, notif allumée : le refus est dit.
+    const coupe = await appel("activer_briques", { campagne: nom, briques: ["Yanis", "Maman"], actif: false });
+    expect(coupe.erreur, coupe.texte).toBe(false);
+    expect(JSON.parse(coupe.texte).attention).toContain("ERR_NO_ACTIVE_NOTIF");
+    expect(await actives()).toEqual([false, false]);
+    expect((await appel("activer_briques", { campagne: nom, briques: ["Yanis"], role: "pub", actif: true })).texte).toContain(
+      "hook, flux, cta ou notif",
+    );
+
+    // Défaire : les notifs reviennent actives, puis la campagne revient éteinte.
+    expect((await defaire("activer_briques")).erreur).toBe(false);
+    expect(await actives()).toEqual([true, true]);
+    const d = await defaire("allumer_notif");
+    expect(d.erreur, d.texte).toBe(false);
+    expect((await campagne()).notifEnabled).toBe(false);
+  });
+
+  /**
+   * `supprimer_briques` (01/12/2026) : retirer UNE brique d'un lot ajouté, là où
+   * `defaire` de l'ajout retirerait tout le lot. Plus strict que l'écran : une
+   * brique active ou déjà tirée dans une mission est refusée, raison dite.
+   */
+  test("supprimer_briques : garde (active, tirée), une seule du lot, défaire la recrée à l'identique", async ({ page }) => {
+    test.setTimeout(180_000);
+    const ts = Date.now();
+    const { appel, defaire } = await cle(page, `E2E suppr ${ts}`, true);
+    const campagne = `[E2E_TEST] Démo muette suppr ${ts} 🇫🇷`;
+    const campaignId = await admin.mutation(api.scripts.createCampaign, { name: campagne });
+    for (const [kind, label, content] of [
+      ["hook", "HOOK DÉMO", `Regarde ce qu'il fait à 3 h du mat ${ts}`],
+      ["flux", "LE MUR DE POST-ITS", `Montre le mur de post-its, puis l'onglet ${ts}`],
+      ["cta", "CTA BIO", `Le lien est en bio ${ts}`],
+    ] as const) {
+      await admin.mutation(api.scripts.createBrick, { campaignId, kind, label, content });
+    }
+    const bareme = `[E2E_TEST] Barème suppr ${ts}`;
+    await admin.mutation(api.pricing.createPricing, { name: bareme, montantFixe: 100, nbVideosCible: 10, tauxCPM: 2 });
+    const nom = `Jade Rouby ${ts}`;
+    const jade = await createCreatorSession(convexUrl!, {
+      name: `[E2E_TEST] ${nom}`,
+      email: `e2e-mcp-suppr-${ts}@repackit.test`,
+      password: "jade-123456",
+    });
+    await availableTarget({ e2eClient: admin, creatorId: jade.creatorId, platform: "TikTok", handle: `@jaderouby${ts}` });
+    const briques = async () => (await admin.query(api.scripts.getCampaign, { id: campaignId }))!.bricks;
+
+    // La mission tire « LE MUR DE POST-ITS », seul flux actif.
+    const assigne = await appel("assigner_scripts", { campagne, createatrices: [nom], jours: [jourParis(3)], bareme });
+    expect(assigne.erreur, assigne.texte).toBe(false);
+    // Deux flux ajoutés par Claude, désactivés : on n'en gardera qu'un.
+    const ajout = await appel("ajouter_flux_cta", {
+      campagne,
+      role: "flux",
+      briques: [{ texte: `3 H DU MAT : l'écran s'allume ${ts}`, consigne: "Plan serré sur le téléphone" }, { texte: `LA TENUE DE BOULOT : elle se change ${ts}` }],
+    });
+    expect(ajout.erreur, ajout.texte).toBe(false);
+    const flux3h = (await briques()).find((b) => b.content.startsWith("3 H DU MAT"))!;
+
+    // Garde : active, et tirée dans une mission — les deux raisons dites.
+    const active = await appel("supprimer_briques", { campagne, briques: ["MUR DE POST-ITS"] });
+    expect(active.erreur).toBe(true);
+    expect(active.texte).toContain("encore active");
+    expect(active.texte).toContain("tirée dans 1 mission");
+    // Désactivée, elle reste refusée (la mission porte ses stats) ; tout ou rien : « 3 H DU MAT » reste aussi.
+    expect((await appel("activer_briques", { campagne, briques: ["MUR DE POST-ITS"], actif: false })).erreur).toBe(false);
+    const tiree = await appel("supprimer_briques", { campagne, briques: ["MUR DE POST-ITS", "3 H DU MAT"], role: "flux" });
+    expect(tiree.erreur).toBe(true);
+    expect(tiree.texte).toContain("tirée dans 1 mission");
+    expect(tiree.texte).not.toContain("encore active");
+    expect((await briques()).filter((b) => b.kind === "flux")).toHaveLength(3);
+    expect((await appel("supprimer_briques", { campagne, briques: [`Introuvable ${ts}`] })).texte).toContain("aucune brique");
+
+    // Une seule brique du lot : l'autre reste.
+    const ok = await appel("supprimer_briques", { campagne, briques: ["3 H DU MAT"], role: "Flux" });
+    expect(ok.erreur, ok.texte).toBe(false);
+    expect(JSON.parse(ok.texte).fait).toContain("1 brique supprimée — flux « 3 H DU MAT");
+    expect((await briques()).some((b) => b.content === flux3h.content)).toBe(false);
+    expect((await briques()).some((b) => b.content.startsWith("LA TENUE DE BOULOT"))).toBe(true);
+
+    // Défaire : recréée à l'identique — texte, consigne, libellé, état, rôle, campagne, place.
+    const d = await defaire("supprimer_briques");
+    expect(d.erreur, d.texte).toBe(false);
+    const recreee = (await briques()).find((b) => b.content === flux3h.content)!;
+    expect(recreee._id).not.toBe(flux3h._id);
+    expect(recreee).toMatchObject({
+      kind: "flux",
+      campaignId,
+      label: flux3h.label,
+      content: flux3h.content,
+      instruction: "Plan serré sur le téléphone",
+      active: false,
+      createdAt: flux3h.createdAt,
+    });
+
+    // Une brique au même texte remise depuis : défaire refuse, et le dit.
+    expect((await appel("supprimer_briques", { campagne, briques: ["3 H DU MAT"] })).erreur).toBe(false);
+    expect((await appel("ajouter_flux_cta", { campagne, role: "flux", briques: [{ texte: flux3h.content }] })).erreur).toBe(false);
+    const refuse = await defaire("supprimer_briques");
+    expect(refuse.erreur).toBe(true);
+    expect(refuse.texte).toContain("de nouveau dans");
+    expect((await briques()).filter((b) => b.content === flux3h.content)).toHaveLength(1);
+  });
 });
