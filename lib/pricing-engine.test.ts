@@ -578,6 +578,46 @@ describe("payableAssignmentViews — exclusion warmup (par POST)", () => {
 });
 
 /**
+ * UN MAUVAIS POST ET LA MISSION N'EST PAS PAYÉE (arbitrage du 01/12/2026, cf
+ * convex/missionPayBlock). Cas réel (export du 01/12) : mission du 10/11, Instagram à
+ * 1 010 vues, TikTok « supprimé » jamais vu public — elle touchait le fixe.
+ */
+describe("payableAssignmentViews — un post fautif fait tomber la vidéo entière", () => {
+  const MISSION_10_11: PublicationViews[] = [
+    { views: 1_010, isWarmup: false }, // Instagram, bon
+    { views: 0, isWarmup: false }, // TikTok, supprimé
+  ];
+
+  it("sans post fautif : payée au fixe, CPM sur les vues du bon post", () => {
+    expect(payableAssignmentViews(MISSION_10_11)).toEqual({ payableViews: 1_010, hasPayablePost: true });
+  });
+
+  it("un post fautif : ni fixe ni CPM, même sur les vues du BON post", () => {
+    const fautive = MISSION_10_11.map((p) => ({ ...p, blocksMissionPay: true }));
+    expect(payableAssignmentViews(fautive)).toEqual({ payableViews: 0, hasPayablePost: false });
+    // Un seul post marqué suffit (l'appelant les marque tous, la règle n'en exige qu'un).
+    expect(
+      payableAssignmentViews([{ ...MISSION_10_11[0] }, { ...MISSION_10_11[1], blocksMissionPay: true }]),
+    ).toEqual({ payableViews: 0, hasPayablePost: false });
+  });
+
+  it("parité avec la réplique serveur (convex/pricing), qui paie réellement", () => {
+    const cas: PublicationViews[][] = [
+      [],
+      MISSION_10_11,
+      MISSION_10_11.map((p) => ({ ...p, blocksMissionPay: true })),
+      [{ views: 25_800, isWarmup: false }, { views: 0, isWarmup: false, remunere: false }],
+      [{ views: 4_376, isWarmup: true, remunere: true }, { views: 1_548, isWarmup: false }],
+      [{ views: 100_000, isWarmup: true }],
+      [{ views: 2_252, isWarmup: false, blocksMissionPay: true }, { views: 2_253, isWarmup: false }],
+    ];
+    for (const c of cas) {
+      expect(convexPricing.payableAssignmentViews(c), JSON.stringify(c)).toEqual(payableAssignmentViews(c));
+    }
+  });
+});
+
+/**
  * Le CPM est payé sur les vues PAYABLES, qui incluent un post warmup RÉMUNÉRÉ
  * (exception historique). Rapporté aux seules vues PROMO, ce CPM-là gonflerait le
  * chiffre : numérateur et dénominateur doivent porter sur le même périmètre.

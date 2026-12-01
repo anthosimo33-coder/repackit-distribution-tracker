@@ -974,6 +974,7 @@ function CycleRow({
   const [open, setOpen] = useState(false);
   const avances = p.advances.reduce((s, a) => s + a.amount, 0);
   const nonMesurees = p.pricingBreakdown?.unmeasuredPayablePosts ?? 0;
+  const nonPayees = p.pricingBreakdown?.blockedMissions ?? 0;
   const bonusOuverts = p.pricingBreakdown?.videoBonusStillOpen ?? 0;
 
   async function onMarkPaid() {
@@ -1051,6 +1052,17 @@ function CycleRow({
                 title={`${nonMesurees} vidéo(s) rémunérée(s) sans vue mesurée — comptée(s) 0 vue dans le CPM`}
               >
                 {nonMesurees} non mesurée{nonMesurees > 1 ? "s" : ""}
+              </span>
+            )}
+            {nonPayees > 0 && (
+              // Missions sorties du total parce qu'un de leurs posts est fautif
+              // (cf convex/missionPayBlock) : dit ICI, avant « Marquer payé ».
+              <span
+                className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] text-rose-900"
+                title={`${nonPayees} mission(s) publiée(s) non payée(s) : un de leurs posts est en doublon, d'un autre compte, privé ou supprimé. Le détail est dans la fiche de chaque mission.`}
+                data-testid={`blocked-missions-${p.key}`}
+              >
+                {nonPayees} non payée{nonPayees > 1 ? "s" : ""}
               </span>
             )}
             {/* TALENTS — ce que le cycle a produit, à côté de ce qu'il coûte.

@@ -186,10 +186,13 @@
     "publieEtPaye": "Publié et payé ✓",
     "publie": "Publié ✓",
     "lienDUnAutreCompte": "Lien d'un autre compte (@{handle})",
-    "lienDUnAutreCompteAide": "{platform} attribue ce post à @{handle} : aucune vue n'est relevée tant que le lien n'est pas corrigé.",
+    "lienDUnAutreCompteAide": "{platform} attribue ce post à @{handle} : aucune vue n'est relevée et la mission n'est pas payée tant que le lien n'est pas corrigé.",
     "lienEnDouble": "Lien déjà rattaché à une autre mission",
     "lienEnDoubleDe": "Lien déjà rattaché à une autre mission ({creator})",
-    "lienEnDoubleAide": "Ce post {platform} est celui d'une autre mission : ni vues ni paie ici tant que le lien du post de cette vidéo n'est pas collé avec « Corriger le lien »."
+    "lienEnDoubleAide": "Ce post {platform} est celui d'une autre mission : aucune vue ici, et la mission n'est pas payée tant que le lien du post de cette vidéo n'est pas collé avec « Corriger le lien ».",
+    "postPrive": "Post {platform} privé",
+    "postSupprime": "Post {platform} supprimé ou introuvable",
+    "postIndisponibleAide": "La plateforme ne le montre plus : la mission n'est pas payée tant qu'il n'est pas de nouveau public, ou que « Corriger le lien » n'y met pas le bon post."
   },
   "CorrectUrlButton": {
     "corrigerLeLien": "Corriger le lien",

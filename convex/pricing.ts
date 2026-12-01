@@ -24,6 +24,7 @@ import {
 } from "./videoBonusCarry";
 import { isRemunerated, payFlagsOfPublication, type RemunerationFlags } from "./remunerate";
 import { isBonusTierPost, isPromoPost } from "./viewCounters";
+import { postPayBlock, payBlockNeedsAccount, type MissionPayBlock } from "./missionPayBlock";
 import {
   aggregatePayWindow,
   payBaseIsFrozen,
@@ -183,7 +184,7 @@ export function isUnderVideoMinimum(
 
 // ─── Warmup — RÉPLIQUE de lib/pricing-engine.payableAssignmentViews (A6) ──────
 
-type PublicationViews = RemunerationFlags & { views: number };
+type PublicationViews = RemunerationFlags & { views: number; blocksMissionPay?: boolean };
 
 /**
  * Vues PAYABLES d'une vidéo = Σ des vues des posts RÉMUNÉRÉS (isRemunerated) —
@@ -192,10 +193,13 @@ type PublicationViews = RemunerationFlags & { views: number };
  * lib/pricing-engine.payableAssignmentViews (testée Vitest là-bas). Tant que
  * `remunere` est absent : isRemunerated = !isWarmup → INCHANGÉ.
  */
-function payableAssignmentViews(pubs: PublicationViews[]): {
+export function payableAssignmentViews(pubs: PublicationViews[]): {
   payableViews: number;
   hasPayablePost: boolean;
 } {
+  if (pubs.some((p) => p.blocksMissionPay === true)) {
+    return { payableViews: 0, hasPayablePost: false };
+  }
   let payableViews = 0;
   let remuneratedCount = 0;
   for (const p of pubs) {
@@ -581,6 +585,12 @@ export interface AssignmentViews {
   /** Vues des posts en phase PROMO (non-warmup) — base des taux de conversion. */
   promoViews: number;
   hasPayablePost: boolean;
+  /**
+   * Posts FAUTIFS de la vidéo (doublon, autre compte, privé, supprimé — cf
+   * convex/missionPayBlock). Non vide ⇒ la vidéo n'est pas payée :
+   * `hasPayablePost` false, `payableViews` et `bonusTierViews` à 0.
+   */
+  payBlocks: MissionPayBlock[];
   /** Au moins un post en phase promo (détection des jours solo, même à 0 vue). */
   hasPromoPost: boolean;
   hasMetrics: boolean;
@@ -629,6 +639,12 @@ export interface AssignmentViews {
 export type AssignmentViewsCache = {
   views: Map<string, AssignmentViews>;
   pubs?: Map<string, Doc<"publications">>;
+  /**
+   * Fiche de compte archivée ? (cf missionPayBlock — un post vu public avant
+   * l'archivage de son compte n'est pas fautif). Rempli à la demande : seuls les
+   * posts relevés PUIS déclarés privés ou supprimés le lisent.
+   */
+  archivedAccounts?: Map<string, boolean>;
 };
 
 /** Cache vide, éventuellement pré-chargé des publications du projet. */
@@ -655,6 +671,19 @@ export async function loadProjectPublications(
   return new Map(rows.map((p) => [p._id as string, p]));
 }
 
+/** La fiche de ce compte est-elle archivée ? Mémorisé dans le cache de la query. */
+async function accountIsArchived(
+  ctx: QueryCtx | MutationCtx,
+  accountId: Id<"comptes">,
+  cache?: AssignmentViewsCache,
+): Promise<boolean> {
+  const known = cache?.archivedAccounts?.get(accountId as string);
+  if (known !== undefined) return known;
+  const archived = (await ctx.db.get(accountId))?.status === "archived";
+  if (cache) (cache.archivedAccounts ??= new Map()).set(accountId as string, archived);
+  return archived;
+}
+
 export async function assignmentViewsAndMetrics(
   ctx: QueryCtx | MutationCtx,
   a: Doc<"assignments">,
@@ -676,6 +705,13 @@ export async function assignmentViewsAndMetrics(
   let payBaseCutoffAt: number | null = null;
   let hasMetrics = false;
   let unmeasuredPayable = 0;
+  const payBlocks: MissionPayBlock[] = [];
+  /** Compte visé par chaque post (pour l'exception « compte archivé »). */
+  const accountOfPub = new Map<string, Id<"comptes"> | undefined>(
+    (a.targets ?? []).flatMap((t) =>
+      t.publicationId ? [[t.publicationId as string, t.accountId] as const] : [],
+    ),
+  );
   const seen = new Set<string>();
   for (const pid of pubIds) {
     if (seen.has(pid)) continue;
@@ -684,6 +720,17 @@ export async function assignmentViewsAndMetrics(
     // lecture unitaire, exactement comme avant.
     const pub = cache?.pubs?.get(pid as string) ?? (await ctx.db.get(pid));
     if (!pub) continue;
+    // UN MAUVAIS POST ET LA MISSION N'EST PAS PAYÉE (cf convex/missionPayBlock).
+    // La fiche du compte n'est lue que pour un post relevé PUIS déclaré privé ou
+    // supprimé — le cas d'un compte banni.
+    const accountId = accountOfPub.get(pid as string);
+    const block = postPayBlock(
+      pub,
+      payBlockNeedsAccount(pub) && accountId !== undefined
+        ? await accountIsArchived(ctx, accountId, cache)
+        : false,
+    );
+    if (block !== null) payBlocks.push(block);
     const measured = pub.vuesLatest ?? 0;
     // DERNIER relevé de la fenêtre de paie. La borne est un instant, donc elle
     // se lit directement dans l'index sur capturedAt — inutile de charger la
@@ -742,14 +789,15 @@ export async function assignmentViewsAndMetrics(
     0,
   );
   const hasPromoPost = pubs.some((p) => isPromoPost(p));
+  // Mission non payée (un post fautif) : ses vues n'avancent pas les paliers.
+  const blocked = payBlocks.length > 0;
   // Paliers : rémunéré ET promo (isBonusTierPost, point de décision unique).
   // ARGENT ⇒ vues RETENUES.
-  const bonusTierViews = pubs.reduce(
-    (s, p) => s + (isBonusTierPost(p) ? Math.max(0, p.retained) : 0),
-    0,
-  );
+  const bonusTierViews = blocked
+    ? 0
+    : pubs.reduce((s, p) => s + (isBonusTierPost(p) ? Math.max(0, p.retained) : 0), 0);
   const { payableViews, hasPayablePost } = payableAssignmentViews(
-    pubs.map((p) => ({ ...p, views: p.retained })),
+    pubs.map((p) => ({ ...p, views: p.retained, ...(blocked ? { blocksMissionPay: true } : {}) })),
   );
   const payWindow = aggregatePayWindow(windows);
   const out = {
@@ -758,9 +806,11 @@ export async function assignmentViewsAndMetrics(
     bonusTierViews,
     promoViews,
     hasPayablePost,
+    payBlocks,
     hasPromoPost,
     hasMetrics,
-    unmeasuredPayablePosts: unmeasuredPayable,
+    // Une vidéo non payée n'est pas « payée sans mesure ».
+    unmeasuredPayablePosts: blocked ? 0 : unmeasuredPayable,
     payWindowClosed: payWindow.closed,
     payBaseFrozen: payBaseIsFrozen(windows),
     viewsOutsideWindow: payWindow.viewsOutsideWindow,
@@ -1396,6 +1446,13 @@ export interface PricingBreakdown extends MonthlyPayout {
    */
   unmeasuredPayablePosts: number;
   /**
+   * Vidéos publiées de la période NON PAYÉES parce qu'un de leurs posts est
+   * fautif (doublon, autre compte, privé, supprimé — cf convex/missionPayBlock).
+   * Hors du total : c'est l'écran de paiement qui le DIT avant qu'on valide.
+   * 0 sur un breakdown gelé, comme `unmeasuredPayablePosts`.
+   */
+  blockedMissions: number;
+  /**
    * COÛT ENGAGÉ — ce que la période coûterait si les conditions de vues étaient
    * remplies. Égal à `total` dès qu'aucun barème n'est bloqué, c'est-à-dire
    * partout sauf sur une période sous son seuil.
@@ -1700,6 +1757,7 @@ export function assembleBreakdown(input: {
   cashUnlocks: Doc<"bonusUnlocks">[];
   challengeWins: PricingBreakdown["challengeWins"];
   unmeasuredPayablePosts: number;
+  blockedMissions: number;
   videoBonusStillOpen?: number;
   projectPayCurrency: string | null;
   toReference?: PayFxProject;
@@ -1817,6 +1875,7 @@ export function assembleBreakdown(input: {
     videoBonuses,
     videoBonusStillOpen: input.videoBonusStillOpen ?? 0,
     unmeasuredPayablePosts: input.unmeasuredPayablePosts,
+    blockedMissions: input.blockedMissions,
     engage,
     // ⚠️ La prime S'AJOUTE, elle ne remplace rien : `base.total` (fixe + CPM)
     // est intouché. C'est ce que garantit le barème dédié à fixe nul — les
@@ -2144,6 +2203,7 @@ export async function computeLivePricingBreakdown(
     assignments.some((a) => (a.pricingSnapshot?.seuilVuesFixe ?? 0) > 0);
   const items: PayoutItem[] = [];
   let unmeasuredPayablePosts = 0;
+  let blockedMissions = 0;
   /** Combien de vidéos retenues ont vu leur assiette figée par un règlement. */
   let settledCount = 0;
   let videoBonusStillOpen = 0;
@@ -2159,10 +2219,13 @@ export async function computeLivePricingBreakdown(
       payableViews,
       bonusTierViews,
       hasPayablePost,
+      payBlocks,
       payBaseFrozen,
       payBaseCutoffAt,
       unmeasuredPayablePosts: nonMesures,
     } = await assignmentViewsAndMetrics(ctx, a, Date.now(), viewsCache);
+    // Un post fautif : la vidéo n'est pas payée, et on le compte pour le dire.
+    if (payBlocks.length > 0) blockedMissions += 1;
     // Vidéo ENTIÈREMENT warmup → exclue (ni fixe compté, ni CPM). Partiellement
     // warmup → CPM sur les seules vues payables ; compte une fois pour le fixe.
     if (!hasPayablePost) continue;
@@ -2244,6 +2307,7 @@ export async function computeLivePricingBreakdown(
       cashUnlocks,
       challengeWins,
       unmeasuredPayablePosts,
+      blockedMissions,
       videoBonusStillOpen,
       projectPayCurrency: await projectPayCurrencyOf(ctx, projectId, sources),
       toReference,
@@ -2311,6 +2375,7 @@ export async function computeCyclePricingBreakdown(
   );
   const items: PayoutItem[] = [];
   let unmeasuredPayablePosts = 0;
+  let blockedMissions = 0;
   // FIN DU CYCLE — la borne du seuil de vues. Elle est connue ici sans rien
   // demander à l'appelant : un cycle EST une fenêtre. Lecture payée seulement si
   // un barème du cycle porte une condition.
@@ -2334,9 +2399,12 @@ export async function computeCyclePricingBreakdown(
       payableViews,
       bonusTierViews,
       hasPayablePost,
+      payBlocks,
       payBaseCutoffAt,
       unmeasuredPayablePosts: nonMesures,
     } = await assignmentViewsAndMetrics(ctx, a, now, viewsCache);
+    // Un post fautif : la vidéo n'est pas payée, et on le compte pour le dire.
+    if (payBlocks.length > 0) blockedMissions += 1;
     // Vidéo ENTIÈREMENT warmup → exclue (ni fixe compté, ni CPM). Partiellement
     // warmup → CPM sur les seules vues payables ; compte une fois pour le fixe.
     if (!hasPayablePost) continue;
@@ -2451,6 +2519,7 @@ export async function computeCyclePricingBreakdown(
     cashUnlocks,
     challengeWins,
     unmeasuredPayablePosts,
+    blockedMissions,
     videoBonusStillOpen,
     projectPayCurrency: await projectPayCurrencyOf(ctx, projectId, sources),
   });

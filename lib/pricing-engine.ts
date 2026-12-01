@@ -275,8 +275,12 @@ export function estimateMissionEarnings(
 // ─── Warmup — exclusion des posts de la paie (par POST) ──────────────────────
 
 /** Un post publié d'une vidéo : ses vues + son flag warmup. */
-/** Vues d'un post + ses flags de rémunération (isRemunerated → paie). */
-export type PublicationViews = RemunerationFlags & { views: number };
+/**
+ * Vues d'un post + ses flags de rémunération (isRemunerated → paie).
+ * `blocksMissionPay` : post FAUTIF (doublon, autre compte, privé, supprimé — cf
+ * convex/missionPayBlock) ; un seul suffit pour que la vidéo ne soit pas payée.
+ */
+export type PublicationViews = RemunerationFlags & { views: number; blocksMissionPay?: boolean };
 
 export interface PayableViews {
   /** Σ des vues des posts NON-warmup — base du CPM ET du cumul de paliers. */
@@ -299,6 +303,12 @@ export interface PayableViews {
  * retombe sur !isWarmup → payableViews et hasPayablePost STRICTEMENT INCHANGÉS.
  */
 export function payableAssignmentViews(pubs: PublicationViews[]): PayableViews {
+  // Un post fautif et la vidéo n'est pas payée du tout : ni fixe, ni CPM sur
+  // les vues de ses AUTRES posts (arbitrage du 01/12/2026, cf
+  // convex/missionPayBlock).
+  if (pubs.some((p) => p.blocksMissionPay === true)) {
+    return { payableViews: 0, hasPayablePost: false };
+  }
   let payableViews = 0;
   let remuneratedCount = 0;
   for (const p of pubs) {

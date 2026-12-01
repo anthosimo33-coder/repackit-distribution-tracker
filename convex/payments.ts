@@ -580,6 +580,8 @@ function frozenBreakdownOf(
     // et un cycle déjà payé ne se rediscute pas. 0 = « rien à signaler ICI »,
     // pas « tout était mesuré » — l'avertissement n'a de sens qu'AVANT de payer.
     unmeasuredPayablePosts: 0,
+    // Même raison : les missions non payées se disent AVANT de payer.
+    blockedMissions: 0,
     // Même raison : « leur bonus se règlera au cycle suivant » se dit avant.
     videoBonusStillOpen: 0,
     // GELÉ : un cycle payé n'a plus d'engagement, il a un montant. L'engagé y
