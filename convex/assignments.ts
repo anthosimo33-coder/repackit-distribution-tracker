@@ -99,6 +99,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { missionLabelFor } from "./missionLabel";
+import { payBlockNeedsAccount, postPayBlock } from "./missionPayBlock";
 import { resolveCreatorPricing } from "./creatorPricing";
 import { initialMissionState } from "./videoReviewSkip";
 import { PLATEFORMES, plateformeValidator, type Plateforme } from "./platforms";
@@ -4611,6 +4612,12 @@ export const getPublishedLinkFlags = permissionQuery("assignments.manage")({
        * est introuvable). Absent = pas un doublon.
        */
       duplicateOf: { creatorName: string | null } | null;
+      /**
+       * La plateforme dit ce post privé ou supprimé, et il fait tomber la paie
+       * de la mission — MÊME décision que la paie (cf convex/missionPayBlock),
+       * exception du compte archivé comprise. Absent = rien à dire.
+       */
+      unavailable: "privee" | "supprimee" | null;
     }[]
   > => {
     const a = await ctx.db.get(id);
@@ -4621,12 +4628,19 @@ export const getPublishedLinkFlags = permissionQuery("assignments.manage")({
       platform: Plateforme;
       foreignOwner: string | null;
       duplicateOf: { creatorName: string | null } | null;
+      unavailable: "privee" | "supprimee" | null;
     }[] = [];
     for (const t of a.targets ?? []) {
       if (!t.publicationId) continue;
       const pub = await ctx.db.get(t.publicationId);
       if (!pub || pub.projectId !== ctx.projectId) continue;
-      if (!pub.foreignOwner && !pub.duplicateOf) continue;
+      const accountArchived =
+        payBlockNeedsAccount(pub) && t.accountId !== undefined
+          ? (await ctx.db.get(t.accountId))?.status === "archived"
+          : false;
+      const block = postPayBlock(pub, accountArchived);
+      const unavailable = block === "privee" || block === "supprimee" ? block : null;
+      if (!pub.foreignOwner && !pub.duplicateOf && unavailable === null) continue;
       let duplicateOf: { creatorName: string | null } | null = null;
       if (pub.duplicateOf) {
         const keeper = await ctx.db.get(pub.duplicateOf.publicationId);
@@ -4638,6 +4652,7 @@ export const getPublishedLinkFlags = permissionQuery("assignments.manage")({
         platform: t.platform,
         foreignOwner: pub.foreignOwner?.username ?? null,
         duplicateOf,
+        unavailable,
       });
     }
     return out;

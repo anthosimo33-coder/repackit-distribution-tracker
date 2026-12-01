@@ -34,6 +34,7 @@
 import { tiktokPostId, type ApifyPostStat } from "./apifyApi";
 import type { FacebookFetchResult, FacebookPostStat } from "./facebookApify";
 import { normalizeHandle } from "./postOwner";
+import { SC_ERROR_PREFIX } from "./postUnavailable";
 
 const BASE = "https://api.scrapecreators.com";
 const TIMEOUT_MS = 60_000;
@@ -72,7 +73,8 @@ export type ScViewsResult = {
 /** Ce que l'écran dit d'un post non relevé à cause de ScrapeCreators. */
 export function scFailureReason(e: { status: number | "network"; message: string }): string {
   if (e.status === 402) return "crédit ScrapeCreators épuisé";
-  return `ScrapeCreators en erreur (${e.status}) — ${e.message}`.slice(0, 200);
+  // Préfixe partagé avec la paie : un 404 dit « post introuvable » (cf convex/postUnavailable).
+  return `${SC_ERROR_PREFIX} (${e.status}) — ${e.message}`.slice(0, 200);
 }
 
 // ─── Lecture des réponses (pur) ──────────────────────────────────────────────

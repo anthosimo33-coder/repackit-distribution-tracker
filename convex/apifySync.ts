@@ -437,29 +437,51 @@ export const recordApifySnapshot = internalMutation({
  * « HTTP 429 ») : c'est ce qui permettra à l'écran de dire pourquoi une ligne
  * n'a pas de chiffres, au lieu de la peindre à 0.
  */
+const collectFailureArgs = {
+  publicationId: v.id("publications"),
+  at: v.number(),
+  reason: v.string(),
+  /** Compteur masqué : « moins de N vues » (cf `publications.viewsMaskedBelow`). */
+  viewsMaskedBelow: v.optional(v.number()),
+};
+
+async function writeCollectFailure(
+  ctx: MutationCtx,
+  {
+    publicationId,
+    at,
+    reason,
+    viewsMaskedBelow,
+  }: { publicationId: Id<"publications">; at: number; reason: string; viewsMaskedBelow?: number },
+): Promise<{ streak: number }> {
+  const pub = await ctx.db.get(publicationId);
+  if (!pub) return { streak: 0 };
+  const streak = (pub.collectFailureStreak ?? 0) + 1;
+  await ctx.db.patch(publicationId, {
+    lastCollectFailureAt: at,
+    collectFailureStreak: streak,
+    // Tronqué : un motif est une phrase, pas un dump de page.
+    lastCollectFailureReason: reason.slice(0, 200),
+    // Chaque échec dit ce qu'IL sait : absent ici = on ne sait plus rien des
+    // vues (le champ est retiré), jamais un « < 1 000 » resté d'une autre nuit.
+    viewsMaskedBelow,
+  });
+  return { streak };
+}
+
 export const recordCollectFailure = internalMutation({
-  args: {
-    publicationId: v.id("publications"),
-    at: v.number(),
-    reason: v.string(),
-    /** Compteur masqué : « moins de N vues » (cf `publications.viewsMaskedBelow`). */
-    viewsMaskedBelow: v.optional(v.number()),
-  },
-  handler: async (ctx, { publicationId, at, reason, viewsMaskedBelow }) => {
-    const pub = await ctx.db.get(publicationId);
-    if (!pub) return { streak: 0 };
-    const streak = (pub.collectFailureStreak ?? 0) + 1;
-    await ctx.db.patch(publicationId, {
-      lastCollectFailureAt: at,
-      collectFailureStreak: streak,
-      // Tronqué : un motif est une phrase, pas un dump de page.
-      lastCollectFailureReason: reason.slice(0, 200),
-      // Chaque échec dit ce qu'IL sait : absent ici = on ne sait plus rien des
-      // vues (le champ est retiré), jamais un « < 1 000 » resté d'une autre nuit.
-      viewsMaskedBelow,
-    });
-    return { streak };
-  },
+  args: collectFailureArgs,
+  handler: (ctx, args) => writeCollectFailure(ctx, args),
+});
+
+/**
+ * E2E — un échec de relevé, par le MÊME chemin que la nuit (« visible par son
+ * autrice uniquement », « supprimé »…). Sert e2e/crosspost-pay.spec.ts : un post
+ * déclaré privé fait tomber la paie de sa mission (cf convex/missionPayBlock).
+ */
+export const e2eRecordCollectFailure = e2eMutation({
+  args: collectFailureArgs,
+  handler: (ctx, args) => writeCollectFailure(ctx, args),
 });
 
 export const recordAccountProfile = internalMutation({

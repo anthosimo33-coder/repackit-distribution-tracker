@@ -1133,7 +1133,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "paiements",
     title: "Paiements des créatrices",
     description:
-      "Ce qui est dû aux créatrices, comme l'écran Paiements (même regroupement) : le total à verser, le nombre de créatrices et de cycles dus, l'ancienneté du plus vieux cycle dû ; par créatrice, le reste à verser et chaque cycle (début et clôture à la minute, heure de Paris — un cycle court 30 × 24 h depuis l'heure du 1er post, pas jusqu'à minuit —, valeur, acomptes, reste, détail fixe / CPM / paliers / primes de défi, posts pas encore mesurés) ; celles à zéro ; les derniers cycles réglés (payés, ou dû effacé avec son motif). Montants dans la devise de paie. Le moyen de paiement est donné par son type seulement, jamais ses coordonnées.",
+      "Ce qui est dû aux créatrices, comme l'écran Paiements (même regroupement) : le total à verser, le nombre de créatrices et de cycles dus, l'ancienneté du plus vieux cycle dû ; par créatrice, le reste à verser et chaque cycle (début et clôture à la minute, heure de Paris — un cycle court 30 × 24 h depuis l'heure du 1er post, pas jusqu'à minuit —, valeur, acomptes, reste, détail fixe / CPM / paliers / primes de défi, posts pas encore mesurés, missions non payées pour un post fautif) ; celles à zéro ; les derniers cycles réglés (payés, ou dû effacé avec son motif). Montants dans la devise de paie. Le moyen de paiement est donné par son type seulement, jamais ses coordonnées.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2804,6 +2804,11 @@ export function jarviaServer(
           ...((c.pricingBreakdown?.unmeasuredPayablePosts ?? 0) > 0
             ? { postsPayablesSansMesure: c.pricingBreakdown!.unmeasuredPayablePosts }
             : {}),
+          // Missions publiées hors du total : un post en doublon, d'un autre
+          // compte, privé ou supprimé (cf convex/missionPayBlock).
+          ...((c.pricingBreakdown?.blockedMissions ?? 0) > 0
+            ? { missionsNonPayees: c.pricingBreakdown!.blockedMissions }
+            : {}),
           ...((c.pricingBreakdown?.videoBonusStillOpen ?? 0) > 0
             ? { videosAuBonusEncoreOuvert: c.pricingBreakdown!.videoBonusStillOpen }
             : {}),
@@ -2846,7 +2851,7 @@ export function jarviaServer(
             : {}),
           lecture: [
             "Un cycle = 30 jours glissants propres à chaque créatrice. « valeur » = ce que vaut le cycle ; « resteAVerser » = valeur − acomptes déjà versés (jamais négatif). « aVerser » = ce que « tout payer » verserait (hors créatrices supprimées).",
-            "Un cycle en cours peut encore monter : une vidéo est rémunérée jusqu'à J+30 après publication. « postsPayablesSansMesure » = posts qui compteront mais dont les vues ne sont pas encore relevées.",
+            "Un cycle en cours peut encore monter : une vidéo est rémunérée jusqu'à J+30 après publication. « postsPayablesSansMesure » = posts qui compteront mais dont les vues ne sont pas encore relevées. « missionsNonPayees » = missions publiées hors du total, parce qu'un de leurs posts est en doublon, d'un autre compte, privé ou supprimé.",
             "Bonus par vidéo : payer un cycle gèle le bonus de ses vidéos tel qu'il est ce jour-là. Un palier franchi APRÈS ce paiement n'est pas perdu : l'écart est reporté sur le premier cycle non payé qui suit (« dontBonusReporte », une ligne par vidéo). « videosAuBonusEncoreOuvert » = vidéos d'un cycle à payer dont le bonus peut encore monter — leur suite se réglera au cycle suivant.",
             "Chaque montant est dans la devise de SA créatrice (« devise » du cycle) : une créatrice n'est payée que dans une devise, mais un projet peut en mêler plusieurs. Les totaux (« aVerser », « totalSurLHistorique ») sont donc donnés PAR DEVISE, jamais additionnés.",
             "« dû effacé » = cycle qu'on ne paiera pas, effacé depuis l'écran Paiements avec un motif (rien n'est versé ni marqué payé) : il vaut 0, sort de « aVerser » et figure parmi « derniersReglements », avec « effacement » (date, auteur, motif, valeur au moment de l'effacement, montant non versé). Il se rétablit depuis l'écran ; la rentabilité n'en tient pas compte (coût = ce qui a été gagné).",

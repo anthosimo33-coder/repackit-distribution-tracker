@@ -36,6 +36,7 @@
  */
 
 import { toCount, hasAnyCount, type AuthorProfile } from "./apifyItem";
+import { TIKTOK_DELETED_LABEL, TIKTOK_SELF_SEE_LABEL } from "./postUnavailable";
 
 /** Compteurs d'un post, tels que la page publique les porte. */
 export type TikTokPublicStats = {
@@ -101,17 +102,19 @@ export function refusalLabel(statusCode: number, statusMsg: string): string {
   // autrice », « supprimé » et « n'existe pas » (relevé le 2026-09-14 sur 416
   // posts). Lire le code seul peignait un post supprimé « visible par son
   // autrice uniquement ».
+  // Libellés partagés avec la paie (cf convex/postUnavailable) : un post privé
+  // ou supprimé fait tomber sa mission.
   if (statusMsg.includes("delete") || statusMsg.includes("doesn't exist")) {
-    return "supprimé";
+    return TIKTOK_DELETED_LABEL;
   }
   if (statusMsg.includes("status_self_see")) {
-    return "visible par son autrice uniquement";
+    return TIKTOK_SELF_SEE_LABEL;
   }
   if (statusMsg.includes("cross_border")) {
     return "bloqué hors de sa région par TikTok";
   }
   // Message absent ou inconnu : le code, en dernier recours.
-  if (statusCode === SELF_SEE_STATUS_CODE) return "visible par son autrice uniquement";
+  if (statusCode === SELF_SEE_STATUS_CODE) return TIKTOK_SELF_SEE_LABEL;
   if (statusCode === CROSS_BORDER_STATUS_CODE) return "bloqué hors de sa région par TikTok";
   return `refusé par TikTok (${statusCode})`;
 }
