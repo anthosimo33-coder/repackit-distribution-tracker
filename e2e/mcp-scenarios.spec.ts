@@ -247,4 +247,61 @@ test.describe("MCP — scénarios de conversation", () => {
     const [hook] = await briques("hook");
     expect(hook).toMatchObject({ libre: true, direction: "Le choc de la découverte", autresExemples: [`3 jours. Trois. ${ts}`] });
   });
+
+  /**
+   * « Active tout et allume la notif » (01/12/2026) : les deux gestes manquaient
+   * à Claude. `activer_briques` prend le rôle notif ; `allumer_notif` bascule
+   * l'interrupteur de la campagne et DIT quand l'assignation sera refusée. Les
+   * deux se défont.
+   */
+  test("notif d'une campagne : activer_briques role notif, allumer_notif, défaire", async ({ page }) => {
+    test.setTimeout(150_000);
+    const ts = Date.now();
+    const { appel, defaire } = await cle(page, `E2E notif campagne ${ts}`);
+    const nom = `[E2E_TEST] Démo muette notif ${ts} 🇫🇷`;
+    const campaignId = await admin.mutation(api.scripts.createCampaign, { name: nom });
+    const campagne = async () => (await admin.query(api.scripts.getCampaign, { id: campaignId }))!;
+    const actives = async () => (await campagne()).bricks.filter((b) => b.kind === "notif").map((b) => b.active);
+    const ajout = await appel("ajouter_notifs", {
+      campagne: nom,
+      notifs: [{ texte: `Yanis : « t'es où ? » 👀 ${ts}` }, { texte: `Maman : rappelle-moi stp ${ts}` }],
+    });
+    expect(ajout.erreur, ajout.texte).toBe(false);
+    expect(await actives()).toEqual([false, false]);
+
+    // Allumée sans notif active : fait, et la réponse dit que l'assignation sera refusée.
+    const allume = await appel("allumer_notif", { campagne: nom, allumee: true });
+    expect(allume.erreur, allume.texte).toBe(false);
+    const a = JSON.parse(allume.texte) as { fait: string; attention?: string; notifsActives: number };
+    expect(a.fait).toContain("« Notif dans la vidéo » allumée (aucune notif active)");
+    expect(a.attention).toContain("ERR_NO_ACTIVE_NOTIF");
+    expect(a.notifsActives).toBe(0);
+    expect((await campagne()).notifEnabled).toBe(true);
+    expect(JSON.parse((await appel("allumer_notif", { campagne: nom, allumee: true })).texte).fait).toContain("rien n'a changé");
+
+    // Les notifs s'activent par activer_briques, rôle écrit comme Claude l'écrit.
+    const active = await appel("activer_briques", { campagne: nom, briques: ["Yanis", "Maman"], role: "Notif", actif: true });
+    expect(active.erreur, active.texte).toBe(false);
+    const r = JSON.parse(active.texte) as { fait: string; attention?: string };
+    expect(r.fait).toContain("2 briques activées");
+    expect(r.fait).toContain("notif « Yanis");
+    expect(r.attention).toBeUndefined();
+    expect(await actives()).toEqual([true, true]);
+
+    // Sans rôle aussi : la notif est désignable. Les éteindre toutes, notif allumée : le refus est dit.
+    const coupe = await appel("activer_briques", { campagne: nom, briques: ["Yanis", "Maman"], actif: false });
+    expect(coupe.erreur, coupe.texte).toBe(false);
+    expect(JSON.parse(coupe.texte).attention).toContain("ERR_NO_ACTIVE_NOTIF");
+    expect(await actives()).toEqual([false, false]);
+    expect((await appel("activer_briques", { campagne: nom, briques: ["Yanis"], role: "pub", actif: true })).texte).toContain(
+      "hook, flux, cta ou notif",
+    );
+
+    // Défaire : les notifs reviennent actives, puis la campagne revient éteinte.
+    expect((await defaire("activer_briques")).erreur).toBe(false);
+    expect(await actives()).toEqual([true, true]);
+    const d = await defaire("allumer_notif");
+    expect(d.erreur, d.texte).toBe(false);
+    expect((await campagne()).notifEnabled).toBe(false);
+  });
 });

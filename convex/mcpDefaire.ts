@@ -49,7 +49,8 @@ import {
   setAssignmentPostDateCore,
   setAssignmentPostWindowCore,
 } from "./assignments";
-import { deleteBricksCore, deleteCampaignCore, setBricksActiveCore, updateBrickCore } from "./scripts";
+import { deleteBricksCore, deleteCampaignCore, setBricksActiveCore, updateBrickCore, updateCampaignCore } from "./scripts";
+import { isNotifEnabled } from "./scriptNotif";
 import { classerCampagneCore } from "./pilote";
 import {
   changerStatutScenarioCore,
@@ -162,6 +163,7 @@ export const OUTILS_DEFAISABLES: ReadonlySet<string> = new Set([
   "ajouter_hooks",
   "ajouter_flux_cta",
   "activer_briques",
+  "allumer_notif",
   "modifier_briques",
   "classer_campagne",
   "marquer_warmup",
@@ -627,6 +629,14 @@ async function annuler(
         if (ids.length > 0) await setBricksActiveCore(ctx, { ids, active: etat });
       }
       return `${a.briques.length} brique(s) remise(s) dans leur état d'avant.`;
+    }
+    case "notifCampagne": {
+      const c = await ctx.db.get(a.campaignId);
+      if (!c) throw refus("Cette campagne a été supprimée depuis : rien à remettre.");
+      if (isNotifEnabled(c) !== a.apres) throw refus("« Notif dans la vidéo » a été rebasculée depuis : rien n'a été écrasé.");
+      // Le cœur de l'interrupteur de l'écran de la campagne.
+      await updateCampaignCore(ctx, { id: a.campaignId, notifEnabled: a.avant });
+      return a.avant ? "« Notif dans la vidéo » rallumée, comme avant." : "« Notif dans la vidéo » éteinte, comme avant.";
     }
     case "etageCampagne": {
       const c = await ctx.db.get(a.campaignId);

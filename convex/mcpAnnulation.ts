@@ -168,6 +168,16 @@ export const annulationValidator = v.union(
     briques: v.array(v.object({ brickId: v.id("scriptBricks"), avant: v.boolean() })),
   }),
   /**
+   * allumer_notif : « Notif dans la vidéo » de la campagne, avant et après
+   * (champ absent = éteinte). Défaire remet l'avant si la campagne montre encore l'après.
+   */
+  v.object({
+    type: v.literal("notifCampagne"),
+    campaignId: v.id("scriptCampaigns"),
+    avant: v.boolean(),
+    apres: v.boolean(),
+  }),
+  /**
    * classer_campagne : l'étage du Pilote, avant et après (`null` = non classée,
    * hors du pilote). Défaire remet l'avant si la campagne porte encore l'après.
    */

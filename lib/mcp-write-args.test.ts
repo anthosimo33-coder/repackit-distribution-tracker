@@ -12,6 +12,7 @@ import {
   plageTexte,
   plateformeDepuis,
   plierTexte,
+  roleActivableDepuis,
   roleBriqueDepuis,
   typeContenuDepuis,
   usageDepuis,
@@ -157,6 +158,16 @@ describe("plateformes, contenu, rôles", () => {
     expect(roleBriqueDepuis("Hook")).toBe("hook");
     expect(roleBriqueDepuis("CTA")).toBe("cta");
     expect(roleBriqueDepuis("notif")).toBeNull();
+  });
+
+  it("activer_briques accepte aussi la notif, écrite comme Claude l'écrit", () => {
+    expect(roleActivableDepuis("Notif")).toBe("notif");
+    expect(roleActivableDepuis("notifs")).toBe("notif");
+    expect(roleActivableDepuis("Notification")).toBe("notif");
+    expect(roleActivableDepuis("Hook")).toBe("hook");
+    expect(roleActivableDepuis("CTA")).toBe("cta");
+    expect(roleActivableDepuis("pub")).toBeNull();
+    expect(roleActivableDepuis(undefined)).toBeNull();
   });
 });
 

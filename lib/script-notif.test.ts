@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   drawableNotifs,
   isNotifEnabled,
+  notifBloqueAssignation,
   notifsForBackfill,
   notifUsageOf,
   pickNotifs,
@@ -70,6 +71,30 @@ describe("drawableNotifs — ce qui peut partir dans une vidéo", () => {
     });
     const out = drawableNotifs([N2, hook, off, blank, N1, first]);
     expect(out.map((b) => b._id)).toEqual([first._id, N1._id, N2._id]);
+  });
+});
+
+/**
+ * La règle que l'écran de la campagne affiche (« aucune notif active ») et que
+ * les outils MCP disent dans leur réponse : la même fonction, pas deux copies.
+ */
+describe("notifBloqueAssignation — allumée sans notif tirable", () => {
+  const hook = brick("kd7hook0000000000000000000000000", "POV : tu découvres qui stalke ton compte", { kind: "hook" });
+  const off = brick("kd7off00000000000000000000000000", "Notif coupée", { active: false });
+  const blank = brick("kd7blank000000000000000000000000", "   \n ");
+
+  it("allumée, seulement des notifs éteintes, blanches ou d'autres kinds : bloquée", () => {
+    expect(notifBloqueAssignation({ notifEnabled: true }, [])).toBe(true);
+    expect(notifBloqueAssignation({ notifEnabled: true }, [hook, off, blank])).toBe(true);
+  });
+
+  it("allumée avec une notif tirable : pas bloquée", () => {
+    expect(notifBloqueAssignation({ notifEnabled: true }, [off, N1])).toBe(false);
+  });
+
+  it("éteinte ou jamais réglée : jamais bloquée, même sans notif", () => {
+    expect(notifBloqueAssignation({ notifEnabled: false }, [])).toBe(false);
+    expect(notifBloqueAssignation({}, [off])).toBe(false);
   });
 });
 

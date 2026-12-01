@@ -9,7 +9,8 @@
  *  - `modifier_briques` : le TEXTE de briques existantes (et consigne,
  *    direction, exemples d'un hook libre) — le geste « Modifier » de l'écran ;
  *  - `activer_briques` : allumer ou éteindre des briques en une fois (le banc
- *    de montage) ;
+ *    de montage) — notifs comprises ;
+ *  - `allumer_notif` : l'interrupteur « Notif dans la vidéo » d'une campagne ;
  *  - `graduer_hook` : le bouton « Graduer » (copie dans les ouvertures prouvées
  *    + désactivation de l'original, dans la même transaction).
  *
@@ -45,7 +46,7 @@ import {
   type DomaineEcriture,
   type EcritureCtx,
 } from "./mcpWriteCommon";
-import { designer, roleBriqueDepuis } from "./mcpWriteArgs";
+import { designer, roleActivableDepuis, roleBriqueDepuis } from "./mcpWriteArgs";
 import {
   createBrickCore,
   createCampaignCore,
@@ -53,6 +54,7 @@ import {
   hookLabelOf,
   setBricksActiveCore,
   updateBrickCore,
+  updateCampaignCore,
 } from "./scripts";
 import { classerCampagneCore } from "./pilote";
 import type { Etage } from "./pilotePlan";
@@ -60,7 +62,7 @@ import { enDur, VARIABLES, variablesInconnues } from "./scenarioFiche";
 import { plierTexte } from "./mcpWriteArgs";
 import { hookIdentityKey, PROVEN_CAMPAIGN_NAME } from "./graduation";
 import { MAX_AUTRES_EXEMPLES } from "./hookLibre";
-import { isNotifEnabled } from "./scriptNotif";
+import { drawableNotifs, isNotifEnabled, notifBloqueAssignation, type NotifBrickLike } from "./scriptNotif";
 import { appelerEcritureScenarios, NOMS_ECRITURE_SCENARIOS, OUTILS_ECRITURE_SCENARIOS } from "./mcpScenarios";
 import { appelerEcritureTournage, NOMS_ECRITURE_TOURNAGE, OUTILS_ECRITURE_TOURNAGE } from "./mcpTournage";
 import { appelerEcriturePlaybook, NOMS_ECRITURE_PLAYBOOK, OUTILS_ECRITURE_PLAYBOOK } from "./mcpPlaybook";
@@ -159,7 +161,7 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
     name: "ajouter_notifs",
     title: "Ajouter des notifs à une campagne",
     description:
-      "MODIFIE les scripts : ajoute des notifs à une campagne — le texte que la créatrice affiche à l'écran comme une notification, une par vidéo, tiré en rotation. Créées DÉSACTIVÉES par défaut, comme les hooks. Une notif dont le texte existe déjà dans la campagne n'est pas recréée. Elles ne partent que si la campagne a « Notif dans la vidéo » allumée (écran de la campagne).",
+      "MODIFIE les scripts : ajoute des notifs à une campagne — le texte que la créatrice affiche à l'écran comme une notification, une par vidéo, tiré en rotation. Créées DÉSACTIVÉES par défaut, comme les hooks (`activer_briques`, role notif, pour les allumer). Une notif dont le texte existe déjà dans la campagne n'est pas recréée. Elles ne partent que si la campagne a « Notif dans la vidéo » allumée (`allumer_notif`).",
     inputSchema: {
       type: "object",
       properties: {
@@ -256,7 +258,7 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
     name: "activer_briques",
     title: "Activer ou désactiver des briques",
     description:
-      "MODIFIE les scripts : active ou désactive des briques (hooks, flux, cta) d'une campagne, toutes ou aucune. Une brique désactivée ne sort plus au tirage ; les missions déjà assignées gardent leur texte. Les briques se désignent par leur libellé (comme dans l'outil `scripts`) ou par un morceau de leur texte.",
+      "MODIFIE les scripts : active ou désactive des briques (hooks, flux, cta, notifs) d'une campagne, toutes ou aucune. Une brique désactivée ne sort plus au tirage ; les missions déjà assignées gardent leur texte. Les briques se désignent par leur libellé (comme dans l'outil `scripts`) ou par un morceau de leur texte. Une notif active ne part que si la campagne a « Notif dans la vidéo » allumée (`allumer_notif`) ; allumée sans AUCUNE notif active, toute assignation de la campagne est refusée — la réponse le dit. Se défait.",
     inputSchema: {
       type: "object",
       properties: {
@@ -269,10 +271,27 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
           minItems: 1,
           maxItems: 50,
         },
-        role: { type: "string", description: "hook, flux ou cta — pour départager deux briques au libellé proche." },
+        role: { type: "string", description: "hook, flux, cta ou notif — pour départager deux briques au libellé proche." },
         actif: { type: "boolean", description: "true = activer, false = désactiver." },
       },
       required: ["campagne", "briques", "actif"],
+      additionalProperties: false,
+    },
+    annotations: ECRIT,
+  },
+  {
+    name: "allumer_notif",
+    title: "Allumer ou éteindre la notif d'une campagne",
+    description:
+      "MODIFIE les scripts : allume ou éteint « Notif dans la vidéo » sur une campagne, comme l'interrupteur de son écran. Allumée, chaque vidéo assignée ENSUITE reçoit une notif active de la campagne, tirée en rotation ; s'il n'y en a AUCUNE active, toute assignation de la campagne est REFUSÉE (la réponse le dit) — active-en d'abord (`activer_briques`, role notif). Les missions déjà assignées ne changent pas. Se défait.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projet: ARG_PROJET,
+        campagne: ARG_CAMPAGNE,
+        allumee: { type: "boolean", description: "true = allumer, false = éteindre." },
+      },
+      required: ["campagne", "allumee"],
       additionalProperties: false,
     },
     annotations: ECRIT,
@@ -349,6 +368,35 @@ function briqueDe(
         ? `« ${demande} » : aucune brique`
         : `« ${demande} » : plusieurs briques (${candidats.slice(0, 6).map((b) => `${b.kind} « ${b.label} »`).join(", ")})`,
   };
+}
+
+// ─── La notif d'une campagne, telle que la réponse la dit ──────────────────
+
+const notifsDe = (ctx: EcritureCtx, campaignId: Id<"scriptCampaigns">) =>
+  ctx.db
+    .query("scriptBricks")
+    .withIndex("by_campaign_kind", (q) => q.eq("campaignId", campaignId).eq("kind", "notif"))
+    .collect();
+
+/**
+ * Ce que la réponse d'un geste sur les notifs, ou sur l'interrupteur, dit de la
+ * campagne APRÈS ce geste. Allumée sans notif tirable : toute assignation est
+ * refusée (ERR_NO_ACTIVE_NOTIF), quel que soit le geste. Éteinte : les notifs
+ * ne partent pas — dit seulement quand le geste porte sur des notifs
+ * (`notifsEnJeu` : ajoutées, ou activées).
+ */
+export function attentionNotif(
+  campagne: { notifEnabled?: boolean },
+  notifs: readonly NotifBrickLike[],
+  notifsEnJeu: boolean,
+): string | undefined {
+  if (notifBloqueAssignation(campagne, notifs)) {
+    return "« Notif dans la vidéo » est allumée sur cette campagne et aucune notif n'y est active : TOUTE assignation de la campagne est refusée (ERR_NO_ACTIVE_NOTIF). Active une notif (`activer_briques`, role notif) ou éteins la notif (`allumer_notif`).";
+  }
+  if (!isNotifEnabled(campagne) && notifsEnJeu) {
+    return "La notif est éteinte sur cette campagne : ses notifs ne partiront qu'une fois « Notif dans la vidéo » allumée (`allumer_notif`, ou l'écran de la campagne).";
+  }
+  return undefined;
 }
 
 // ─── Écritures ──────────────────────────────────────────────────────────────
@@ -525,7 +573,7 @@ export const ecrireNotifs = mcpWriteMutation("scripts.manage", "scripts")({
         etats: await etatsCrees(ctx, "scriptBricks", crees),
       });
     }
-    return { summary, doublons, notifAllumee: isNotifEnabled(campagne) };
+    return { summary, doublons, attention: attentionNotif(campagne, await notifsDe(ctx, campagne._id), true) };
   },
 });
 
@@ -729,7 +777,7 @@ export const ecrireActivation = mcpWriteMutation("scripts.manage", "scripts")({
   args: {
     campagne: v.string(),
     briques: v.array(v.string()),
-    role: v.optional(v.union(v.literal("hook"), v.literal("flux"), v.literal("cta"))),
+    role: v.optional(v.union(v.literal("hook"), v.literal("flux"), v.literal("cta"), v.literal("notif"))),
     actif: v.boolean(),
   },
   handler: async (ctx, a) => {
@@ -739,7 +787,11 @@ export const ecrireActivation = mcpWriteMutation("scripts.manage", "scripts")({
         .query("scriptBricks")
         .withIndex("by_campaign", (q) => q.eq("campaignId", campagne._id))
         .collect()
-    ).filter((b) => (a.role === undefined || b.kind === a.role) && (b.kind === "hook" || b.kind === "flux" || b.kind === "cta"));
+    ).filter(
+      (b) =>
+        (a.role === undefined || b.kind === a.role) &&
+        (b.kind === "hook" || b.kind === "flux" || b.kind === "cta" || b.kind === "notif"),
+    );
     // Tout ou rien, comme le lot de l'écran : on désigne TOUT avant d'écrire.
     const choisies = new Map<string, Doc<"scriptBricks">>();
     const problemes: string[] = [];
@@ -778,7 +830,39 @@ export const ecrireActivation = mcpWriteMutation("scripts.manage", "scripts")({
         etats: await etatsApres(ctx, photos),
       });
     }
-    return { summary };
+    const notifsActivees = a.actif && [...choisies.values()].some((b) => b.kind === "notif");
+    return { summary, attention: attentionNotif(campagne, await notifsDe(ctx, campagne._id), notifsActivees) };
+  },
+});
+
+/** `allumer_notif` — l'interrupteur « Notif dans la vidéo » d'une campagne, journalisé et défaisable. */
+export const ecrireNotifCampagne = mcpWriteMutation("scripts.manage", "scripts")({
+  args: { campagne: v.string(), allumee: v.boolean() },
+  handler: async (ctx, a) => {
+    const campagne = await campagneDe(ctx, a.campagne);
+    const avant = isNotifEnabled(campagne);
+    const notifs = await notifsDe(ctx, campagne._id);
+    const actives = drawableNotifs(notifs).length;
+    const attention = attentionNotif({ notifEnabled: a.allumee }, notifs, false);
+    const etat = a.allumee ? "allumée" : "éteinte";
+    if (avant === a.allumee) {
+      return { summary: `« ${campagne.name} » : « Notif dans la vidéo » était déjà ${etat} — rien n'a changé.`, inchange: true, actives, attention };
+    }
+    const photos = await photographier(ctx, "scriptCampaigns", [campagne._id]);
+    // Le cœur de l'interrupteur de l'écran de la campagne.
+    await updateCampaignCore(ctx, { id: campagne._id, notifEnabled: a.allumee });
+    const summary =
+      `« ${campagne.name} » : « Notif dans la vidéo » ${etat}` +
+      (a.allumee ? (actives > 0 ? ` (${actives} notif${actives > 1 ? "s" : ""} active${actives > 1 ? "s" : ""})` : " (aucune notif active)") : "");
+    await journaliser(ctx, {
+      tool: "allumer_notif",
+      summary,
+      section: "campaign",
+      path: `scripts/${campagne._id}`,
+      annulation: { type: "notifCampagne", campaignId: campagne._id, avant, apres: a.allumee },
+      etats: await etatsApres(ctx, photos),
+    });
+    return { summary, inchange: false, actives, attention };
   },
 });
 
@@ -845,6 +929,7 @@ const OU_DEFAIRE: Record<string, string> = {
   ajouter_notifs: "`defaire` (tant qu'aucune mission ne les a reçues), ou Scripts › la campagne › onglet Notif.",
   modifier_briques: "`defaire` (tant que personne ne les a remodifiées), ou Scripts › la campagne › la brique › Modifier.",
   activer_briques: "Rappelle activer_briques avec l'état inverse, ou Scripts › la campagne › le banc de montage.",
+  allumer_notif: "`defaire`, rappelle allumer_notif avec l'état inverse, ou Scripts › la campagne › « Notif dans la vidéo ».",
   graduer_hook: `Scripts › « ${PROVEN_CAMPAIGN_NAME} » › supprime la copie, puis réactive l'original dans sa campagne.`,
 };
 
@@ -882,7 +967,21 @@ async function appelerEcritureScripts(
       aSavoir: "Le prochain plan de `piloter_missions` en tient compte ; les missions déjà assignées ne bougent pas.",
     });
   }
-  let r: { summary: string; doublons?: string[]; notifAllumee?: boolean };
+  if (name === "allumer_notif") {
+    if (typeof args.allumee !== "boolean") throw new ToolError("« allumee » : true pour allumer, false pour éteindre.");
+    const allumee = args.allumee;
+    const n = await ecrire(() =>
+      ctx.runMutation(internal.mcpWritesScripts.ecrireNotifCampagne, { ...cible, campagne, allumee }),
+    );
+    return resultatEcriture(projet, n.summary, n.inchange ? "Rien n'a changé : rien à défaire." : OU_DEFAIRE[name], {
+      ...(n.attention ? { attention: n.attention } : {}),
+      notifsActives: n.actives,
+      aSavoir: allumee
+        ? "Chaque vidéo assignée désormais reçoit une notif active, tirée en rotation. Les missions déjà assignées n'en ont pas : le rattrapage se fait sur l'écran de la campagne (« Ajouter une notif aux vidéos déjà assignées sans notif »)."
+        : "Les prochaines vidéos assignées n'auront plus de notif ; celles déjà assignées gardent la leur.",
+    });
+  }
+  let r: { summary: string; doublons?: string[]; attention?: string };
   if (name === "ajouter_flux_cta") {
     const role = roleBriqueDepuis(args.role);
     if (role !== "flux" && role !== "cta") throw new ToolError("« role » : flux ou cta (les hooks : ajouter_hooks).");
@@ -966,8 +1065,8 @@ async function appelerEcritureScripts(
   } else if (name === "activer_briques") {
     if (typeof args.actif !== "boolean") throw new ToolError("« actif » : true pour activer, false pour désactiver.");
     const roleBrut = texteArg(args, "role");
-    const role = roleBrut === "" ? undefined : roleBriqueDepuis(roleBrut);
-    if (role === null) throw new ToolError("« role » : hook, flux ou cta.");
+    const role = roleBrut === "" ? undefined : roleActivableDepuis(roleBrut);
+    if (role === null) throw new ToolError("« role » : hook, flux, cta ou notif.");
     r = await ecrire(() =>
       ctx.runMutation(internal.mcpWritesScripts.ecrireActivation, {
         ...cible,
@@ -986,9 +1085,7 @@ async function appelerEcritureScripts(
   }
   return resultatEcriture(projet, r.summary, OU_DEFAIRE[name], {
     ...(r.doublons && r.doublons.length > 0 ? { dejaPresents: r.doublons } : {}),
-    ...(r.notifAllumee === false
-      ? { attention: "La notif est éteinte sur cette campagne : ces notifs ne partiront qu'une fois « Notif dans la vidéo » allumée (écran de la campagne)." }
-      : {}),
+    ...(r.attention ? { attention: r.attention } : {}),
   });
 }
 
