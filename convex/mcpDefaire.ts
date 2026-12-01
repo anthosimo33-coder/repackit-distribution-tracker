@@ -49,8 +49,16 @@ import {
   setAssignmentPostDateCore,
   setAssignmentPostWindowCore,
 } from "./assignments";
-import { deleteBricksCore, deleteCampaignCore, setBricksActiveCore, updateBrickCore, updateCampaignCore } from "./scripts";
+import {
+  createBrickCore,
+  deleteBricksCore,
+  deleteCampaignCore,
+  setBricksActiveCore,
+  updateBrickCore,
+  updateCampaignCore,
+} from "./scripts";
 import { isNotifEnabled } from "./scriptNotif";
+import { identiteBrique } from "./mcpWritesScripts";
 import { classerCampagneCore } from "./pilote";
 import {
   changerStatutScenarioCore,
@@ -164,6 +172,7 @@ export const OUTILS_DEFAISABLES: ReadonlySet<string> = new Set([
   "ajouter_flux_cta",
   "activer_briques",
   "allumer_notif",
+  "supprimer_briques",
   "modifier_briques",
   "classer_campagne",
   "marquer_warmup",
@@ -629,6 +638,60 @@ async function annuler(
         if (ids.length > 0) await setBricksActiveCore(ctx, { ids, active: etat });
       }
       return `${a.briques.length} brique(s) remise(s) dans leur état d'avant.`;
+    }
+    case "briquesSupprimees": {
+      const campagne = await ctx.db.get(a.campaignId);
+      if (!campagne || campagne.projectId !== ctx.projectId) throw refus("La campagne a été supprimée depuis : rien n'a été recréé.");
+      // Une brique au même texte remise depuis (à l'écran, par un ajout) : la
+      // recréer ferait un doublon — on refuse tout, en la nommant.
+      const presentes = await ctx.db
+        .query("scriptBricks")
+        .withIndex("by_campaign", (q) => q.eq("campaignId", a.campaignId))
+        .collect();
+      const cle = (kind: string, texte: string) => `${kind}:${identiteBrique(kind, texte)}`;
+      const vues = new Set(presentes.map((b) => cle(b.kind, b.content)));
+      const remises = a.briques.filter((b) => vues.has(cle(b.kind, b.content)));
+      if (remises.length > 0) {
+        throw refus(
+          `Une brique au même texte est de nouveau dans « ${campagne.name} » (${remises.map((b) => `${b.kind} « ${b.label} »`).join(", ")}) : rien n'a été recréé.`,
+        );
+      }
+      const dossiers = [...new Set(a.briques.flatMap((b) => b.dossiers))];
+      const disparus = (await Promise.all(dossiers.map((id) => ctx.db.get(id)))).filter((d) => d === null || d.projectId !== ctx.projectId);
+      if (disparus.length > 0) {
+        throw refus(`${disparus.length} dossier(s) d'Assets exigé(s) par ces briques ont été supprimés depuis : rien n'a été recréé.`);
+      }
+      try {
+        for (const b of a.briques) {
+          // Les cœurs de l'écran : « Nouvelle brique », puis « Modifier » pour la place et les dossiers.
+          const id = await createBrickCore(ctx, {
+            campaignId: a.campaignId,
+            kind: b.kind,
+            label: b.label,
+            content: b.content,
+            ...(b.mode !== null ? { mode: b.mode } : {}),
+            ...(b.instruction !== null ? { instruction: b.instruction } : {}),
+            ...(b.kind === "hook"
+              ? { libre: b.libre, ...(b.direction !== null ? { direction: b.direction } : {}), autresExemples: b.autresExemples }
+              : {}),
+            active: b.active,
+          });
+          if (b.order !== null || b.dossiers.length > 0) {
+            await updateBrickCore(ctx, {
+              id,
+              ...(b.order !== null ? { order: b.order } : {}),
+              ...(b.dossiers.length > 0 ? { assetFolderIds: b.dossiers } : {}),
+            });
+          }
+          // Sa date d'origine : la même place dans la liste (triée par ordre, sinon par date).
+          await ctx.db.patch(id, { createdAt: b.createdAt });
+        }
+      } catch (e) {
+        const m = refusDe(e);
+        if (m === null) throw e;
+        throw refus(`Rien n'a été recréé : ${m}`);
+      }
+      return `${a.briques.length} brique(s) recréée(s) à l'identique dans « ${campagne.name} » (nouvel identifiant : elles n'avaient servi nulle part).`;
     }
     case "notifCampagne": {
       const c = await ctx.db.get(a.campaignId);

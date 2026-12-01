@@ -11,6 +11,8 @@
  *  - `activer_briques` : allumer ou éteindre des briques en une fois (le banc
  *    de montage) — notifs comprises ;
  *  - `allumer_notif` : l'interrupteur « Notif dans la vidéo » d'une campagne ;
+ *  - `supprimer_briques` : supprimer des briques désactivées qui n'ont servi
+ *    nulle part (plus strict que l'écran, cf convex/briqueSuppression) ;
  *  - `graduer_hook` : le bouton « Graduer » (copie dans les ouvertures prouvées
  *    + désactivation de l'original, dans la même transaction).
  *
@@ -34,6 +36,7 @@ import {
   designerOuRefuser,
   ecrire,
   ECRIT,
+  EFFACE,
   etatsApres,
   etatsCrees,
   jsonCanonique,
@@ -46,16 +49,20 @@ import {
   type DomaineEcriture,
   type EcritureCtx,
 } from "./mcpWriteCommon";
-import { designer, roleActivableDepuis, roleBriqueDepuis } from "./mcpWriteArgs";
+import { designer, roleBriqueOuNotifDepuis, roleBriqueDepuis } from "./mcpWriteArgs";
 import {
+  campaignAssignments,
   createBrickCore,
   createCampaignCore,
+  deleteBricksCore,
   graduateHookCore,
   hookLabelOf,
   setBricksActiveCore,
   updateBrickCore,
   updateCampaignCore,
 } from "./scripts";
+import { refusSuppression, usagesDesBriques } from "./briqueSuppression";
+import type { BriqueSupprimee } from "./mcpAnnulation";
 import { classerCampagneCore } from "./pilote";
 import type { Etage } from "./pilotePlan";
 import { enDur, VARIABLES, variablesInconnues } from "./scenarioFiche";
@@ -297,6 +304,30 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
     annotations: ECRIT,
   },
   {
+    name: "supprimer_briques",
+    title: "Supprimer des briques",
+    description:
+      "MODIFIE les scripts : supprime des briques (hooks, flux, cta, notifs) d'une campagne, une à une — là où `defaire` d'un ajout supprimerait tout le lot. Seulement une brique DÉSACTIVÉE (`activer_briques` d'abord) qui n'a servi nulle part : jamais tirée dans une mission ni dans un post (ses statistiques y sont attachées), ni dans un test A/B, un défi ou une graduation. Sinon refus, qui dit pourquoi pour chaque brique : une brique qui a servi se garde, désactivée. Les briques se désignent par leur libellé (outil `scripts`) ou un morceau de leur texte, « role » pour départager ; tout ou rien. Se défait : `defaire` les recrée à l'identique.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projet: ARG_PROJET,
+        campagne: ARG_CAMPAGNE,
+        briques: {
+          type: "array",
+          description: "Libellés ou morceaux de texte des briques, 50 au plus.",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 50,
+        },
+        role: { type: "string", description: "hook, flux, cta ou notif — pour départager deux briques au libellé proche." },
+      },
+      required: ["campagne", "briques"],
+      additionalProperties: false,
+    },
+    annotations: EFFACE,
+  },
+  {
     name: "graduer_hook",
     title: "Graduer un hook",
     description: `MODIFIE les scripts : gradue un hook qui a fait ses preuves, comme le bouton « Graduer ». Il est COPIÉ dans la campagne « ${PROVEN_CAMPAIGN_NAME} » et DÉSACTIVÉ dans sa campagne d'origine, en une fois. S'il y est déjà, l'original est seulement désactivé.`,
@@ -468,7 +499,7 @@ export const ecrireHooks = mcpWriteMutation("scripts.manage", "scripts")({
 });
 
 /** Le texte d'une brique, pour reconnaître un doublon (accents, casse, blancs). */
-const identite = (role: string, texte: string) => (role === "hook" ? hookIdentityKey(texte) : plierTexte(texte));
+export const identiteBrique = (role: string, texte: string) => (role === "hook" ? hookIdentityKey(texte) : plierTexte(texte));
 
 export const ecrireFluxCta = mcpWriteMutation("scripts.manage", "scripts")({
   args: {
@@ -483,17 +514,17 @@ export const ecrireFluxCta = mcpWriteMutation("scripts.manage", "scripts")({
       .query("scriptBricks")
       .withIndex("by_campaign_kind", (q) => q.eq("campaignId", campagne._id).eq("kind", a.role))
       .collect();
-    const vus = new Set(existantes.map((b) => identite(a.role, b.content)));
+    const vus = new Set(existantes.map((b) => identiteBrique(a.role, b.content)));
     const crees: Id<"scriptBricks">[] = [];
     const doublons: string[] = [];
     for (const b of a.briques) {
       const texte = b.texte.trim();
       if (texte === "") continue;
-      if (vus.has(identite(a.role, texte))) {
+      if (vus.has(identiteBrique(a.role, texte))) {
         doublons.push(texte);
         continue;
       }
-      vus.add(identite(a.role, texte));
+      vus.add(identiteBrique(a.role, texte));
       crees.push(
         await createBrickCore(ctx, {
           campaignId: campagne._id,
@@ -752,8 +783,8 @@ export const ecrireCampagne = mcpWriteMutation("scripts.manage", "scripts")({
       const vus = new Set<string>();
       for (const brut of textes) {
         const texte = brut.trim();
-        if (texte === "" || vus.has(identite(role, texte))) continue;
-        vus.add(identite(role, texte));
+        if (texte === "" || vus.has(identiteBrique(role, texte))) continue;
+        vus.add(identiteBrique(role, texte));
         briquesCreees.push(await createBrickCore(ctx, { campaignId, kind: role, label: hookLabelOf(texte), content: texte, active: a.actives }));
         compte[role]++;
       }
@@ -832,6 +863,101 @@ export const ecrireActivation = mcpWriteMutation("scripts.manage", "scripts")({
     }
     const notifsActivees = a.actif && [...choisies.values()].some((b) => b.kind === "notif");
     return { summary, attention: attentionNotif(campagne, await notifsDe(ctx, campagne._id), notifsActivees) };
+  },
+});
+
+/** Ce que `defaire` relira pour recréer la brique à l'identique (`null` = champ absent). */
+const versBriqueSupprimee = (b: Doc<"scriptBricks">): BriqueSupprimee => ({
+  brickId: b._id,
+  kind: b.kind as BriqueSupprimee["kind"],
+  label: b.label,
+  content: b.content,
+  instruction: b.instruction ?? null,
+  active: b.active,
+  mode: b.mode ?? null,
+  libre: b.libre === true,
+  direction: b.direction ?? null,
+  autresExemples: b.autresExemples ?? [],
+  dossiers: b.assetFolderIds ?? [],
+  order: b.order ?? null,
+  createdAt: b.createdAt,
+});
+
+/**
+ * `supprimer_briques` — plus strict que l'écran (cf convex/briqueSuppression) :
+ * désactivée et sans usage, sinon refus de TOUT, raison par brique.
+ */
+export const ecrireSuppressionBriques = mcpWriteMutation("scripts.manage", "scripts")({
+  args: {
+    campagne: v.string(),
+    briques: v.array(v.string()),
+    role: v.optional(v.union(v.literal("hook"), v.literal("flux"), v.literal("cta"), v.literal("notif"))),
+  },
+  handler: async (ctx, a) => {
+    const campagne = await campagneDe(ctx, a.campagne);
+    const briques = (
+      await ctx.db
+        .query("scriptBricks")
+        .withIndex("by_campaign", (q) => q.eq("campaignId", campagne._id))
+        .collect()
+    ).filter(
+      (b) =>
+        (a.role === undefined || b.kind === a.role) &&
+        (b.kind === "hook" || b.kind === "flux" || b.kind === "cta" || b.kind === "notif"),
+    );
+    // Tout ou rien : on désigne TOUT, puis on vérifie TOUT, avant d'écrire.
+    const choisies = new Map<string, Doc<"scriptBricks">>();
+    const problemes: string[] = [];
+    for (const demande of a.briques) {
+      const r = briqueDe(briques, demande);
+      if (r.ok) choisies.set(r.brique._id, r.brique);
+      else problemes.push(r.probleme);
+    }
+    if (problemes.length > 0) {
+      throw err(
+        ERR.MCP_DESIGNATION,
+        `Rien n'a été supprimé dans « ${campagne.name} » — ${problemes.join(" ; ")}. Précise le libellé (outil \`scripts\`) ou « role ».`,
+      );
+    }
+    // Une mission ou un post porte la campagne de ses briques (cf missionOpsPlan
+    // `brickIn`) : on les lit par campagne — tout le projet dépasse la limite de
+    // lecture (posts, cf scriptAnalytics.gatherCampaignViews).
+    const [missions, posts, tests, defis, graduations] = await Promise.all([
+      campaignAssignments(ctx, ctx.projectId, campagne._id),
+      ctx.db
+        .query("publications")
+        .withIndex("by_project_scriptCampaign", (q) => q.eq("projectId", ctx.projectId).eq("scriptCombo.campaignId", campagne._id))
+        .collect(),
+      ctx.db.query("hookExperiments").withIndex("by_project", (q) => q.eq("projectId", ctx.projectId)).collect(),
+      ctx.db.query("challenges").withIndex("by_project", (q) => q.eq("projectId", ctx.projectId)).collect(),
+      ctx.db.query("hookGraduations").withIndex("by_project", (q) => q.eq("projectId", ctx.projectId)).collect(),
+    ]);
+    const usages = usagesDesBriques([...choisies.keys()], { missions, posts, tests, defis, graduations });
+    const refus = [...choisies.values()]
+      .map((b) => refusSuppression(b, usages.get(b._id)!))
+      .filter((x): x is string => x !== null);
+    if (refus.length > 0) {
+      throw err(
+        ERR.MCP_DESIGNATION,
+        `Rien n'a été supprimé dans « ${campagne.name} » — ${refus.join(" ; ")}. Une brique active se désactive d'abord (\`activer_briques\`) ; une brique qui a servi se garde, désactivée.`,
+      );
+    }
+    const ids = [...choisies.keys()] as Id<"scriptBricks">[];
+    const photos = await photographier(ctx, "scriptBricks", ids);
+    // Le cœur de « Supprimer » du banc de montage.
+    const { deleted } = await deleteBricksCore(ctx, ids);
+    const summary =
+      `« ${campagne.name} » : ${deleted} brique${deleted > 1 ? "s" : ""} supprimée${deleted > 1 ? "s" : ""} — ` +
+      [...choisies.values()].map((b) => `${b.kind} « ${b.label} »`).join(", ");
+    await journaliser(ctx, {
+      tool: "supprimer_briques",
+      summary,
+      section: "campaign",
+      path: `scripts/${campagne._id}`,
+      annulation: { type: "briquesSupprimees", campaignId: campagne._id, briques: [...choisies.values()].map(versBriqueSupprimee) },
+      etats: await etatsApres(ctx, photos),
+    });
+    return { summary };
   },
 });
 
@@ -930,6 +1056,7 @@ const OU_DEFAIRE: Record<string, string> = {
   modifier_briques: "`defaire` (tant que personne ne les a remodifiées), ou Scripts › la campagne › la brique › Modifier.",
   activer_briques: "Rappelle activer_briques avec l'état inverse, ou Scripts › la campagne › le banc de montage.",
   allumer_notif: "`defaire`, rappelle allumer_notif avec l'état inverse, ou Scripts › la campagne › « Notif dans la vidéo ».",
+  supprimer_briques: "`defaire` les recrée à l'identique (texte, consigne, libellé, état, place dans la liste), tant qu'une brique au même texte n'a pas été remise dans la campagne.",
   graduer_hook: `Scripts › « ${PROVEN_CAMPAIGN_NAME} » › supprime la copie, puis réactive l'original dans sa campagne.`,
 };
 
@@ -1065,7 +1192,7 @@ async function appelerEcritureScripts(
   } else if (name === "activer_briques") {
     if (typeof args.actif !== "boolean") throw new ToolError("« actif » : true pour activer, false pour désactiver.");
     const roleBrut = texteArg(args, "role");
-    const role = roleBrut === "" ? undefined : roleActivableDepuis(roleBrut);
+    const role = roleBrut === "" ? undefined : roleBriqueOuNotifDepuis(roleBrut);
     if (role === null) throw new ToolError("« role » : hook, flux, cta ou notif.");
     r = await ecrire(() =>
       ctx.runMutation(internal.mcpWritesScripts.ecrireActivation, {
@@ -1075,6 +1202,15 @@ async function appelerEcritureScripts(
         ...(role ? { role } : {}),
         actif: args.actif as boolean,
       }),
+    );
+  } else if (name === "supprimer_briques") {
+    const roleBrut = texteArg(args, "role");
+    const role = roleBrut === "" ? undefined : roleBriqueOuNotifDepuis(roleBrut);
+    if (role === null) throw new ToolError("« role » : hook, flux, cta ou notif.");
+    const briques = textesArg(args, "briques");
+    if (briques.length === 0) throw new ToolError("« briques » : au moins une brique (son libellé ou un morceau de son texte).");
+    r = await ecrire(() =>
+      ctx.runMutation(internal.mcpWritesScripts.ecrireSuppressionBriques, { ...cible, campagne, briques, ...(role ? { role } : {}) }),
     );
   } else if (name === "graduer_hook") {
     const hook = texteArg(args, "hook");

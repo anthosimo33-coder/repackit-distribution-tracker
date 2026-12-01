@@ -426,6 +426,7 @@ type OutilEcriture =
   | "ajouter_hooks"
   | "activer_briques"
   | "allumer_notif"
+  | "supprimer_briques"
   | "graduer_hook"
   | "classer_campagne"
   | "confirmer_publication"

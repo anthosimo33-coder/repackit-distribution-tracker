@@ -12,7 +12,7 @@ import {
   plageTexte,
   plateformeDepuis,
   plierTexte,
-  roleActivableDepuis,
+  roleBriqueOuNotifDepuis,
   roleBriqueDepuis,
   typeContenuDepuis,
   usageDepuis,
@@ -160,14 +160,14 @@ describe("plateformes, contenu, rôles", () => {
     expect(roleBriqueDepuis("notif")).toBeNull();
   });
 
-  it("activer_briques accepte aussi la notif, écrite comme Claude l'écrit", () => {
-    expect(roleActivableDepuis("Notif")).toBe("notif");
-    expect(roleActivableDepuis("notifs")).toBe("notif");
-    expect(roleActivableDepuis("Notification")).toBe("notif");
-    expect(roleActivableDepuis("Hook")).toBe("hook");
-    expect(roleActivableDepuis("CTA")).toBe("cta");
-    expect(roleActivableDepuis("pub")).toBeNull();
-    expect(roleActivableDepuis(undefined)).toBeNull();
+  it("activer_briques et supprimer_briques acceptent aussi la notif, écrite comme Claude l’écrit", () => {
+    expect(roleBriqueOuNotifDepuis("Notif")).toBe("notif");
+    expect(roleBriqueOuNotifDepuis("notifs")).toBe("notif");
+    expect(roleBriqueOuNotifDepuis("Notification")).toBe("notif");
+    expect(roleBriqueOuNotifDepuis("Hook")).toBe("hook");
+    expect(roleBriqueOuNotifDepuis("CTA")).toBe("cta");
+    expect(roleBriqueOuNotifDepuis("pub")).toBeNull();
+    expect(roleBriqueOuNotifDepuis(undefined)).toBeNull();
   });
 });
 

@@ -184,11 +184,11 @@ export function roleBriqueDepuis(x: unknown): "hook" | "flux" | "cta" | null {
 }
 
 /**
- * Le rôle d'une brique qu'on ALLUME ou ÉTEINT (`activer_briques`) : les trois
- * pièces du script, plus la notif — tirée hors du combo, mais activable comme
- * elles (le banc de montage le fait aussi).
+ * Le rôle d'une brique qu'on ALLUME, ÉTEINT ou SUPPRIME (`activer_briques`,
+ * `supprimer_briques`) : les trois pièces du script, plus la notif — tirée hors
+ * du combo, mais activable et supprimable comme elles (le banc de montage aussi).
  */
-export function roleActivableDepuis(x: unknown): "hook" | "flux" | "cta" | "notif" | null {
+export function roleBriqueOuNotifDepuis(x: unknown): "hook" | "flux" | "cta" | "notif" | null {
   const role = roleBriqueDepuis(x);
   if (role !== null || typeof x !== "string") return role;
   const t = plierTexte(x);
