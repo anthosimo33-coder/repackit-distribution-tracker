@@ -339,14 +339,21 @@ export function AssignmentsCalendar({
         </Card>
         <Card>
           <CardContent className="p-3 sm:p-4">
+            {/* Tout ce qui fait baisser le taux : publié un autre jour (en
+                avance OU en retard) et manqué. L'avance y figure à part, sous
+                son nom — c'est le taux strict, pas un retard. */}
             <div className="text-xs font-medium text-slate-500">
-              {tA("enRetardManques")}
+              {tA("horsDateManques")}
             </div>
             <div className="mt-0.5 text-xl font-semibold text-rose-600 sm:mt-1 sm:text-2xl">
-              {stats.late + stats.missed}
+              {stats.late + stats.early + stats.missed}
             </div>
             <div className="mt-0.5 text-xs text-slate-400">
-              {tA("enRetardManque", { late: stats.late, missed: stats.missed })}
+              {tA("horsDateManque", {
+                late: stats.late,
+                early: stats.early,
+                missed: stats.missed,
+              })}
             </div>
           </CardContent>
         </Card>
@@ -383,7 +390,7 @@ export function AssignmentsCalendar({
           formats — alors que c'est lui qui dit à qui incombe le geste. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {(
-          ["on_time", "late", "missed", "scheduled"] as CalendarStatusVisual[]
+          ["on_time", "early", "late", "missed", "scheduled"] as CalendarStatusVisual[]
         ).map((s) => (
           <span
             key={s}

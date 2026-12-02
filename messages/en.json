@@ -1038,6 +1038,7 @@
     },
     "calendar": {
       "on_time": "On time",
+      "early": "Early",
       "late": "Late",
       "missed": "Missed",
       "scheduled": "Scheduled"

@@ -300,8 +300,8 @@
     "rienAPublierAujourdHui": "Rien à publier aujourd'hui.",
     "tauxALHeure": "Taux à l'heure",
     "aLHeure": "À l'heure",
-    "enRetardManques": "En retard + manqués",
-    "enRetardManque": "{late} en retard · {missed} {missed, plural, one {manqué} other {manqués}}",
+    "horsDateManques": "Hors date + manqués",
+    "horsDateManque": "{late} en retard{early, plural, =0 {} other { · # en avance}} · {missed} {missed, plural, one {manqué} other {manqués}}",
     "aVenir": "À venir",
     "statutsCalculesEnHeureDe": "Statuts calculés en heure de Paris.",
     "compteCreatriceEllePublie": "compte créatrice (elle publie)",
@@ -394,6 +394,7 @@
   "calStatusFilter": {
     "all": "Tous statuts",
     "on_time": "À l'heure",
+    "early": "En avance",
     "late": "En retard",
     "missed": "Manqué",
     "scheduled": "Prévu"

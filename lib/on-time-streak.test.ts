@@ -31,6 +31,16 @@ describe("onTimeStreak", () => {
     expect(onTimeStreak(rows, NOW)).toEqual({ current: 3, best: 3 });
   });
 
+  it("publier en avance casse la série, comme le retard (taux strict)", () => {
+    const rows = [
+      post(10, at(10, 19)),
+      post(12, at(11, 20)), // prévu le 12, sorti le 11 : en avance
+      post(14, at(14, 18)),
+      post(15, at(15, 21)),
+    ];
+    expect(onTimeStreak(rows, NOW)).toEqual({ current: 2, best: 2 });
+  });
+
   it("un manqué casse la série, un post à venir ne l'interrompt pas", () => {
     const rows = [
       post(8, at(8, 12)),

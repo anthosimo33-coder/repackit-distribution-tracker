@@ -3,6 +3,7 @@ import {
   CalendarClockIcon,
   CheckCircle2Icon,
   ClockIcon,
+  FastForwardIcon,
   type LucideIcon,
 } from "lucide-react";
 import type { CalendarStatus } from "@/lib/calendar-status";
@@ -24,6 +25,14 @@ export const CALENDAR_STATUS_META: Record<
     dot: "bg-emerald-500",
     Icon: CheckCircle2Icon,
     labelKey: "status.calendar.on_time",
+  },
+  // Publié AVANT le jour prévu : hors date, mais pas un retard — teinte à part,
+  // ni le vert de « à l'heure » (le taux reste strict) ni l'ambre du retard.
+  early: {
+    chip: "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100",
+    dot: "bg-sky-500",
+    Icon: FastForwardIcon,
+    labelKey: "status.calendar.early",
   },
   late: {
     chip: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",

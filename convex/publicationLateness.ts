@@ -224,6 +224,7 @@ export async function eveningUnpublishedReports(
       posts: detail,
       tally: stats.get(creatorId) ?? {
         onTime: 0,
+        early: 0,
         late: 0,
         missed: 0,
         scheduled: 0,

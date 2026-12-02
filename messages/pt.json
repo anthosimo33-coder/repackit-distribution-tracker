@@ -1038,6 +1038,7 @@
     },
     "calendar": {
       "on_time": "No prazo",
+      "early": "Adiantado",
       "late": "Atrasado",
       "missed": "Perdido",
       "scheduled": "Previsto"

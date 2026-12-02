@@ -139,6 +139,72 @@ test.describe("Admin — vue calendrier de publication", () => {
   });
 
   /**
+   * Un post sorti AVANT son jour prévu s'affichait « En retard » (Hugo, Kopycat,
+   * prévu le 02/12/2026, publié le 01/12). Il a son statut : « En avance » —
+   * hors date comme le retard (le taux reste strict), mais sous son nom.
+   */
+  test("un post publié avant son jour prévu s'affiche « En avance », pas « En retard »", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const ts = Date.now();
+    const creatorName = `[E2E_TEST] CalAvance ${ts}`;
+    const C = await createCreatorSession(convexUrl, {
+      name: creatorName,
+      email: `e2e-creator-calavance-${ts}@repackit.test`,
+      password: "creator-calavance-12345",
+    });
+    const fid = (await createFormatWithRate(admin, {
+      name: `[E2E_TEST] CalAvance Fmt ${ts}`,
+      type: "short",
+      rateModel: { basePerPost: 30 },
+    })) as Id<"formats">;
+    const handle = `@e2ecalavance${ts}`;
+    const target = await availableTarget({
+      e2eClient: admin,
+      creatorId: C.creatorId,
+      platform: "TikTok",
+      handle,
+    });
+    await admin.mutation(api.assignments.assignFormat, {
+      formatId: fid,
+      creatorId: C.creatorId,
+      targets: [target],
+      postsPerCreator: 1,
+      dueDate: ts + 7 * DAY,
+    });
+    const row = (await admin.query(api.assignments.listAssignments, {})).find(
+      (a) => a.formatId === fid && a.creatorId === C.creatorId,
+    )!;
+    // Prévu AUJOURD'HUI (toujours dans le mois affiché), sorti HIER à midi.
+    await admin.mutation(api.assignments.setAssignmentPostDate, {
+      id: row._id,
+      postDate: todayMidnight(),
+    });
+    await admin.mutation(api.assignments.confirmPublicationAsAdmin, {
+      id: row._id,
+      urls: [{ platform: "TikTok", url: `https://www.tiktok.com/${handle}/video/78${ts}` }],
+      publishedAt: todayMidnight() - 12 * 3_600_000,
+      allowBackdate: true,
+    });
+
+    await page.goto(adminPath("/assignments"));
+    await expect(page.getByText(/\d+ \/ \d+ livrable/)).toBeVisible();
+    await page.locator("button").filter({ hasText: "Tous créateurs" }).click();
+    await page.locator('[role="option"]').filter({ hasText: creatorName }).click();
+    await page.keyboard.press("Escape");
+
+    const nom = creatorName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // PRÉSENCE de la vignette d'abord, puis son statut : « En avance », jamais « En retard ».
+    await expect(page.getByTitle(new RegExp(nom))).toBeVisible();
+    await expect(page.getByTitle(new RegExp(`${nom} · .* · En avance`))).toBeVisible();
+    await expect(page.getByTitle(new RegExp(`${nom} · .* · En retard`))).toHaveCount(0);
+    // La carte des hors date le nomme ; la légende l'explique.
+    await expect(page.getByText("0 en retard · 1 en avance · 0 manqué", { exact: true })).toBeVisible();
+    await expect(page.getByText("En avance", { exact: true }).first()).toBeVisible();
+  });
+
+  /**
    * Une mission ABANDONNÉE garde son jour prévu (l'abandon ne touche que le
    * statut), mais elle ne sortira jamais. Le calendrier la dessinait comme un
    * post « prévu » et la comptait dans le rappel du jour : 03/10/2026, dix

@@ -364,6 +364,7 @@ export const lirePonctualite = mcpPermissionQuery("content.analytics")({
       tauxALHeurePct: s.tally.rate === null ? null : Math.round(s.tally.rate * 100),
       aLHeure: s.tally.onTime,
       enRetard: s.tally.late,
+      enAvance: s.tally.early,
       manques: s.tally.missed,
       aVenir: s.tally.scheduled,
       postsPasses: s.tally.past,
@@ -2873,7 +2874,8 @@ export function jarviaServer(
         const horizon = typeof args.jours === "number" ? args.jours : 7;
         const libelles = {
           on_time: "à l'heure",
-          late: "publié hors date",
+          early: "publié en avance",
+          late: "publié en retard",
           missed: "manqué",
           scheduled: "prévu",
         } as const;
@@ -2917,7 +2919,10 @@ export function jarviaServer(
           ({ r }) => isSameLocalDay(r.postDate!, maintenant) && r.postedAt == null,
         );
         const manques = planifiees.filter((p) => p.statut === "missed").sort((a, b) => parJour(b, a));
-        const horsDate = planifiees.filter((p) => p.statut === "late").sort((a, b) => parJour(b, a));
+        // Hors date = publié un autre jour que prévu : après (en retard) OU avant (en avance).
+        const horsDate = planifiees
+          .filter((p) => p.statut === "late" || p.statut === "early")
+          .sort((a, b) => parJour(b, a));
         const limiteAVenir = plannedDayKeyAfter(maintenant, horizon);
         const aujourdhuiCle = plannedDayKey(maintenant);
         const aVenir = planifiees
@@ -2947,7 +2952,9 @@ export function jarviaServer(
           aVenir: { jusquAu: limiteAVenir, ...liste(aVenir) },
           ponctualite: {
             aLHeure: tally.onTime,
-            horsDate: tally.late,
+            horsDate: tally.late + tally.early,
+            enRetard: tally.late,
+            enAvance: tally.early,
             manques: tally.missed,
             prevus: tally.scheduled,
             postsPasses: tally.past,
@@ -2956,7 +2963,7 @@ export function jarviaServer(
           sansDateDePublication: { total: nus.length, aFaire: nus.filter((r) => r.postedAt == null).length },
           lecture: [
             "Statut jugé dans le FUSEAU de la créatrice (une publication du 8 au soir à New York n'est pas en retard parce qu'il est déjà le 9 à Paris) ; le jour prévu est un jour de Paris.",
-            "« manqué » = jour prévu passé chez elle, rien de publié ; « publié hors date » = publié, mais pas le jour prévu ; « prévu » compte le jour même (elle a encore la soirée).",
+            "« manqué » = jour prévu passé chez elle, rien de publié ; « publié en retard » / « publié en avance » = publié après / avant le jour prévu (les deux sont hors date et comptent contre le taux) ; « prévu » compte le jour même (elle a encore la soirée).",
             "Taux à l'heure = à l'heure ÷ posts passés (hors « prévu ») — le même chiffre que le calendrier et les notifications de retard. Les posts sans date de publication n'y entrent pas.",
           ],
         });

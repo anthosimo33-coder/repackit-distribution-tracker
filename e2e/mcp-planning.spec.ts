@@ -24,7 +24,16 @@ type Planning = {
   manques: Liste;
   publiesHorsDate: Liste;
   aVenir: Liste & { jusquAu: string };
-  ponctualite: { aLHeure: number; horsDate: number; manques: number; prevus: number; postsPasses: number; tauxALHeurePct: number | null };
+  ponctualite: {
+    aLHeure: number;
+    horsDate: number;
+    enRetard: number;
+    enAvance: number;
+    manques: number;
+    prevus: number;
+    postsPasses: number;
+    tauxALHeurePct: number | null;
+  };
   sansDateDePublication: { total: number; aFaire: number };
 };
 
@@ -35,6 +44,7 @@ type Ponctualite = {
     tauxALHeurePct: number | null;
     aLHeure: number;
     enRetard: number;
+    enAvance: number;
     manques: number;
     aVenir: number;
     postsPasses: number;
@@ -72,9 +82,10 @@ const jourParis = (ts: number) =>
  * Outil MCP `planning` — le calendrier de l'écran Assignments, par le MÊME statut
  * (`convex/calendarStatus.calendarStatus`) et le MÊME taux (`onTimeTally`).
  *
- * Projet DÉDIÉ, une créatrice (fuseau Paris par défaut), sept livrables :
- * prévu aujourd'hui, manqué (J−3), publié à l'heure (J−5), publié hors date
- * (prévu J−6, sorti J−4), à venir (J+3), au-delà de l'horizon (J+12), sans date.
+ * Projet DÉDIÉ, une créatrice (fuseau Paris par défaut), huit livrables :
+ * prévu aujourd'hui, manqué (J−3), publié à l'heure (J−5), publié en retard
+ * (prévu J−6, sorti J−4), à venir (J+3), au-delà de l'horizon (J+12), publié en
+ * avance (prévu J+2, sorti J−1), sans date.
  */
 test.describe("Outil MCP planning", () => {
   test("aujourd'hui, manqués, hors date, à venir, ponctualité : le calendrier de l'écran", async ({ page }) => {
@@ -93,7 +104,7 @@ test.describe("Outil MCP planning", () => {
         projectId,
         name: `[E2E_TEST] MCP Planning ${ts}`,
         montantFixe: 0,
-        nbVideosCible: 7,
+        nbVideosCible: 8,
         tauxCPM: 2,
       });
       const formatId = await createFormatWithRate(admin, {
@@ -119,14 +130,14 @@ test.describe("Outil MCP planning", () => {
         formatId,
         creatorId,
         targets: [target],
-        postsPerCreator: 7,
+        postsPerCreator: 8,
         dueDate: ts + 30 * DAY,
         pricingId,
       });
       const lignes = (await admin.query(api.assignments.listAssignments, { projectId })).filter(
         (a) => a.creatorId === creatorId,
       );
-      expect(lignes).toHaveLength(7);
+      expect(lignes).toHaveLength(8);
       const aujourdhui = jourParis(ts);
       // Un jour prévu = minuit à Paris (c'est ainsi que l'écran le pose).
       const prevu = (n: number) => parisDayStartMs(shiftDay(aujourdhui, n));
@@ -139,7 +150,7 @@ test.describe("Outil MCP planning", () => {
           publishedAt: midi(jour),
           allowBackdate: true,
         });
-      const [aj, manque, aLHeure, horsDate, bientot, loin] = lignes;
+      const [aj, manque, aLHeure, horsDate, bientot, loin, enAvance] = lignes;
       await admin.mutation(api.assignments.setAssignmentPostDate, { projectId, id: aj._id, postDate: prevu(0) });
       await admin.mutation(api.assignments.setAssignmentPostDate, { projectId, id: manque._id, postDate: prevu(-3) });
       await admin.mutation(api.assignments.setAssignmentPostDate, { projectId, id: aLHeure._id, postDate: prevu(-5) });
@@ -148,7 +159,10 @@ test.describe("Outil MCP planning", () => {
       await publier(horsDate._id, -4, 2);
       await admin.mutation(api.assignments.setAssignmentPostDate, { projectId, id: bientot._id, postDate: prevu(3) });
       await admin.mutation(api.assignments.setAssignmentPostDate, { projectId, id: loin._id, postDate: prevu(12) });
-      // Le 7e reste sans date de publication.
+      // Prévu dans deux jours, déjà sorti hier : en avance — ni « à venir », ni « en retard ».
+      await admin.mutation(api.assignments.setAssignmentPostDate, { projectId, id: enAvance._id, postDate: prevu(2) });
+      await publier(enAvance._id, -1, 3);
+      // Le 8e reste sans date de publication.
 
       // ── Une clé, depuis l'écran ─────────────────────────────────────────────
       await page.goto(adminPath("/comptes"));
@@ -165,20 +179,24 @@ test.describe("Outil MCP planning", () => {
         expect.objectContaining({ jourPrevu: aujourdhui, statut: "prévu", compte: handle }),
       ]);
       expect(r.manques.posts.map((p) => [p.jourPrevu, p.statut])).toEqual([[shiftDay(aujourdhui, -3), "manqué"]]);
+      // Hors date = après OU avant le jour prévu, chacun sous son nom (jour prévu décroissant).
       expect(r.publiesHorsDate.posts).toEqual([
-        expect.objectContaining({ jourPrevu: shiftDay(aujourdhui, -6), statut: "publié hors date", publieLe: shiftDay(aujourdhui, -4) }),
+        expect.objectContaining({ jourPrevu: shiftDay(aujourdhui, 2), statut: "publié en avance", publieLe: shiftDay(aujourdhui, -1) }),
+        expect.objectContaining({ jourPrevu: shiftDay(aujourdhui, -6), statut: "publié en retard", publieLe: shiftDay(aujourdhui, -4) }),
       ]);
       // Horizon par défaut 7 jours : J+3 oui, J+12 non.
       expect(r.aVenir.posts.map((p) => p.jourPrevu)).toEqual([shiftDay(aujourdhui, 3)]);
-      // 1 à l'heure ÷ 3 passés (à l'heure, hors date, manqué) = 33,3 % ; 3 prévus
-      // (aujourd'hui compte comme prévu : la journée n'est pas finie).
+      // 1 à l'heure ÷ 4 passés (à l'heure, en retard, en avance, manqué) = 25 % ;
+      // 3 prévus (aujourd'hui compte comme prévu : la journée n'est pas finie).
       expect(r.ponctualite).toEqual({
         aLHeure: 1,
-        horsDate: 1,
+        horsDate: 2,
+        enRetard: 1,
+        enAvance: 1,
         manques: 1,
         prevus: 3,
-        postsPasses: 3,
-        tauxALHeurePct: 33.3,
+        postsPasses: 4,
+        tauxALHeurePct: 25,
       });
       expect(r.sansDateDePublication).toEqual({ total: 1, aFaire: 1 });
 
@@ -189,12 +207,13 @@ test.describe("Outil MCP planning", () => {
           .map((a) => ({ postDate: a.postDate, postedAt: a.postedAt, timeZone: a.creatorTimezone })),
         Date.now(),
       );
-      expect([r.ponctualite.aLHeure, r.ponctualite.horsDate, r.ponctualite.manques, r.ponctualite.prevus]).toEqual([
-        ecran.onTime,
-        ecran.late,
-        ecran.missed,
-        ecran.scheduled,
-      ]);
+      expect([
+        r.ponctualite.aLHeure,
+        r.ponctualite.enRetard,
+        r.ponctualite.enAvance,
+        r.ponctualite.manques,
+        r.ponctualite.prevus,
+      ]).toEqual([ecran.onTime, ecran.late, ecran.early, ecran.missed, ecran.scheduled]);
 
       // ── Un horizon plus long ramène J+12 ───────────────────────────────────
       const loinR = await outil(url, token, { projet: slug, jours: 14 });
@@ -206,11 +225,12 @@ test.describe("Outil MCP planning", () => {
       expect(tout.periode).toBe("tout l'historique");
       expect(tout.createatrices.find((c) => c.createatrice === nomCamille)).toMatchObject({
         aLHeure: 1,
-        enRetard: 1, // hors date (prévu J−6, sorti J−4)
+        enRetard: 1, // prévu J−6, sorti J−4
+        enAvance: 1, // prévu J+2, sorti J−1
         manques: 1,
         aVenir: 3, // aujourd'hui, J+3, J+12
-        postsPasses: 3,
-        tauxALHeurePct: 33,
+        postsPasses: 4,
+        tauxALHeurePct: 25,
       });
       // Du J−5 au J−3 : le « à l'heure » (J−5) et le manqué (J−3) — le hors date,
       // PRÉVU le J−6, n'en est pas, même s'il est sorti le J−4.
@@ -223,6 +243,7 @@ test.describe("Outil MCP planning", () => {
       expect(semaine.createatrices.find((c) => c.createatrice === nomCamille)).toMatchObject({
         aLHeure: 1,
         enRetard: 0,
+        enAvance: 0,
         manques: 1,
         aVenir: 0,
         postsPasses: 2,
@@ -380,6 +401,8 @@ test.describe("Outil MCP planning", () => {
       expect(r.ponctualite).toEqual({
         aLHeure: 0,
         horsDate: 0,
+        enRetard: 0,
+        enAvance: 0,
         manques: 1,
         prevus: 2, // aujourd'hui + J+2
         postsPasses: 1,
