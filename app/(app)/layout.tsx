@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
     // (iOS ne lit pas `display: standalone` du manifeste, seulement ceci).
     appleWebApp: {
       capable: true,
-      title: "Jarvis", // i18n-exempt: nom de marque de l'app installée, identique dans toutes les langues
+      title: "Jarvia", // i18n-exempt: nom de marque de l'app installée, identique dans toutes les langues
       statusBarStyle: "default",
     },
   };

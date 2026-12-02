@@ -582,7 +582,7 @@ arbitrages qui restent.
 | veille | **radar** | D5, tranché — déjà le nom de l'item de nav |
 | bio | **bio** | inchangé |
 | **la marque / l'expéditeur** | **Jarvia** | D2 — e-mails et communications sortantes |
-| **le nom de l'outil** | **Jarvis Creator Studio** | D2 — interface, metadata, login. **Les deux coexistent, ne pas unifier** |
+| **le nom de l'outil** | **Jarvia Creator Studio** | D2 révisée le 2026-12-02 — interface, metadata, login. Plus aucun « Jarvis » |
 
 **Orthographe : anglais US** (D3). Seule correction à porter :
 `tracker.quadrant.subtitle` → `travelled` devient `traveled`.
@@ -603,6 +603,10 @@ hors scope ») devient faux et **doit être amendé dans le commit de B1**.
 « **Jarvis Creator Studio** » = le nom de l'outil (interface, metadata, login).
 Règle à porter au glossaire ; **ne pas unifier**, ne pas « corriger » l'un vers
 l'autre au fil des extractions.
+
+> **Révisée le 2026-12-02 — remplacée.** Le nom est **Jarvia** partout, comme le
+> domaine (jarvia-creator-studio.com) : l'outil s'appelle « **Jarvia Creator
+> Studio** » (metadata, manifeste, logo, /join). Ne pas réintroduire « Jarvis ».
 
 **D3 — Anglais **US**. ✅ TRANCHÉ**
 `travelled` → `traveled` dans `tracker.quadrant.subtitle` (seule occurrence UK du

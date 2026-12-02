@@ -16,12 +16,12 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Jarvis Creator Studio",
-    short_name: "Jarvis",
+    name: "Jarvia Creator Studio",
+    short_name: "Jarvia",
     // Le manifeste est un fichier unique, lu avant toute session : aucune langue
     // n'y est connue. On s'en tient au nom de marque plutôt qu'à une phrase
     // française servie aux créatrices anglophones.
-    description: "Jarvis Creator Studio",
+    description: "Jarvia Creator Studio",
     start_url: "/app",
     scope: "/",
     display: "standalone",

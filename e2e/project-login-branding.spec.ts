@@ -23,8 +23,8 @@ if (!convexUrl) throw new Error("NEXT_PUBLIC_CONVEX_URL not set");
  *
  * Contextes navigateur VIERGES : ces pages sont publiques (pré-session).
  */
-test.describe("Branding — login par projet + login générique Jarvis", () => {
-  test("slug → nom projet + login rôle ; slug inconnu → introuvable ; /login → Jarvis", async ({
+test.describe("Branding — login par projet + login générique Jarvia", () => {
+  test("slug → nom projet + login rôle ; slug inconnu → introuvable ; /login → Jarvia", async ({
     browser,
   }) => {
     test.setTimeout(90_000);
