@@ -173,7 +173,7 @@ describe("le retard se juge CHEZ ELLE, pas à Paris", () => {
   });
 });
 
-describe("calendarStatus — 4 cas + bords (aucune tolérance)", () => {
+describe("calendarStatus — 5 cas + bords (aucune tolérance)", () => {
   it("none : pas de date de post planifiée", () => {
     expect(
       calendarStatus({ postDate: null, postedAt: null, now: at(2026, 7, 15) }),
@@ -218,14 +218,53 @@ describe("calendarStatus — 4 cas + bords (aucune tolérance)", () => {
     ).toBe("late");
   });
 
-  it("en retard : publié un AUTRE jour même antérieur (0 tolérance)", () => {
+  it("en avance : publié un jour ANTÉRIEUR (J−1) — hors date, mais pas en retard", () => {
     expect(
       calendarStatus({
         postDate: at(2026, 7, 15),
         postedAt: at(2026, 7, 14),
         now: at(2026, 7, 15),
       }),
-    ).toBe("late");
+    ).toBe("early");
+  });
+
+  it("en avance : le cas de Hugo (Kopycat), prévu le 02/12, sorti le 01/12", () => {
+    // Le calendrier l'affichait « En retard » (relevé prod du 02/12/2026).
+    expect(
+      calendarStatus({
+        postDate: at(2026, 12, 2, 0),
+        postedAt: at(2026, 12, 1, 18),
+        now: at(2026, 12, 2, 10),
+      }),
+    ).toBe("early");
+  });
+
+  it("en avance : franchit l'année (01/01 prévu → 31/12 publié)", () => {
+    // Les index de jour se comparent par `<` : un saut d'année ne doit pas les
+    // retourner.
+    expect(
+      calendarStatus({
+        postDate: at(2027, 1, 1, 0),
+        postedAt: at(2026, 12, 31, 20),
+        now: at(2027, 1, 1),
+      }),
+    ).toBe("early");
+  });
+
+  it("en avance : jugé chez ELLE — le 7 à 20 h à New York, prévu le 8", () => {
+    // = le 8 à 02:00 à Paris : à l'heure si on lisait Paris, en avance chez elle.
+    const publie = Date.UTC(2026, 8, 8, 0); // 7 sept. 20:00 à New York (EDT)
+    expect(
+      calendarStatus({ postDate: at(2026, 9, 8, 0), postedAt: publie, now: publie }),
+    ).toBe("on_time");
+    expect(
+      calendarStatus({
+        postDate: at(2026, 9, 8, 0),
+        postedAt: publie,
+        now: publie,
+        timeZone: "America/New_York",
+      }),
+    ).toBe("early");
   });
 
   it("en retard : franchit le mois (30/06 prévu → 01/07 publié)", () => {
@@ -272,7 +311,8 @@ describe("calendarStatus — 4 cas + bords (aucune tolérance)", () => {
 
 describe("helpers", () => {
   it("isPastPost : postés/manqués sont passés, prévu/none non", () => {
-    const past: CalendarStatus[] = ["on_time", "late", "missed"];
+    // L'avance compte : publié, verdict rendu, hors date (taux strict).
+    const past: CalendarStatus[] = ["on_time", "early", "late", "missed"];
     const notPast: CalendarStatus[] = ["scheduled", "none"];
     past.forEach((s) => expect(isPastPost(s)).toBe(true));
     notPast.forEach((s) => expect(isPastPost(s)).toBe(false));
@@ -280,7 +320,7 @@ describe("helpers", () => {
 
   it("labels : une étiquette FR par statut", () => {
     (
-      ["on_time", "late", "missed", "scheduled", "none"] as CalendarStatus[]
+      ["on_time", "early", "late", "missed", "scheduled", "none"] as CalendarStatus[]
     ).forEach((s) => expect(CALENDAR_STATUS_LABEL[s]).toBeTruthy());
   });
 
@@ -403,14 +443,13 @@ describe("lateDays — le SIGNE du décalage, jamais le statut", () => {
     ).toBeNull();
   });
 
-  it("publié EN AVANCE → null (calendarStatus dirait « en retard »)", () => {
+  it("publié EN AVANCE → null, et le statut le dit « en avance »", () => {
     const enAvance = {
       postDate: minuitParis(8, 12),
       postedAt: midiParis(8, 10),
     };
-    // Le statut range l'avance dans `late` — correct pour une pastille « hors
-    // date », faux pour un message qui annonce des jours de retard.
-    expect(calendarStatus({ ...enAvance, now: midiParis(8, 20) })).toBe("late");
+    // Pas de « X jours de retard » pour une avance : statut et message d'accord.
+    expect(calendarStatus({ ...enAvance, now: midiParis(8, 20) })).toBe("early");
     expect(lateDays(enAvance)).toBeNull();
   });
 
@@ -444,6 +483,29 @@ describe("onTimeTally — le dénominateur du taux, une seule fois", () => {
     expect(t.scheduled).toBe(33);
     expect(t.past).toBe(118);
     expect(Math.round(t.rate! * 100)).toBe(63);
+  });
+
+  it("l'avance est hors date : au dénominateur, ni à l'heure ni en retard", () => {
+    // Taux STRICT (décision du 08/09/2026) : publier avant le jour prévu ne
+    // compte pas « à l'heure » — mais s'affiche sous son nom, pas en retard.
+    const t = onTimeTally(
+      [
+        { postDate: HIER, postedAt: HIER }, // à l'heure
+        { postDate: HIER, postedAt: AVANT_HIER }, // en avance
+        { postDate: DEMAIN, postedAt: NOW }, // en avance, jour prévu encore à venir
+        { postDate: AVANT_HIER, postedAt: HIER }, // en retard
+      ],
+      NOW,
+    );
+    expect(t).toEqual({
+      onTime: 1,
+      early: 2,
+      late: 1,
+      missed: 0,
+      scheduled: 0,
+      past: 4,
+      rate: 0.25,
+    });
   });
 
   it("reproduit le taux d'une créatrice : Kelly, 32/35 = 91 %", () => {

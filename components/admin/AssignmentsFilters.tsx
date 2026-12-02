@@ -21,10 +21,12 @@ import { STATUS_FILTER_OPTIONS } from "@/lib/assignment-status-filter";
 export const STATUS_OPTIONS = STATUS_FILTER_OPTIONS;
 
 /** Options du filtre de STATUT CALENDRIER (vue calendrier). Même axe que la
- *  pastille : à l'heure / en retard / manqué / prévu (≠ statut de PRODUCTION). */
+ *  pastille : à l'heure / en avance / en retard / manqué / prévu (≠ statut de
+ *  PRODUCTION). */
 export const CAL_STATUS_OPTIONS = [
   "all",
   "on_time",
+  "early",
   "late",
   "missed",
   "scheduled",

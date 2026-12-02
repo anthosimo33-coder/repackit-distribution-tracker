@@ -214,7 +214,7 @@ export function CreatorPublicationCalendar({
         {/* Légende des statuts (mêmes couleurs/icônes que le pilotage admin). */}
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {(
-            ["on_time", "late", "missed", "scheduled"] as CalendarStatusVisual[]
+            ["on_time", "early", "late", "missed", "scheduled"] as CalendarStatusVisual[]
           ).map((s) => {
             const meta = CALENDAR_STATUS_META[s];
             return (

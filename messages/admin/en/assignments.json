@@ -300,8 +300,8 @@
     "rienAPublierAujourdHui": "Nothing to publish today.",
     "tauxALHeure": "On-time rate",
     "aLHeure": "On time",
-    "enRetardManques": "Late + missed",
-    "enRetardManque": "{late} late · {missed} missed",
+    "horsDateManques": "Off date + missed",
+    "horsDateManque": "{late} late{early, plural, =0 {} other { · # early}} · {missed} missed",
     "aVenir": "Upcoming",
     "statutsCalculesEnHeureDe": "Statuses computed in Paris time.",
     "compteCreatriceEllePublie": "creator account (they publish)",
@@ -394,6 +394,7 @@
   "calStatusFilter": {
     "all": "All statuses",
     "on_time": "On time",
+    "early": "Early",
     "late": "Late",
     "missed": "Missed",
     "scheduled": "Scheduled"
