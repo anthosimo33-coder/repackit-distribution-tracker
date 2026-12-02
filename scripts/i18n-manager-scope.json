@@ -311,6 +311,7 @@
     "components/ui/checkbox.tsx",
     "components/ui/command.tsx",
     "components/ui/input-group.tsx",
+    "components/ui/native-select.tsx",
     "components/ui/popover.tsx",
     "components/ui/switch.tsx",
     "components/ui/table.tsx",
