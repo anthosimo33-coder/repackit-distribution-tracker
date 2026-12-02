@@ -125,7 +125,7 @@ export default function JoinPage({
               <CardTitle className="flex items-center gap-2">
                 <BrandMark size={32} />
                 {/* i18n-exempt: nom de la plateforme (marque) servant de repli — un nom de projet ne se traduit pas, son repli non plus. */}
-                {preview.projectName ?? "Jarvis Creator Studio"}
+                {preview.projectName ?? "Jarvia Creator Studio"}
               </CardTitle>
               <CardDescription>{t("join.welcome", { name: preview.name })}</CardDescription>
             </CardHeader>
