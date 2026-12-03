@@ -24,7 +24,6 @@ import {
   ColLabel,
   DeltaBadge,
   HubCardHeader,
-  HubNotice,
   HubNoticeStack,
   webhookFixItem,
   posthogOutageItem,
@@ -576,16 +575,6 @@ export function OverviewTab({
         </div>
       </Card>
 
-      {/* Le garde-fou reste AU-DESSUS de l'équation : sans lui, les tirets du
-          rang 2 s'afficheraient sans que rien n'en donne la raison. */}
-      {dashboardWhopViolation ? (
-        <HubNotice className="border-red-200 bg-red-50/70 text-red-900">
-          <strong>Chiffres par client suspendus.</strong> L&apos;écart
-          dashboard/Whop dépasse À LA FOIS 5 % ET 5 clients. Un chiffre faux est
-          pire qu&apos;un chiffre absent : on affiche le contrôle, pas le nombre.
-        </HubNotice>
-      ) : null}
-
       {/* ── RANG 2 · L'unitaire, écrit comme une équation ───────────────────
           La soustraction est déjà dans la tête du lecteur ; l'écran la fait.
           Le dénominateur est écrit UNE fois sous le bloc — il est le même pour
@@ -613,10 +602,16 @@ export function OverviewTab({
           />
         </div>
         <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+          {/* Garde-fou en écart : la raison des tirets est écrite LÀ où ils
+              sont, à la place du diviseur qu'on n'utilise pas. Le détail du
+              contrôle est dans la pile d'alertes en tête de page — un second
+              bandeau rouge au milieu de l'écran le répétait. */}
           {joinHint([
-            cur.clients !== null
-              ? `tous ÷ ${denominateurLabel(cur.clients, coh?.whopMembersTotal)}`
-              : null,
+            dashboardWhopViolation
+              ? "masqués : PostHog et Whop ne comptent pas les mêmes nouveaux clients"
+              : cur.clients !== null
+                ? `tous ÷ ${denominateurLabel(cur.clients, coh?.whopMembersTotal)}`
+                : null,
             acquisitionBonus !== null && acquisitionBonus.sourceValue > 0
               ? `dont ${convertedValue(acquisitionBonus)} de ${
                   hasChallenge && hasTiers

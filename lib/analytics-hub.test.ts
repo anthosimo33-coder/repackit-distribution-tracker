@@ -402,6 +402,7 @@ describe("buildCoherenceChecks", () => {
     reachSteps: cleanReach,
     currencyCount: 1,
     dashboardClients: 21,
+    posthogNewClients: 21,
     // Whop des DEUX unités : 21 abonnements portés par 21 personnes. Le contrôle
     // ne compare que les personnes (cf « clients acquis » plus bas).
     whopMembers: 21,
@@ -429,7 +430,7 @@ describe("buildCoherenceChecks", () => {
     const m = byKey(
       buildCoherenceChecks({
         ...base,
-        dashboardClients: 19,
+        posthogNewClients: 19,
         whopMembers: 21,
         whopClients: 21,
       }),
@@ -441,7 +442,7 @@ describe("buildCoherenceChecks", () => {
     const m = byKey(
       buildCoherenceChecks({
         ...base,
-        dashboardClients: 10,
+        posthogNewClients: 10,
         whopMembers: 21,
         whopClients: 21,
       }),
@@ -452,7 +453,7 @@ describe("buildCoherenceChecks", () => {
   it("affiche la cause (memberships antérieurs à l'instrumentation)", () => {
     const checks = buildCoherenceChecks({
       ...base,
-      dashboardClients: 19,
+      posthogNewClients: 19,
       whopMembers: 20,
       whopClients: 20,
       whopExcludedPre: 2,
@@ -486,6 +487,7 @@ describe("buildCoherenceChecks", () => {
         ...base,
         sequentialSteps: steps,
         reachSteps: steps,
+        posthogNewClients: 25,
         dailyClientsSum: 54,
       }),
     );
@@ -499,21 +501,23 @@ describe("buildCoherenceChecks", () => {
         ...base,
         sequentialSteps: steps,
         reachSteps: steps,
+        posthogNewClients: 25,
         dailyClientsSum: 24,
       }),
     );
     expect(m.get("sum_daily_clients_le_total")).toBe("ok");
   });
 
-  it("subscription_completed brut > séquentiel → défaut exposé (info, pas masqué)", () => {
+  it("nouveaux clients > séquentiel → exposé (info, pas masqué)", () => {
     const m = byKey(
       buildCoherenceChecks({
         ...base,
         sequentialSteps: [{ key: "subscription_completed", label: "", count: 20 }],
         reachSteps: [{ key: "subscription_completed", label: "", count: 25 }],
+        posthogNewClients: 25,
       }),
     );
-    expect(m.get("subscription_double_instrumentation")).toBe("info");
+    expect(m.get("new_clients_without_full_path")).toBe("info");
   });
 
   // Contrôle CROISÉ PAR JOUR (le cas que les totaux ne voyaient pas — 3e occurrence).
@@ -1537,6 +1541,7 @@ describe("clients acquis — une seule unité, un seul dénominateur", () => {
     ],
     currencyCount: 1,
     dashboardClients: 144,
+    posthogNewClients: 149,
     // Base comparable : 153 abonnements pour 144 personnes.
     whopMembers: 153,
     whopClients: 144,
@@ -1574,7 +1579,7 @@ describe("clients acquis — une seule unité, un seul dénominateur", () => {
     const c = find(
       buildCoherenceChecks({
         ...prod,
-        reachSteps: [{ key: "subscription_completed", label: "", count: 120 }],
+        posthogNewClients: 120,
         unitCostDenominator: 145,
       }),
       "dashboard_vs_whop",
@@ -1612,6 +1617,101 @@ describe("clients acquis — une seule unité, un seul dénominateur", () => {
 });
 
 /**
+ * Les deux contrôles de Fiabilité qui mêlaient les RENOUVELLEMENTS aux nouveaux
+ * clients. Relevé de prod du 2026-12-03 (Snytch, 90 jours, exclusions de la
+ * synchro) :
+ *  - atteinte brute 1 063 personnes, dont 955 nouveaux abonnés et 108 qui
+ *    n'ont fait que renouveler ; tunnel séquentiel 865, tous nouveaux ;
+ *  - Σ des nouveaux clients/jour 1 221 = 955 + 266 jours de plus, portés par
+ *    181 personnes vues plusieurs jours (88 sur un seul abonnement).
+ */
+describe("Fiabilité — nouveaux clients, sans les renouvellements", () => {
+  const find = (checks: CoherenceCheck[], key: string) => checks.find((c) => c.key === key);
+  const prod0312 = {
+    sequentialSteps: [{ key: "subscription_completed", label: "", count: 865 }],
+    reachSteps: [{ key: "subscription_completed", label: "", count: 1063 }],
+    currencyCount: 1,
+    dashboardClients: 865,
+    posthogNewClients: 955,
+    posthogNewClientsDays: { extraDays: 266, multiDayPersons: 181, multiDayOneMembership: 88 },
+    whopMembers: 1073,
+    whopClients: 940,
+    dailyClientsSum: 1221,
+  };
+
+  it("brut > séquentiel n'est plus une « double émission » : 90 sans parcours, 108 renouvellements", () => {
+    const checks = buildCoherenceChecks(prod0312);
+    expect(find(checks, "subscription_double_instrumentation")).toBeUndefined();
+    const c = find(checks, "new_clients_without_full_path");
+    expect(c?.status).toBe("info");
+    expect(c?.detail).toContain("955 nouveaux clients PostHog, 865 au bout du tunnel séquentiel");
+    expect(c?.detail).toContain("90 sans parcours complet");
+    expect(c?.detail).toContain("108 personne(s) qui n'ont fait que renouveler");
+    expect(c?.detail).not.toMatch(/client ET serveur/);
+  });
+
+  it("parcours complet pour tous les nouveaux clients → rien à signaler", () => {
+    const checks = buildCoherenceChecks({ ...prod0312, posthogNewClients: 865 });
+    expect(find(checks, "new_clients_without_full_path")).toBeUndefined();
+  });
+
+  it("sans le compte des nouveaux clients : pas de repli sur l'atteinte brute", () => {
+    const checks = buildCoherenceChecks({ ...prod0312, posthogNewClients: null });
+    expect(find(checks, "new_clients_without_full_path")).toBeUndefined();
+    expect(find(checks, "sum_daily_clients_le_total")).toBeUndefined();
+  });
+
+  it("Σ par jour = nouveaux clients + jours de plus → ok, et le détail le décompose", () => {
+    const c = find(buildCoherenceChecks(prod0312), "sum_daily_clients_le_total");
+    expect(c?.status).toBe("ok");
+    expect(c?.detail).toBe(
+      "Σ jours 1221 = 955 nouveaux clients + 266 jour(s) de plus pour 181 personne(s) vue(s) plusieurs jours, dont 88 sur un seul abonnement",
+    );
+  });
+
+  it("quelques jours d'écart entre deux requêtes du même cron : ok, sans diagnostic", () => {
+    const c = find(
+      buildCoherenceChecks({ ...prod0312, dailyClientsSum: 1223 }),
+      "sum_daily_clients_le_total",
+    );
+    expect(c?.status).toBe("ok");
+    expect(c?.detail).toContain("1221 attendus");
+    expect(c?.detail).not.toContain("double comptage");
+  });
+
+  it("une Σ qui dépasse l'attendu reste un double comptage (le bug des 54 vs 25)", () => {
+    const c = find(
+      buildCoherenceChecks({
+        ...prod0312,
+        posthogNewClients: 25,
+        posthogNewClientsDays: { extraDays: 0, multiDayPersons: 0, multiDayOneMembership: 0 },
+        dailyClientsSum: 54,
+      }),
+      "sum_daily_clients_le_total",
+    );
+    expect(c?.status).toBe("violation");
+    expect(c?.detail).toContain("double comptage");
+  });
+
+  it("une Σ très en dessous de l'attendu : la série perd des jours", () => {
+    const c = find(
+      buildCoherenceChecks({ ...prod0312, dailyClientsSum: 700 }),
+      "sum_daily_clients_le_total",
+    );
+    expect(c?.status).toBe("violation");
+    expect(c?.detail).toContain("perd des jours");
+  });
+
+  it("sans la décomposition : comparaison au total des NOUVEAUX clients", () => {
+    const { posthogNewClientsDays: _sans, ...sansJours } = prod0312;
+    void _sans;
+    const c = find(buildCoherenceChecks(sansJours), "sum_daily_clients_le_total");
+    expect(c?.detail).toContain("total 955");
+    expect(c?.detail).not.toContain("1063");
+  });
+});
+
+/**
  * CALIBRAGE — alerter sur l'INEXPLIQUÉ, pas sur l'écart brut.
  *
  * Le contrôle comparait 159 personnes PostHog à 153 personnes Whop et jugeait
@@ -1645,6 +1745,7 @@ describe("dashboard_vs_whop — alerte sur l'inexpliqué", () => {
     reachSteps: [{ key: "subscription_completed", label: "", count: 159 }],
     currencyCount: 1,
     dashboardClients: 154,
+    posthogNewClients: 159,
     whopMembers: 163,
     whopClients: 153,
     whopMembersTotal: 164,
@@ -1691,7 +1792,7 @@ describe("dashboard_vs_whop — alerte sur l'inexpliqué", () => {
     const c = find(
       buildCoherenceChecks({
         ...prod,
-        reachSteps: [{ key: "subscription_completed", label: "", count: 220 }],
+        posthogNewClients: 220,
       }),
     );
     expect(c?.status).toBe("violation");
@@ -1712,7 +1813,7 @@ describe("dashboard_vs_whop — alerte sur l'inexpliqué", () => {
     const { windowReconciliation: _omit, ...sansRec } = prod;
     const c = find(buildCoherenceChecks(sansRec));
     expect(c?.status).toBe("info"); // 159 vs 153 = 6, 3.9 % → sous les seuils
-    expect(c?.detail).toContain("159 personnes vs 153");
+    expect(c?.detail).toContain("159 nouveaux clients (personnes) vs 153");
   });
 });
 

@@ -434,6 +434,8 @@ export const POSTHOG_CACHE_KEYS = {
   freePlan: "freePlan",
   // ─── Réconciliation clients PostHog ↔ Whop par membership_id ──────────────
   subsByMembership: "subsByMembership",
+  /** Nouveaux abonnés (personnes, hors renouvellements) — cf QUERIES.newSubscribers. */
+  newSubscribers: "newSubscribers",
   // ─── Rétention — questionnaire de résiliation de l'app (cf convex/cancelReasons)
   cancelFlow: "cancelFlow",
   cancelServer: "cancelServer",
@@ -451,6 +453,20 @@ export const POSTHOG_CACHE_KEYS = {
  */
 export interface SubsByMembershipPayload {
   rows: { day: string; membershipId: string; persons: number }[];
+}
+
+/** Personnes distinctes ayant un `subscription_completed` HORS renouvellement. */
+export interface NewSubscribersPayload {
+  persons: number;
+  /**
+   * Jours EN PLUS du premier, toutes personnes confondues : Σ(jours d'émission
+   * par personne) − personnes. Absent dans un cache écrit avant son ajout.
+   */
+  extraDays?: number;
+  /** Personnes ayant émis sur au moins deux jours Paris. */
+  multiDayPersons?: number;
+  /** …dont celles dont tous les events portent UN SEUL membership_id. */
+  multiDayOneMembership?: number;
 }
 
 export interface OverviewPayload {
@@ -1285,6 +1301,41 @@ WHERE event = 'subscription_completed'
 GROUP BY d, membership_id
 ORDER BY d
 LIMIT 10000`,
+
+  /**
+   * Nouveaux abonnés de la fenêtre, en PERSONNES — le côté PostHog du contrôle
+   * « Clients dashboard vs Whop ». Ce contrôle lisait l'atteinte brute du funnel
+   * (`uniqIf(person_id, subscription_completed)`), qui compte AUSSI les
+   * renouvellements : la fenêtre glisse, les clients acquis avant son début en
+   * sortent côté Whop (« antérieur à l'instrumentation ») mais leurs
+   * renouvellements y restent côté PostHog. Relevé du 2026-12-03 : 1 063
+   * personnes au brut, 955 hors renouvellement, 940 côté Whop — l'écart de 124
+   * qui suspendait les chiffres par client était à 109 fait de renouvellements.
+   * Même filtre que `overview.subs` et `subsByMembership`, donc même définition
+   * que la réconciliation par membership.
+   *
+   * Les trois autres colonnes disent ce que vaut la Σ de `overview.subs` (une
+   * personne y compte une fois PAR JOUR où elle émet) : `persons + extra_days`.
+   * Relevé du 03/12 : 955 personnes, 266 jours en plus, portés par 181
+   * personnes vues plusieurs jours — 93 à plusieurs abonnements, 88 à un seul.
+   * Même bucket Paris que `overview`, sans quoi l'identité ne tiendrait pas.
+   */
+  newSubscribers: `
+SELECT count() AS persons,
+       sum(n_days) - count() AS extra_days,
+       countIf(n_days >= 2) AS multi_day,
+       countIf(n_days >= 2 AND n_mem = 1) AS multi_day_one_membership
+FROM (
+  SELECT person_id,
+         uniq(toStartOfDay(timestamp, 'Europe/Paris')) AS n_days,
+         uniqIf(toString(properties.membership_id),
+                ifNull(toString(properties.membership_id), '') != '') AS n_mem
+  FROM events
+  WHERE event = 'subscription_completed'
+    AND ifNull(toString(properties.is_renewal), '') != 'true'
+    AND ${WINDOW}${notCounted}
+  GROUP BY person_id
+)`,
 
   /**
    * Funnel GLOBAL — atteinte d'étape (personnes distinctes ayant réalisé chaque
@@ -2988,6 +3039,25 @@ export async function collectProjectEntries(
           persons: cellNum(r, 2),
         })),
       }),
+    ),
+    await collect(
+      POSTHOG_CACHE_KEYS.newSubscribers,
+      apiKey,
+      target,
+      QUERIES.newSubscribers,
+      (rows): NewSubscribersPayload => {
+        // L'agrégat extérieur n'a pas de GROUP BY : il rend toujours UNE ligne.
+        // Son absence est une erreur (cache marqué en erreur), jamais un « 0
+        // nouvel abonné ».
+        const r = rows[0];
+        if (r === undefined) throw new Error("aucune ligne rendue");
+        return {
+          persons: cellNum(r, 0),
+          extraDays: cellNum(r, 1),
+          multiDayPersons: cellNum(r, 2),
+          multiDayOneMembership: cellNum(r, 3),
+        };
+      },
     ),
     await collect(
       POSTHOG_CACHE_KEYS.funnelGlobal,

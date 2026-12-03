@@ -54,6 +54,7 @@ import {
   type AbArmsPayload,
   type AbFlippersPayload,
   type SubsByMembershipPayload,
+  type NewSubscribersPayload,
 } from "./posthogSync";
 import { type ArmLookup } from "./abAttribution";
 import { abRevenueOf, EMPTY_AB_REVENUE, type AbRevenue } from "./abRevenue";
@@ -1844,11 +1845,28 @@ export interface ReliabilityResult {
     sequentialSteps: StepCount[];
     reachSteps: StepCount[];
     currencyCount: number;
-    /** Clients « dashboard » du garde-fou = chaîne SÉQUENTIELLE (concorde Whop). */
+    /** subscription_completed au bout de la chaîne SÉQUENTIELLE (renouvellements compris). */
     dashboardClients: number | null;
-    /** Atteinte BRUTE subscription_completed (double-comptée client+serveur). */
+    /** Atteinte BRUTE subscription_completed (renouvellements compris). */
     reachClients: number | null;
-    /** Σ des clients quotidiens (uniq/jour) — doit rester ≤ au total période. */
+    /**
+     * Côté PostHog du garde-fou « Clients dashboard vs Whop » : personnes ayant
+     * émis un subscription_completed HORS renouvellement sur la fenêtre (cf
+     * QUERIES.newSubscribers). null tant que le cache n'est pas alimenté : le
+     * contrôle est alors « en attente », il ne retombe pas sur un compte qui
+     * mêle les renouvellements.
+     */
+    posthogNewClients: number | null;
+    /**
+     * Ce qui sépare la Σ des nouveaux clients/jour de `posthogNewClients` : une
+     * personne compte une fois par jour où elle émet. null = pas encore mesuré.
+     */
+    posthogNewClientsDays: {
+      extraDays: number;
+      multiDayPersons: number;
+      multiDayOneMembership: number;
+    } | null;
+    /** Σ des nouveaux clients quotidiens (uniq/jour, hors renouvellements). */
     dailyClientsSum: number | null;
     /** Σ des inscrits quotidiens (uniq/jour). */
     dailySignupsSum: number | null;
@@ -2192,17 +2210,32 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
     );
     const stepCount = (steps: StepCount[], key: string): number | null =>
       steps.find((s) => s.key === key)?.count ?? null;
-    // Clients « dashboard » du garde-fou = le SÉQUENTIEL (chaîne complète,
-    // concorde avec Whop), PAS l'atteinte brute qui double-compte
-    // subscription_completed (client + serveur). L'écart brut↔séquentiel est
-    // exposé à part comme défaut d'instrumentation.
+    // Atteinte brute et séquentiel comptent TOUS DEUX les renouvellements : ce
+    // sont des étapes de funnel, pas des clients acquis. Le garde-fou compare
+    // donc `posthogNewClients` (hors renouvellements) aux clients Whop.
     const reachClients = stepCount(reachSteps, "subscription_completed");
     const dashboardClients = stepCount(sequentialSteps, "subscription_completed");
+    const newSubscribers = read<NewSubscribersPayload | null>(
+      POSTHOG_CACHE_KEYS.newSubscribers,
+      null,
+    );
+    const posthogNewClients = newSubscribers?.persons ?? null;
+    // Ce que vaut la Σ des nouveaux clients/jour : un cache écrit avant l'ajout
+    // de ces colonnes ne les porte pas → null, le contrôle se rabat sur le total.
+    const posthogNewClientsDays =
+      newSubscribers?.extraDays !== undefined &&
+      newSubscribers.multiDayPersons !== undefined &&
+      newSubscribers.multiDayOneMembership !== undefined
+        ? {
+            extraDays: newSubscribers.extraDays,
+            multiDayPersons: newSubscribers.multiDayPersons,
+            multiDayOneMembership: newSubscribers.multiDayOneMembership,
+          }
+        : null;
     // Somme des valeurs quotidiennes vs total sur la même période (garde-fou :
-    // une somme de jours qui dépasse le total = double comptage inter-jours).
-    // Borne devenue LÂCHE côté clients : la série quotidienne exclut les
-    // renouvellements alors que le total d'atteinte les inclut, donc Σ < total est
-    // désormais l'état normal — le contrôle n'attrape plus qu'un dépassement franc.
+    // une somme de jours qui dépasse ce qu'elle doit valoir = double comptage).
+    // Côté clients, la série quotidienne et `posthogNewClients` excluent TOUS
+    // DEUX les renouvellements : même population (cf buildCoherenceChecks).
     const overview = read<OverviewPayload>(POSTHOG_CACHE_KEYS.overview, {
       daily: [],
     });
@@ -2625,6 +2658,8 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
         currencyCount,
         dashboardClients,
         reachClients,
+        posthogNewClients,
+        posthogNewClientsDays,
         dailyClientsSum,
         dailySignupsSum,
         whopMembers,

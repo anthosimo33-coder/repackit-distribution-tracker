@@ -65,8 +65,12 @@ export const DASHBOARD_WHOP_TOLERANCE_PCT = 5;
 export const DASHBOARD_WHOP_TOLERANCE_ABS = 5;
 
 export interface EntreesEcartDashboardWhop {
-  reachSteps: readonly { key: string; count: number }[];
-  dashboardClients: number | null;
+  /**
+   * PostHog : personnes ayant émis un subscription_completed HORS
+   * renouvellement sur la fenêtre (QUERIES.newSubscribers). Absent ou null =
+   * pas encore mesuré → rien à comparer.
+   */
+  posthogNewClients?: number | null;
   whopClients: number | null;
   windowReconciliation?: {
     ghostClients: number;
@@ -77,8 +81,7 @@ export interface EntreesEcartDashboardWhop {
 }
 
 export interface EcartDashboardWhop {
-  /** Atteinte brute PostHog (subscription_completed) ; null = tunnel séquentiel seul. */
-  posthogReach: number | null;
+  /** Nouveaux abonnés PostHog (personnes, hors renouvellements). */
   posthogClients: number;
   whopClients: number;
   /** Écart SIGNÉ PostHog − Whop, en personnes. */
@@ -102,13 +105,20 @@ export interface EcartDashboardWhop {
  * la suspension des chiffres par client. `null` = PostHog et/ou Whop absent :
  * rien à comparer, donc rien à suspendre.
  *
- * Même unité des deux côtés (des PERSONNES), atteinte BRUTE côté PostHog (repli
- * sur le séquentiel), et masquage seulement si les DEUX seuils sont franchis —
- * sur petits nombres, ±1-2 clients ne suspendent rien.
+ * Même unité des deux côtés (des PERSONNES), même population (de NOUVEAUX
+ * clients : hors renouvellements côté PostHog, 1er paiement côté Whop), et
+ * masquage seulement si les DEUX seuils sont franchis — sur petits nombres, ±1-2
+ * clients ne suspendent rien.
+ *
+ * Le côté PostHog était l'atteinte brute du funnel, renouvellements compris. La
+ * fenêtre de 90 jours glissant, les clients acquis avant son début sortaient du
+ * compte Whop mais leurs renouvellements restaient dans celui de PostHog :
+ * l'écart grossissait chaque jour sans que rien ne dérive. Relevé du
+ * 2026-12-03 : 1 064 contre 940, « inexpliqué 118 », chiffres par client
+ * suspendus — pour 955 nouveaux abonnés PostHog, soit 15 d'écart (1,6 %).
  */
 export function ecartDashboardWhop(i: EntreesEcartDashboardWhop): EcartDashboardWhop | null {
-  const posthogReach = i.reachSteps.find((s) => s.key === "subscription_completed")?.count ?? null;
-  const posthogClients = posthogReach ?? i.dashboardClients;
+  const posthogClients = i.posthogNewClients ?? null;
   if (posthogClients === null || i.whopClients === null) return null;
   const rec = i.windowReconciliation;
   // Écart SIGNÉ : les deux termes de la décomposition tirent en sens opposés,
@@ -127,7 +137,6 @@ export function ecartDashboardWhop(i: EntreesEcartDashboardWhop): EcartDashboard
     regression ||
     (pct > DASHBOARD_WHOP_TOLERANCE_PCT && diff > DASHBOARD_WHOP_TOLERANCE_ABS);
   return {
-    posthogReach,
     posthogClients,
     whopClients: i.whopClients,
     signed,
