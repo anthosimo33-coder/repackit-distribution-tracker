@@ -543,7 +543,9 @@ export function OverviewTab({
             </div>
             <p className="text-xs text-slate-400">
               {revenue?.feeRate != null
-                ? `après frais Whop · ${formatNumber(Math.round(revenue.feeRate * 1000) / 10)} %`
+                ? revenue.taxRate != null
+                  ? `après TVA · ${formatNumber(Math.round(revenue.taxRate * 1000) / 10)} % et frais Whop · ${formatNumber(Math.round(revenue.feeRate * 1000) / 10)} %`
+                  : `après frais Whop · ${formatNumber(Math.round(revenue.feeRate * 1000) / 10)} %`
                 : "après frais Whop"}
             </p>
             {netPts.length > 1 ? (

@@ -53,6 +53,12 @@ export interface NormalizedWhopPayment {
   feeAmount: number;
   netAmount: number;
   refundedAmount: number;
+  /**
+   * TVA (taxe de vente) prélevée et reversée par Whop — `tax_amount`, comprise
+   * dans le brut quand le prix est TTC. Absente si nulle ou non fournie (comptes
+   * anciens) : on n'écrit pas un 0 sur chaque paiement de Snytch.
+   */
+  taxAmount?: number;
   paidAt: number;
   planId?: string;
   membershipId?: string;
@@ -205,13 +211,20 @@ export function normalizeWhopPayment(raw: unknown): NormalizedWhopPayment | null
   // Brut CRÉATEUR (hors frais acheteur) : total → subtotal → settlement_amount.
   const grossRaw =
     r.total ?? r.subtotal ?? r.settlement_amount ?? undefined;
+  // TVA : vérifié sur un vrai paiement Kopycat le 03/12/2026 — `tax_amount`
+  // (objet Money, 5,00 € sur 29,99 € TTC), `tax_behavior: "inclusive"`. Whop la
+  // reverse à l'État : elle sort de l'écart brut − net, ce n'est pas un frais.
+  const tax = Math.max(0, toAmount(r.tax_amount));
   let gross: number;
   let net: number;
   if (r.amount_after_fees !== undefined && r.amount_after_fees !== null) {
     net = toAmount(r.amount_after_fees);
-    gross = grossRaw !== undefined ? toAmount(grossRaw) : round2(net + fee);
-    // Format récent : pas d'`application_fee`, les frais sont l'écart brut − net.
-    if (r.application_fee === undefined && gross > net) fee = round2(gross - net);
+    gross = grossRaw !== undefined ? toAmount(grossRaw) : round2(net + fee + tax);
+    // Format récent : pas d'`application_fee`, les frais sont l'écart brut −
+    // TVA − net.
+    if (r.application_fee === undefined && gross - tax > net) {
+      fee = round2(gross - tax - net);
+    }
   } else {
     gross = grossRaw !== undefined ? toAmount(grossRaw) : 0;
     net = round2(gross - fee); // fallback : net dérivé (brut − frais)
@@ -252,6 +265,7 @@ export function normalizeWhopPayment(raw: unknown): NormalizedWhopPayment | null
     feeAmount: fee,
     netAmount: net,
     refundedAmount,
+    taxAmount: tax > 0 ? tax : undefined,
     paidAt,
     planId,
     membershipId,

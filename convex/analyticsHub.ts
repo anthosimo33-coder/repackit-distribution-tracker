@@ -998,8 +998,13 @@ export interface RevenueBreakdown {
   currenciesPresent: string[];
   /** Plusieurs devises en base, même si une seule encaissée. Ne zéroïse rien. */
   mixedCurrencyPresent: boolean;
-  /** A5 — taux de frais effectif (brut − net) / brut, fraction 0–1. null si mixte. */
+  /** A5 — taux de frais effectif (brut − TVA − net) / brut, fraction 0–1. null si mixte. */
   feeRate: number | null;
+  /**
+   * Part de TVA prélevée et reversée par Whop, TVA / brut, fraction 0–1. null
+   * s'il n'y en a pas (ou devises mixtes) : l'écran ne parle alors que des frais.
+   */
+  taxRate: number | null;
   periods: RevenuePeriod[];
   plans: PlanEconomics[];
   /** Revenu net par jour Europe/Paris — colonne « Détail par jour » (Vue d'ensemble). */
@@ -1207,6 +1212,7 @@ export async function getRevenueBreakdownCore(
         currenciesPresent: [],
         mixedCurrencyPresent: false,
         feeRate: null,
+        taxRate: null,
         periods: [],
         plans: [],
         dailyNet: [],
@@ -1407,6 +1413,10 @@ export async function getRevenueBreakdownCore(
       currenciesPresent: summary.currenciesPresent,
       mixedCurrencyPresent: summary.mixedCurrencyPresent,
       feeRate: summary.feeRate,
+      taxRate:
+        summary.gross > 0 && summary.tax > 0
+          ? Math.round((summary.tax / summary.gross) * 10000) / 10000
+          : null,
       periods,
       plans,
       dailyNet,

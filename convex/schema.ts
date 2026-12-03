@@ -3412,6 +3412,12 @@ export default defineSchema({
     feeAmount: v.number(),
     netAmount: v.number(),
     refundedAmount: v.number(),
+    // TVA (taxe de vente) prélevée par Whop, marchand de référence, et reversée
+    // à l'État — comprise dans grossAmount quand le prix est TTC. Elle sépare la
+    // TVA des frais Whop : brut − TVA − net = frais. Absente = aucune taxe (ou
+    // compte ancien qui ne la fournit pas). Optional → 0 migration : la synchro
+    // horaire la pose sur les paiements existants au passage suivant.
+    taxAmount: v.optional(v.number()),
     // Date du paiement (ms epoch) — quand l'argent est entré (ou a été tenté).
     paidAt: v.number(),
     // Produit/plan + membership Whop (rattachement fin + affichage) si l'API les
