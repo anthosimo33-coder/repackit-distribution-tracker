@@ -1845,9 +1845,9 @@ export interface ReliabilityResult {
     sequentialSteps: StepCount[];
     reachSteps: StepCount[];
     currencyCount: number;
-    /** subscription_completed au bout de la chaîne SÉQUENTIELLE (renouvellements compris). */
+    /** Nouveaux abonnés au bout de la chaîne SÉQUENTIELLE. */
     dashboardClients: number | null;
-    /** Atteinte BRUTE subscription_completed (renouvellements compris). */
+    /** Atteinte BRUTE de l'étape « clients » (nouveaux abonnements). */
     reachClients: number | null;
     /**
      * Côté PostHog du garde-fou « Clients dashboard vs Whop » : personnes ayant
@@ -2210,9 +2210,10 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
     );
     const stepCount = (steps: StepCount[], key: string): number | null =>
       steps.find((s) => s.key === key)?.count ?? null;
-    // Atteinte brute et séquentiel comptent TOUS DEUX les renouvellements : ce
-    // sont des étapes de funnel, pas des clients acquis. Le garde-fou compare
-    // donc `posthogNewClients` (hors renouvellements) aux clients Whop.
+    // Atteinte brute et séquentiel : l'étape « clients » compte les NOUVEAUX
+    // abonnements depuis le 03/12 (NEW_SUBSCRIPTION) ; un cache écrit avant
+    // compte aussi les renouvellements. Le garde-fou lit donc
+    // `posthogNewClients`, qui n'a jamais connu que la bonne définition.
     const reachClients = stepCount(reachSteps, "subscription_completed");
     const dashboardClients = stepCount(sequentialSteps, "subscription_completed");
     const newSubscribers = read<NewSubscribersPayload | null>(
