@@ -23,6 +23,9 @@ const PROD = {
   reachSteps: [{ key: "subscription_completed", count: 159 }],
   currencyCount: 1,
   dashboardClients: 154,
+  // Fin août, la fenêtre de 90 jours couvrait encore tout l'historique : aucun
+  // renouvellement d'un client antérieur, donc nouveaux abonnés = atteinte brute.
+  posthogNewClients: 159,
   whopMembers: 163,
   whopClients: 153,
   whopClientsTotal: 154,
@@ -91,6 +94,17 @@ describe("coherenceInputsFrom — un seul câblage pour tous les écrans", () =>
     const fiabilite = daily(coherenceInputsFrom(PROD));
     expect(vueEnsemble.status).toBe(fiabilite.status);
     expect(vueEnsemble.detail).toBe(fiabilite.detail);
+  });
+
+  it("le côté PostHog du contrôle dashboard/Whop est transmis (hors renouvellements)", () => {
+    const find = (i: Parameters<typeof buildCoherenceChecks>[0]) =>
+      buildCoherenceChecks(i).find((c) => c.key === "dashboard_vs_whop")!;
+    expect(find(coherenceInputsFrom(PROD)).detail).toContain("159 nouveaux clients");
+    // Contrôle OPPOSÉ : sans ce chiffre, le contrôle attend — il ne retombe pas
+    // sur l'atteinte brute, qui compte les renouvellements.
+    const sans = find(coherenceInputsFrom({ ...PROD, posthogNewClients: null }));
+    expect(sans.status).toBe("info");
+    expect(sans.detail).toContain("en attente");
   });
 
   it("le diviseur reste le SEUL réglage par écran", () => {

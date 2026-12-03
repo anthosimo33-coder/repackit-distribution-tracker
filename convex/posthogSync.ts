@@ -434,6 +434,8 @@ export const POSTHOG_CACHE_KEYS = {
   freePlan: "freePlan",
   // ─── Réconciliation clients PostHog ↔ Whop par membership_id ──────────────
   subsByMembership: "subsByMembership",
+  /** Nouveaux abonnés (personnes, hors renouvellements) — cf QUERIES.newSubscribers. */
+  newSubscribers: "newSubscribers",
   // ─── Rétention — questionnaire de résiliation de l'app (cf convex/cancelReasons)
   cancelFlow: "cancelFlow",
   cancelServer: "cancelServer",
@@ -451,6 +453,11 @@ export const POSTHOG_CACHE_KEYS = {
  */
 export interface SubsByMembershipPayload {
   rows: { day: string; membershipId: string; persons: number }[];
+}
+
+/** Personnes distinctes ayant un `subscription_completed` HORS renouvellement. */
+export interface NewSubscribersPayload {
+  persons: number;
 }
 
 export interface OverviewPayload {
@@ -1285,6 +1292,25 @@ WHERE event = 'subscription_completed'
 GROUP BY d, membership_id
 ORDER BY d
 LIMIT 10000`,
+
+  /**
+   * Nouveaux abonnés de la fenêtre, en PERSONNES — le côté PostHog du contrôle
+   * « Clients dashboard vs Whop ». Ce contrôle lisait l'atteinte brute du funnel
+   * (`uniqIf(person_id, subscription_completed)`), qui compte AUSSI les
+   * renouvellements : la fenêtre glisse, les clients acquis avant son début en
+   * sortent côté Whop (« antérieur à l'instrumentation ») mais leurs
+   * renouvellements y restent côté PostHog. Relevé du 2026-12-03 : 1 063
+   * personnes au brut, 955 hors renouvellement, 940 côté Whop — l'écart de 124
+   * qui suspendait les chiffres par client était à 109 fait de renouvellements.
+   * Même filtre que `overview.subs` et `subsByMembership`, donc même définition
+   * que la réconciliation par membership.
+   */
+  newSubscribers: `
+SELECT uniq(person_id) AS persons
+FROM events
+WHERE event = 'subscription_completed'
+  AND ifNull(toString(properties.is_renewal), '') != 'true'
+  AND ${WINDOW}${notCounted}`,
 
   /**
    * Funnel GLOBAL — atteinte d'étape (personnes distinctes ayant réalisé chaque
@@ -2988,6 +3014,18 @@ export async function collectProjectEntries(
           persons: cellNum(r, 2),
         })),
       }),
+    ),
+    await collect(
+      POSTHOG_CACHE_KEYS.newSubscribers,
+      apiKey,
+      target,
+      QUERIES.newSubscribers,
+      (rows): NewSubscribersPayload => {
+        // Un agrégat sans GROUP BY rend toujours UNE ligne : son absence est une
+        // erreur (cache marqué en erreur), jamais un « 0 nouvel abonné ».
+        if (rows[0] === undefined) throw new Error("aucune ligne rendue");
+        return { persons: cellNum(rows[0], 0) };
+      },
     ),
     await collect(
       POSTHOG_CACHE_KEYS.funnelGlobal,

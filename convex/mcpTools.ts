@@ -2353,7 +2353,7 @@ export function jarviaServer(
                 clientsAcquis: cur.clients,
                 suspendu:
                   ecart?.masks === true
-                    ? `Chiffres par client SUSPENDUS, comme à l'écran : l'écart clients PostHog/Whop dépasse à la fois ${DASHBOARD_WHOP_TOLERANCE_PCT} % et ${DASHBOARD_WHOP_TOLERANCE_ABS} clients (PostHog ${ecart.posthogClients} personnes, Whop ${ecart.whopClients}, écart inexpliqué ${ecart.diff}, soit ${ecart.pct} %${
+                    ? `Chiffres par client SUSPENDUS, comme à l'écran : l'écart clients PostHog/Whop dépasse à la fois ${DASHBOARD_WHOP_TOLERANCE_PCT} % et ${DASHBOARD_WHOP_TOLERANCE_ABS} clients (nouveaux clients : PostHog ${ecart.posthogClients} personnes hors renouvellements, Whop ${ecart.whopClients}, écart inexpliqué ${ecart.diff}, soit ${ecart.pct} %${
                         ecart.regression ? ", régression d'instrumentation" : ""
                       }). Un chiffre faux est pire qu'un chiffre absent.`
                     : "Aucun client acquis sur la période : rien à diviser.",

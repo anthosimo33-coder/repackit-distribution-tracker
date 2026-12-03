@@ -28,6 +28,7 @@ type CoherencePayload = {
   reachSteps: readonly { key: string; count: number }[];
   currencyCount: number;
   dashboardClients: number | null;
+  posthogNewClients: number | null;
   whopMembers: number | null;
   whopClients: number | null;
   whopClientsTotal: number | null;
@@ -74,6 +75,8 @@ export function coherenceInputsFrom(
     })),
     currencyCount: c.currencyCount,
     dashboardClients: c.dashboardClients,
+    // Le côté PostHog du contrôle dashboard/Whop (hors renouvellements).
+    posthogNewClients: c.posthogNewClients,
     // Whop dans les DEUX unités : `whopClients` (personnes) est ce que le
     // contrôle compare à PostHog, `whopMembers` (abonnements) n'est que le
     // contexte affiché.

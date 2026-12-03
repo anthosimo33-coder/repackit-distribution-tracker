@@ -6,6 +6,7 @@ import {
   equationUnitaire,
   type EntreesEconomieUnitaire,
 } from "../convex/unitEconomics";
+import { whopWithoutAppAccess } from "../convex/analyticsHubMath";
 
 // Forme de la prod Snytch : revenu en euros, paie en dollars, taux 0,86 sur le projet.
 const FX = { payCurrency: "usd", revenueCurrency: "eur", fxRateToRevenue: 0.86 };
@@ -123,23 +124,20 @@ describe("computeDelta", () => {
 });
 
 describe("ecartDashboardWhop — la décision qui suspend les chiffres par client", () => {
-  const steps = (n: number) => [{ key: "subscription_completed", count: n }];
-
   it("petits écarts : jamais de suspension (il faut franchir 5 % ET 5 clients)", () => {
-    expect(ecartDashboardWhop({ reachSteps: steps(147), dashboardClients: 140, whopClients: 144 })?.masks).toBe(false);
+    expect(ecartDashboardWhop({ posthogNewClients: 147, whopClients: 144 })?.masks).toBe(false);
     // 6 clients mais 4 % : pas de suspension non plus.
-    expect(ecartDashboardWhop({ reachSteps: steps(150), dashboardClients: null, whopClients: 144 })?.masks).toBe(false);
+    expect(ecartDashboardWhop({ posthogNewClients: 150, whopClients: 144 })?.masks).toBe(false);
   });
 
   it("au-delà des deux seuils : suspendu", () => {
-    const e = ecartDashboardWhop({ reachSteps: steps(160), dashboardClients: null, whopClients: 144 })!;
+    const e = ecartDashboardWhop({ posthogNewClients: 160, whopClients: 144 })!;
     expect(e).toMatchObject({ posthogClients: 160, signed: 16, diff: 16, pct: 11.1, masks: true });
   });
 
   it("l'écart EXPLIQUÉ (fantômes, paiements sans event, bande) ne suspend pas", () => {
     const e = ecartDashboardWhop({
-      reachSteps: steps(160),
-      dashboardClients: null,
+      posthogNewClients: 160,
       whopClients: 144,
       windowReconciliation: { ghostClients: 14, missingEvents: 0, unlinkedBeforeBreak: 3, unlinkedAfterBreak: 0 },
     })!;
@@ -148,20 +146,55 @@ describe("ecartDashboardWhop — la décision qui suspend les chiffres par clien
 
   it("régression d'instrumentation : suspendu quel que soit l'écart", () => {
     const e = ecartDashboardWhop({
-      reachSteps: steps(144),
-      dashboardClients: null,
+      posthogNewClients: 144,
       whopClients: 144,
       windowReconciliation: { ghostClients: 0, missingEvents: 0, unlinkedBeforeBreak: 0, unlinkedAfterBreak: 1 },
     })!;
     expect(e.masks).toBe(true);
   });
 
-  it("repli sur le tunnel séquentiel ; rien à comparer sans PostHog ou sans Whop", () => {
-    expect(ecartDashboardWhop({ reachSteps: [], dashboardClients: 150, whopClients: 144 })).toMatchObject({
-      posthogReach: null,
-      posthogClients: 150,
+  it("rien à comparer sans PostHog ou sans Whop — jamais de repli sur un autre compte", () => {
+    expect(ecartDashboardWhop({ whopClients: 144 })).toBeNull();
+    expect(ecartDashboardWhop({ posthogNewClients: null, whopClients: 144 })).toBeNull();
+    expect(ecartDashboardWhop({ posthogNewClients: 150, whopClients: null })).toBeNull();
+  });
+
+  /**
+   * Relevé de prod du 2026-12-03 (Snytch, fenêtre de 90 jours). Le contrôle
+   * opposait l'atteinte brute PostHog (1 064 personnes, renouvellements compris)
+   * aux 940 nouveaux clients Whop : « inexpliqué 118 », chiffres par client
+   * suspendus en rouge sur la Vue d'ensemble. Hors renouvellements, PostHog
+   * compte 955 personnes.
+   */
+  const rec0312 = { ghostClients: 15, missingEvents: 9, unlinkedBeforeBreak: 0, unlinkedAfterBreak: 0 };
+
+  it("prod 03/12 : nouveaux clients des deux côtés → pas de suspension", () => {
+    const e = ecartDashboardWhop({ posthogNewClients: 955, whopClients: 940, windowReconciliation: rec0312 })!;
+    // +15 brut, 15 fantômes − 9 sans event = +6 attendus, 9 inexpliqués (1 %).
+    expect(e).toMatchObject({ signed: 15, predicted: 6, unexplained: 9, diff: 9, pct: 1, masks: false });
+  });
+
+  it("prod 03/12, contre-épreuve : le compte renouvellements compris suspendait", () => {
+    const e = ecartDashboardWhop({ posthogNewClients: 1064, whopClients: 940, windowReconciliation: rec0312 })!;
+    expect(e).toMatchObject({ unexplained: 118, pct: 12.6, masks: true });
+  });
+});
+
+describe("whopWithoutAppAccess — paiements Whop sans abonnement applicatif", () => {
+  it("compare les nouveaux clients Whop aux NOUVEAUX abonnés app (prod 03/12)", () => {
+    // L'atteinte brute (1 064, renouvellements compris) donnait −124, écrasé à 0 :
+    // un vrai paiement orphelin y aurait disparu. Hors renouvellements : 955.
+    expect(whopWithoutAppAccess({ whopClients: 940, posthogNewClients: 955 })).toEqual({
+      whop: 940,
+      app: 955,
+      gap: -15,
     });
-    expect(ecartDashboardWhop({ reachSteps: [], dashboardClients: null, whopClients: 144 })).toBeNull();
-    expect(ecartDashboardWhop({ reachSteps: steps(150), dashboardClients: null, whopClients: null })).toBeNull();
+    expect(whopWithoutAppAccess({ whopClients: 960, posthogNewClients: 955 })?.gap).toBe(5);
+  });
+
+  it("sans le compte PostHog : en attente, pas un écart inventé", () => {
+    expect(whopWithoutAppAccess({ whopClients: 940, posthogNewClients: null })).toBeNull();
+    expect(whopWithoutAppAccess({ whopClients: 940 })).toBeNull();
+    expect(whopWithoutAppAccess({ whopClients: null, posthogNewClients: 955 })).toBeNull();
   });
 });

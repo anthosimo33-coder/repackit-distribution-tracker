@@ -207,8 +207,13 @@ export interface CoherenceInputs {
   reachSteps: FunnelStepInput[];
   /** Nb de devises encaissées (>1 ⇒ jamais sommées). */
   currencyCount: number;
-  /** Clients selon le dashboard (PostHog subscription_completed). null si absent. */
+  /** subscription_completed au bout du tunnel séquentiel (renouvellements compris). */
   dashboardClients: number | null;
+  /**
+   * Nouveaux abonnés PostHog (personnes, HORS renouvellements) : le côté PostHog
+   * du contrôle « Clients dashboard vs Whop ». Absent ⇒ contrôle en attente.
+   */
+  posthogNewClients?: number | null;
   /**
    * Membres payants Whop COMPARABLES : ancrés sur la MÊME fenêtre que le cache
    * PostHog (paiement ≤ dernière synchro) et hors memberships antérieurs à
@@ -399,11 +404,11 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
   // compte d'ABONNEMENTS transforme chaque personne à deux abonnements en faux
   // écart, et l'écart ne peut alors que croître avec le volume.
   //
-  // Côté PostHog on prend l'ATTEINTE BRUTE (personnes ayant émis
-  // subscription_completed), pas le tunnel séquentiel : un client qui paie sans
-  // checkout tracké reste un client, et le manque de tracking amont a déjà son
-  // propre contrôle (`subscription_double_instrumentation`). Le séquentiel ne
-  // sert de repli que s'il est la seule chose disponible — et le détail le dit.
+  // Côté PostHog : les personnes ayant émis un subscription_completed HORS
+  // renouvellement (`posthogNewClients`), pas une étape du funnel. L'atteinte
+  // brute comme le séquentiel comptent les renouvellements, dont ceux de
+  // clients acquis avant la fenêtre que Whop, lui, exclut — l'écart grossissait
+  // alors d'un cycle de facturation à l'autre sans que rien ne dérive.
   //
   // Masquage SEULEMENT si les DEUX seuils sont franchis (% ET absolu) : sur
   // petits nombres, ±1-2 clients ne suspend rien.
@@ -413,7 +418,6 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
   if (ecart !== null) {
     const rec = i.windowReconciliation;
     const {
-      posthogReach,
       posthogClients,
       signed,
       unexplained,
@@ -448,9 +452,6 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
         `${i.whopMembers} abonnements pour ${i.whopClients} personnes`,
       );
     }
-    if (posthogReach === null) {
-      causes.push("côté PostHog : tunnel séquentiel (atteinte brute absente)");
-    }
     if (i.whopExcludedPre && i.whopExcludedPre > 0) {
       causes.push(`${i.whopExcludedPre} antérieur(s) à l'instrumentation exclu(s)`);
     }
@@ -459,8 +460,8 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
     }
     const base =
       signed === 0
-        ? `écart 0 — ${posthogClients} personnes des deux côtés`
-        : `${posthogClients} personnes vs ${i.whopClients} (écart ${Math.abs(signed)}${
+        ? `écart 0 — ${posthogClients} nouveaux clients (personnes) des deux côtés`
+        : `${posthogClients} nouveaux clients (personnes) vs ${i.whopClients} (écart ${Math.abs(signed)}${
             rec ? "" : `, ${pct} %`
           })`;
     checks.push({
@@ -1588,25 +1589,24 @@ export function payDelay(rows: readonly CheckoutDeviceRow[]): {
  * orphelins en rouge, qui étaient les 9 abonnements en double de clients
  * existants (8 personnes en ont 2, une en a 3). Aucun paiement orphelin.
  *
- * Côté applicatif on prend l'atteinte brute (personnes ayant émis
- * subscription_completed) et non le tunnel séquentiel : un client qui paie
- * sans checkout tracké a bien un abonnement applicatif.
+ * Côté applicatif : les NOUVEAUX abonnés (subscription_completed hors
+ * renouvellement), la population que compte Whop. L'atteinte brute du funnel,
+ * lue ici jusqu'au 2026-12-03, comptait aussi les renouvellements de clients
+ * acquis avant la fenêtre : 1 064 « abonnés app » pour 940 clients Whop, un
+ * écart négatif qui pouvait masquer de vrais paiements orphelins.
  */
 export function whopWithoutAppAccess(
   c:
     | {
         whopClients: number | null;
-        dashboardClients: number | null;
-        reachSteps: readonly { key: string; count: number }[];
+        posthogNewClients?: number | null;
       }
     | undefined,
 ): { whop: number; app: number; gap: number } | null {
   if (!c || c.whopClients === null) return null;
-  const reach =
-    c.reachSteps.find((s) => s.key === "subscription_completed")?.count ??
-    c.dashboardClients;
-  if (reach === null) return null;
-  return { whop: c.whopClients, app: reach, gap: c.whopClients - reach };
+  const app = c.posthogNewClients ?? null;
+  if (app === null) return null;
+  return { whop: c.whopClients, app, gap: c.whopClients - app };
 }
 
 export interface ActivationRow {

@@ -402,6 +402,7 @@ describe("buildCoherenceChecks", () => {
     reachSteps: cleanReach,
     currencyCount: 1,
     dashboardClients: 21,
+    posthogNewClients: 21,
     // Whop des DEUX unités : 21 abonnements portés par 21 personnes. Le contrôle
     // ne compare que les personnes (cf « clients acquis » plus bas).
     whopMembers: 21,
@@ -429,7 +430,7 @@ describe("buildCoherenceChecks", () => {
     const m = byKey(
       buildCoherenceChecks({
         ...base,
-        dashboardClients: 19,
+        posthogNewClients: 19,
         whopMembers: 21,
         whopClients: 21,
       }),
@@ -441,7 +442,7 @@ describe("buildCoherenceChecks", () => {
     const m = byKey(
       buildCoherenceChecks({
         ...base,
-        dashboardClients: 10,
+        posthogNewClients: 10,
         whopMembers: 21,
         whopClients: 21,
       }),
@@ -452,7 +453,7 @@ describe("buildCoherenceChecks", () => {
   it("affiche la cause (memberships antérieurs à l'instrumentation)", () => {
     const checks = buildCoherenceChecks({
       ...base,
-      dashboardClients: 19,
+      posthogNewClients: 19,
       whopMembers: 20,
       whopClients: 20,
       whopExcludedPre: 2,
@@ -1537,6 +1538,7 @@ describe("clients acquis — une seule unité, un seul dénominateur", () => {
     ],
     currencyCount: 1,
     dashboardClients: 144,
+    posthogNewClients: 149,
     // Base comparable : 153 abonnements pour 144 personnes.
     whopMembers: 153,
     whopClients: 144,
@@ -1574,7 +1576,7 @@ describe("clients acquis — une seule unité, un seul dénominateur", () => {
     const c = find(
       buildCoherenceChecks({
         ...prod,
-        reachSteps: [{ key: "subscription_completed", label: "", count: 120 }],
+        posthogNewClients: 120,
         unitCostDenominator: 145,
       }),
       "dashboard_vs_whop",
@@ -1645,6 +1647,7 @@ describe("dashboard_vs_whop — alerte sur l'inexpliqué", () => {
     reachSteps: [{ key: "subscription_completed", label: "", count: 159 }],
     currencyCount: 1,
     dashboardClients: 154,
+    posthogNewClients: 159,
     whopMembers: 163,
     whopClients: 153,
     whopMembersTotal: 164,
@@ -1691,7 +1694,7 @@ describe("dashboard_vs_whop — alerte sur l'inexpliqué", () => {
     const c = find(
       buildCoherenceChecks({
         ...prod,
-        reachSteps: [{ key: "subscription_completed", label: "", count: 220 }],
+        posthogNewClients: 220,
       }),
     );
     expect(c?.status).toBe("violation");
@@ -1712,7 +1715,7 @@ describe("dashboard_vs_whop — alerte sur l'inexpliqué", () => {
     const { windowReconciliation: _omit, ...sansRec } = prod;
     const c = find(buildCoherenceChecks(sansRec));
     expect(c?.status).toBe("info"); // 159 vs 153 = 6, 3.9 % → sous les seuils
-    expect(c?.detail).toContain("159 personnes vs 153");
+    expect(c?.detail).toContain("159 nouveaux clients (personnes) vs 153");
   });
 });
 
