@@ -29,6 +29,7 @@ type CoherencePayload = {
   currencyCount: number;
   dashboardClients: number | null;
   posthogNewClients: number | null;
+  posthogNewClientsDays: CoherenceInputs["posthogNewClientsDays"] | null;
   whopMembers: number | null;
   whopClients: number | null;
   whopClientsTotal: number | null;
@@ -77,6 +78,8 @@ export function coherenceInputsFrom(
     dashboardClients: c.dashboardClients,
     // Le côté PostHog du contrôle dashboard/Whop (hors renouvellements).
     posthogNewClients: c.posthogNewClients,
+    // Ce que vaut la Σ des nouveaux clients/jour (contrôle `sum_daily_clients`).
+    posthogNewClientsDays: c.posthogNewClientsDays ?? undefined,
     // Whop dans les DEUX unités : `whopClients` (personnes) est ce que le
     // contrôle compare à PostHog, `whopMembers` (abonnements) n'est que le
     // contexte affiché.

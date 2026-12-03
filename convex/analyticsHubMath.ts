@@ -215,6 +215,17 @@ export interface CoherenceInputs {
    */
   posthogNewClients?: number | null;
   /**
+   * Ce qui sépare la Σ des nouveaux clients/jour (`dailyClientsSum`) de
+   * `posthogNewClients` : une personne compte une fois PAR JOUR où elle émet.
+   * Σ attendue = posthogNewClients + extraDays. Absent ⇒ comparaison au total.
+   */
+  posthogNewClientsDays?: {
+    extraDays: number;
+    multiDayPersons: number;
+    /** Personnes vues plusieurs jours sur UN SEUL abonnement (membership_id). */
+    multiDayOneMembership: number;
+  };
+  /**
    * Membres payants Whop COMPARABLES : ancrés sur la MÊME fenêtre que le cache
    * PostHog (paiement ≤ dernière synchro) et hors memberships antérieurs à
    * l'instrumentation → un écart n'est plus de la latence de cron ni un artefact.
@@ -512,23 +523,40 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
     }
   }
 
-  // Défaut d'instrumentation : subscription_completed compté DEUX FOIS (client +
-  // serveur). L'atteinte brute dépasse le séquentiel — on l'EXPOSE (le garde-fou
-  // s'ancre sur le séquentiel, mais on ne masque pas le vrai problème).
+  // Nouveaux clients PostHog absents du tunnel séquentiel : une étape amont
+  // (visite, inscription, paywall, checkout) manque sur la fenêtre. Ce contrôle
+  // s'intitulait « subscription_completed compté en double » et opposait
+  // l'atteinte brute au séquentiel en accusant la double émission client +
+  // serveur — or ce sont des PERSONNES distinctes : une double émission ne peut
+  // pas en ajouter une. Relevé du 03/12, brut 1 063 vs séquentiel 865 : 108
+  // personnes n'avaient fait que RENOUVELER, 90 nouveaux clients n'avaient pas
+  // tout leur parcours tracké (65 sans inscription, 44 sans checkout, 31 sans
+  // paywall, 15 sans visite), et la double émission n'y était pour rien.
   const reachClients = stepBy(i.reachSteps, "subscription_completed");
   const seqClients = stepBy(i.sequentialSteps, "subscription_completed");
-  if (reachClients !== null && seqClients !== null && reachClients > seqClients) {
+  const newClients = i.posthogNewClients ?? null;
+  if (newClients !== null && seqClients !== null && newClients > seqClients) {
+    const renewalOnly =
+      reachClients !== null && reachClients > newClients ? reachClients - newClients : 0;
     checks.push({
-      key: "subscription_double_instrumentation",
-      label: "subscription_completed compté en double",
+      key: "new_clients_without_full_path",
+      label: "Nouveaux clients sans parcours complet",
       status: "info",
-      detail: `atteinte brute ${reachClients} vs séquentiel ${seqClients} (écart ${reachClients - seqClients}) — émis côté client ET serveur, à dédupliquer côté app`,
+      detail:
+        `${newClients} nouveaux clients PostHog, ${seqClients} au bout du tunnel séquentiel : ` +
+        `${newClients - seqClients} sans parcours complet sur la fenêtre (visite, inscription, paywall ou checkout absent)` +
+        (renewalOnly > 0
+          ? ` · l'atteinte brute (${reachClients}) compte en plus ${renewalOnly} personne(s) qui n'ont fait que renouveler`
+          : ""),
     });
   }
 
-  // Σ des valeurs quotidiennes ≤ total sur la même période. Une somme de jours qui
-  // dépasse le total = double comptage inter-jours (le défaut qui gonflait 25 en 54).
-  pushSumCheck(checks, "sum_daily_clients_le_total", "Σ clients/jour ≤ total", i.dailyClientsSum, reachClients);
+  // Σ des nouveaux clients/jour : la série compte une personne UNE FOIS PAR
+  // JOUR où elle émet. Elle se comparait à l'atteinte brute, renouvellements
+  // compris — une autre population. Elle se compare désormais à ce qu'elle
+  // doit valoir ; au-delà, c'est un double comptage (le défaut qui gonflait 25
+  // en 54).
+  pushNewClientsDaySumCheck(checks, i.dailyClientsSum, newClients, i.posthogNewClientsDays);
   pushSumCheck(checks, "sum_daily_signups_le_total", "Σ inscrits/jour ≤ total", i.dailySignupsSum, stepBy(i.reachSteps, "signup_completed"));
 
   // Cohérence CROISÉE PAR JOUR entre deux CARTES qui montrent la même notion
@@ -1107,6 +1135,58 @@ function pushSumCheck(
       sum > total
         ? `Σ jours ${sum} > total ${total} (double comptage inter-jours)`
         : `Σ jours ${sum} ≤ total ${total}`,
+  });
+}
+
+/**
+ * « Σ nouveaux clients/jour » contre ce qu'elle DOIT valoir : les nouveaux
+ * clients de la fenêtre, plus un jour par jour supplémentaire où une même
+ * personne réémet (deuxième abonnement, ou même abonnement revu un autre jour).
+ * Relevé du 03/12 : Σ 1 221 = 955 + 266, portés par 181 personnes (93 à
+ * plusieurs abonnements, 88 à un seul) — exact. Écart dans un sens ou dans
+ * l'autre jugé avec les seuils de `pushSumCheck` : au-dessus, double comptage ;
+ * en dessous, une série quotidienne qui perd des jours (troncature).
+ *
+ * Sans la décomposition (cache d'avant son ajout) : comparaison au seul total.
+ */
+function pushNewClientsDaySumCheck(
+  checks: CoherenceCheck[],
+  sum: number | null | undefined,
+  persons: number | null,
+  days: CoherenceInputs["posthogNewClientsDays"],
+): void {
+  const key = "sum_daily_clients_le_total";
+  const label = "Σ nouveaux clients/jour";
+  if (sum == null || persons === null) return;
+  if (!days) {
+    pushSumCheck(checks, key, label, sum, persons);
+    return;
+  }
+  const expected = persons + days.extraDays;
+  const ratio = expected > 0 ? sum / expected : sum > 0 ? Infinity : 1;
+  const ecart = Math.max(ratio, ratio > 0 ? 1 / ratio : Infinity);
+  const repartition =
+    days.multiDayPersons > 0
+      ? `${persons} nouveaux clients + ${days.extraDays} jour(s) de plus pour ${days.multiDayPersons} personne(s) vue(s) plusieurs jours, dont ${days.multiDayOneMembership} sur un seul abonnement`
+      : `${persons} nouveaux clients, chacun un seul jour`;
+  const status = ecart > 1.5 ? "violation" : ecart > 1.05 ? "info" : "ok";
+  // Les deux agrégats sortent de deux requêtes du même cron, à quelques
+  // secondes d'écart : ±quelques jours-personnes sont du décalage, pas un
+  // défaut. Le diagnostic ne s'écrit qu'au-delà des seuils.
+  const diagnostic =
+    status === "ok"
+      ? ""
+      : sum > expected
+        ? " — double comptage"
+        : " — la série quotidienne perd des jours";
+  checks.push({
+    key,
+    label,
+    status,
+    detail:
+      sum === expected
+        ? `Σ jours ${sum} = ${repartition}`
+        : `Σ jours ${sum} pour ${expected} attendus (${repartition})${diagnostic}`,
   });
 }
 
