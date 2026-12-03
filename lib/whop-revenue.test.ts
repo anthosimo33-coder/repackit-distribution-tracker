@@ -155,6 +155,7 @@ describe("summarizeWhopRevenue — agrégation période", () => {
     expect(summarizeWhopRevenue([])).toEqual({
       net: 0,
       gross: 0,
+      tax: 0,
       fees: 0,
       feeRate: null,
       refunded: 0,

@@ -59,6 +59,9 @@ export function WhopRevenueCard() {
   const net = current?.net ?? 0;
   const gross = current?.gross ?? 0;
   const fees = current?.fees ?? 0;
+  // TVA que Whop prélève et reverse à l'État (prix TTC) : ni un frais, ni un
+  // revenu. Montrée à part, et seulement quand il y en a.
+  const tax = current?.tax ?? 0;
   const refunded = current?.refunded ?? 0;
   const count = current?.paymentCount ?? 0;
   // Revenu Whop : la devise vient de la donnée (jamais un défaut). Mois multi-devise
@@ -124,7 +127,7 @@ export function WhopRevenueCard() {
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
             <InfoIcon className="size-3.5" />
-            Net — après frais Whop
+            {tax > 0 ? "Net — après TVA et frais Whop" : "Net — après frais Whop"}
             {count > 0 && ` · ${count} paiement${count > 1 ? "s" : ""}`}
           </div>
         </div>
@@ -136,6 +139,14 @@ export function WhopRevenueCard() {
               {formatMoney(gross, currency)}
             </span>
           </span>
+          {tax > 0 && (
+            <span>
+              TVA&nbsp;:{" "}
+              <span className="font-medium text-slate-700">
+                −{formatMoney(tax, currency)}
+              </span>
+            </span>
+          )}
           <span>
             Frais Whop&nbsp;:{" "}
             <span className="font-medium text-slate-700">

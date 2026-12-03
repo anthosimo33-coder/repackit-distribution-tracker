@@ -113,6 +113,7 @@ const REVENU: RevenueBreakdown = {
   currenciesPresent: ["eur"],
   mixedCurrencyPresent: false,
   feeRate: null,
+  taxRate: null,
   periods: [],
   plans: [plan("plan_8Eo6l4YYhkeI5", 9.99), plan("plan_3Es43XRWkimJw", 11.99)],
   dailyNet: [],

@@ -2146,6 +2146,7 @@ export function jarviaServer(
           projet: projet.slug,
           devise: r.currency,
           ...(r.feeRate !== null ? { fraisWhopPct: Math.round(r.feeRate * 1000) / 10 } : {}),
+          ...(r.taxRate !== null ? { tvaPct: Math.round(r.taxRate * 1000) / 10 } : {}),
           periode: { du, au, jours: windowLengthDays(w) },
           revenuNet,
           ...(periodePrecedente ? { periodePrecedente } : {}),
@@ -2226,7 +2227,7 @@ export function jarviaServer(
             ? { abonnementsInternesExclus: r.internalExcludedMembers }
             : {}),
           lecture: [
-            "Net = ce que Whop verse après ses frais, remboursements déduits ; les litiges en cours en sont EXCLUS (argent à risque).",
+            "Net = ce que Whop verse après la TVA qu'il reverse à l'État et ses frais, remboursements déduits ; les litiges en cours en sont EXCLUS (argent à risque). fraisWhopPct = frais seuls (brut − TVA − net) ; tvaPct = TVA ÷ brut, absent quand Whop n'en prélève pas.",
             "« premierPaiement » / « renouvellement » : le 1er paiement encaissé d'un abonnement contre les suivants — approximation bornée à l'historique importé.",
             "LTV RÉALISÉE = net cumulé ÷ clients, sans projection (pas de churn inventé). Les offres, remboursements, litiges et le test A/B portent sur TOUT l'historique ; seuls revenuNet, parJour et periodePrecedente suivent la période.",
             "Offres : « prix » est dans « devisePrix » (celle de l'offre, ex. rsd) ; netTotal, ltvRealisee, netParPaiement et netParMoisClient sont, comme ltvRealiseeParClient et revenuMensuelParClient, dans « devise » (celle du revenu), chaque paiement converti au taux du projet.",
