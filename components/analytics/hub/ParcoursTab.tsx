@@ -233,7 +233,7 @@ export function ParcoursTab({
           <CardContent className="space-y-3 p-4">
             <HubCardHeader
               title="Atteinte brute (comptage large)"
-              subtitle="Personnes distinctes par étape, quel que soit l'ordre. Peut dépasser le tunnel (visiteurs anonymes, doublons de mesure)."
+              subtitle="Personnes distinctes par étape, quel que soit l'ordre. Peut dépasser le tunnel (visiteurs anonymes, étapes non mesurées)."
               info={EXPLAIN.tunnelVsAtteinte}
             />
             <Table>
@@ -252,7 +252,7 @@ export function ParcoursTab({
                 {seqSteps.map((s) => {
                   const reach = reachByKey.get(s.key) ?? null;
                   const seq = seqByKey.get(s.key) ?? null;
-                  // À l'endroit EXACT de l'écart 20/25 : mention + « i » dédié.
+                  // À l'endroit EXACT de l'écart brut/tunnel : mention + « i » dédié.
                   const gap =
                     s.key === "subscription_completed" &&
                     reach !== null &&
@@ -271,7 +271,7 @@ export function ParcoursTab({
                               <span className="font-normal text-slate-400">
                                 (vs {formatNumber(seq)} au tunnel)
                               </span>
-                              <InfoDot label="Écart 20 / 25" side="left">
+                              <InfoDot label="Écart avec le tunnel" side="left">
                                 {EXPLAIN.ecartPaye}
                               </InfoDot>
                             </>
@@ -285,8 +285,8 @@ export function ParcoursTab({
             </Table>
             <p className="text-xs text-slate-400">
               L&apos;écart avec le tunnel = les personnes qui atteignent une étape
-              sans avoir franchi les précédentes (souvent anonymes), plus les
-              doublons de mesure.
+              sans que les précédentes soient mesurées dans la période (souvent
+              anonymes, ou inscrites avant son début).
             </p>
           </CardContent>
         </Card>

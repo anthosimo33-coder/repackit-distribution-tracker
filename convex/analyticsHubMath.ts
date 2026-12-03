@@ -207,7 +207,7 @@ export interface CoherenceInputs {
   reachSteps: FunnelStepInput[];
   /** Nb de devises encaissées (>1 ⇒ jamais sommées). */
   currencyCount: number;
-  /** subscription_completed au bout du tunnel séquentiel (renouvellements compris). */
+  /** Nouveaux abonnés au bout du tunnel séquentiel. */
   dashboardClients: number | null;
   /**
    * Nouveaux abonnés PostHog (personnes, HORS renouvellements) : le côté PostHog
@@ -536,6 +536,8 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
   const seqClients = stepBy(i.sequentialSteps, "subscription_completed");
   const newClients = i.posthogNewClients ?? null;
   if (newClients !== null && seqClients !== null && newClients > seqClients) {
+    // Nul depuis que les funnels excluent les renouvellements (03/12) ; reste
+    // vrai pour un cache de funnel écrit avant.
     const renewalOnly =
       reachClients !== null && reachClients > newClients ? reachClients - newClients : 0;
     checks.push({

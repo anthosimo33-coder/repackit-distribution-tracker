@@ -1024,18 +1024,33 @@ export const PREDICTOR_KEYS = [
 // propriété nominative ne sort de PostHog.
 
 /**
+ * Un NOUVEL abonnement : `subscription_completed` hors renouvellement. L'event
+ * est réémis à CHAQUE cycle ; `is_renewal` (émise depuis le 28/07) les sépare.
+ * `!= 'true'` et non `= 'false'` : les events d'avant le 28/07 n'ont pas la
+ * propriété et sont tous des premiers paiements.
+ *
+ * L'étape « clients » des funnels comptait TOUS les cycles : une personne
+ * acquise avant la fenêtre qui y renouvelle était un « client » de l'étape, sans
+ * être passée par aucune autre. Relevé du 03/12 (90 j) : 1 063 « clients » au
+ * brut pour 955 nouveaux, l'écart de 108 étant fait de renouvellements seuls.
+ * Même définition que `overview.subs`, `subsByMembership` et `newSubscribers`.
+ */
+const NEW_SUBSCRIPTION = `event = 'subscription_completed' AND ifNull(toString(properties.is_renewal), '') != 'true'`;
+
+/**
  * Colonnes `uniqIf` d'ATTEINTE BRUTE d'étape (personnes distinctes ayant réalisé
  * l'étape, indépendamment des autres), réutilisées par les 3 variantes de funnel
  * de reach. NON monotone par nature — le paywall peut dépasser l'inscription
  * (visiteurs anonymes voyant l'offre sans signup). C'est une INFORMATION, pas une
  * erreur ; le tunnel séquentiel (funnelSequential) sert, lui, aux taux.
+ * L'étape « clients » compte les NOUVEAUX abonnements (NEW_SUBSCRIPTION).
  */
 const FUNNEL_COLUMNS = `
     uniqIf(person_id, event = '$pageview') AS visit,
     uniqIf(person_id, event = 'signup_completed') AS signup_completed,
     uniqIf(person_id, event = 'paywall_viewed') AS paywall_viewed,
     uniqIf(person_id, event = 'checkout_started') AS checkout_started,
-    uniqIf(person_id, event = 'subscription_completed') AS subscription_completed`;
+    uniqIf(person_id, ${NEW_SUBSCRIPTION}) AS subscription_completed`;
 
 /**
  * Restreint le balayage aux SEULS events que comptent les colonnes du funnel.
@@ -1368,7 +1383,7 @@ FROM (
     countIf(event = 'signup_completed') > 0 AS b_signup,
     countIf(event = 'paywall_viewed') > 0 AS b_paywall,
     countIf(event = 'checkout_started') > 0 AS b_checkout,
-    countIf(event = 'subscription_completed') > 0 AS b_sub
+    countIf(${NEW_SUBSCRIPTION}) > 0 AS b_sub
   FROM events
   WHERE ${WINDOW}${FUNNEL_EVENTS}${notCounted}
   GROUP BY person_id
@@ -1459,7 +1474,7 @@ FROM (
          countIf(event = 'signup_completed') AS n_signup,
          countIf(event = 'paywall_viewed' AND NOT (${SERVER_COPY})) AS n_paywall,
          countIf(event = 'checkout_started' AND NOT (${SERVER_COPY})) AS n_checkout,
-         countIf(event = 'subscription_completed') AS n_sub
+         countIf(${NEW_SUBSCRIPTION}) AS n_sub
   FROM events
   WHERE ${WINDOW}${notCounted}
   GROUP BY person_id

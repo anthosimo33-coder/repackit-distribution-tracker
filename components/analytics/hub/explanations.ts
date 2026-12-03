@@ -46,7 +46,7 @@ export const EXPLAIN = {
   tunnelVsAtteinte:
     "Le tunnel ne compte que les gens ayant franchi toutes les étapes dans l'ordre. L'atteinte brute compte tous ceux qui ont atteint une étape, même sans avoir franchi les précédentes. L'écart entre les deux révèle les visiteurs anonymes et les défauts de mesure.",
   ecartPaye:
-    "Le tunnel affiche 20 personnes qui ont payé, l'atteinte brute en affiche 25. L'app envoie le paiement deux fois, une fois au clic dans le navigateur et une fois à la confirmation sur le serveur. Whop en compte 21 : c'est le 20 du tunnel qui dit vrai.",
+    "L'atteinte brute compte tous les nouveaux abonnés de la période. Le tunnel ne garde que ceux dont chaque étape, de la visite au checkout, est mesurée dans la période : l'écart, ce sont surtout des clients inscrits avant son début ou dont une étape n'a pas été mesurée. Les renouvellements ne sont comptés ni d'un côté ni de l'autre, et le nombre de clients qui fait foi reste celui de Whop.",
   ouSePerdentCheckouts:
     "Ce que deviennent les personnes qui ouvrent le paiement sans payer. Chaque personne compte dans une seule ligne, donc le total est bien celui des non payeurs. Sert à voir si on perd les gens par abandon, par bascule vers le gratuit ou par échec de paiement.",
   parAppareil:
