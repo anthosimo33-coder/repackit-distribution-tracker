@@ -136,4 +136,32 @@ test.describe("Compte status CRUD", () => {
       dialog.getByText("Durée warmup pour TikTok : 5 jours"),
     ).toBeVisible();
   });
+
+  /**
+   * « Relancer le warmup » annonce la durée que restartWarmup va figer : celle
+   * du projet (7 sur TikTok pour le projet e2e), pas le repli de l'app (3). Le
+   * message de succès répète celle que le serveur a RÉELLEMENT posée.
+   */
+  test("relancer le warmup : la durée annoncée est celle du projet", async ({
+    page,
+  }) => {
+    const ts = Date.now();
+    const compteId = await convex.mutation(api.comptes.createCompte, {
+      handle: `@e2e_relance_${ts}`,
+      plateforme: "TikTok",
+      notes: "[E2E_TEST] relance warmup",
+    });
+
+    await page.goto(adminPath(`/comptes/${compteId}`));
+    await page.getByRole("button", { name: "Relancer le warmup" }).click();
+    const confirmation = page.getByRole("alertdialog");
+    await expect(
+      confirmation.getByText(/Il repassera en échauffement pour 7 jours/),
+    ).toBeVisible();
+
+    await confirmation.getByRole("button", { name: "Confirmer" }).click();
+    await expect(
+      page.getByText("Warmup relancé — échauffement reparti pour 7 jours."),
+    ).toBeVisible();
+  });
 });

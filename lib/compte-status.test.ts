@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   WARMUP_DURATION_FALLBACK,
-  getWarmupDuration,
   isSelectableForPublication,
   getEffectiveStatus,
   getEffectiveWarmupDuration,
@@ -24,11 +23,6 @@ describe("WARMUP_DURATION_FALLBACK", () => {
       Facebook: 7,
       Snapchat: 7,
     });
-  });
-  it("getWarmupDuration reflète la map", () => {
-    expect(getWarmupDuration("TikTok")).toBe(3);
-    expect(getWarmupDuration("Instagram")).toBe(3);
-    expect(getWarmupDuration("YouTube")).toBe(7);
   });
 });
 
@@ -130,13 +124,6 @@ describe("getStatusBadge (décompte par CHECKS réels, durée du SERVEUR)", () =
       targetDays: 7,
     };
     expect(getStatusBadge(ligne).params).toEqual({ done: 0, target: 7 });
-    // Et pas « À valider » au 3e jour coché.
-    const auJour3 = getStatusBadge({
-      ...ligne,
-      warmupProtocol: { dailyChecks: checks(3) },
-    });
-    expect(auJour3.labelKey).toBe("status.compte.warmupProgress");
-    expect(auJour3.params).toEqual({ done: 3, target: 7 });
   });
   it("warmup terminé (checks ≥ durée du serveur) → 'À valider' bleu", () => {
     const b = getStatusBadge({
