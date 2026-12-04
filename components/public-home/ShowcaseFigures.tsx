@@ -88,10 +88,14 @@ export function ShowcaseFigures({ initial }: { initial: ShowcaseStats | null }) 
             ["creators", stats.creators, false],
           ] as const
         ).map(([key, value, isCompact], i) => (
+          // Colonne INVERSÉE (le chiffre s'affiche au-dessus de son libellé) :
+          // `justify-end` cale le contenu en HAUT de la case. Sans lui, il se
+          // cale en bas et un libellé sur deux lignes fait remonter son
+          // chiffre au-dessus des trois autres.
           <div
             key={key}
             className={cn(
-              "flex flex-col-reverse gap-1.5 py-4 lg:px-6 lg:py-5",
+              "flex flex-col-reverse justify-end gap-1.5 py-4 lg:px-6 lg:py-5",
               i > 0 && "lg:border-l lg:border-white/10",
               i === 0 && "lg:pl-0",
             )}
