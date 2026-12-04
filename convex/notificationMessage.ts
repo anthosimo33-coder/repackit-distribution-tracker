@@ -569,6 +569,43 @@ export function buildVideoRejectedMessage(params: {
   ].join("\n");
 }
 
+// ─── 2 bis. Message d'une créatrice sur le fil d'une mission ────────────────
+
+/**
+ * Le message EN ENTIER : c'est tout son contenu utile, et l'équipe y répond par
+ * Claude (`repondre_mission`) sans avoir à rouvrir l'app pour le lire.
+ * `day` = jour prévu déjà mis en forme (« 05/12 »), `null` = mission sans date.
+ */
+export function buildCreatorMessageMessage(params: {
+  creatorName: string;
+  campaignName: string | null;
+  formatName: string | null;
+  hook: string | null;
+  day: string | null;
+  text: string;
+  appBaseUrl: string;
+  projectSlug: string;
+  creatorId: string;
+}): string {
+  const mission = [
+    params.day ? `Mission du ${params.day}` : "Mission sans date",
+    params.hook ? `« ${params.hook} »` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return [
+    "💬 <b>Message d'une créatrice</b>",
+    "",
+    `<b>${escapeTelegram(params.creatorName)}</b> — ${escapeTelegram(describeMission(params))}`,
+    escapeTelegram(mission),
+    "",
+    escapeTelegram(params.text),
+    "",
+    "Pour répondre : demande-le à Claude (outil repondre_mission).",
+    link("Voir ses missions", assignmentsUrl(params.appBaseUrl, params.projectSlug, params.creatorId)),
+  ].join("\n");
+}
+
 // ─── 3. Litige bancaire Whop ─────────────────────────────────────────────────
 
 /**

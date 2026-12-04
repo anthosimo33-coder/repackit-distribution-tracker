@@ -414,6 +414,10 @@ export const ERR = {
   PRICING_REASSIGN_STALE: "ERR_PRICING_REASSIGN_STALE",
   /** Publier sans validation : réservé aux créatrices partenaires (paramètre `name`). */
   VIDEO_REVIEW_SKIP_PARTNER_ONLY: "ERR_VIDEO_REVIEW_SKIP_PARTNER_ONLY",
+  /** Fil d'une mission : message vide ou trop long (paramètre `max`). */
+  MISSION_MESSAGE_INVALID: "ERR_MISSION_MESSAGE_INVALID",
+  /** Fil d'une mission : trop de messages d'affilée (paramètre `max`). */
+  MISSION_MESSAGE_TOO_MANY: "ERR_MISSION_MESSAGE_TOO_MANY",
 } as const;
 
 export type ErrCode = (typeof ERR)[keyof typeof ERR];

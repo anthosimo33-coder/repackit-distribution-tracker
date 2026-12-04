@@ -31,6 +31,7 @@ import {
   buildPublicationMessage,
   buildVideoApprovedMessage,
   buildVideoRejectedMessage,
+  buildCreatorMessageMessage,
   publicationLine,
   latePublicationLine,
   buildLatePublicationMessage,
@@ -910,6 +911,40 @@ export const notifyVideoReviewed = internalAction({
             projectSlug: nctx.projectSlug,
           });
     return deliver(nctx.cfg, event, text);
+  },
+});
+
+/**
+ * Événement « message d'une créatrice » — planifié par
+ * `missionThread.sendMyMissionMessage`, le message est DÉJÀ enregistré. Un
+ * message, une alerte : pas de groupage (son texte est tout le contenu).
+ */
+export const notifyCreatorMessage = internalAction({
+  args: { messageId: v.id("missionMessages") },
+  handler: async (ctx, { messageId }): Promise<Outcome> => {
+    const d = await ctx.runQuery(internal.missionThread.getMessageForNotify, { messageId });
+    if (d === null) return { ok: false, reason: "not-found" };
+    const nctx = await resolveNotifyContext(ctx, d.projectId, "creator_message");
+    if (nctx === null) return { ok: false, reason: "event-off" };
+    const text = buildCreatorMessageMessage({
+      creatorName: d.creatorName,
+      campaignName: d.campaignName,
+      formatName: d.formatName,
+      hook: d.hook,
+      day:
+        d.postDate === null
+          ? null
+          : new Intl.DateTimeFormat("fr-FR", {
+              timeZone: "Europe/Paris",
+              day: "2-digit",
+              month: "2-digit",
+            }).format(d.postDate),
+      text: d.text,
+      appBaseUrl: nctx.cfg.appBaseUrl,
+      projectSlug: nctx.projectSlug,
+      creatorId: d.creatorId,
+    });
+    return deliver(nctx.cfg, "creator_message", text);
   },
 });
 

@@ -28,6 +28,7 @@ export const TABLES_PURGEES = [
   "assignmentScripts",
   "assignmentStatusEvents",
   "videoReviews",
+  "missionMessages",
   "deletedSubmittedVideos",
   "publications",
   "metricSnapshots",

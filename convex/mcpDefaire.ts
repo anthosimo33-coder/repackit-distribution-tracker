@@ -210,6 +210,7 @@ export const NON_DEFAISABLE: Record<string, string> = {
   refuser_video: "la créatrice a reçu le motif ; elle renverra une vidéo, à valider à son retour.",
   graduer_hook: "à défaire à l'écran : supprimer la copie dans les ouvertures prouvées, puis réactiver l'original.",
   envoyer_message_createatrice: "un message envoyé ne se reprend pas : écris-lui un nouveau message dans 3 jours.",
+  repondre_mission: "un message envoyé ne se reprend pas : écris-lui un nouveau message sur le même fil.",
   defaire: "une annulation ne se défait pas : refais la modification.",
 };
 

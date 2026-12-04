@@ -41,6 +41,7 @@
     "app/(app)/admin/[projectSlug]/validation/page.tsx",
     "app/(app)/admin/[projectSlug]/videos-supprimees/page.tsx",
     "app/(app)/admin/layout.tsx",
+    "app/(app)/admin/voir/[projectSlug]/[id]/assignments/[assignmentId]/fil/page.tsx",
     "app/(app)/admin/voir/[projectSlug]/[id]/assignments/[assignmentId]/page.tsx",
     "app/(app)/admin/voir/[projectSlug]/[id]/clips/[clipId]/page.tsx",
     "app/(app)/admin/voir/[projectSlug]/[id]/comptes/page.tsx",

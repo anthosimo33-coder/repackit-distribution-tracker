@@ -62,9 +62,10 @@ test.describe("Créateurs — invitation + onboarding", () => {
       .getByRole("button", { name: /activer mon compte/i })
       .click();
 
-    // 3. Redirigé vers /app avec l'accueil « Bienvenue {name} ».
+    // 3. Redirigé vers /app avec l'accueil « Bienvenue {name} » : sans mission,
+    //    ce sont ses premiers pas (axe 8).
     await creatorPage.waitForURL("**/app", { timeout: 20_000 });
-    const heading = creatorPage.getByRole("heading", { name: /Bonjour/ });
+    const heading = creatorPage.getByRole("heading", { name: /Bienvenue/ });
     await expect(heading).toBeVisible({ timeout: 10_000 });
     await expect(heading).toContainText(name);
 
@@ -89,7 +90,7 @@ test.describe("Créateurs — invitation + onboarding", () => {
     await creatorPage.goto(adminPath("/createurs"));
     await creatorPage.waitForURL("**/app", { timeout: 20_000 });
     await expect(
-      creatorPage.getByRole("heading", { name: /Bonjour/ }),
+      creatorPage.getByRole("heading", { name: /Bienvenue/ }),
     ).toBeVisible({ timeout: 10_000 });
 
     await creatorCtx.close();

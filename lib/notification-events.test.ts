@@ -12,12 +12,13 @@ import {
 import * as convexEvents from "../convex/notificationEvents";
 
 describe("catalogue — forme et contenu", () => {
-  it("expose les 18 événements du catalogue", () => {
+  it("expose les 19 événements du catalogue", () => {
     expect(NOTIFICATION_EVENT_KEYS).toEqual([
       "video_submitted",
       "video_resubmitted",
       "video_approved",
       "video_rejected",
+      "creator_message",
       "publication_confirmed",
       "publication_late",
       "whop_dispute",
@@ -35,7 +36,7 @@ describe("catalogue — forme et contenu", () => {
     ]);
   });
 
-  it("10 immédiats, 7 digest, 1 planifié — le classement arbitré", () => {
+  it("11 immédiats, 7 digest, 1 planifié — le classement arbitré", () => {
     const immediate = NOTIFICATION_EVENTS.filter((e) => e.kind === "immediate");
     const digest = NOTIFICATION_EVENTS.filter((e) => e.kind === "digest");
     expect(immediate.map((e) => e.key)).toEqual([
@@ -43,6 +44,9 @@ describe("catalogue — forme et contenu", () => {
       "video_resubmitted",
       "video_approved",
       "video_rejected",
+      // Message d'une créatrice sur le fil d'une mission : son texte EN ENTIER
+      // est tout le contenu, et l'équipe y répond par Claude.
+      "creator_message",
       "publication_confirmed",
       "publication_late",
       "whop_dispute",

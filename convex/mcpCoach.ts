@@ -42,6 +42,7 @@ import { parisDayStart } from "./managerCpm";
 import { shiftDay } from "./analyticsDates";
 import { findMatchingSnapshot } from "./snapshotMatching";
 import { MESSAGE_MAX, OBJET_MAX, prochainMessagePossible, verifierMessage } from "./messageEquipe";
+import { appelerReponse, OUTIL_REPONDRE } from "./mcpFilMission";
 
 const LANGUES: Record<string, string> = { fr: "français", en: "anglais", es: "espagnol", pt: "portugais" };
 
@@ -324,6 +325,7 @@ async function appelerMessage(
   cible: CibleEcriture,
   projet: string,
 ): Promise<ToolResult> {
+  if (name === "repondre_mission") return appelerReponse(ctx, args, cible, projet);
   if (name !== "envoyer_message_createatrice") throw new ToolError(`Outil inconnu : ${name}.`);
   const r = await ecrire(() =>
     ctx.runMutation(internal.mcpCoach.ecrireMessage, {
@@ -338,11 +340,12 @@ async function appelerMessage(
   });
 }
 
-/** Le domaine « messages » : interrupteur « Peut écrire aux créatrices ». */
+/** Le domaine « messages » : interrupteur « Peut écrire aux créatrices » — le
+ *  coach (email) et les réponses sur le fil d'une mission (convex/mcpFilMission). */
 export const DOMAINE_MESSAGES: DomaineEcriture = {
   scope: "messages",
-  outils: [OUTIL_MESSAGE],
-  droits: { envoyer_message_createatrice: "creators.manage" },
+  outils: [OUTIL_MESSAGE, OUTIL_REPONDRE],
+  droits: { envoyer_message_createatrice: "creators.manage", repondre_mission: "creators.manage" },
   appeler: appelerMessage,
 };
 

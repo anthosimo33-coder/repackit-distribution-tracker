@@ -1524,6 +1524,9 @@ export default defineSchema({
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    // PREMIERS PAS (axe 8) : 1re ouverture du guide par la créatrice — l'étape
+    // « Comment tu es payée » est faite. Absent = jamais ouvert.
+    guideSeenAt: v.optional(v.number()),
     // ─── LANGUE D'INTERFACE (i18n) ────────────────────────────────────────────
     // Posée par l'admin à la création de la fiche. ABSENT ⇒ "fr".
     // Pourquoi ici EN PLUS de users.locale : l'e-mail d'INVITATION part AVANT
@@ -2041,6 +2044,28 @@ export default defineSchema({
   })
     .index("by_creator_envoye", ["creatorId", "envoyeLe"])
     .index("by_project", ["projectId"]),
+
+  // FIL D'UNE MISSION (convex/missionThread.ts, axe 6 de l'espace créatrice) —
+  // la créatrice et l'équipe s'écrivent SUR une mission. Le motif d'un refus y
+  // entre comme le premier message de l'équipe (`kind: "rejection"`). L'équipe
+  // répond par Claude (outil `repondre_mission`) ; chaque réponse part aussi par
+  // email. Le texte est saisi librement et franchit une frontière de rôle : il
+  // est rendu en TEXTE BRUT des deux côtés. Supprimé avec la mission.
+  missionMessages: defineTable({
+    projectId: v.id("projects"),
+    assignmentId: v.id("assignments"),
+    creatorId: v.id("creators"),
+    from: v.union(v.literal("creator"), v.literal("team")),
+    kind: v.union(v.literal("message"), v.literal("rejection")),
+    text: v.string(),
+    /** Qui a écrit côté équipe (absent pour la créatrice). */
+    authorUserId: v.optional(v.id("users")),
+    /** Écrit par Claude (outil MCP) plutôt qu'à l'écran. */
+    via: v.optional(v.literal("claude")),
+    at: v.number(),
+  })
+    .index("by_assignment", ["assignmentId", "at"])
+    .index("by_project_at", ["projectId", "at"]),
 
   // CONVERSATIONS INSTAGRAM (convex/instaConversations.ts) — brouillons de
   // captures de DM, écrits à l'écran ou par Claude (MCP, convex/mcpConversations).

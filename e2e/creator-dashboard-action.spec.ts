@@ -112,12 +112,13 @@ test.describe("Créateur — dashboard orienté action (scopé projet)", () => {
       projectId: projectBId,
     });
 
-    // ── Switch sur le projet B (vide) → « tout à jour », bloc produce absent. ──
+    // ── Switch sur le projet B (vide) → ses premiers pas (axe 8) : sa fiche de
+    //    ce projet est neuve, aucune mission, rien de la carte. ──
     await cpage.goto("/app");
     await cpage.getByRole("button", { name: "Changer de projet" }).click();
     await cpage.getByRole("menuitem", { name: nameB }).click();
     await cpage.waitForURL("**/app", { timeout: 10_000 });
-    await expect(cpage.getByTestId("all-clear")).toBeVisible({ timeout: 15_000 });
+    await expect(cpage.getByTestId("welcome-list")).toBeVisible({ timeout: 15_000 });
     await expect(cpage.getByTestId("home-next-action")).toHaveCount(0);
     await expect(cpage.getByTestId("home-today")).toHaveCount(0);
 

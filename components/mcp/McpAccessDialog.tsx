@@ -450,6 +450,7 @@ type OutilEcriture =
   | "ajouter_inspiration"
   | "lancer_experience"
   | "envoyer_message_createatrice"
+  | "repondre_mission"
   | "creer_conversation"
   | "modifier_conversation"
   | "supprimer_conversation"
