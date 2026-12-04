@@ -189,6 +189,8 @@ import type * as missionLabel from "../missionLabel.js";
 import type * as missionOps from "../missionOps.js";
 import type * as missionOpsPlan from "../missionOpsPlan.js";
 import type * as missionPayBlock from "../missionPayBlock.js";
+import type * as missionResult from "../missionResult.js";
+import type * as missionVideoBonus from "../missionVideoBonus.js";
 import type * as modelVideoEmbeds from "../modelVideoEmbeds.js";
 import type * as moneyFormat from "../moneyFormat.js";
 import type * as nightlyViewsSync from "../nightlyViewsSync.js";
@@ -561,6 +563,8 @@ declare const fullApi: ApiFromModules<{
   missionOps: typeof missionOps;
   missionOpsPlan: typeof missionOpsPlan;
   missionPayBlock: typeof missionPayBlock;
+  missionResult: typeof missionResult;
+  missionVideoBonus: typeof missionVideoBonus;
   modelVideoEmbeds: typeof modelVideoEmbeds;
   moneyFormat: typeof moneyFormat;
   nightlyViewsSync: typeof nightlyViewsSync;

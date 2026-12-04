@@ -283,7 +283,9 @@
     "modelVideo": {
       "title": "Vidéo à reproduire",
       "playAria": "Lire la vidéo {title}",
-      "linkBadge": "Lien"
+      "linkBadge": "Lien",
+      "compactTitle": "Vidéo modèle",
+      "watch": "Regarder"
     },
     "progression": {
       "nextTier": "Prochain palier",
@@ -315,7 +317,12 @@
       "copyNotif": "Copier la notif",
       "hookLibreTitle": "Ton hook, avec tes mots",
       "hookLibreExamples": "Par exemple",
-      "hookLibreHint": "Garde l'idée, invente ta phrase : les exemples sont là pour t'inspirer, pas pour être récités."
+      "hookLibreHint": "Garde l'idée, invente ta phrase : les exemples sont là pour t'inspirer, pas pour être récités.",
+      "sheetTitle": "Ton script",
+      "hookLabel": "Hook · les 2 premières secondes",
+      "bodyLabel": "Corps",
+      "endLabel": "Fin",
+      "review": "Revoir le script"
     },
     "scenario": {
       "titre": "1. Récupère la conv",
@@ -484,8 +491,6 @@
       "contractSeeTerms": "Voir ma grille et mes conditions"
     },
     "assignment": {
-      "started": "C'est parti — bon tournage !",
-      "startFailed": "Impossible de démarrer la mission",
       "videoSent": "Vidéo envoyée — en attente de validation",
       "videoSendFailed": "Échec de l'envoi de la vidéo",
       "published": "Publication confirmée — paiement en route 🎉",
@@ -499,22 +504,23 @@
         "toPublishNoReview": "Publie sans validation — le créateur doit publier le jour prévu puis coller les URLs."
       },
       "redoTitle": "Vidéo à refaire",
-      "uploadTitle": "Soumettre ta vidéo",
-      "uploadHint": "{count, plural, one {Envoie ton MP4 (non publié). L'admin la valide avant que tu la publies sur ton compte.} other {Envoie ton MP4 (non publié). L'admin la valide avant que tu la publies sur tes comptes.}}",
-      "dropHere": "Glisse ta vidéo ici",
       "wrongLink": "Ce lien n'est pas un lien {platform}.",
       "managedBadge2": "Géré par l'équipe",
-      "shootHint": "Tourne ta vidéo selon le brief, puis envoie-la pour validation.",
-      "submitMine": "Soumettre ma vidéo",
       "sentAwaiting": "Vidéo envoyée — en attente de validation par l'admin.",
-      "resubmit": "Re-soumettre une vidéo",
       "profileLink": "C'est un lien de profil, pas le lien de la publication.",
       "unknownLink": "Lien non reconnu. Si c'est bien celui de ta publication, envoie-le : il sera vérifié.",
       "managedNotice": "— l'équipe publie ce contenu. Tu n'as rien à soumettre ni à publier ; le post et ses performances apparaîtront dans « Mes vidéos ».",
       "seePostOn": "Voir le post {platform}",
-      "start": "Je commence",
       "publishedOnly": "Publié ✓",
-      "publishedPaid": "Publié et payé ✓"
+      "publishedPaid": "Publié et payé ✓",
+      "sendShot": "J'ai tourné — envoyer ma vidéo",
+      "resendShot": "Envoyer la nouvelle vidéo",
+      "send": {
+        "title": "Envoi de ta vidéo",
+        "progress": "{sent} sur {total}",
+        "cancel": "Annuler l'envoi",
+        "cancelled": "Envoi annulé"
+      }
     },
     "sidebar": {
       "dashboard": "Tableau de bord",
@@ -648,14 +654,7 @@
       "handlePlaceholder": "@mon_compte"
     },
     "assignmentDetail": {
-      "backToDashboard": "Retour au tableau de bord",
       "notFound": "Cet assignment est introuvable.",
-      "targets": "Cibles :",
-      "target": "Cible :",
-      "mySubmission": "Ta soumission",
-      "overlayTop": "À incruster en haut de la vidéo",
-      "overlayHint": "Texte à afficher en overlay permanent à l'écran (pas à lire).",
-      "videoToShoot": "Vidéo à tourner",
       "briefGone": "Le brief de ce format n'est plus disponible.",
       "instructions": "Instructions",
       "modelVideos": "Vidéos à reproduire",
@@ -667,7 +666,11 @@
       "downloadReady": "C’est prêt : touche « Enregistrer » pour le ranger dans tes photos.",
       "downloadFailed": "Téléchargement impossible. Touche à nouveau pour ouvrir le fichier.",
       "pay": "Rémunération",
-      "progressRo": "Avancement"
+      "back": "Missions",
+      "onScreen": {
+        "label": "Texte à l'écran",
+        "hint": "En haut de la vidéo, du début à la fin. Tu ne le lis pas."
+      }
     },
     "warmupCard": {
       "checkDone": "Check du jour validé ✓",
@@ -919,12 +922,6 @@
       "profile": "Mon profil"
     },
     "mission": {
-      "step": {
-        "shoot": "Tourner",
-        "review": "Validation",
-        "publish": "Publier",
-        "done": "Publiée"
-      },
       "dueBefore": "À envoyer avant le {date}",
       "plannedOn": "À publier le {date}",
       "back": "Mes missions",
@@ -938,7 +935,7 @@
         "pillRange": "{min} à {max}",
         "pillWithViews": "{amount} + vues"
       },
-      "quoted": "« {hook} »",
+      "quoted": "« {hook} »",
       "speech": {
         "spoken": "Parlé",
         "silent": "Muet"
@@ -1049,6 +1046,23 @@
         "next": "Ensuite",
         "seeMission": "Voir la mission"
       }
+    },
+    "missionResult": {
+      "aria": "Ce que la vidéo a fait",
+      "viewsPending": "Vues en cours de relevé",
+      "nextTier": "Prochain palier : {views} vues",
+      "toward": "Vers {views} vues",
+      "toGo": "Encore {views} vues",
+      "detail": "Le détail",
+      "base": "Vidéo publiée",
+      "tierReached": "Palier {views} vues atteint",
+      "post": "{platform} · {views} vues",
+      "postPending": "{platform} · vues en cours de relevé",
+      "see": "Voir",
+      "capped": "Gain maximum atteint sur cette vidéo.",
+      "windowClosed": "Plus de 30 jours : {views} vues suivies en plus, sans gain.",
+      "viewsWord": "vues",
+      "earned": "{gain} gagnés"
     }
   },
   "status": {

@@ -98,12 +98,12 @@ test("une créatrice anglophone lit son espace en anglais, heures comprises", as
   await expect(page.getByText("Aujourd'hui", { exact: true })).toHaveCount(0);
   await expect(page.getByText("À tourner")).toHaveCount(0);
 
-  // ── Fiche mission : le bouton de départ ─────────────────────────────────────
+  // ── Fiche mission : le bouton d'envoi ───────────────────────────────────────
   await page.goto(`/app/assignments/${planned._id}`);
-  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible({
+  await expect(page.getByTestId("send-video")).toHaveText("I've shot it — send my video", {
     timeout: 30_000,
   });
-  await expect(page.getByText("Je commence")).toHaveCount(0);
+  await expect(page.getByText("J'ai tourné")).toHaveCount(0);
 
   // ── Fichiers (dépôt FERMÉ) : l'écran répond en anglais ──────────────────────
   // Le portail suit désormais l'interrupteur du projet, plus le slug : d'autres

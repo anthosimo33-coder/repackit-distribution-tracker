@@ -283,7 +283,9 @@
     "modelVideo": {
       "title": "Video to recreate",
       "playAria": "Play the video {title}",
-      "linkBadge": "Link"
+      "linkBadge": "Link",
+      "compactTitle": "Model video",
+      "watch": "Watch"
     },
     "progression": {
       "nextTier": "Next tier",
@@ -315,7 +317,12 @@
       "copyNotif": "Copy the notification",
       "hookLibreTitle": "Your hook, in your own words",
       "hookLibreExamples": "For example",
-      "hookLibreHint": "Keep the idea and make up your own line: the examples are there to inspire you, not to be recited."
+      "hookLibreHint": "Keep the idea and make up your own line: the examples are there to inspire you, not to be recited.",
+      "sheetTitle": "Your script",
+      "hookLabel": "Hook · the first 2 seconds",
+      "bodyLabel": "Body",
+      "endLabel": "Ending",
+      "review": "See the script again"
     },
     "scenario": {
       "titre": "1. Get the conversation",
@@ -484,8 +491,6 @@
       "contractSeeTerms": "See my pay grid and terms"
     },
     "assignment": {
-      "started": "You're on — happy shooting!",
-      "startFailed": "Couldn't start the assignment",
       "videoSent": "Video sent — waiting for approval",
       "videoSendFailed": "Couldn't send the video",
       "published": "Publication confirmed — payment on its way 🎉",
@@ -499,22 +504,23 @@
         "toPublishNoReview": "Publishes without review — the creator has to publish on the planned day, then paste the URLs."
       },
       "redoTitle": "Video to redo",
-      "uploadTitle": "Submit your video",
-      "uploadHint": "{count, plural, one {Send your MP4 (unpublished). The admin approves it before you publish it on your account.} other {Send your MP4 (unpublished). The admin approves it before you publish it on your accounts.}}",
-      "dropHere": "Drop your video here",
       "wrongLink": "This isn't a {platform} link.",
       "managedBadge2": "Managed by the team",
-      "shootHint": "Shoot your video from the brief, then send it for approval.",
-      "submitMine": "Submit my video",
       "sentAwaiting": "Video sent — waiting for the admin to approve it.",
-      "resubmit": "Submit another video",
       "profileLink": "That's a profile link, not the link to the post.",
       "unknownLink": "Unrecognized link. If it's the one for your post, send it anyway — it'll be checked.",
       "managedNotice": "— the team publishes this content. There's nothing for you to submit or publish; the post and its performance will show up in “My videos”.",
       "seePostOn": "View the {platform} post",
-      "start": "Start",
       "publishedOnly": "Published ✓",
-      "publishedPaid": "Published and paid ✓"
+      "publishedPaid": "Published and paid ✓",
+      "sendShot": "I've shot it — send my video",
+      "resendShot": "Send the new video",
+      "send": {
+        "title": "Sending your video",
+        "progress": "{sent} of {total}",
+        "cancel": "Cancel upload",
+        "cancelled": "Upload cancelled"
+      }
     },
     "sidebar": {
       "dashboard": "Dashboard",
@@ -648,14 +654,7 @@
       "handlePlaceholder": "@my_account"
     },
     "assignmentDetail": {
-      "backToDashboard": "Back to the dashboard",
       "notFound": "This assignment can't be found.",
-      "targets": "Targets:",
-      "target": "Target:",
-      "mySubmission": "Your submission",
-      "overlayTop": "To overlay at the top of the video",
-      "overlayHint": "Text to keep on screen as a permanent overlay (not to be read out).",
-      "videoToShoot": "Video to shoot",
       "briefGone": "This format's brief is no longer available.",
       "instructions": "Brief",
       "modelVideos": "Videos to recreate",
@@ -667,7 +666,11 @@
       "downloadReady": "Ready: tap “Save” to add it to your photos.",
       "downloadFailed": "Download failed. Tap again to open the file.",
       "pay": "Pay",
-      "progressRo": "Progress"
+      "back": "My missions",
+      "onScreen": {
+        "label": "On-screen text",
+        "hint": "At the top of the video, from start to finish. You don't read it out."
+      }
     },
     "warmupCard": {
       "checkDone": "Today's check is done ✓",
@@ -919,12 +922,6 @@
       "profile": "My profile"
     },
     "mission": {
-      "step": {
-        "shoot": "Shoot",
-        "review": "Review",
-        "publish": "Post",
-        "done": "Posted"
-      },
       "dueBefore": "Send before {date}",
       "plannedOn": "Post on {date}",
       "back": "My missions",
@@ -1049,6 +1046,23 @@
         "next": "Next",
         "seeMission": "See mission"
       }
+    },
+    "missionResult": {
+      "aria": "What the video did",
+      "viewsPending": "Views are being counted",
+      "nextTier": "Next tier: {views} views",
+      "toward": "Toward {views} views",
+      "toGo": "{views} views to go",
+      "detail": "Breakdown",
+      "base": "Video published",
+      "tierReached": "{views} views tier reached",
+      "post": "{platform} · {views} views",
+      "postPending": "{platform} · views being counted",
+      "see": "View",
+      "capped": "Maximum earnings reached on this video.",
+      "windowClosed": "Past 30 days: {views} more views tracked, not paid.",
+      "viewsWord": "views",
+      "earned": "{gain} earned"
     }
   },
   "status": {

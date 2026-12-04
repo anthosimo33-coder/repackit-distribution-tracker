@@ -1417,6 +1417,7 @@ function CreatorPreview({
           descriptionScript={cta.content.trim()}
           instructions={instructions}
           hookLibre={hookLibreOf(hookBrick)}
+          variant="sheet"
         />
       ) : (
         <Card>
@@ -1860,6 +1861,7 @@ function PreviewDialog({
                 descriptionScript={cta.content.trim()}
                 instructions={previewInstructions}
                 hookLibre={hookLibreOf(hook)}
+                variant="sheet"
               />
             ) : (
               <div className="space-y-3">

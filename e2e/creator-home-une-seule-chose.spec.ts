@@ -33,7 +33,8 @@ test("hook en titre, une seule chose, puis « Journée bouclée » et demain", a
     `Si ton copain like les photos de son ex ${ts}`,
     `Mon mec m'a dit qu'il dormait à 23 h ${ts}`,
   ];
-  const q = (h: string) => `« ${h} »`;
+  // Espaces insécables : le « » ne part jamais seul à la ligne.
+  const q = (h: string) => `«\u00a0${h}\u00a0»`;
 
   const { creatorId, token } = await admin.mutation(api.creators.inviteCreator, {
     name: `[E2E_TEST] Accueil ${ts}`,

@@ -100,6 +100,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { missionLabelFor } from "./missionLabel";
+import { missionVideoBonusOf } from "./missionVideoBonus";
 import { payBlockNeedsAccount, postPayBlock } from "./missionPayBlock";
 import { resolveCreatorPricing } from "./creatorPricing";
 import { initialMissionState } from "./videoReviewSkip";
@@ -3016,6 +3017,34 @@ async function splitScriptZones(
   // Réglage DU PROJET (convex/scriptZonesSetting) — même décision que l'aperçu
   // admin, qui la reçoit résolue par projectForClient.
   if (!isScriptZonesEnabled(await ctx.db.get(a.projectId))) return null;
+  const sections = await splitScriptSections(ctx, combo, texte, valeurs);
+  if (!sections || sections.end.length === 0) return null;
+  return {
+    // Zone vidéo PAR BRIQUE : chaque bloc porte son mode (défaut "les_deux" au
+    // read, rétrocompat — réplique de lib/script-mode.resolveBrickMode, A6).
+    videoBlocks: [sections.hook, sections.body],
+    descriptionScript: sections.end,
+  };
+}
+
+/** Le script monté en trois parties, dans l'ordre où il se dit. */
+type ScriptSections = { hook: VideoBlock; body: VideoBlock; end: string };
+
+/**
+ * HOOK / CORPS / FIN (axe 4, maquette A1) — le texte figé de la mission rendu en
+ * ses trois briques, pour que la fiche montre le hook en grand. Même lecture et
+ * même garde que les zones Snytch, sans le réglage du projet : le découpage n'est
+ * renvoyé que s'il reconstitue le texte figé À L'OCTET PRÈS (même assemblage que
+ * le write path, labels:false). Brique éditée depuis l'attribution, combo legacy
+ * 4-briques : null, la fiche montre le texte d'un seul tenant. Le MODE est
+ * orthogonal au contenu → hors garde.
+ */
+async function splitScriptSections(
+  ctx: QueryCtx,
+  combo: NonNullable<Doc<"assignments">["scriptCombo"]>,
+  texte: string | undefined,
+  valeurs: ValeursFiche | null,
+): Promise<ScriptSections | null> {
   const [hook, flux, cta] = await Promise.all([
     ctx.db.get(combo.hookBrickId),
     ctx.db.get(combo.fluxBrickId),
@@ -3025,19 +3054,11 @@ async function splitScriptZones(
   const h = remplirVariables(hook.content, valeurs).trim();
   const f = remplirVariables(flux.content, valeurs).trim();
   const c = remplirVariables(cta.content, valeurs).trim();
-  if (c.length === 0) return null;
-  // Garde anti-divergence : le découpage n'est fidèle que s'il reconstitue le
-  // texte figé exactement (même assemblage que le write path, labels:false). Le
-  // MODE est ORTHOGONAL au contenu → n'entre pas dans cette garde.
   if ([h, f, c].join("\n\n") !== texte) return null;
   return {
-    // Zone vidéo PAR BRIQUE : chaque bloc porte son mode (défaut "les_deux" au
-    // read, rétrocompat — réplique de lib/script-mode.resolveBrickMode, A6).
-    videoBlocks: [
-      { text: h, mode: hook.mode ?? "les_deux" },
-      { text: f, mode: flux.mode ?? "les_deux" },
-    ],
-    descriptionScript: c,
+    hook: { text: h, mode: hook.mode ?? "les_deux" },
+    body: { text: f, mode: flux.mode ?? "les_deux" },
+    end: c,
   };
 }
 
@@ -3554,28 +3575,6 @@ export const getClipDetailAsAdmin = adminViewAsClipperQuery({
  * l'admin qui regarde son écran) ne reçoit que le script monté, jamais la
  * décomposition.
  */
-/**
- * GRILLE DE BONUS PAR VIDÉO du barème de CETTE mission — celle que la paie lui
- * appliquera : lue en direct sur le barème de son snapshot (cf
- * loadVideoBonusGrids), pas sur le barème courant de la créatrice, qui peut
- * avoir changé depuis l'attribution. Même exposition que `pricingSnapshot`
- * (l'écran la masque sans le droit « Paiements »). Paliers vides ou nuls
- * écartés, triés par seuil — comme le contrat (creatorTerms).
- */
-async function missionVideoBonusOf(
-  ctx: QueryCtx,
-  a: Doc<"assignments">,
-): Promise<{ tiers: { seuilVues: number; montant: number }[]; cumulative: boolean } | null> {
-  const id = a.pricingSnapshot?.pricingId;
-  if (!id) return null;
-  const grid = (await loadVideoBonusGrids(ctx, a.projectId, [a])).get(id) ?? null;
-  if (!grid) return null;
-  const tiers = grid.tiers
-    .filter((t) => t.montant > 0 && t.seuilVues > 0)
-    .map((t) => ({ seuilVues: t.seuilVues, montant: t.montant }))
-    .sort((x, y) => x.seuilVues - y.seuilVues);
-  return tiers.length > 0 ? { tiers, cumulative: grid.cumulative === true } : null;
-}
 
 async function assignmentDetailFor(
   ctx: QueryCtx,
@@ -3605,6 +3604,10 @@ async function assignmentDetailFor(
     const texte = await texteDuCombo(ctx, a);
     const valeurs = await valeursDuScenario(ctx, a.scenarioId);
     const scriptZones = await splitScriptZones(ctx, a, a.scriptCombo, texte, valeurs);
+    // Les zones Snytch l'emportent : sans elles, la fiche montre hook / corps / fin.
+    const scriptSections = scriptZones
+      ? null
+      : await splitScriptSections(ctx, a.scriptCombo, texte, valeurs);
     const scriptInstructions = await scriptInstructionsOf(ctx, a.scriptCombo);
     const scriptNotif = await scriptNotifOf(ctx, a.scriptCombo);
     const scriptHookLibre = await scriptHookLibreOf(ctx, a.scriptCombo, texte, valeurs);
@@ -3615,6 +3618,7 @@ async function assignmentDetailFor(
       format: null,
       assembledScript: texte ?? "",
       scriptZones,
+      scriptSections,
       scriptInstructions,
       scriptNotif,
       scriptHookLibre,
@@ -3636,6 +3640,7 @@ async function assignmentDetailFor(
       format: null,
       assembledScript: a.freeScript,
       scriptZones: null as ScriptZones | null,
+      scriptSections: null as ScriptSections | null,
       scriptInstructions: [] as ScriptInstruction[],
       scriptNotif: null as ScriptNotif | null,
       scriptHookLibre: null as ScriptHookLibre | null,
@@ -3655,6 +3660,7 @@ async function assignmentDetailFor(
     format: brief,
     assembledScript: null as string | null,
     scriptZones: null as ScriptZones | null,
+    scriptSections: null as ScriptSections | null,
     scriptInstructions: [] as ScriptInstruction[],
     scriptNotif: null as ScriptNotif | null,
     scriptHookLibre: null as ScriptHookLibre | null,

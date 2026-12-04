@@ -15,6 +15,7 @@ import { brickModeDisplay, type BrickMode } from "@/lib/script-mode";
 import { useTranslations } from "next-intl";
 import { useLabel } from "@/lib/use-label";
 import { HookLibreBlock } from "@/components/scripts/HookLibreBlock";
+import { ScriptSection, ScriptSheet } from "@/components/scripts/ScriptSheet";
 import type { HookLibre } from "@/convex/hookLibre";
 
 /** Slot d'origine des blocs de la zone vidéo, DANS L'ORDRE de montage — la zone
@@ -34,8 +35,10 @@ const VIDEO_SLOTS = ["hook", "flux"] as const;
  * afficher, ni à copier en description.
  *
  * Réutilisé à l'identique par la fiche créatrice (rendu réel) ET l'aperçu admin
- * (« ce que verra la créatrice ») → mêmes étiquettes des deux côtés. Le nom des
- * briques (Hook/Flux/CTA) n'apparaît PAS : seule la destination + le mode priment.
+ * (« ce que verra la créatrice »), tous deux en `variant="sheet"` → mêmes
+ * étiquettes des deux côtés. La fiche clippeur garde les deux cartes. Les
+ * étiquettes sont celles de la maquette A1 (« Hook · les 2 premières secondes »,
+ * « Corps ») : le moment de la vidéo, jamais le nom interne des briques.
  * Mobile-first : cartes pleine largeur empilées, bouton copier pleine largeur.
  */
 export function ScriptDestinationZones({
@@ -44,7 +47,14 @@ export function ScriptDestinationZones({
   instructions = [],
   openOn = [],
   hookLibre = null,
+  variant = "cards",
 }: {
+  /**
+   * `sheet` : la fiche « Ton script » (axe 4, maquette A1) — hook en très gros,
+   * corps, puis la description à copier. `cards` : les deux cartes « Dans la
+   * vidéo » / « En description » (fiche clippeur).
+   */
+  variant?: "cards" | "sheet";
   videoBlocks: { text: string; mode: BrickMode }[];
   descriptionScript: string;
   /** Consignes par slot (absentes = aucun encart). */
@@ -63,6 +73,64 @@ export function ScriptDestinationZones({
   const tLabel = useLabel();
   const instructionFor = (slot: "hook" | "flux" | "cta") =>
     instructions.find((i) => i.slot === slot)?.text ?? null;
+  const descriptionButtons = (
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      {/* Au moment de publier : copier ET ouvrir l'app, en un geste. Le
+          simple « copier » reste, pour qui publie depuis un autre appareil. */}
+      {openOn.map((platform) => (
+        <CopyAndOpenButton
+          key={platform}
+          text={descriptionScript}
+          platform={platform}
+          className="h-11 w-full text-base sm:h-9 sm:w-auto sm:text-sm"
+        />
+      ))}
+      <CopyButton
+        text={descriptionScript}
+        label={t("copyDescription")}
+        className="h-11 w-full text-base sm:h-9 sm:w-auto sm:text-sm"
+      />
+    </div>
+  );
+
+  if (variant === "sheet") {
+    return (
+      <ScriptSheet copyText={videoBlocks.map((b) => b.text).join("\n\n")}>
+        {videoBlocks.map((b, i) => {
+          const isHook = i === 0;
+          return (
+            <ScriptSection
+              key={i}
+              label={isHook ? t("hookLabel") : t("bodyLabel")}
+              hook={isHook}
+              mode={b.mode}
+              text={isHook && hookLibre ? undefined : b.text}
+              after={
+                <BlockInstruction
+                  text={instructionFor(VIDEO_SLOTS[i] ?? "hook")}
+                  label={t("instruction")}
+                />
+              }
+            >
+              {isHook && hookLibre ? <HookLibreBlock hook={hookLibre} /> : undefined}
+            </ScriptSection>
+          );
+        })}
+        <ScriptSection
+          label={t("inDescription")}
+          text={descriptionScript}
+          after={
+            <>
+              <p className="text-[15px] leading-[1.45] text-slate-600">{t("inDescriptionHint")}</p>
+              <BlockInstruction text={instructionFor("cta")} label={t("instruction")} />
+              {descriptionButtons}
+            </>
+          }
+        />
+      </ScriptSheet>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* ZONE 1 — dans la vidéo (hook + flux), un bloc PAR BRIQUE avec son mode. */}
@@ -110,23 +178,7 @@ export function ScriptDestinationZones({
             text={instructionFor("cta")}
             label={t("instruction")}
           />
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {/* Au moment de publier : copier ET ouvrir l'app, en un geste. Le
-                simple « copier » reste, pour qui publie depuis un autre appareil. */}
-            {openOn.map((platform) => (
-              <CopyAndOpenButton
-                key={platform}
-                text={descriptionScript}
-                platform={platform}
-                className="h-11 w-full text-base sm:h-9 sm:w-auto sm:text-sm"
-              />
-            ))}
-            <CopyButton
-              text={descriptionScript}
-              label={t("copyDescription")}
-              className="h-11 w-full text-base sm:h-9 sm:w-auto sm:text-sm"
-            />
-          </div>
+          {descriptionButtons}
         </CardContent>
       </Card>
     </div>

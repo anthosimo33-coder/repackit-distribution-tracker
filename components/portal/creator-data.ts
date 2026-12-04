@@ -154,6 +154,32 @@ export function useMyPublishedVideos(projectId: Id<"projects">) {
   return va ? asAdmin : mine;
 }
 
+/**
+ * La fiche d'une vidéo PUBLIÉE (axe 4, A3) : vues, gain, palier suivant, posts.
+ * Rien tant que la mission n'est pas en ligne (`enabled`). View-as →
+ * getMissionResultAsAdmin, fermé sans le droit « Paiements » (gains).
+ */
+export function useMyMissionResult(
+  projectId: Id<"projects">,
+  id: Id<"assignments">,
+  enabled: boolean,
+) {
+  const va = useViewAs();
+  const argent = useArgentObservable();
+  const mine = useQuery(
+    api.missionResult.getMyMissionResult,
+    !va && enabled ? { projectId, id } : "skip",
+  );
+  const asAdmin = useQuery(
+    api.missionResult.getMissionResultAsAdmin,
+    va && argent && enabled ? { projectId, creatorId: va.creatorId, id } : "skip",
+  );
+  // Rien à attendre quand la query ne part pas : sans le droit « Paiements » (ou
+  // mission pas encore en ligne), `null` — jamais un chargement sans fin.
+  if (!enabled || (va && !argent)) return null;
+  return va ? asAdmin : mine;
+}
+
 /** Récap vidéos du mois (Snytch). View-as → getVideoStatsAsAdmin. */
 export function useMyVideoStats(projectId: Id<"projects">) {
   const va = useViewAs();
