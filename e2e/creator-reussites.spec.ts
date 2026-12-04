@@ -19,16 +19,15 @@ const RATE = { basePerPost: 50, viewBonusPer1k: 2, bounties: [] };
  *
  *  - Au retour sur la mission, le lien de la vidéo trouvé dans le presse-papiers
  *    est PROPOSÉ (« C'est ce lien ? »), et jamais un lien d'une autre plateforme.
- *  - « Coller » remplit le champ en un geste.
- *  - Publier déclenche la célébration, SANS masquer la confirmation : ce n'est
- *    pas une modale.
+ *  - Le toucher publie en un geste, et la fiche devient l'écran de fin
+ *    (« Publiée », l'heure, le gain du cycle).
  *  - Le manifeste de l'app installable est servi sans session.
  *
  * Les vues d'hier et la série reposent sur des relevés et des dates réelles :
  * leur calcul est couvert en vitest (lib/views-pulse, lib/on-time-streak).
  */
 test.describe("Espace créatrice — réussites", () => {
-  test("le lien du presse-papiers est proposé, collé, et la publication se célèbre", async ({
+  test("le lien du presse-papiers est proposé, publié en un geste, et la fin se lit", async ({
     browser,
   }) => {
     test.setTimeout(120_000);
@@ -78,8 +77,7 @@ test.describe("Espace créatrice — réussites", () => {
     });
 
     await page.goto(`/app/assignments/${aid}`);
-    const champ = page.getByLabel(/Publie sur TikTok/);
-    await expect(champ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("paste-url-TikTok")).toBeVisible({ timeout: 15_000 });
     const suggestion = page.getByTestId("clip-suggest-TikTok");
     const retour = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
@@ -101,23 +99,15 @@ test.describe("Espace créatrice — réussites", () => {
     await retour();
     await expect(suggestion).toBeVisible({ timeout: 10_000 });
     await expect(suggestion).toContainText(lien);
+
+    // ── Le toucher publie : une seule plateforme, c'est la fin de la mission.
     await suggestion.click();
-    await expect(champ).toHaveValue(`${lien}?is_from_webapp=1`);
-    // Champ rempli : la suggestion s'efface.
-    await expect(suggestion).toHaveCount(0);
-
-    // ── « Coller » remplit aussi le champ, en un geste.
-    await champ.fill("");
-    await page.getByTestId("paste-url-TikTok").click();
-    await expect(champ).toHaveValue(`${lien}?is_from_webapp=1`);
-
-    // ── Publier : la célébration arrive, et la confirmation reste lisible.
-    await page.getByRole("button", { name: /confirmer la publication/i }).click();
-    const fete = page.getByTestId("celebration");
-    await expect(fete).toBeVisible({ timeout: 15_000 });
-    await expect(fete).toHaveAttribute("data-kind", "published");
-    await expect(fete).toContainText(`[E2E_TEST] Réussite ${ts}`);
-    await expect(page.getByText("Publié ✓", { exact: true })).toBeVisible();
+    const fin = page.getByTestId("publish-done");
+    await expect(fin).toBeVisible({ timeout: 15_000 });
+    await expect(fin.getByRole("heading", { name: "Publiée", exact: true })).toBeVisible();
+    await expect(fin).toContainText(/TikTok à \d{2}:\d{2}/);
+    // Le gain lu sur le dû du cycle, avant → après : la base de 50 €.
+    await expect(page.getByTestId("publish-gain")).toContainText("+50");
 
     const apres = await admin.query(api.assignments.listAssignments, {});
     expect(apres.find((a) => a._id === aid)?.status).toBe("published");

@@ -35,6 +35,7 @@ import {
   FilterMultiSelect,
   type FilterMultiSelectOption,
 } from "@/components/filters/FilterMultiSelect";
+import { NativeSelect } from "@/components/ui/native-select";
 import {
   ClockIcon,
   LayoutGridIcon,
@@ -657,32 +658,30 @@ export function CreatorsDirectory({
         <div className="ml-auto flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-slate-600">{tr("grouperPar")}</span>
-            <select
+            <NativeSelect
               value={groupe}
               onChange={(e) => changerGroupe(e.target.value as Groupe)}
               data-testid="grouper-par"
-              className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus-visible:border-primary focus-visible:outline-none"
             >
               {GROUPES.filter((g) => g !== "kind" || montrerPopulation).map((g) => (
                 <option key={g} value={g}>
                   {tGroup(g)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-slate-600">{tr("trierPar")}</span>
-            <select
+            <NativeSelect
               value={tri}
               onChange={(e) => changerTri(e.target.value as Tri)}
-              className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus-visible:border-primary focus-visible:outline-none"
             >
               {TRIS.filter((t) => t !== "gains" || montrerGains).map((t) => (
                 <option key={t} value={t}>
                   {tSort(t)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           {/* Sur téléphone, la liste n'est pas proposée : douze colonnes ne
               tiennent pas, les cartes s'imposent (cf `vueEffective`). */}

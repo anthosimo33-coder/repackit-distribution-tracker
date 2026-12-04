@@ -26,7 +26,7 @@
  */
 import {
   isPlannedToday,
-  representativePostedAt,
+  completedPostedAt,
 } from "../convex/calendarStatus";
 import { isToCatchUp, sortBySchedule } from "./creator-schedule";
 import type { DayPart } from "./day-part";
@@ -63,7 +63,7 @@ const WAITING = new Set(["video_submitted", "submitted"]);
 function first<T extends NextActionRow>(rows: T[], now: number): T {
   const withSchedule = rows.map((r) => ({
     ...r,
-    publishedAt: representativePostedAt(r),
+    publishedAt: completedPostedAt(r),
   }));
   const sorted = sortBySchedule(withSchedule, now);
   // Sans date de publication, sortBySchedule les laisse à égalité : l'échéance
@@ -97,7 +97,7 @@ export function nextCreatorAction<T extends NextActionRow>(input: {
 
   const catchup = actionable.filter((r) =>
     isToCatchUp(
-      { postDate: r.postDate, postWindow: r.postWindow, publishedAt: representativePostedAt(r) },
+      { postDate: r.postDate, postWindow: r.postWindow, publishedAt: completedPostedAt(r) },
       now,
     ),
   );
@@ -105,7 +105,7 @@ export function nextCreatorAction<T extends NextActionRow>(input: {
   const today = toPublish.filter(
     (r) =>
       r.postDate != null &&
-      representativePostedAt(r) === null &&
+      completedPostedAt(r) === null &&
       isPlannedToday(r.postDate, now, r.creatorTimezone) &&
       !catchup.includes(r),
   );

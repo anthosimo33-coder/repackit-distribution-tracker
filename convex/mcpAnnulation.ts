@@ -29,6 +29,27 @@ const etatBrique = v.object({
   dossiers: v.optional(v.array(v.id("assetFolders"))),
 });
 
+/**
+ * Une brique supprimée par `supprimer_briques`, de quoi la RECRÉER à l'identique
+ * (`null` = champ absent). `createdAt` et `order` gardent sa place dans la liste.
+ */
+const briqueSupprimee = v.object({
+  brickId: v.id("scriptBricks"),
+  kind: v.union(v.literal("hook"), v.literal("flux"), v.literal("cta"), v.literal("notif")),
+  label: v.string(),
+  content: v.string(),
+  instruction: v.union(v.string(), v.null()),
+  active: v.boolean(),
+  mode: v.union(v.literal("dire"), v.literal("afficher"), v.literal("les_deux"), v.null()),
+  libre: v.boolean(),
+  direction: v.union(v.string(), v.null()),
+  autresExemples: v.array(v.string()),
+  dossiers: v.array(v.id("assetFolders")),
+  order: v.union(v.number(), v.null()),
+  createdAt: v.number(),
+});
+export type BriqueSupprimee = Infer<typeof briqueSupprimee>;
+
 const part = v.object({
   id: v.string(),
   amount: v.number(),
@@ -123,6 +144,22 @@ export const annulationValidator = v.union(
     type: v.literal("bareme"),
     lignes: v.array(v.object({ assignmentId: v.id("assignments"), avant: v.string(), apres: v.string() })),
   }),
+  /**
+   * creer_bareme : le barème créé et ses termes à la création (empreinte de
+   * convex/baremeTermes). Défaire le supprime s'il n'a pas bougé, n'est
+   * attribué à aucune vidéo et n'est la grille d'aucune créatrice.
+   */
+  v.object({ type: v.literal("baremeCree"), pricingId: v.id("pricings"), apres: v.string() }),
+  /**
+   * modifier_bareme : les termes du barème, avant et après (même empreinte).
+   * Défaire remet l'avant si le barème montre encore l'après.
+   */
+  v.object({
+    type: v.literal("baremeModifie"),
+    pricingId: v.id("pricings"),
+    avant: v.string(),
+    apres: v.string(),
+  }),
   // ── Scripts ───────────────────────────────────────────────────────────────
   /**
    * regler_taux : le taux d'UNE devise, avant et après (`null` = pas de taux).
@@ -150,6 +187,27 @@ export const annulationValidator = v.union(
     type: v.literal("briquesActives"),
     apres: v.boolean(),
     briques: v.array(v.object({ brickId: v.id("scriptBricks"), avant: v.boolean() })),
+  }),
+  /**
+   * supprimer_briques : les briques supprimées, entières. Défaire les recrée
+   * (nouvel id : rien ne pointait vers elles, c'est la condition pour les
+   * supprimer) — refusé si la campagne n'est plus là ou si une brique au même
+   * texte y a été remise depuis.
+   */
+  v.object({
+    type: v.literal("briquesSupprimees"),
+    campaignId: v.id("scriptCampaigns"),
+    briques: v.array(briqueSupprimee),
+  }),
+  /**
+   * allumer_notif : « Notif dans la vidéo » de la campagne, avant et après
+   * (champ absent = éteinte). Défaire remet l'avant si la campagne montre encore l'après.
+   */
+  v.object({
+    type: v.literal("notifCampagne"),
+    campaignId: v.id("scriptCampaigns"),
+    avant: v.boolean(),
+    apres: v.boolean(),
   }),
   /**
    * classer_campagne : l'étage du Pilote, avant et après (`null` = non classée,

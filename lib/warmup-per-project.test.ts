@@ -16,9 +16,12 @@ import {
  *   2. la publication reste gouvernée par le gate STRICT chez Snytch — la durée
  *      ne l'ouvre pas.
  *
- * Les barèmes sont ceux de la PROD, pas un jeu inventé.
+ * SNYTCH est le barème de la prod (3 jours TikTok et Instagram, comme tous les
+ * projets depuis le 2026-12-04). LONG est un projet qui chaufferait plus
+ * longtemps (l'ancien 7/14/7 de RepackIt) : il faut deux barèmes qui diffèrent
+ * pour prouver que c'est celui du projet qui est lu.
  */
-const REPACKIT = { tiktok: 7, instagram: 14, youtube: 7, facebook: 7, snapchat: 7 };
+const LONG = { tiktok: 7, instagram: 14, youtube: 7, facebook: 7, snapchat: 7 };
 const SNYTCH = { tiktok: 3, instagram: 3, youtube: 3, facebook: 7, snapchat: 7 };
 
 /** n checks distincts — seul leur NOMBRE compte pour la complétion. */
@@ -36,32 +39,34 @@ describe("Le barème du projet gouverne la durée figée", () => {
     expect(defaultTargetDays("Instagram", d)).toBe(3);
   });
 
-  it("REPACKIT garde 7 / 14 / 7", () => {
-    const d = warmupTargetDaysOf({ warmupTargetDays: REPACKIT });
+  it("un barème LONG est servi tel quel : 7 / 14 / 7", () => {
+    const d = warmupTargetDaysOf({ warmupTargetDays: LONG });
     expect(defaultTargetDays("TikTok", d)).toBe(7);
     expect(defaultTargetDays("Instagram", d)).toBe(14);
     expect(defaultTargetDays("YouTube", d)).toBe(7);
   });
 
-  it("CONTRE-ÉPREUVE — un projet sans barème ne prend PAS celui de Snytch", () => {
-    // Le piège du chantier : un site d'écriture qui oublie le projet. Il ne peut
-    // plus compiler, mais si un jour un défaut revenait, il vaudrait 7/14/7 —
-    // jamais 3. Cette assertion le fige.
+  it("un projet SANS barème chauffe 3 jours sur TikTok et Instagram, jamais 7 ni 14", () => {
+    // Règle du 2026-12-04 : 3 jours partout, y compris pour un projet créé
+    // demain sans rien régler. Avant, ce projet aurait attendu 7 jours sur
+    // TikTok et 14 sur Instagram.
     const d = warmupTargetDaysOf({});
     expect(d).toEqual(WARMUP_TARGET_DAYS_FALLBACK);
-    expect(defaultTargetDays("TikTok", d)).toBe(7);
-    expect(defaultTargetDays("TikTok", d)).not.toBe(3);
+    expect(defaultTargetDays("TikTok", d)).toBe(3);
+    expect(defaultTargetDays("Instagram", d)).toBe(3);
+    // Hors TikTok et Instagram, rien n'a été décidé : le repli ne bouge pas.
+    expect(defaultTargetDays("YouTube", d)).toBe(7);
   });
 
   it("la complétion suit le barème du projet, pas un global", () => {
     const trois = compte("Instagram", 3);
-    // Chez Snytch : 3 checks suffisent. Chez RepackIt : il en faut 14.
+    // Chez Snytch : 3 checks suffisent. Sur un barème long : il en faut 14.
     expect(isWarmupComplete(trois, SNYTCH)).toBe(true);
-    expect(isWarmupComplete(trois, REPACKIT)).toBe(false);
+    expect(isWarmupComplete(trois, LONG)).toBe(false);
   });
 });
 
-describe("Publication — REPACKIT (non strict) : la durée décide", () => {
+describe("Publication — projet non strict : la durée décide", () => {
   it("3 checks sur une cible de 3 → DISPONIBLE", () => {
     const troisJours = { tiktok: 3, instagram: 3, youtube: 3, facebook: 7, snapchat: 7 };
     expect(isAccountAvailable(compte("TikTok", 3), troisJours)).toBe(true);
@@ -75,7 +80,7 @@ describe("Publication — REPACKIT (non strict) : la durée décide", () => {
   it("le même compte à 3 checks reste indisponible sur un barème à 7", () => {
     // C'est la régression que le chantier corrige : le compte était bloqué non
     // par la règle produit, mais par un barème qui n'était pas le sien.
-    expect(isAccountAvailable(compte("TikTok", 3), REPACKIT)).toBe(false);
+    expect(isAccountAvailable(compte("TikTok", 3), LONG)).toBe(false);
   });
 });
 

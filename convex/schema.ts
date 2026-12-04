@@ -197,7 +197,8 @@ export default defineSchema({
     // dernier recours (lib/warmup.WARMUP_TARGET_DAYS_FALLBACK).
     //
     // POURQUOI PAR PROJET. C'est une règle PRODUIT, pas une constante technique :
-    // Snytch chauffe 3 jours sur TikTok comme sur Instagram, RepackIt 7/14/7. Le
+    // depuis le 2026-12-04, tous les projets chauffent 3 jours sur TikTok et
+    // Instagram, mais chacun peut régler la sienne. Le
     // 2026-06-23 (d1265cb), porter TikTok de 3 à 7 « pour l'app » a changé la
     // règle de Snytch en silence et fait attendre ses créatrices quatre jours de
     // trop par compte pendant deux mois.
@@ -2572,6 +2573,19 @@ export default defineSchema({
      * différence.
      */
     freeScript: v.optional(v.string()),
+    /**
+     * HOOK — le premier paragraphe du texte FIGÉ du combo, ramené sur une ligne
+     * (cf `hookDuTexte`). C'est le TITRE de la mission dans les listes de la
+     * créatrice : toutes ses missions d'une campagne portaient le même nom.
+     *
+     * Une copie dérivée, posée par `convex/assignmentScriptText` à CHAQUE
+     * écriture du texte (le seul module qui l'écrit) : lire le texte entier par
+     * mission pour en tirer une ligne coûterait la lecture que la sortie des
+     * textes (#361) a supprimée. Absent = mission d'avant le champ
+     * (`migrations:poserLesHooks`) ou sans combo : la liste retombe sur le nom
+     * de campagne. Un défi le tire de `freeScript`, déjà dans le document.
+     */
+    scriptHook: v.optional(v.string()),
     // S2 — signature top-level du combo. Refonte : "hook:flux:cta" (3 segments)
     // pour les nouveaux ; "hook:corps:flux:cta" (4 segments) pour l'historique.
     // Espaces de clés DISJOINTS → index by_creator_combo pour l'anti-coordination
@@ -2730,6 +2744,11 @@ export default defineSchema({
     // 1er rappel ENVOYÉ, jamais réécrit → une mission ne génère qu'un rappel.
     // Optional : aucune migration, les assignments existants valent "jamais relancé".
     deadlineReminderSentAt: v.optional(v.number()),
+    // Rappels du JOUR DE PUBLICATION (e-mail, cf convex/publishReminders.ts) :
+    // le matin (9 h, heure de la créatrice) et à 20 h s'il manque un lien. Posés
+    // au 1er envoi réussi, jamais réécrits → un rappel de chaque, par mission.
+    publishDayReminderSentAt: v.optional(v.number()),
+    publishEveningReminderSentAt: v.optional(v.number()),
     // Horodatage du REFUS vidéo (posé par reviewVideoReject). Sert à repérer les
     // refus qui STAGNENT (créateur qui n'a pas re-soumis depuis X jours) dans la
     // file « à traiter ». Optional : les refus antérieurs n'en ont pas et ne
@@ -2860,6 +2879,11 @@ export default defineSchema({
          * strictement inchangé.
          */
         seuilVuesFixe: v.optional(v.number()),
+        /**
+         * Minimum de vues par vidéo pour toucher le fixe, FIGÉ comme le reste.
+         * Absent ⇒ aucun minimum, comportement strictement inchangé.
+         */
+        minVuesParVideo: v.optional(v.number()),
         seuilBonusVues: v.number(),
         montantBonus: v.number(),
       }),
@@ -2998,6 +3022,17 @@ export default defineSchema({
      * inchangés.
      */
     seuilVuesFixe: v.optional(v.number()),
+    /**
+     * MINIMUM DE VUES PAR VIDÉO pour toucher le fixe — absent = aucun.
+     *
+     * « Une vidéo doit faire au moins 200 vues pour être payée à son prix. »
+     * Chaque vidéo est jugée seule, sur ses vues payables (celles du CPM). Sous
+     * la barre, sa part fixe vaut 0 et elle ne prend pas de place dans le
+     * forfait ; le CPM et les bonus ne bougent pas. Une vidéo non mesurée n'est
+     * pas jugée. FIGÉ dans `pricingSnapshot` comme le reste du barème.
+     * Optional ⇒ 0 migration, barèmes existants inchangés.
+     */
+    minVuesParVideo: v.optional(v.number()),
     // LEGACY (pricing v1, seuil de bonus UNIQUE par vidéo) — conservés en
     // lecture pour les pricings/snapshots existants ; `tiersOf()` les convertit
     // en 1 palier cash. 0 migration.
@@ -3176,10 +3211,39 @@ export default defineSchema({
    */
   dashboardCache: defineTable({
     projectId: v.id("projects"),
-    key: v.union(v.literal("decisions"), v.literal("dueTotal")),
+    // Les deux lots de la carte Rentabilité (cf convex/dashboardCache
+    // `PROFIT_COSTS_LOTS`) : une row par lot, comme la carte fait une query par lot.
+    key: v.union(
+      v.literal("decisions"),
+      v.literal("dueTotal"),
+      v.literal("profitCosts:0/2"),
+      v.literal("profitCosts:1/2"),
+    ),
     json: v.string(),
     changedAt: v.number(),
   }).index("by_project_key", ["projectId", "key"]),
+
+  // ─── Lignes de l'écran Paiements PRÉ-CALCULÉES (cf convex/dashboardCache) ──
+  // `listPayments` déroulait tous les cycles de toutes les créatrices (5,6 Mo
+  // sur Snytch le 2026-11-20) à chaque écriture d'une publication ou d'une
+  // assignation tant que l'écran était ouvert. Le tableau JSON trié est coupé
+  // en parts (une row ≤ 1 Mo) ; `of` = nombre de parts du même passage, écrites
+  // ensemble par une seule mutation.
+  paymentRowsCache: defineTable({
+    projectId: v.id("projects"),
+    part: v.number(),
+    of: v.number(),
+    json: v.string(),
+    changedAt: v.number(),
+  }).index("by_project_part", ["projectId", "part"]),
+
+  // Compteur d'INVALIDATIONS de la paie d'un projet : chaque mutation d'argent
+  // l'avance. Un recalcul lu AVANT une invalidation ne range rien après elle —
+  // sinon il réécrirait un montant que le paiement vient de rendre faux.
+  payCacheEpochs: defineTable({
+    projectId: v.id("projects"),
+    epoch: v.number(),
+  }).index("by_project", ["projectId"]),
 
   // ─── P8 — Paiements (accrual par période) ─────────────────────────────────
   // 1 row = la rémunération d'UN créateur pour UNE période "YYYY-MM". Alimentée
@@ -3259,6 +3323,39 @@ export default defineSchema({
     ),
     /** Quand l'annulation a été utilisée (elle ne l'est qu'une fois). */
     revertedAt: v.optional(v.number()),
+    // ─── DÛ EFFACÉ — le cycle ne sera pas payé, et rien n'est marqué payé ─────
+    // Arbitrage du fondateur (25/11/2026, une créatrice qui a manqué à son
+    // contrat) : effacer cycle par cycle, motif obligatoire, rétablir à tout
+    // moment, rentabilité inchangée, aucun e-mail. Présent = le cycle de cette
+    // période vaut 0 et sort de « À payer ». Le statut reste `accruing` (rien
+    // n'a été versé) : ce champ seul fait foi (cf `cyclePaymentsForCreator`).
+    // « Rétablir » le retire, et le cycle se recalcule alors en direct.
+    cancellation: v.optional(
+      v.object({
+        at: v.number(),
+        by: v.optional(v.id("users")),
+        reason: v.string(),
+        /** Ce que valait le cycle à l'effacement (dû du jour, acomptes non déduits). */
+        amount: v.number(),
+        /** Ce qui restait à verser à l'effacement (acomptes déduits) : l'argent non versé. */
+        remaining: v.number(),
+        currency: v.optional(v.string()),
+        /** Le détail de ce qui a été effacé (fixe, CPM, paliers…), relu tel quel ensuite. */
+        lineItems: v.array(paymentLineItem),
+      }),
+    ),
+    /** Journal des effacements et des rétablissements du cycle, du plus ancien au plus récent. */
+    cancellationLog: v.optional(
+      v.array(
+        v.object({
+          kind: v.union(v.literal("cancel"), v.literal("restore")),
+          at: v.number(),
+          by: v.optional(v.id("users")),
+          reason: v.optional(v.string()),
+          amount: v.optional(v.number()),
+        }),
+      ),
+    ),
     createdAt: v.number(),
   })
     .index("by_project_period", ["projectId", "period"])
@@ -3330,6 +3427,12 @@ export default defineSchema({
     feeAmount: v.number(),
     netAmount: v.number(),
     refundedAmount: v.number(),
+    // TVA (taxe de vente) prélevée par Whop, marchand de référence, et reversée
+    // à l'État — comprise dans grossAmount quand le prix est TTC. Elle sépare la
+    // TVA des frais Whop : brut − TVA − net = frais. Absente = aucune taxe (ou
+    // compte ancien qui ne la fournit pas). Optional → 0 migration : la synchro
+    // horaire la pose sur les paiements existants au passage suivant.
+    taxAmount: v.optional(v.number()),
     // Date du paiement (ms epoch) — quand l'argent est entré (ou a été tenté).
     paidAt: v.number(),
     // Produit/plan + membership Whop (rattachement fin + affichage) si l'API les

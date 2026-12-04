@@ -13,6 +13,8 @@
  *
  * Réf. API (vérifié 2026-07) : GET https://api.whop.com/api/v1/payments
  *   ?company_id=biz_… — auth `Bearer <company API key>` — pagination CURSEUR
+ *   (les comptes Whop récents exigent `account_id` à la place : cf
+ *   `whopWantsAccountId`, constaté le 21/11/2026 sur BLUSH)
  *   (`first` + `page_info.has_next_page`/`end_cursor`). Champs : id, status,
  *   substatus, total/subtotal (brut créateur), application_fee.amount (frais),
  *   amount_after_fees (net), refunded_amount, currency, paid_at, plan.id, membership.id.
@@ -26,6 +28,21 @@ const PAGE_SIZE = 100;
 /** Borne de sécurité : 50 × 100 = 5000 paiements/sync (anti-boucle infinie). */
 const MAX_PAGES = 50;
 
+/**
+ * Le paramètre qui désigne le compte Whop dans la requête. Whop l'a renommé : les
+ * comptes anciens (Snytch) acceptent encore `company_id`, les comptes récents
+ * (BLUSH, ouvert en octobre 2026) le refusent en HTTP 400 et exigent `account_id`
+ * (« company_id is not supported; filter by account_id », « account_id is
+ * required »). Chaque appel essaie `company_id`, puis rejoue la même requête avec
+ * `account_id`, une seule fois.
+ */
+type WhopAccountParam = "company_id" | "account_id";
+
+/** Vrai quand Whop refuse `company_id` et demande `account_id`. */
+export function whopWantsAccountId(status: number, error: string): boolean {
+  return status === 400 && /account_id/i.test(error);
+}
+
 /** Paiement Whop NORMALISÉ (montants en devise, prêt pour whopPayments). */
 export interface NormalizedWhopPayment {
   whopId: string;
@@ -36,6 +53,12 @@ export interface NormalizedWhopPayment {
   feeAmount: number;
   netAmount: number;
   refundedAmount: number;
+  /**
+   * TVA (taxe de vente) prélevée et reversée par Whop — `tax_amount`, comprise
+   * dans le brut quand le prix est TTC. Absente si nulle ou non fournie (comptes
+   * anciens) : on n'écrit pas un 0 sur chaque paiement de Snytch.
+   */
+  taxAmount?: number;
   paidAt: number;
   planId?: string;
   membershipId?: string;
@@ -101,12 +124,20 @@ function asRecord(x: unknown): Record<string, unknown> | null {
   return x !== null && typeof x === "object" ? (x as Record<string, unknown>) : null;
 }
 
+/**
+ * Montant Whop → nombre en unités de la devise. Deux formats coexistent : les
+ * comptes anciens (Snytch) renvoient un nombre ou une chaîne (`9.99`), les comptes
+ * récents (BLUSH, constaté le 21/11/2026) un objet Money
+ * `{ amount: "9.90", currency, decimals }`, montant en chaîne décimale.
+ */
 function toAmount(x: unknown): number {
   if (typeof x === "number") return Number.isFinite(x) ? x : 0;
   if (typeof x === "string" && x.trim() !== "") {
     const n = Number(x);
     return Number.isFinite(n) ? n : 0;
   }
+  const money = asRecord(x);
+  if (money && "amount" in money) return toAmount(money.amount);
   return 0;
 }
 
@@ -176,15 +207,24 @@ export function normalizeWhopPayment(raw: unknown): NormalizedWhopPayment | null
   const rawStatus = String(r.substatus ?? r.status ?? "");
   const status = normalizeWhopStatus(rawStatus);
 
-  const fee = toAmount(asRecord(r.application_fee)?.amount);
+  let fee = toAmount(asRecord(r.application_fee)?.amount);
   // Brut CRÉATEUR (hors frais acheteur) : total → subtotal → settlement_amount.
   const grossRaw =
     r.total ?? r.subtotal ?? r.settlement_amount ?? undefined;
+  // TVA : vérifié sur un vrai paiement Kopycat le 03/12/2026 — `tax_amount`
+  // (objet Money, 5,00 € sur 29,99 € TTC), `tax_behavior: "inclusive"`. Whop la
+  // reverse à l'État : elle sort de l'écart brut − net, ce n'est pas un frais.
+  const tax = Math.max(0, toAmount(r.tax_amount));
   let gross: number;
   let net: number;
   if (r.amount_after_fees !== undefined && r.amount_after_fees !== null) {
     net = toAmount(r.amount_after_fees);
-    gross = grossRaw !== undefined ? toAmount(grossRaw) : round2(net + fee);
+    gross = grossRaw !== undefined ? toAmount(grossRaw) : round2(net + fee + tax);
+    // Format récent : pas d'`application_fee`, les frais sont l'écart brut −
+    // TVA − net.
+    if (r.application_fee === undefined && gross - tax > net) {
+      fee = round2(gross - tax - net);
+    }
   } else {
     gross = grossRaw !== undefined ? toAmount(grossRaw) : 0;
     net = round2(gross - fee); // fallback : net dérivé (brut − frais)
@@ -192,8 +232,9 @@ export function normalizeWhopPayment(raw: unknown): NormalizedWhopPayment | null
   const refundedAmount = toAmount(r.refunded_amount);
   const currency = (getStr(r.currency) ?? "usd").toLowerCase();
   const paidAt = toMs(r.paid_at) || toMs(r.created_at);
-  const planId = getStr(asRecord(r.plan)?.id);
-  const membershipId = getStr(asRecord(r.membership)?.id);
+  // Format récent : l'offre s'appelle « variant » (`variant_id`, préfixe plan_).
+  const planId = getStr(asRecord(r.plan)?.id) ?? getStr(r.variant_id) ?? getStr(r.plan_id);
+  const membershipId = getStr(asRecord(r.membership)?.id) ?? getStr(r.membership_id);
   // Vérifié en prod le 03/08 : deux valeurs seulement, subscription_create (46) et
   // subscription_cycle (13). On stocke la valeur BRUTE — une valeur future
   // inconnue doit rester lisible, pas être écrasée dans un booléen.
@@ -224,6 +265,7 @@ export function normalizeWhopPayment(raw: unknown): NormalizedWhopPayment | null
     feeAmount: fee,
     netAmount: net,
     refundedAmount,
+    taxAmount: tax > 0 ? tax : undefined,
     paidAt,
     planId,
     membershipId,
@@ -308,20 +350,28 @@ export async function fetchWhopPlans(
   opts: { planIds?: string[]; fetchImpl?: typeof fetch } = {},
 ): Promise<FetchWhopPlansResult> {
   const fetchImpl = opts.fetchImpl ?? fetch;
-  const params = new URLSearchParams();
-  params.set("company_id", companyId);
-  params.set("first", String(PAGE_SIZE));
-  for (const pid of opts.planIds ?? []) params.append("plan_ids", pid);
-
+  let accountParam: WhopAccountParam = "company_id";
   let res: Response;
-  try {
-    res = await fetchImpl(`${WHOP_PLANS_ENDPOINT}?${params.toString()}`, {
-      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
-    });
-  } catch (e) {
-    return { plans: [], error: `network: ${e instanceof Error ? e.message : String(e)}` };
+  for (;;) {
+    const params = new URLSearchParams();
+    params.set(accountParam, companyId);
+    params.set("first", String(PAGE_SIZE));
+    for (const pid of opts.planIds ?? []) params.append("plan_ids", pid);
+    try {
+      res = await fetchImpl(`${WHOP_PLANS_ENDPOINT}?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      });
+    } catch (e) {
+      return { plans: [], error: `network: ${e instanceof Error ? e.message : String(e)}` };
+    }
+    if (res.ok) break;
+    const error = await readWhopError(res);
+    if (accountParam === "company_id" && whopWantsAccountId(res.status, error)) {
+      accountParam = "account_id";
+      continue;
+    }
+    return { plans: [], error };
   }
-  if (!res.ok) return { plans: [], error: await readWhopError(res) };
   let json: unknown;
   try {
     json = await res.json();
@@ -397,7 +447,7 @@ export function normalizeWhopMembership(raw: unknown): NormalizedWhopMembership 
     getStr(asRecord(r.member)?.id) ??
     getStr(r.member_id);
   const planId =
-    getStr(asRecord(r.plan)?.id) ?? getStr(r.plan_id) ?? getStr(r.plan);
+    getStr(asRecord(r.plan)?.id) ?? getStr(r.plan_id) ?? getStr(r.variant_id) ?? getStr(r.plan);
   const status = (getStr(r.status) ?? getStr(r.substatus) ?? "unknown").toLowerCase();
   const valid = typeof r.valid === "boolean" ? r.valid : undefined;
   const createdAt =
@@ -449,10 +499,11 @@ export async function fetchWhopMemberships(
   const memberships: NormalizedWhopMembership[] = [];
   let after: string | undefined;
   let pages = 0;
+  let accountParam: WhopAccountParam = "company_id";
 
   for (let i = 0; i < MAX_PAGES; i++) {
     const params = new URLSearchParams();
-    params.set("company_id", companyId);
+    params.set(accountParam, companyId);
     params.set("first", String(PAGE_SIZE));
     if (after) params.set("after", after);
     for (const pid of opts.planIds ?? []) params.append("plan_ids", pid);
@@ -474,7 +525,13 @@ export async function fetchWhopMemberships(
       return { memberships, pages, truncated: true, error: "rate_limited (429)" };
     }
     if (!res.ok) {
-      return { memberships, pages, truncated: false, error: await readWhopError(res) };
+      const error = await readWhopError(res);
+      if (accountParam === "company_id" && whopWantsAccountId(res.status, error)) {
+        accountParam = "account_id";
+        i -= 1; // rejouer la même page avec account_id
+        continue;
+      }
+      return { memberships, pages, truncated: false, error };
     }
     let json: unknown;
     try {
@@ -539,10 +596,11 @@ export async function fetchWhopPayments(
   const payments: NormalizedWhopPayment[] = [];
   let after: string | undefined;
   let pages = 0;
+  let accountParam: WhopAccountParam = "company_id";
 
   for (let i = 0; i < MAX_PAGES; i++) {
     const params = new URLSearchParams();
-    params.set("company_id", companyId);
+    params.set(accountParam, companyId);
     params.set("first", String(PAGE_SIZE));
     params.set("order", "created_at");
     params.set("direction", "desc");
@@ -569,7 +627,13 @@ export async function fetchWhopPayments(
       return { payments, pages, truncated: true, error: "rate_limited (429)" };
     }
     if (!res.ok) {
-      return { payments, pages, truncated: false, error: await readWhopError(res) };
+      const error = await readWhopError(res);
+      if (accountParam === "company_id" && whopWantsAccountId(res.status, error)) {
+        accountParam = "account_id";
+        i -= 1; // rejouer la même page avec account_id
+        continue;
+      }
+      return { payments, pages, truncated: false, error };
     }
     let json: unknown;
     try {

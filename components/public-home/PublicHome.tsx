@@ -1,18 +1,15 @@
-import Image from "next/image";
 import Link from "next/link";
 import { IBM_Plex_Mono } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRightIcon, EyeIcon } from "lucide-react";
-import { BrandMark } from "@/components/brand/BrandMark";
 import { LocaleSwitch } from "@/components/public/LocaleSwitch";
+import { LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import { clashDisplay, switzer } from "@/components/brand/fonts";
 import { cn } from "@/lib/utils";
-import todayDesktop from "@/public/landing/captures/creator-today-desktop.png";
-import scriptMobile from "@/public/landing/captures/creator-script-mobile.png";
-import gainsMobile from "@/public/landing/captures/creator-gains-mobile.png";
-import todayMobile from "@/public/landing/captures/creator-today-mobile.png";
 import { BentoCards } from "./BentoCards";
 import { EntranceGate } from "./EntranceGate";
+import { HomeNav } from "./HomeNav";
+import { PaidWall } from "./PaidWall";
 import { ShowcaseFigures, type ShowcaseStats } from "./ShowcaseFigures";
 import { Cursor } from "./Cursor";
 import { HeroDiamond } from "./HeroDiamond";
@@ -41,24 +38,39 @@ const plexMono = IBM_Plex_Mono({
  * chiffres n'est pas rendu (jamais de zéros affichés). Ces valeurs sont celles
  * du prérendu : `ShowcaseFigures` les rafraîchit après hydratation.
  *
- * Les vues des vidéos du mur sont FIGÉES : elles viennent des fichiers fournis
- * le 19/09/2026 (nom du fichier = vues du post à cette date), ces posts
- * n'étant pas reliés à une publication suivie.
+ * Les vues des vidéos du mur sont FIGÉES (nom du fichier = vues affichées).
+ * Kelly : fichiers fournis le 19/09/2026, vues du post à cette date. Les
+ * autres : reels de la bibliothèque Instagram locale, coupés à 8 s, avec les
+ * vues relevées dans Jarvia le 04/12/2026 — celles du jumeau TikTok (même
+ * créatrice, même jour, même campagne, même légende) quand il a fait plus.
+ *
+ * L'ordre alterne Kelly et les autres : jamais deux vidéos de la même
+ * créatrice côte à côte, y compris au raccord de la boucle.
  */
 
 export type { ShowcaseStats } from "./ShowcaseFigures";
 
+// i18n-exempt: prénoms des créatrices des vidéos du mur (données, pas interface)
 const WALL = [
-  { file: "kelly-750k", views: 750_000 },
-  { file: "kelly-136k", views: 136_000 },
-  { file: "kelly-582k", views: 582_000 },
-  { file: "kelly-70k", views: 70_000 },
-  { file: "kelly-470k", views: 470_000 },
-  { file: "kelly-67k", views: 67_000 },
-  { file: "kelly-286k", views: 286_000 },
+  { file: "elisa-400k", views: 399_600, creator: "Elisa" },
+  { file: "kelly-750k", views: 750_000, creator: "Kelly" },
+  { file: "juliette-379k", views: 378_600, creator: "Juliette" },
+  { file: "kelly-582k", views: 582_000, creator: "Kelly" },
+  { file: "lorena-295k", views: 294_600, creator: "Lorena" },
+  { file: "kelly-470k", views: 470_000, creator: "Kelly" },
+  { file: "sarah-121k", views: 121_400, creator: "Sarah" },
+  { file: "kelly-286k", views: 286_000, creator: "Kelly" },
+  { file: "lorena-168k", views: 167_800, creator: "Lorena" },
+  { file: "kelly-136k", views: 136_000, creator: "Kelly" },
+  { file: "juliette-78k", views: 78_007, creator: "Juliette" },
+  { file: "kelly-70k", views: 70_000, creator: "Kelly" },
+  { file: "sarah-91k", views: 91_100, creator: "Sarah" },
+  { file: "kelly-67k", views: 67_000, creator: "Kelly" },
+  { file: "lorena-160k", views: 159_900, creator: "Lorena" },
 ];
-// i18n-exempt: prénom de la créatrice des vidéos du mur (donnée, pas interface)
-const WALL_CREATOR = "Kelly";
+/** Durée d'un tour de mur par carte : la vitesse de défilement ne dépend pas
+ *  du nombre de vidéos (55 s pour les 7 d'origine ≈ 8 s par carte). */
+const WALL_SECONDS_PER_CARD = 8;
 const PLATFORMS = ["TikTok", "Instagram", "YouTube"];
 
 const INK = "text-[#0a0a0b]";
@@ -69,10 +81,12 @@ const CONTAINER = "mx-auto w-full max-w-[1248px]";
 export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
   const t = await getTranslations("home");
   // Les vues du mur seulement : les chiffres de la vitrine sont formatés dans
-  // `ShowcaseFigures`, qui les rafraîchit côté client.
-  const compact = new Intl.NumberFormat(await getLocale(), {
+  // `ShowcaseFigures`, qui les rafraîchit côté client. Arrondi au millier :
+  // « 400K » à côté de « 750K », pas « 399.6K ».
+  const locale = (await getLocale()) as Locale;
+  const compact = new Intl.NumberFormat(locale, {
     notation: "compact",
-    maximumFractionDigits: 1,
+    maximumFractionDigits: 0,
   });
   return (
     <div
@@ -92,32 +106,23 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
       <Cursor />
       <EntranceGate />
 
-      {/* ── Navigation ─────────────────────────────────────────────── */}
-      <nav
-        className={cn(styles.entFade, "relative z-20 flex items-center justify-between gap-4 px-[var(--gutter)] py-4 md:py-5")}
-        style={{ "--d": "1.9s" } as React.CSSProperties}
-      >
-        <Link href="/" aria-label={t("nav.home")} className="flex items-center gap-3">
-          <BrandMark size={32} className="rounded-[7px] border border-white/10" />
-          <span className={cn(styles.display, "text-lg tracking-[.14em]")}>
-            {/* i18n-exempt: nom de la marque — ne se traduit pas. */}
-            JARVIA
-          </span>
-        </Link>
-        <div className="hidden items-center gap-8 text-[length:var(--step0)] text-[#f4f4f5]/80 lg:flex">
-          <a href="#apps" className={cn(styles.navLink, "hover:text-white")}>{t("nav.studio")}</a>
-          <a href="#studio" className={cn(styles.navLink, "hover:text-white")}>{t("nav.creators")}</a>
-          <a href="#faq" className={cn(styles.navLink, "hover:text-white")}>{t("nav.faq")}</a>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:block">
-            <LocaleSwitch />
-          </div>
-          <PrimaryLink href="/login" small>
-            {t("nav.signIn")}
-          </PrimaryLink>
-        </div>
-      </nav>
+      {/* ── Navigation : capsule fixe, la cale garde le hero à sa place ── */}
+      <HomeNav
+        labels={{
+          main: t("nav.main"),
+          home: t("nav.home"),
+          studio: t("nav.studio"),
+          creators: t("nav.creators"),
+          faq: t("nav.faq"),
+          signIn: t("nav.signIn"),
+          menu: t("nav.menu"),
+          menuOpen: t("nav.menuOpen"),
+          menuClose: t("nav.menuClose"),
+          language: t("nav.language"),
+          languageCurrent: t("nav.languageCurrent", { name: LOCALE_LABELS[locale] }),
+        }}
+      />
+      <div aria-hidden className="h-16 md:h-[72px]" />
 
       {/* ── Hero : diamant, titre, mur de vidéos ───────────────────── */}
       <header className="relative flex flex-col items-center overflow-hidden px-[var(--gutter)] pt-10 pb-10 text-center md:pt-20 md:pb-14">
@@ -134,7 +139,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             {/* Chaque ligne monte derrière son propre masque, l'une après l'autre. */}
             <span className={styles.entMask}>
               <span
-                className={cn(styles.chrome, styles.entLine, "block")}
+                className={cn(styles.entLine, "block")}
                 style={{ "--d": "0.75s" } as React.CSSProperties}
               >
                 {t("hero.line1")}
@@ -142,7 +147,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             </span>
             <span className={styles.entMask}>
               <span
-                className={cn(styles.chrome, styles.entLine, "block")}
+                className={cn(styles.entLine, "block")}
                 style={{ "--d": "0.88s" } as React.CSSProperties}
               >
                 {t("hero.line2")}
@@ -166,7 +171,10 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
 
         <section aria-label={t("wall.label")} className="relative z-10 mt-14 w-screen md:mt-20">
           <div className={cn(styles.wall, "relative overflow-hidden pt-2.5 pb-7")}>
-            <div className={styles.track}>
+            <div
+              className={styles.track}
+              style={{ "--marquee": `${WALL.length * WALL_SECONDS_PER_CARD}s` } as React.CSSProperties}
+            >
               {[false, true].map((duplicate) =>
                 WALL.map((v, i) => (
                   <WallCard
@@ -175,9 +183,9 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
                     index={i}
                     views={compact.format(v.views)}
                     viewsLabel={t("wall.views")}
-                    creator={WALL_CREATOR}
+                    creator={v.creator}
                     label={t("wall.videoLabel", {
-                      name: WALL_CREATOR,
+                      name: v.creator,
                       views: compact.format(v.views),
                     })}
                     duplicate={duplicate}
@@ -226,8 +234,8 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             <Reveal className="flex flex-col gap-4 md:gap-5">
               <span className={cn(styles.mono, "text-[#b39bef]")}>{t("apps.label")}</span>
               <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.95]")}>
-                <span className={cn(styles.chrome, "block pb-[.02em]")}>{t("apps.title1")}</span>
-                <span className={cn(styles.chrome, "block pb-[.08em]")}>{t("apps.title2")}</span>
+                <span className="block pb-[.02em]">{t("apps.title1")}</span>
+                <span className="block pb-[.08em]">{t("apps.title2")}</span>
               </h2>
             </Reveal>
             <Reveal delay={80}>
@@ -353,41 +361,8 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         </div>
       </section>
 
-      {/* ── Ton espace : captures réelles ──────────────────────────── */}
-      <section className={cn("relative flex flex-col items-center gap-10 overflow-hidden bg-[#b39bef] text-center md:gap-14", INK, SECTION)}>
-        <Reveal className="flex flex-col items-center gap-5">
-          <span className={cn(styles.mono, "text-[#0a0a0b]/70")}>{t("space.label")}</span>
-          <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.98]")}>
-            <span className="block">{t("space.title1")}</span>
-            <span className="block">{t("space.title2")}</span>
-          </h2>
-          <p className="m-0 max-w-[560px] text-[length:var(--step0)] leading-relaxed text-[#0a0a0b]/75">
-            {t("space.body")}
-          </p>
-        </Reveal>
-
-        <Reveal delay={120} className="relative hidden w-full max-w-[1180px] pr-16 pl-20 lg:block">
-          <div className="overflow-hidden rounded-2xl border border-[#0a0a0b]/35 bg-[#0e0c15] shadow-[0_50px_100px_rgba(40,20,80,.35)]">
-            <div className="flex items-center gap-2 px-4 py-3">
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className={cn(styles.mono, "ml-3 text-[10px] text-[#f4f4f5]/45")}>
-                {/* i18n-exempt: adresse affichée dans la fausse barre d'URL. */}
-                jarvia-creator-studio.com/app
-              </span>
-            </div>
-            <Image src={todayDesktop} alt={t("space.altDesktop")} sizes="1040px" className="block h-auto w-full" />
-          </div>
-          <Phone src={scriptMobile} alt={t("space.altScript")} className="absolute right-0 -bottom-16 w-[250px] rotate-[4deg]" />
-          <Phone src={gainsMobile} alt={t("space.altGains")} className="absolute -bottom-20 left-0 w-[230px] -rotate-[5deg]" />
-        </Reveal>
-        <Reveal delay={120} className="flex justify-center gap-3 lg:hidden">
-          <Phone src={todayMobile} alt={t("space.altToday")} className="w-[46%] max-w-[220px] -rotate-3" />
-          <Phone src={scriptMobile} alt={t("space.altScript")} className="w-[46%] max-w-[220px] rotate-3" />
-        </Reveal>
-        <span className={cn(styles.mono, "text-[11px] text-[#0a0a0b]/60 lg:mt-16")}>{t("space.caption")}</span>
-      </section>
+      {/* ── Ce qu'elles ont perçu : paiements réels ─────────────────── */}
+      <PaidWall />
 
       {/* ── Comment ça marche ──────────────────────────────────────── */}
       <section id="how" className={cn("relative scroll-mt-4", SECTION)}>
@@ -397,8 +372,8 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             <Reveal className="flex flex-col gap-5">
               <span className={cn(styles.mono, "text-[#b39bef]")}>{t("how.label")}</span>
               <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.95]")}>
-                <span className={cn(styles.chrome, "block")}>{t("how.title1")}</span>
-                <span className={cn(styles.chrome, "block pb-[.08em]")}>{t("how.title2")}</span>
+                <span className="block">{t("how.title1")}</span>
+                <span className="block pb-[.08em]">{t("how.title2")}</span>
               </h2>
             </Reveal>
             <Reveal delay={80} className="hidden md:block">
@@ -470,7 +445,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
       </section>
 
       {/* ── FAQ ────────────────────────────────────────────────────── */}
-      <section id="faq" className={cn("scroll-mt-4 bg-[#f1f2f5] px-[var(--gutter)] pt-10 pb-[var(--section-y)]", INK)}>
+      <section id="faq" className={cn("scroll-mt-20 bg-[#f1f2f5] px-[var(--gutter)] pt-10 pb-[var(--section-y)]", INK)}>
         <div className={cn(CONTAINER, "grid gap-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-20")}>
           <Reveal className="flex flex-col gap-5">
             <span className={cn(styles.mono, "text-[#7c5cbf]")}>{t("faq.label")}</span>
@@ -502,7 +477,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         <Reveal className="relative flex flex-col items-center gap-6 md:gap-8">
           <span className={cn(styles.mono, "text-[#f4f4f5]/60")}>{t("cta.label")}</span>
           <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.95] md:text-[96px]")}>
-            <span className={cn(styles.chrome, "block pb-[.08em]")}>{t("cta.title")}</span>
+            <span className="block pb-[.08em]">{t("cta.title")}</span>
           </h2>
           <PrimaryLink href="/login">{t("nav.signIn")}</PrimaryLink>
         </Reveal>
@@ -533,7 +508,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         </div>
         <div
           aria-hidden
-          className={cn(styles.display, styles.chrome, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em] md:-mx-5 md:text-[330px]")}
+          className={cn(styles.display, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em]! md:-mx-5 md:text-[330px]")}
         >
           {/* i18n-exempt: mot-marque décoratif, ne se traduit pas. */}
           Jarvia
@@ -546,12 +521,10 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
 function PrimaryLink({
   href,
   children,
-  small = false,
   dark = false,
 }: {
   href: string;
   children: React.ReactNode;
-  small?: boolean;
   dark?: boolean;
 }) {
   return (
@@ -563,8 +536,7 @@ function PrimaryLink({
       prefetch={false}
       className={cn(
         styles.btn,
-        "inline-flex items-center justify-center gap-2.5 rounded-md font-semibold",
-        small ? "px-4 py-2.5 text-sm md:px-5" : "px-7 py-[15px] text-[15px]",
+        "inline-flex items-center justify-center gap-2.5 rounded-md px-7 py-[15px] text-[15px] font-semibold",
         dark ? "bg-[#0a0a0b] text-[#f4f4f5]" : "bg-[#f4f4f5] text-[#0a0a0b] hover:bg-white",
       )}
     >
@@ -667,27 +639,6 @@ function WallCard({
           {`${viewsLabel} · ${creator}`}
         </span>
       </div>
-    </div>
-  );
-}
-
-function Phone({
-  src,
-  alt,
-  className,
-}: {
-  src: typeof scriptMobile;
-  alt: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "shrink-0 rounded-[36px] bg-[#0a0a0b] p-2.5 shadow-[0_40px_80px_rgba(20,10,50,.45),inset_0_0_0_1px_rgba(255,255,255,.12)]",
-        className,
-      )}
-    >
-      <Image src={src} alt={alt} sizes="250px" className="block h-auto w-full rounded-[28px]" />
     </div>
   );
 }

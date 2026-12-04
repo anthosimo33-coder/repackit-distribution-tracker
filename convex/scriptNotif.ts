@@ -49,6 +49,18 @@ export function drawableNotifs<T extends NotifBrickLike>(bricks: readonly T[]): 
     .sort((a, b) => (a.order ?? a.createdAt) - (b.order ?? b.createdAt));
 }
 
+/**
+ * Notif ALLUMÉE sur la campagne et aucune notif tirable : le serveur refuse
+ * alors TOUTE assignation de la campagne (ERR_NO_ACTIVE_NOTIF). L'écran de la
+ * campagne le signale avant le clic ; les outils MCP le disent dans leur réponse.
+ */
+export function notifBloqueAssignation(
+  campaign: { notifEnabled?: boolean } | null | undefined,
+  bricks: readonly NotifBrickLike[],
+): boolean {
+  return isNotifEnabled(campaign) && drawableNotifs(bricks).length === 0;
+}
+
 /** Forme minimale d'une assignation pour le comptage d'usage. */
 export interface NotifUsageRow {
   creatorId: string;

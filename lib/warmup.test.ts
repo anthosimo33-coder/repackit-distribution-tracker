@@ -22,26 +22,29 @@ const DAY = 86_400_000;
 const START = 1_700_000_000_000;
 const at = (days: number) => START + days * DAY;
 
-// Barèmes des deux projets RÉELS : les tests parlent de la prod, pas d'un jeu
-// inventé. RepackIt garde 7/14/7 ; Snytch chauffe 3 jours sur ses deux
-// plateformes (règle produit portée par projects.warmupTargetDays).
-const REPACKIT = { tiktok: 7, instagram: 14, youtube: 7, facebook: 7, snapchat: 7 };
+// Deux barèmes qui DIFFÈRENT, pour prouver que c'est celui du projet qui est lu.
+// SNYTCH = la prod (3 jours TikTok et Instagram, comme tous les projets depuis
+// le 2026-12-04). LONG = un projet qui chaufferait plus longtemps (l'ancien
+// 7/14/7 de RepackIt) : sans lui, un global à 3 passerait pour le barème lu.
+const LONG = { tiktok: 7, instagram: 14, youtube: 7, facebook: 7, snapchat: 7 };
 const SNYTCH = { tiktok: 3, instagram: 3, youtube: 3, facebook: 7, snapchat: 7 };
 
 describe("Barème : dernier recours et barème de projet", () => {
-  it("dernier recours — youtube=7, tiktok=7, instagram=14, facebook=7, snapchat=7", () => {
+  it("dernier recours — tiktok=3, instagram=3 ; youtube, facebook, snapchat=7", () => {
+    // Règle du 2026-12-04 : TOUS les projets chauffent 3 jours sur TikTok et
+    // Instagram, y compris un projet créé demain sans barème.
     expect(WARMUP_TARGET_DAYS_FALLBACK).toEqual({
       youtube: 7,
-      tiktok: 7,
-      instagram: 14,
+      tiktok: 3,
+      instagram: 3,
       facebook: 7,
       snapchat: 7,
     });
   });
   it("defaultTargetDays lit LE BARÈME REÇU, pas un global", () => {
-    expect(defaultTargetDays("TikTok", REPACKIT)).toBe(7);
-    expect(defaultTargetDays("YouTube", REPACKIT)).toBe(7);
-    expect(defaultTargetDays("Instagram", REPACKIT)).toBe(14);
+    expect(defaultTargetDays("TikTok", LONG)).toBe(7);
+    expect(defaultTargetDays("YouTube", LONG)).toBe(7);
+    expect(defaultTargetDays("Instagram", LONG)).toBe(14);
   });
 
   it("projet sans barème → dernier recours", () => {
@@ -51,12 +54,12 @@ describe("Barème : dernier recours et barème de projet", () => {
     );
   });
 
-  it("SNYTCH — 3 jours TikTok ET Instagram, contre 7 et 14 chez RepackIt", () => {
+  it("SNYTCH — 3 jours TikTok ET Instagram, contre 7 et 14 sur un barème long", () => {
     const d = warmupTargetDaysOf({ warmupTargetDays: SNYTCH });
     expect(defaultTargetDays("TikTok", d)).toBe(3);
     expect(defaultTargetDays("Instagram", d)).toBe(3);
-    expect(defaultTargetDays("TikTok", REPACKIT)).toBe(7);
-    expect(defaultTargetDays("Instagram", REPACKIT)).toBe(14);
+    expect(defaultTargetDays("TikTok", LONG)).toBe(7);
+    expect(defaultTargetDays("Instagram", LONG)).toBe(14);
   });
   it("platformKey", () => {
     expect(platformKey("TikTok")).toBe("tiktok");
@@ -115,12 +118,12 @@ describe("warmupProgress (fondé sur les CHECKS réels)", () => {
 
 describe("effectiveTargetDays / checksCompleted", () => {
   it("durée = surcharge protocole sinon barème plateforme", () => {
-    expect(effectiveTargetDays({ plateforme: "TikTok" }, REPACKIT)).toBe(7);
-    expect(effectiveTargetDays({ plateforme: "Instagram" }, REPACKIT)).toBe(14);
+    expect(effectiveTargetDays({ plateforme: "TikTok" }, LONG)).toBe(7);
+    expect(effectiveTargetDays({ plateforme: "Instagram" }, LONG)).toBe(14);
     expect(
       effectiveTargetDays(
         { plateforme: "TikTok", warmupProtocol: { targetDays: 5 } },
-        REPACKIT,
+        LONG,
       ),
     ).toBe(5);
   });
@@ -141,9 +144,9 @@ describe("isWarmupComplete (par checks réels, pas calendaire)", () => {
       plateforme: "TikTok" as const,
       warmupProtocol: { dailyChecks: Array.from({ length: n }, (_, i) => `d${i}`) },
     });
-    expect(isWarmupComplete(c(6), REPACKIT)).toBe(false);
-    expect(isWarmupComplete(c(7), REPACKIT)).toBe(true);
-    expect(isWarmupComplete(c(8), REPACKIT)).toBe(true);
+    expect(isWarmupComplete(c(6), LONG)).toBe(false);
+    expect(isWarmupComplete(c(7), LONG)).toBe(true);
+    expect(isWarmupComplete(c(8), LONG)).toBe(true);
   });
   it("Instagram terminé à 14 checks", () => {
     const checks = (n: number) =>
@@ -151,13 +154,13 @@ describe("isWarmupComplete (par checks réels, pas calendaire)", () => {
     expect(
       isWarmupComplete(
         { plateforme: "Instagram", warmupProtocol: { dailyChecks: checks(13) } },
-        REPACKIT,
+        LONG,
       ),
     ).toBe(false);
     expect(
       isWarmupComplete(
         { plateforme: "Instagram", warmupProtocol: { dailyChecks: checks(14) } },
-        REPACKIT,
+        LONG,
       ),
     ).toBe(true);
   });
@@ -169,7 +172,7 @@ describe("isWarmupComplete (par checks réels, pas calendaire)", () => {
           plateforme: "TikTok",
           warmupProtocol: { dailyChecks: ["2023-11-14", "2023-11-16"] },
         },
-        REPACKIT,
+        LONG,
       ),
     ).toBe(false);
   });
@@ -177,10 +180,10 @@ describe("isWarmupComplete (par checks réels, pas calendaire)", () => {
 
 describe("isAccountAvailable", () => {
   it("actif → disponible ; legacy actif=true → disponible", () => {
-    expect(isAccountAvailable({ plateforme: "TikTok", status: "actif" }, REPACKIT)).toBe(
+    expect(isAccountAvailable({ plateforme: "TikTok", status: "actif" }, LONG)).toBe(
       true,
     );
-    expect(isAccountAvailable({ plateforme: "TikTok", actif: true }, REPACKIT)).toBe(true);
+    expect(isAccountAvailable({ plateforme: "TikTok", actif: true }, LONG)).toBe(true);
   });
   it("warmup → disponible seulement si terminé (checks)", () => {
     const warm = (n: number) => ({
@@ -188,14 +191,14 @@ describe("isAccountAvailable", () => {
       status: "warmup" as const,
       warmupProtocol: { dailyChecks: Array.from({ length: n }, (_, i) => `d${i}`) },
     });
-    expect(isAccountAvailable(warm(6), REPACKIT)).toBe(false);
-    expect(isAccountAvailable(warm(7), REPACKIT)).toBe(true);
+    expect(isAccountAvailable(warm(6), LONG)).toBe(false);
+    expect(isAccountAvailable(warm(7), LONG)).toBe(true);
   });
   it("shadowban / archived → indisponible", () => {
     expect(
-      isAccountAvailable({ plateforme: "TikTok", status: "shadowban" }, REPACKIT),
+      isAccountAvailable({ plateforme: "TikTok", status: "shadowban" }, LONG),
     ).toBe(false);
-    expect(isAccountAvailable({ plateforme: "TikTok", actif: false }, REPACKIT)).toBe(
+    expect(isAccountAvailable({ plateforme: "TikTok", actif: false }, LONG)).toBe(
       false,
     );
   });
@@ -209,24 +212,24 @@ describe("isAccountAvailable", () => {
       warmupProtocol: {
         dailyChecks: Array.from({ length: 7 }, (_, i) => `d${i}`),
       },
-        REPACKIT,
+        LONG,
     };
     it("warmup terminé → indisponible en strict (dispo en lenient)", () => {
-      expect(isAccountAvailable(warmDone, REPACKIT)).toBe(true); // lenient (défaut)
-      expect(isAccountAvailable(warmDone, REPACKIT, { strict: true })).toBe(false);
+      expect(isAccountAvailable(warmDone, LONG)).toBe(true); // lenient (défaut)
+      expect(isAccountAvailable(warmDone, LONG, { strict: true })).toBe(false);
     });
     it("actif → disponible même en strict", () => {
       expect(
         isAccountAvailable(
           { plateforme: "TikTok", status: "actif" },
-          REPACKIT,
+          LONG,
           { strict: true },
         ),
       ).toBe(true);
       expect(
         isAccountAvailable(
           { plateforme: "TikTok", actif: true },
-          REPACKIT,
+          LONG,
           { strict: true },
         ),
       ).toBe(true);
@@ -237,8 +240,8 @@ describe("isAccountAvailable", () => {
         status: "warmup" as const,
         warmupProtocol: { dailyChecks: ["d0", "d1"] },
       };
-      expect(isAccountAvailable(warmInProgress, REPACKIT)).toBe(false);
-      expect(isAccountAvailable(warmInProgress, REPACKIT, { strict: true })).toBe(false);
+      expect(isAccountAvailable(warmInProgress, LONG)).toBe(false);
+      expect(isAccountAvailable(warmInProgress, LONG, { strict: true })).toBe(false);
     });
   });
 });
@@ -247,14 +250,14 @@ describe("mustCheckToday", () => {
   const TODAY = todayKey(START, null); // "2023-11-14"
   it("dû si warmup non terminé ET pas coché aujourd'hui", () => {
     expect(
-      mustCheckToday({ plateforme: "TikTok", warmupProtocol: { dailyChecks: [] } }, REPACKIT, START, null),
+      mustCheckToday({ plateforme: "TikTok", warmupProtocol: { dailyChecks: [] } }, LONG, START, null),
     ).toBe(true);
   });
   it("non dû si déjà coché aujourd'hui", () => {
     expect(
       mustCheckToday(
         { plateforme: "TikTok", warmupProtocol: { dailyChecks: [TODAY] } },
-        REPACKIT,
+        LONG,
         START,
         null,
       ),
@@ -265,7 +268,7 @@ describe("mustCheckToday", () => {
     expect(
       mustCheckToday(
         { plateforme: "TikTok", warmupProtocol: { dailyChecks: ["2023-11-13"] } },
-        REPACKIT,
+        LONG,
         START,
         null,
       ),
@@ -280,7 +283,7 @@ describe("mustCheckToday", () => {
             dailyChecks: ["d0", "d1", "d2", "d3", "d4", "d5", "d6"],
           },
         },
-        REPACKIT,
+        LONG,
         START,
         null,
       ),

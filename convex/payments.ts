@@ -32,8 +32,10 @@ import {
 } from "./payCycle";
 import { paidBeforePayWindow } from "./payWindow";
 import {
-  invalidateDashboardCache,
+  invalidatePayCaches,
   readDashboardCache,
+  readPayEpoch,
+  readPaymentRows,
   writeDashboardCacheIfChanged,
 } from "./dashboardCache";
 import { resolveCreatorKind } from "./roles";
@@ -578,6 +580,8 @@ function frozenBreakdownOf(
     // et un cycle déjà payé ne se rediscute pas. 0 = « rien à signaler ICI »,
     // pas « tout était mesuré » — l'avertissement n'a de sens qu'AVANT de payer.
     unmeasuredPayablePosts: 0,
+    // Même raison : les missions non payées se disent AVANT de payer.
+    blockedMissions: 0,
     // Même raison : « leur bonus se règlera au cycle suivant » se dit avant.
     videoBonusStillOpen: 0,
     // GELÉ : un cycle payé n'a plus d'engagement, il a un montant. L'engagé y
@@ -613,7 +617,19 @@ export type CyclePayment = {
   cycleEnd: number;
   /** Clé stable = date de début ISO "YYYY-MM-DD" (cf cyclePeriodKey). */
   period: string;
-  status: "accruing" | "paid";
+  /**
+   * `cancelled` = DÛ EFFACÉ (cf `cancelCycleDue`) : rien n'est versé, rien
+   * n'est marqué payé, le cycle vaut 0 et ne suit plus les vues. Pas un statut
+   * de la row (elle reste `accruing`) : un statut de LECTURE, posé ici.
+   */
+  status: "accruing" | "paid" | "cancelled";
+  /**
+   * Le dû effacé — motif, auteur, montant, détail. `null` sur tout cycle qui ne
+   * l'est pas. L'espace créatrice n'en reçoit que la date (cf `pourLaCreatrice`).
+   */
+  cancellation: CycleCancellation | null;
+  /** Journal des effacements et rétablissements du cycle (admin seulement). */
+  cancellationLog: CycleCancellationLogEntry[];
   paidAt: number | null;
   lineItems: LineItem[];
   totalDue: number;
@@ -675,6 +691,82 @@ export type CyclePayment = {
    */
   mixedCurrency: boolean;
 };
+
+/** Un dû EFFACÉ, tel que l'écran Paiements le lit. */
+export type CycleCancellation = {
+  at: number;
+  reason: string;
+  /** Qui l'a effacé — son nom, sinon son e-mail ; `null` si introuvable. */
+  byName: string | null;
+  /** Ce que valait le cycle à l'effacement (acomptes non déduits). */
+  amount: number;
+  /** Ce qui restait à verser à l'effacement : l'argent qui ne sera pas versé. */
+  remaining: number;
+  /** Le détail effacé, gelé à l'effacement. */
+  lineItems: LineItem[];
+};
+
+/** Une ligne du journal d'effacement d'un cycle. */
+export type CycleCancellationLogEntry = {
+  kind: "cancel" | "restore";
+  at: number;
+  byName: string | null;
+  reason: string | null;
+  amount: number | null;
+};
+
+/** Noms des auteurs d'effacement, lus une fois par appel (un auteur efface souvent plusieurs cycles). */
+type UserNames = Map<string, string | null>;
+
+async function userNameOf(
+  ctx: QueryCtx,
+  id: Id<"users"> | undefined,
+  names: UserNames,
+): Promise<string | null> {
+  if (id === undefined) return null;
+  const known = names.get(id);
+  if (known !== undefined) return known;
+  const u = await ctx.db.get(id);
+  const name = u?.name?.trim() || u?.email || null;
+  names.set(id, name);
+  return name;
+}
+
+/** Le dû effacé et le journal d'une row, prêts pour l'écran. */
+async function cancellationViewOf(
+  ctx: QueryCtx,
+  row: Doc<"payments"> | undefined,
+  names: UserNames,
+): Promise<{
+  cancellation: CycleCancellation | null;
+  cancellationLog: CycleCancellationLogEntry[];
+}> {
+  const c = row?.cancellation;
+  const cancellationLog: CycleCancellationLogEntry[] = [];
+  for (const e of row?.cancellationLog ?? []) {
+    cancellationLog.push({
+      kind: e.kind,
+      at: e.at,
+      byName: await userNameOf(ctx, e.by, names),
+      reason: e.reason ?? null,
+      amount: e.amount ?? null,
+    });
+  }
+  return {
+    cancellation:
+      c === undefined
+        ? null
+        : {
+            at: c.at,
+            reason: c.reason,
+            byName: await userNameOf(ctx, c.by, names),
+            amount: c.amount,
+            remaining: c.remaining,
+            lineItems: c.lineItems,
+          },
+    cancellationLog,
+  };
+}
 
 /** Acomptes d'une row, prêts pour l'écran (sans l'auteur, qui ne s'affiche pas). */
 function advancesOf(
@@ -800,6 +892,12 @@ export async function cyclePaymentsForCreator(
    * l'écran Paiements a besoin : il les affiche tous).
    */
   onlyCycle?: number,
+  /**
+   * Ses assignations du projet, quand l'appelant a déjà lu celles de tout le
+   * projet (index `by_project`, même ordre de création) — `getReliability` les
+   * lisait deux fois. Absent = lecture par créatrice, comme avant.
+   */
+  knownAssignments?: Doc<"assignments">[],
 ): Promise<CyclePayment[]> {
   const creator = await ctx.db.get(creatorId);
   // Ancre = payStartAt (talent) ?? firstPostAt (partenaire/clippeur). Pour un
@@ -824,12 +922,14 @@ export async function cyclePaymentsForCreator(
 
   // lineItems LEGACY (modèle RepackIt, base/bonus) des rows NON payées, re-fenêtrés
   // par le cycle de PUBLI de leur assignment (assignmentPublishedAt → cycle).
-  const assignments = (
-    await ctx.db
-      .query("assignments")
-      .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
-      .collect()
-  ).filter((a) => a.projectId === projectId);
+  const assignments =
+    knownAssignments ??
+    (
+      await ctx.db
+        .query("assignments")
+        .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
+        .collect()
+    ).filter((a) => a.projectId === projectId);
   const cycleOfAssignment = new Map(
     assignments.map((a) => [
       a._id,
@@ -862,6 +962,8 @@ export async function cyclePaymentsForCreator(
         .map((r) => r.depositedAt)
     : [];
 
+  // Auteurs des effacements (journal compris), lus une fois pour tous ses cycles.
+  const userNames: UserNames = new Map();
   const legacyByCycle = new Map<number, LineItem[]>();
   for (const p of rows) {
     if (p.status === "paid") continue;
@@ -920,12 +1022,50 @@ export async function cyclePaymentsForCreator(
         canRevert: paid.revertedAt === undefined,
         currency: resolvePayCurrency(paid.currency, projectPay),
         mixedCurrency: false,
+        ...(await cancellationViewOf(ctx, paid, userNames)),
+        // Un cycle payé n'est pas effacé : son journal reste lisible, son dû non.
+        cancellation: null,
       });
       continue;
     }
     const openRow = rows.find(
       (r) => r.period === period && r.status !== "paid",
     );
+    // ─── DÛ EFFACÉ ───────────────────────────────────────────────────────────
+    // Le cycle vaut 0 et ne suit plus les vues : aucun calcul live, ce qui a
+    // été effacé se relit dans `cancellation`. Tout ce qui appartient à ce
+    // cycle (lignes legacy rangées ici par leur publication comprises) est
+    // effacé avec lui. Les acomptes, eux, ont été versés : ils restent lisibles.
+    if (openRow?.cancellation !== undefined) {
+      const effaceeEn = resolvePayCurrency(
+        openRow.cancellation.currency ?? openRow.currency,
+        projectPay,
+      );
+      out.push({
+        key: `${creatorId}:${k}`,
+        cycleIndex: k,
+        cycleStart: w.cycleStart,
+        cycleEnd: w.cycleEnd,
+        period,
+        status: "cancelled",
+        paidAt: null,
+        lineItems: [],
+        totalDue: 0,
+        pricingBreakdown: frozenBreakdownOf({ ...openRow, lineItems: [] }, effaceeEn),
+        rushCount: estTalent
+          ? rushDates.filter((d) => d >= w.cycleStart && d < w.cycleEnd).length
+          : null,
+        computedBeforePayWindow: false,
+        paymentId: openRow._id,
+        advances: advancesOf(openRow),
+        remainingDue: 0,
+        canRevert: false,
+        currency: effaceeEn,
+        mixedCurrency: false,
+        ...(await cancellationViewOf(ctx, openRow, userNames)),
+      });
+      continue;
+    }
     const legacyItems = legacyByCycle.get(k) ?? [];
     const legacyIds = new Set(
       legacyItems
@@ -988,16 +1128,42 @@ export async function cyclePaymentsForCreator(
       ),
       canRevert: false,
       ...cycleCurrency,
+      // Un cycle rétabli garde son journal : « effacé le…, rétabli le… ».
+      ...(await cancellationViewOf(ctx, openRow, userNames)),
     });
   }
   // Le filtre existe pour ne pas noyer l'écran Paiements sous des cycles vides.
   // Quand UN cycle a été demandé nommément, l'appelant sait ce qu'il veut : le
   // lui retirer parce qu'il est à zéro rendrait la fonction menteuse.
   if (onlyCycle !== undefined) return out;
+  // Un dû effacé vaut 0 mais reste une LIGNE : c'est la trace du geste et de
+  // son motif, et le seul endroit d'où le rétablir.
   return out.filter(
     (c) =>
-      c.cycleIndex === currentCycle || c.totalDue > 0 || c.lineItems.length > 0,
+      c.cycleIndex === currentCycle ||
+      c.totalDue > 0 ||
+      c.lineItems.length > 0 ||
+      c.status === "cancelled",
   );
+}
+
+/**
+ * Le cycle tel que l'ESPACE CRÉATRICE le reçoit : un dû effacé s'y lit
+ * « Annulé », sans le motif, sans l'auteur, sans le montant effacé, et sans le
+ * journal (arbitrage du 25/11/2026). Les queries de l'écran admin, elles,
+ * reçoivent tout.
+ */
+function pourLaCreatrice<T extends CyclePayment>(
+  c: T,
+): Omit<T, "cancellation" | "cancellationLog"> & {
+  cancellation: { at: number } | null;
+} {
+  const { cancellation, cancellationLog: _journal, ...reste } = c;
+  void _journal;
+  return {
+    ...reste,
+    cancellation: cancellation === null ? null : { at: cancellation.at },
+  };
 }
 
 // ─── Queries (P9) ────────────────────────────────────────────────────────────
@@ -1012,11 +1178,25 @@ export async function collectProjectPaymentRows(
   ctx: QueryCtx,
   projectId: Id<"projects">,
 ) {
+  return (await projectPaymentPass(ctx, projectId, Date.now())).rows;
+}
+
+/**
+ * LE passage de paie d'un projet : les lignes de l'écran Paiements, et ce
+ * qu'il a lu pour les produire (fiches, projet). Le cron de l'accueil en tire
+ * le total dû ET le classement du portail — un seul passage au lieu de deux
+ * qui relisaient chacun toutes les publications et toutes les assignations du
+ * projet (5,6 Mo chacun sur Snytch le 2026-11-20, 48 fois par jour).
+ */
+async function projectPaymentPass(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  now: number,
+) {
   const creators = await ctx.db
     .query("creators")
     .withIndex("by_project", (q) => q.eq("projectId", projectId))
     .collect();
-  const now = Date.now();
   const liveIds = new Set(creators.map((c) => c._id));
   const project = await ctx.db.get(projectId);
   const out = [];
@@ -1056,8 +1236,12 @@ export async function collectProjectPaymentRows(
       .collect()
   ).filter((p) => !liveIds.has(p.creatorId));
   const projectPay = resolvePayCurrency(null, project?.payCurrency);
+  const orphanNames: UserNames = new Map();
   for (const p of orphanRows) {
     const orphanCurrency = resolvePayCurrency(p.currency, projectPay);
+    // Une row orpheline peut porter un dû effacé : elle se lit alors comme
+    // celle d'une créatrice vivante (0, hors « À payer »).
+    const effacee = p.status !== "paid" && p.cancellation !== undefined;
     out.push({
       // Fenêtre synthétique (ancre perdue avec la fiche) : juste pour l'affichage.
       key: `orphan:${p._id}`,
@@ -1065,13 +1249,14 @@ export async function collectProjectPaymentRows(
       cycleStart: p.createdAt,
       cycleEnd: p.createdAt + CYCLE_LENGTH_MS,
       period: p.period,
-      status: (p.status === "paid" ? "paid" : "accruing") as
+      status: (p.status === "paid" ? "paid" : effacee ? "cancelled" : "accruing") as
         | "paid"
-        | "accruing",
+        | "accruing"
+        | "cancelled",
       paidAt: p.paidAt ?? null,
-      lineItems: p.lineItems,
-      totalDue: p.totalDue,
-      pricingBreakdown: frozenBreakdownOf(p, orphanCurrency),
+      lineItems: effacee ? [] : p.lineItems,
+      totalDue: effacee ? 0 : p.totalDue,
+      pricingBreakdown: frozenBreakdownOf(effacee ? { ...p, lineItems: [] } : p, orphanCurrency),
       // Row ORPHELINE (fiche supprimée) : on ne sait plus si c'était un talent,
       // et ses rushes ont disparu avec la fiche. `null` = rien à afficher.
       rushCount: null as number | null,
@@ -1084,12 +1269,13 @@ export async function collectProjectPaymentRows(
       paymentId: p._id,
       advances: advancesOf(p),
       remainingDue:
-        p.status === "paid"
+        p.status === "paid" || effacee
           ? 0
           : Math.max(0, round2(p.totalDue - advancedTotalOf(p))),
       canRevert: p.status === "paid" && p.revertedAt === undefined,
       currency: orphanCurrency,
       mixedCurrency: false,
+      ...(await cancellationViewOf(ctx, p, orphanNames)),
       rate: payCurrencyFactor(orphanCurrency, project) ?? 1,
       creatorId: p.creatorId,
       creatorName: p.creatorNameSnapshot ?? "—",
@@ -1103,17 +1289,63 @@ export async function collectProjectPaymentRows(
       creatorPaymentDetails: null as string | null,
     });
   }
-  return out.sort(
+  const rows = out.sort(
     (a, b) =>
       b.cycleStart - a.cycleStart ||
       a.creatorName.localeCompare(b.creatorName, "fr"),
   );
+  return { rows, creators, project };
 }
 
+/**
+ * L'écran Paiements. LU DANS LE CACHE (convex/dashboardCache, rangé par le
+ * passage de paie toutes les heures, supprimé par chaque mutation d'argent qui
+ * planifie aussitôt un recalcul) : la query déroulait tous les cycles de toutes
+ * les créatrices — 5,6 Mo sur Snytch le 2026-11-20 — à chaque écriture d'une
+ * publication ou d'une assignation tant que l'écran était ouvert. Décision du
+ * fondateur le 2026-11-20 : cache + garde. La garde est dans `markCyclePaid` :
+ * un montant vu qui n'est plus le montant dû ne se paie pas.
+ * Sans cache (invalidé, projet neuf) : calcul direct, la même fonction.
+ */
 export const listPayments = permissionQuery("payments.manage")({
   args: {},
-  handler: async (ctx) => collectProjectPaymentRows(ctx, ctx.projectId),
+  handler: async (ctx): Promise<PaymentRow[]> => {
+    const cached = await readPaymentRows(ctx, ctx.projectId);
+    if (cached !== null) return cached as PaymentRow[];
+    return collectProjectPaymentRows(ctx, ctx.projectId);
+  },
 });
+
+/** Une ligne de l'écran Paiements. */
+export type PaymentRow = Awaited<ReturnType<typeof collectProjectPaymentRows>>[number];
+
+/** Taille maximale d'une part, en octets UTF-8 — sous le 1 Mo d'un document Convex. */
+const PAYMENT_ROWS_PART_BYTES = 700_000;
+
+/**
+ * Les lignes de l'écran en parts JSON, dans l'ordre : chaque part est un
+ * tableau, leur concaténation redonne la liste triée telle quelle. Une liste
+ * vide fait une part `[]` — « aucun paiement » est aussi un résultat.
+ */
+function paymentRowsParts(rows: readonly PaymentRow[]): string[] {
+  const enc = new TextEncoder();
+  const parts: string[] = [];
+  let courante: string[] = [];
+  let octets = 2;
+  for (const r of rows) {
+    const j = JSON.stringify(r);
+    const n = enc.encode(j).length + 1;
+    if (courante.length > 0 && octets + n > PAYMENT_ROWS_PART_BYTES) {
+      parts.push(`[${courante.join(",")}]`);
+      courante = [];
+      octets = 2;
+    }
+    courante.push(j);
+    octets += n;
+  }
+  parts.push(`[${courante.join(",")}]`);
+  return parts;
+}
 
 /**
  * TOTAL DÛ du projet — la carte 3 du dashboard, et RIEN d'autre.
@@ -1150,10 +1382,20 @@ export async function computeDueTotal(
 ): Promise<{ dueTotal: number; byCurrency: DueByCurrency }> {
   const rows = await collectProjectPaymentRows(ctx, projectId);
   const project = await ctx.db.get(projectId);
+  return dueTotalOfRows(rows, project);
+}
+
+/** Le total dû des lignes de l'écran Paiements — la même addition, dans le même ordre. */
+function dueTotalOfRows(
+  rows: readonly { status: string; currency: string | null; remainingDue: number }[],
+  project: Doc<"projects"> | null,
+): { dueTotal: number; byCurrency: DueByCurrency } {
   const parDevise = new Map<string | null, number>();
   let dueTotal = 0;
   for (const p of rows) {
-    if (p.status === "paid") continue;
+    // Payé ou effacé : plus rien à verser (un effacé vaut 0, mais compterait
+    // sinon une devise à « 0 » dans le détail).
+    if (p.status !== "accruing") continue;
     parDevise.set(p.currency, round2((parDevise.get(p.currency) ?? 0) + p.remainingDue));
     dueTotal += p.remainingDue * (payCurrencyFactor(p.currency, project) ?? 1);
   }
@@ -1166,7 +1408,7 @@ export async function computeDueTotal(
 }
 
 /**
- * LU DANS LE CACHE (convex/dashboardCache.ts, recalculé toutes les 30 min) :
+ * LU DANS LE CACHE (convex/dashboardCache.ts, recalculé toutes les heures) :
  * cette query est montée sur l'ACCUEIL admin, elle déroule tous les cycles de
  * toutes les créatrices (~2 MB) et se relançait à chaque écriture de la
  * journée — 504 MB le 2026-09-19. L'écran de paie, lui, reste en direct.
@@ -1263,6 +1505,11 @@ async function withBonusVideos(
   for (const c of cycles) {
     const ids = new Set<string>([
       ...c.pricingBreakdown.videoBonuses.map((b) => b.assignmentId),
+      // Vidéos sous le minimum de vues : l'écran dit LESQUELLES n'ont pas touché
+      // leur fixe, sinon « 2 vidéos sous 200 vues » ne se vérifie pas.
+      ...(c.pricingBreakdown.perAssignment ?? []).flatMap((a) =>
+        a.sousMinimum === true ? [a.assignmentId] : [],
+      ),
       ...c.lineItems.flatMap((li) =>
         li.kind === "video_bonus" && li.assignmentId ? [li.assignmentId] : [],
       ),
@@ -1280,22 +1527,30 @@ async function withBonusVideos(
 export const getMyPayments = creatorQuery({
   args: {},
   handler: async (ctx) =>
-    withBonusVideos(
-      ctx,
-      ctx.creatorId,
-      await cyclePaymentsForCreator(ctx, ctx.projectId, ctx.creatorId, Date.now()),
-    ),
+    (
+      await withBonusVideos(
+        ctx,
+        ctx.creatorId,
+        await cyclePaymentsForCreator(ctx, ctx.projectId, ctx.creatorId, Date.now()),
+      )
+    ).map(pourLaCreatrice),
 });
 
-/** ADMIN view-as — cycles/gains du créateur ciblé (lecture seule, scopé projet). */
+/**
+ * ADMIN view-as — cycles/gains du créateur ciblé (lecture seule, scopé projet).
+ * Ce qu'ELLE voit, donc filtré comme pour elle : un dû effacé n'y montre pas
+ * son motif.
+ */
 export const getPaymentsAsAdmin = adminViewAsMoneyQuery({
   args: {},
   handler: async (ctx) =>
-    withBonusVideos(
-      ctx,
-      ctx.creatorId,
-      await cyclePaymentsForCreator(ctx, ctx.projectId, ctx.creatorId, Date.now()),
-    ),
+    (
+      await withBonusVideos(
+        ctx,
+        ctx.creatorId,
+        await cyclePaymentsForCreator(ctx, ctx.projectId, ctx.creatorId, Date.now()),
+      )
+    ).map(pourLaCreatrice),
 });
 
 /**
@@ -1338,14 +1593,7 @@ export async function computeProjectLeaderboard(
   // Publications du projet en UNE lecture, partagées par toutes les créatrices
   // (cf AssignmentViewsCache) : sans ça, chaque vidéo relisait sa publication.
   const viewsCache = newViewsCache(await loadProjectPublications(ctx, projectId));
-  const rows: Array<{
-    creatorId: Id<"creators">;
-    name: string;
-    totalDue: number;
-    currency: string | null;
-    cycleStart: number;
-    cycleEnd: number;
-  }> = [];
+  const rows: LeaderboardLine[] = [];
   for (const c of creators) {
     // CLASSEMENT RÉSERVÉ AUX PARTENAIRES. Un talent en est exclu de fait (il ne
     // publie jamais, donc pas de firstPostAt) mais un CLIPPEUR publie, et il y
@@ -1379,6 +1627,24 @@ export async function computeProjectLeaderboard(
       cycleEnd: current.cycleEnd,
     });
   }
+  return rankLeaderboard(rows, project, meCreatorId);
+}
+
+/** Une ligne du classement avant son rang : le cycle EN COURS d'une partenaire. */
+type LeaderboardLine = {
+  creatorId: Id<"creators">;
+  name: string;
+  totalDue: number;
+  currency: string | null;
+  cycleStart: number;
+  cycleEnd: number;
+};
+
+function rankLeaderboard(
+  rows: LeaderboardLine[],
+  project: Doc<"projects"> | null,
+  meCreatorId?: Id<"creators">,
+) {
   // Le RANG compare des gains dans des devises différentes : il se calcule sur
   // la valeur ramenée dans la devise du projet (taux réglé). Chaque ligne garde
   // son montant dans SA devise — c'est lui qu'on affiche.
@@ -1394,6 +1660,42 @@ export async function computeProjectLeaderboard(
     rate: payCurrencyFactor(r.currency, project) ?? 1,
     isMe: meCreatorId !== undefined && r.creatorId === meCreatorId,
   }));
+}
+
+/**
+ * Le classement tiré d'un passage de paie déjà fait — les MÊMES lignes que
+ * `computeProjectLeaderboard`, sans relire le projet.
+ *
+ * Le passage calcule TOUS les cycles de chaque créatrice et garde toujours le
+ * cycle en cours (cf le filtre de `cyclePaymentsForCreator`) ; le classement
+ * n'en demande qu'un, avec la même ancre (`payAnchorOf` = `firstPostAt`). Même
+ * population (partenaires ayant publié), même ordre de parcours (celui des
+ * fiches), même tri. L'égalité est rejouée sur l'export prod et tenue par
+ * lib/lectures-points-chauds.test.ts.
+ */
+function leaderboardOfPass(
+  pass: Awaited<ReturnType<typeof projectPaymentPass>>,
+  now: number,
+) {
+  const rows: LeaderboardLine[] = [];
+  for (const c of pass.creators) {
+    if (resolveCreatorKind(c.kind) !== "partner") continue;
+    if (c.firstPostAt === undefined) continue;
+    const currentIndex = calcCycle(c.firstPostAt, now).cycleIndex;
+    const current = pass.rows.find(
+      (r) => r.creatorId === c._id && r.cycleIndex === currentIndex,
+    );
+    if (!current) continue;
+    rows.push({
+      creatorId: c._id,
+      name: c.name,
+      totalDue: current.totalDue,
+      currency: current.currency,
+      cycleStart: current.cycleStart,
+      cycleEnd: current.cycleEnd,
+    });
+  }
+  return rankLeaderboard(rows, pass.project);
 }
 
 /**
@@ -1503,11 +1805,22 @@ export const projectLeaderboard = creatorQuery({
  * clé sont recalculées serveur. Idempotent : un cycle déjà payé → no-op.
  */
 export const markCyclePaid = permissionMutation("payments.manage")({
-  args: { creatorId: v.id("creators"), cycleIndex: v.number() },
-  handler: async (ctx, { creatorId, cycleIndex }) => {
+  args: {
+    creatorId: v.id("creators"),
+    cycleIndex: v.number(),
+    /**
+     * Le montant que l'écran a MONTRÉ pour ce cycle (`totalDue`). L'écran lit un
+     * pré-calcul qui peut avoir jusqu'à une heure de retard : si le montant à geler
+     * n'est plus celui-là, rien n'est payé et la mutation renvoie les deux
+     * montants — on ne gèle jamais un chiffre que personne n'a vu. Absent =
+     * comportement d'avant (appelant qui ne montre pas de montant).
+     */
+    expectedTotalDue: v.optional(v.number()),
+  },
+  handler: async (ctx, { creatorId, cycleIndex, expectedTotalDue }) => {
     // L'accueil admin lit un pré-calcul : cette écriture le rend faux, on
     // l'invalide ici (cf convex/dashboardCache.ts).
-    await invalidateDashboardCache(ctx, ctx.projectId, "dueTotal");
+    await invalidatePayCaches(ctx, ctx.projectId);
     const creator = await ctx.db.get(creatorId);
     if (!creator || creator.projectId !== ctx.projectId) {
       throw err(ERR.CREATOR_NOT_FOUND, "Créateur introuvable.");
@@ -1534,6 +1847,14 @@ export const markCyclePaid = permissionMutation("payments.manage")({
     const existingRows = rows.filter((p) => p.period === period);
     if (existingRows.some((p) => p.status === "paid")) {
       return { ok: true, alreadyPaid: true };
+    }
+    // Un dû EFFACÉ ne se paie pas : le rétablir d'abord, c'est un geste à part
+    // (cf cancelCycleDue / restoreCycleDue).
+    if (existingRows.some((p) => p.cancellation !== undefined)) {
+      throw err(
+        ERR.PAYMENT_DUE_CANCELLED,
+        "Ce dû a été effacé : rétablis-le avant de le payer ou d'y verser un acompte.",
+      );
     }
     // Matérialise les paliers franchis AVANT le gel (Guard A intra-cycle).
     await syncBonusUnlocks(ctx, ctx.projectId, creatorId);
@@ -1568,6 +1889,9 @@ export const markCyclePaid = permissionMutation("payments.manage")({
     // D'OÙ viennent les lignes déplacées : sans ça, l'annulation les rendrait à
     // personne et le total de la row source resterait amputé.
     const movedFrom: { paymentId: Id<"payments">; lineItems: LineItem[] }[] = [];
+    // Le partage est calculé AVANT toute écriture : la garde du montant vu
+    // (plus bas) doit pouvoir refuser sans avoir rien déplacé.
+    const sourcesAllegees: { id: Id<"payments">; keep: LineItem[] }[] = [];
     for (const r of rows) {
       if (r.status === "paid" || r.period === period) continue;
       const keep: LineItem[] = [];
@@ -1586,10 +1910,7 @@ export const markCyclePaid = permissionMutation("payments.manage")({
       }
       if (taken.length > 0) {
         movedFrom.push({ paymentId: r._id, lineItems: taken });
-        await ctx.db.patch(r._id, {
-          lineItems: keep,
-          totalDue: recomputeTotal(keep),
-        });
+        sourcesAllegees.push({ id: r._id, keep });
       }
     }
     // Pas de forfait talent ici non plus : son gel passe par
@@ -1600,6 +1921,25 @@ export const markCyclePaid = permissionMutation("payments.manage")({
     ];
     const now = Date.now();
     const target = existingRows[0];
+    // ─── LE MONTANT VU EST LE MONTANT GELÉ, OU RIEN ───────────────────────
+    // Le total que la row portera, quelle que soit la branche plus bas. Si
+    // l'écran en montrait un autre (pré-calcul d'avant un relevé, d'avant un
+    // barème), on ne paie pas : l'invalidation faite en tête de mutation est
+    // gardée, l'écran repasse sur le calcul direct et montre le bon montant.
+    const totalAGeler = recomputeTotal([...(target?.lineItems ?? []), ...frozen]);
+    if (expectedTotalDue !== undefined && round2(expectedTotalDue) !== totalAGeler) {
+      return {
+        ok: false,
+        alreadyPaid: false,
+        amountChanged: { seen: round2(expectedTotalDue), current: totalAGeler },
+      };
+    }
+    for (const src of sourcesAllegees) {
+      await ctx.db.patch(src.id, {
+        lineItems: src.keep,
+        totalDue: recomputeTotal(src.keep),
+      });
+    }
     // ─── UNE DEVISE PAR ROW GELÉE ─────────────────────────────────────────
     // Même règle que l'écran (cycleCurrencyOf). Un cycle qui mélange des
     // devises ne se paie pas : additionner des euros et des dollars dans un
@@ -1730,7 +2070,7 @@ export const revertCyclePayment = permissionMutation("payments.manage")({
   handler: async (ctx, { id }) => {
     // L'accueil admin lit un pré-calcul : cette écriture le rend faux, on
     // l'invalide ici (cf convex/dashboardCache.ts).
-    await invalidateDashboardCache(ctx, ctx.projectId, "dueTotal");
+    await invalidatePayCaches(ctx, ctx.projectId);
     const p = await ctx.db.get(id);
     if (!p || p.projectId !== ctx.projectId) {
       throw err(ERR.PAYMENT_NOT_FOUND, "Paiement introuvable.");
@@ -1828,6 +2168,250 @@ async function cycleWindowOfPayment(
   return { cycleStart: p.createdAt, cycleEnd: p.createdAt + CYCLE_LENGTH_MS };
 }
 
+// ─── EFFACER LE DÛ D'UN CYCLE (et le rétablir) ───────────────────────────────
+
+/** Motif d'effacement : au plus ce nombre de caractères (le reste est coupé). */
+const CANCEL_REASON_MAX = 1000;
+
+/**
+ * Ce que vaut un cycle OUVERT à cet instant, calculé comme l'écran le calcule
+ * (`cyclePaymentsForCreator`, branche « en cours ») : lignes legacy rangées
+ * dans ce cycle par leur publication + barème live. Rend aussi le détail, prêt
+ * à être gelé. Ne lit pas `cancellation` : sur un cycle effacé, c'est ce qu'il
+ * vaudrait s'il était rétabli.
+ */
+async function cycleDueNow(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  creator: Doc<"creators">,
+  anchor: number,
+  cycleIndex: number,
+  rows: Doc<"payments">[],
+  now: number,
+): Promise<{ totalDue: number; lineItems: LineItem[]; currency: string | null }> {
+  const currentCycle = calcCycle(anchor, now).cycleIndex;
+  const assignments = (
+    await ctx.db
+      .query("assignments")
+      .withIndex("by_creator", (q) => q.eq("creatorId", creator._id))
+      .collect()
+  ).filter((a) => a.projectId === projectId);
+  const cycleOfAssignment = new Map(
+    assignments.map((a) => [a._id, cycleIndexOf(anchor, assignmentPublishedAt(a))]),
+  );
+  const legacy: LineItem[] = [];
+  for (const r of rows) {
+    if (r.status === "paid") continue;
+    for (const li of r.lineItems) {
+      const cyc = li.assignmentId ? cycleOfAssignment.get(li.assignmentId) : undefined;
+      if ((cyc ?? currentCycle) === cycleIndex) legacy.push(li);
+    }
+  }
+  const legacyIds = new Set(
+    legacy
+      .filter((li) => li.assignmentId !== undefined)
+      .map((li) => li.assignmentId as string),
+  );
+  const breakdown = await computeCyclePricingBreakdown(
+    ctx,
+    projectId,
+    creator._id,
+    anchor,
+    cycleIndex,
+    legacyIds,
+    undefined,
+    undefined,
+    rows,
+  );
+  const project = await ctx.db.get(projectId);
+  const period = cyclePeriodKey(cycleWindow(anchor, cycleIndex).cycleStart);
+  const openRow = rows.find((r) => r.period === period && r.status !== "paid");
+  const { currency } = cycleCurrencyOf({
+    breakdown,
+    hasLegacyItems: legacy.length > 0,
+    rowCurrency: openRow?.currency,
+    projectPay: resolvePayCurrency(null, project?.payCurrency),
+    creatorCurrency: creatorPayCurrency(creator, project),
+  });
+  return {
+    totalDue: round2(recomputeTotal(legacy) + breakdown.total),
+    lineItems: [...legacy, ...frozenLineItemsFromBreakdown(breakdown)],
+    currency,
+  };
+}
+
+/** La créatrice, son ancre et ses rows du projet — refuse ce qui n'est pas un cycle à elle. */
+async function cycleTarget(
+  ctx: QueryCtx & { projectId: Id<"projects">; userId: Id<"users"> },
+  creatorId: Id<"creators">,
+  cycleIndex: number,
+  now: number,
+) {
+  const creator = await ctx.db.get(creatorId);
+  if (!creator || creator.projectId !== ctx.projectId) {
+    throw err(ERR.CREATOR_NOT_FOUND, "Créateur introuvable.");
+  }
+  await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, creator._id);
+  const anchor = payAnchorOf(creator);
+  if (anchor === undefined) {
+    throw err(ERR.NO_PAY_CYCLE, "Aucun cycle : ce créateur n'a ni publication ni date d'activation.");
+  }
+  // Un cycle À VENIR n'a encore rien à effacer : on efface ce qui a couru.
+  if (
+    !Number.isInteger(cycleIndex) ||
+    cycleIndex < 0 ||
+    cycleIndex > calcCycle(anchor, now).cycleIndex
+  ) {
+    throw err(ERR.CYCLE_INVALID, "Cycle invalide.");
+  }
+  const period = cyclePeriodKey(cycleWindow(anchor, cycleIndex).cycleStart);
+  const rows = (
+    await ctx.db
+      .query("payments")
+      .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
+      .collect()
+  ).filter((p) => p.projectId === ctx.projectId);
+  return { creator, anchor, period, rows };
+}
+
+/**
+ * EFFACER LE DÛ d'un cycle — on ne le paiera pas, et il n'est pas marqué payé.
+ *
+ * Né d'une séparation (25/11/2026) : une créatrice manque à une clause de son
+ * contrat, on ne la paie pas. « Marquer payé » à 0 mentirait (un e-mail « tu as
+ * été payée » partirait, la Compta croirait l'argent sorti). Arbitrages du
+ * fondateur : CYCLE PAR CYCLE, MOTIF OBLIGATOIRE, RÉTABLIR À TOUT MOMENT,
+ * rentabilité INCHANGÉE (le coût reste ce qu'elle a gagné), AUCUN E-MAIL.
+ *
+ * Ce que fait le geste : la row de la période reçoit `cancellation` (motif,
+ * auteur, montant, détail gelé) et une ligne de journal. Le cycle vaut 0, sort
+ * de « À payer », du total dû et de la trésorerie de la Compta. Un cycle EN
+ * COURS est effacé tout entier : ce que ses vidéos rapporteraient ensuite est
+ * effacé avec lui. Les acomptes déjà versés restent versés.
+ *
+ * MÊME garde que `markCyclePaid` : si l'écran montrait un autre montant que
+ * celui du moment, rien n'est effacé et les deux montants sont rendus.
+ */
+export const cancelCycleDue = permissionMutation("payments.manage")({
+  args: {
+    creatorId: v.id("creators"),
+    cycleIndex: v.number(),
+    reason: v.string(),
+    /** Le montant que l'écran a MONTRÉ (`totalDue`) — cf markCyclePaid. */
+    expectedTotalDue: v.optional(v.number()),
+  },
+  handler: async (ctx, { creatorId, cycleIndex, reason, expectedTotalDue }) => {
+    // L'accueil admin lit un pré-calcul : cette écriture le rend faux, on
+    // l'invalide ici (cf convex/dashboardCache.ts).
+    await invalidatePayCaches(ctx, ctx.projectId);
+    const motif = reason.trim().slice(0, CANCEL_REASON_MAX);
+    if (motif.length === 0) {
+      throw err(ERR.CANCEL_REASON_REQUIRED, "Un motif est obligatoire pour effacer un dû.");
+    }
+    const now = Date.now();
+    const { creator, anchor, period, rows } = await cycleTarget(
+      ctx,
+      creatorId,
+      cycleIndex,
+      now,
+    );
+    const existingRows = rows.filter((p) => p.period === period);
+    if (existingRows.some((p) => p.status === "paid")) {
+      throw err(
+        ERR.PAYMENT_ALREADY_PAID,
+        "Ce cycle est déjà payé : s'il n'a pas été versé, annule d'abord le paiement.",
+      );
+    }
+    if (existingRows.some((p) => p.cancellation !== undefined)) {
+      return { ok: true as const, alreadyCancelled: true };
+    }
+    const due = await cycleDueNow(ctx, ctx.projectId, creator, anchor, cycleIndex, rows, now);
+    if (expectedTotalDue !== undefined && round2(expectedTotalDue) !== due.totalDue) {
+      return {
+        ok: false as const,
+        alreadyCancelled: false,
+        amountChanged: { seen: round2(expectedTotalDue), current: due.totalDue },
+      };
+    }
+    const row = await getOrCreatePayment(ctx, {
+      projectId: ctx.projectId,
+      creatorId,
+      period,
+      now,
+    });
+    const remaining = Math.max(0, round2(due.totalDue - advancedTotalOf(row)));
+    await ctx.db.patch(row._id, {
+      cancellation: {
+        at: now,
+        by: ctx.userId,
+        reason: motif,
+        amount: due.totalDue,
+        remaining,
+        ...(due.currency !== null ? { currency: due.currency } : {}),
+        lineItems: due.lineItems,
+      },
+      cancellationLog: [
+        ...(row.cancellationLog ?? []),
+        { kind: "cancel" as const, at: now, by: ctx.userId, reason: motif, amount: due.totalDue },
+      ],
+    });
+    return {
+      ok: true as const,
+      alreadyCancelled: false,
+      amount: due.totalDue,
+      remaining,
+    };
+  },
+});
+
+/**
+ * RÉTABLIR un dû effacé — à tout moment, autant de fois qu'il le faut, chaque
+ * geste au journal. Le cycle redevient dû et se RECALCULE en direct : il revient
+ * au montant qu'il vaut maintenant (vues gagnées entre-temps comprises), pas à
+ * celui de l'effacement. Aucun e-mail, comme pour l'effacement.
+ */
+export const restoreCycleDue = permissionMutation("payments.manage")({
+  args: { id: v.id("payments") },
+  handler: async (ctx, { id }) => {
+    await invalidatePayCaches(ctx, ctx.projectId);
+    const p = await ctx.db.get(id);
+    if (!p || p.projectId !== ctx.projectId) {
+      throw err(ERR.PAYMENT_NOT_FOUND, "Paiement introuvable.");
+    }
+    if (p.cancellation === undefined) {
+      throw err(ERR.PAYMENT_NOT_CANCELLED, "Ce cycle n'a pas de dû effacé à rétablir.");
+    }
+    // Une fiche supprimée n'a plus de portée de créatrices : seul le projet garde.
+    if ((await ctx.db.get(p.creatorId)) !== null) {
+      await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, p.creatorId);
+    }
+    const now = Date.now();
+    await ctx.db.patch(id, {
+      cancellation: undefined,
+      cancellationLog: [
+        ...(p.cancellationLog ?? []),
+        { kind: "restore" as const, at: now, by: ctx.userId, amount: p.cancellation.amount },
+      ],
+    });
+    return { ok: true as const };
+  },
+});
+
+/**
+ * Ce que vaudrait un cycle effacé s'il était rétabli maintenant — la ligne
+ * « Vaut aujourd'hui » de la fenêtre « Rétablir ». Lue à l'ouverture de la
+ * fenêtre seulement (un seul cycle calculé).
+ */
+export const restoreCycleDuePreview = permissionQuery("payments.manage")({
+  args: { creatorId: v.id("creators"), cycleIndex: v.number() },
+  handler: async (ctx, { creatorId, cycleIndex }) => {
+    const now = Date.now();
+    const { creator, anchor, rows } = await cycleTarget(ctx, creatorId, cycleIndex, now);
+    const due = await cycleDueNow(ctx, ctx.projectId, creator, anchor, cycleIndex, rows, now);
+    return { totalDue: due.totalDue, currency: due.currency };
+  },
+});
+
 /**
  * ACOMPTE — enregistre un versement PARTIEL sur un cycle encore ouvert.
  *
@@ -1850,7 +2434,7 @@ export const recordAdvance = permissionMutation("payments.manage")({
   handler: async (ctx, { creatorId, cycleIndex, amount, note }) => {
     // L'accueil admin lit un pré-calcul : cette écriture le rend faux, on
     // l'invalide ici (cf convex/dashboardCache.ts).
-    await invalidateDashboardCache(ctx, ctx.projectId, "dueTotal");
+    await invalidatePayCaches(ctx, ctx.projectId);
     if (!(amount > 0)) {
       throw err(ERR.ADVANCE_INVALID, "Le montant d'un acompte doit être positif.");
     }
@@ -1879,6 +2463,12 @@ export const recordAdvance = permissionMutation("payments.manage")({
       throw err(
         ERR.PAYMENT_ALREADY_PAID,
         "Ce cycle est déjà soldé : un acompte n'a plus d'objet.",
+      );
+    }
+    if (row.cancellation !== undefined) {
+      throw err(
+        ERR.PAYMENT_DUE_CANCELLED,
+        "Ce dû a été effacé : rétablis-le avant de le payer ou d'y verser un acompte.",
       );
     }
     // L'acompte est versé dans la devise de la CRÉATRICE, et la row la retient :
@@ -1954,12 +2544,18 @@ export const markPaymentPaid = permissionMutation("payments.manage")({
   handler: async (ctx, { id }) => {
     // L'accueil admin lit un pré-calcul : cette écriture le rend faux, on
     // l'invalide ici (cf convex/dashboardCache.ts).
-    await invalidateDashboardCache(ctx, ctx.projectId, "dueTotal");
+    await invalidatePayCaches(ctx, ctx.projectId);
     const p = await ctx.db.get(id);
     if (!p || p.projectId !== ctx.projectId) {
       throw new ConvexError("Paiement introuvable.");
     }
     if (p.status === "paid") return { ok: true, alreadyPaid: true };
+    if (p.cancellation !== undefined) {
+      throw err(
+        ERR.PAYMENT_DUE_CANCELLED,
+        "Ce dû a été effacé : rétablis-le avant de le payer ou d'y verser un acompte.",
+      );
+    }
     // Matérialise les paliers franchis AVANT le gel (Guard A intra-période :
     // un palier juste franchi de cette période est attribué puis gelé).
     await syncBonusUnlocks(ctx, p.projectId, p.creatorId);
@@ -2007,7 +2603,7 @@ export const markTalentMonthPaid = permissionMutation("payments.manage")({
   handler: async (ctx, { creatorId, period }) => {
     // L'accueil admin lit un pré-calcul : cette écriture le rend faux, on
     // l'invalide ici (cf convex/dashboardCache.ts).
-    await invalidateDashboardCache(ctx, ctx.projectId, "dueTotal");
+    await invalidatePayCaches(ctx, ctx.projectId);
     const creator = await ctx.db.get(creatorId);
     if (!creator || creator.projectId !== ctx.projectId) {
       throw new ConvexError("Créateur introuvable.");
@@ -2083,7 +2679,7 @@ export const markPeriodPaid = permissionMutation("payments.manage")({
   handler: async (ctx, { period }) => {
     // L'accueil admin lit un pré-calcul : cette écriture le rend faux, on
     // l'invalide ici (cf convex/dashboardCache.ts).
-    await invalidateDashboardCache(ctx, ctx.projectId, "dueTotal");
+    await invalidatePayCaches(ctx, ctx.projectId);
     const payments = await ctx.db
       .query("payments")
       .withIndex("by_project_period", (q) =>
@@ -2094,6 +2690,8 @@ export const markPeriodPaid = permissionMutation("payments.manage")({
     let marked = 0;
     for (const p of payments) {
       if (p.status === "paid") continue;
+      // Un dû effacé reste effacé : le marquage en masse ne le paie pas.
+      if (p.cancellation !== undefined) continue;
       await syncBonusUnlocks(ctx, p.projectId, p.creatorId);
       const frozen = await frozenPricingLineItems(ctx, p);
       const lineItems = [...p.lineItems, ...frozen.items];
@@ -2191,11 +2789,55 @@ export const cleanupTestPayments = e2eMutation({
   },
 });
 
-/** Le JSON rangé par le cron dans `dashboardCache` (cf convex/dashboardCache). */
-export const computeDueTotalJson = internalQuery({
+/**
+ * Ce que le cron de l'accueil range pour la paie (cf convex/dashboardCache) :
+ * le total dû (JSON de `dashboardCache`) et le classement du portail (lignes de
+ * `leaderboardCache`), tirés d'UN passage de paie. Ils étaient calculés par
+ * deux queries qui relisaient chacune tout le projet.
+ */
+export const computePayrollCaches = internalQuery({
   args: { projectId: v.id("projects") },
-  handler: async (ctx, { projectId }): Promise<string> =>
-    JSON.stringify(await computeDueTotal(ctx, projectId)),
+  handler: async (
+    ctx,
+    { projectId },
+  ): Promise<{
+    dueTotalJson: string;
+    /** Les lignes de l'écran Paiements, en parts JSON (cf `paymentRowsParts`). */
+    rowsParts: string[];
+    /** Compteur d'invalidations lu AVEC le calcul (cf dashboardCache). */
+    epoch: number;
+    leaderboard: {
+      creatorId: Id<"creators">;
+      name: string;
+      rank: number;
+      totalDue: number;
+      currency: string | null;
+      rate: number;
+      cycleStart: number;
+      cycleEnd: number;
+    }[];
+  }> => {
+    const now = Date.now();
+    const epoch = await readPayEpoch(ctx, projectId);
+    const pass = await projectPaymentPass(ctx, projectId, now);
+    return {
+      dueTotalJson: JSON.stringify(dueTotalOfRows(pass.rows, pass.project)),
+      rowsParts: paymentRowsParts(pass.rows),
+      epoch,
+      leaderboard: leaderboardOfPass(pass, now).map(
+        ({ creatorId, name, rank, totalDue, currency, rate, cycleStart, cycleEnd }) => ({
+          creatorId,
+          name,
+          rank,
+          totalDue,
+          currency,
+          rate,
+          cycleStart,
+          cycleEnd,
+        }),
+      ),
+    };
+  },
 });
 
 /** E2E — recalcul immédiat du total dû, sans attendre le cron. */

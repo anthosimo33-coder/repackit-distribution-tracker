@@ -98,6 +98,41 @@ test.describe("Accueil — public sans session, routage par rôle connecté", ()
     await context.close();
   });
 
+  test("téléphone : le menu s'ouvre, se referme et mène aux sections", async ({ browser }) => {
+    // Sur téléphone, les sections ne sont plus dans la barre : tout passe par
+    // la feuille du menu. Elle bloque le défilement tant qu'elle est ouverte —
+    // si elle ne se referme plus, la page entière est figée.
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await page.goto("/");
+    const open = page.getByRole("button", { name: "Ouvrir le menu" });
+    const sheet = page.getByRole("dialog", { name: "Menu" });
+    const pageLocked = () => page.evaluate(() => document.documentElement.style.overflow === "hidden");
+
+    await open.click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Fermer le menu" })).toBeFocused();
+    expect(await pageLocked()).toBe(true);
+
+    // Échap ferme, rend la page et le focus au bouton.
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(open).toBeFocused();
+    expect(await pageLocked()).toBe(false);
+
+    // Une section : la feuille se ferme et la page y descend.
+    await open.click();
+    await sheet.getByRole("link", { name: "FAQ" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(/#faq$/);
+    await expect(page.getByRole("heading", { name: "Questions fréquentes" })).toBeInViewport();
+    await context.close();
+  });
+
   test("vitrine : les chiffres du studio sont rendus, sans erreur serveur", async ({
     browser,
   }) => {

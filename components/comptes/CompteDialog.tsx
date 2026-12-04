@@ -37,11 +37,11 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   getEffectiveStatus,
-  getWarmupDuration,
   isWarmupCompleteForCompte,
   type CompteStatus,
   type Plateforme,
 } from "@/lib/compte-status";
+import { defaultTargetDays } from "@/lib/warmup";
 import { PersonneCombobox } from "@/components/comptes/PersonneCombobox";
 import { Switch } from "@/components/ui/switch";
 import { type CountryCode } from "@/lib/countries";
@@ -167,6 +167,14 @@ export default function CompteDialog({
     [comptes],
   );
 
+  // Barème de warmup DU PROJET : la durée que le serveur figera à la création,
+  // ou au changement de plateforme d'un compte vierge. Lu seulement fenêtre
+  // ouverte : la page Comptes garde ce dialog monté en permanence.
+  const projectWarmupDays = useProjectQuery(
+    api.comptes.getProjectWarmupDays,
+    open ? {} : "skip",
+  );
+
   const createCompte = useProjectMutation(api.comptes.createCompte);
   const updateCompte = useProjectMutation(api.comptes.updateCompte);
 
@@ -220,6 +228,20 @@ export default function CompteDialog({
   // compte est VIERGE (inUse === false). Sinon read-only (changer la plateforme
   // d'un compte utilisé fausserait le tracking ; le serveur le refuse aussi).
   const plateformeEditable = !isEdit || compte?.inUse === false;
+
+  // Durée de warmup ANNONCÉE = celle que le serveur appliquera, jamais le repli
+  // de l'app. Compte existant sur sa plateforme : sa durée résolue par le
+  // serveur (`targetDays` de listComptes — figée au démarrage, surcharge admin
+  // comprise). Création, ou plateforme changée : le barème du projet pour la
+  // plateforme choisie, puisque c'est lui que createCompte / updateCompte
+  // figent. `null` tant que le barème n'est pas arrivé : rien plutôt qu'un
+  // chiffre faux.
+  const dureeWarmup =
+    isEdit && compte && plateforme === compte.plateforme
+      ? compte.targetDays
+      : projectWarmupDays
+        ? defaultTargetDays(plateforme as Plateforme, projectWarmupDays)
+        : null;
 
   // Bouton "Passer en actif" : basé sur l'état PERSISTÉ (pas le select courant).
   const canPasserEnActif =
@@ -486,11 +508,11 @@ export default function CompteDialog({
                 <p className="text-xs font-medium text-rose-600">
                   {tr("dateDeDebutWarmupRequise")}
                 </p>
-              ) : (
+              ) : dureeWarmup != null ? (
                 <p className="text-xs text-slate-500">
-                  {tr("dureeWarmupPourJours", { plateforme: plateforme, value: getWarmupDuration(plateforme as Plateforme) })}
+                  {tr("dureeWarmupPourJours", { plateforme: plateforme, value: dureeWarmup })}
                 </p>
-              )}
+              ) : null}
             </div>
           )}
           <div className="space-y-1.5">

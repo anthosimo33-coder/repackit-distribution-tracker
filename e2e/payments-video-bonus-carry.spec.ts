@@ -248,7 +248,8 @@ test.describe("Bonus par vidéo reporté au cycle suivant", () => {
     expect((await s.cycle(0)).totalDue).toBe(total0);
     // L'ÉCRAN de la créatrice (vue admin de son espace) : la ligne dit
     // « reporté », nomme la vidéo, et dit pourquoi elle est là.
-    await page.goto(`/admin/voir/e2e-test/${s.creator.creatorId}/paiements`);
+    await page.goto(`/admin/voir/e2e-test/${s.creator.creatorId}/gains`);
+    await page.getByTestId("gains-how").click();
     await expect(page.getByText(/Bonus vidéo reporté — 56\s?124 vues/)).toBeVisible();
     await expect(
       page.getByText("Vidéo d'un cycle déjà payé : ce palier a été atteint après le paiement, il est réglé sur ce cycle.").first(),

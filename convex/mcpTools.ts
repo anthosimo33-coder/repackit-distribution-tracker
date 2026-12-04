@@ -356,6 +356,7 @@ export const lirePonctualite = mcpPermissionQuery("content.analytics")({
       tauxALHeurePct: s.tally.rate === null ? null : Math.round(s.tally.rate * 100),
       aLHeure: s.tally.onTime,
       enRetard: s.tally.late,
+      enAvance: s.tally.early,
       manques: s.tally.missed,
       aVenir: s.tally.scheduled,
       postsPasses: s.tally.past,
@@ -1101,7 +1102,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "paiements",
     title: "Paiements des créatrices",
     description:
-      "Ce qui est dû aux créatrices, comme l'écran Paiements (même regroupement) : le total à verser, le nombre de créatrices et de cycles dus, l'ancienneté du plus vieux cycle dû ; par créatrice, le reste à verser et chaque cycle (début et clôture à la minute, heure de Paris — un cycle court 30 × 24 h depuis l'heure du 1er post, pas jusqu'à minuit —, valeur, acomptes, reste, détail fixe / CPM / paliers / primes de défi, posts pas encore mesurés) ; celles à zéro ; les derniers cycles réglés. Montants dans la devise de paie. Le moyen de paiement est donné par son type seulement, jamais ses coordonnées.",
+      "Ce qui est dû aux créatrices, comme l'écran Paiements (même regroupement) : le total à verser, le nombre de créatrices et de cycles dus, l'ancienneté du plus vieux cycle dû ; par créatrice, le reste à verser et chaque cycle (début et clôture à la minute, heure de Paris — un cycle court 30 × 24 h depuis l'heure du 1er post, pas jusqu'à minuit —, valeur, acomptes, reste, détail fixe / CPM / paliers / primes de défi, posts pas encore mesurés, missions non payées pour un post fautif) ; celles à zéro ; les derniers cycles réglés (payés, ou dû effacé avec son motif). Montants dans la devise de paie. Le moyen de paiement est donné par son type seulement, jamais ses coordonnées.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2087,6 +2088,7 @@ export function jarviaServer(
           projet: projet.slug,
           devise: r.currency,
           ...(r.feeRate !== null ? { fraisWhopPct: Math.round(r.feeRate * 1000) / 10 } : {}),
+          ...(r.taxRate !== null ? { tvaPct: Math.round(r.taxRate * 1000) / 10 } : {}),
           periode: { du, au, jours: windowLengthDays(w) },
           revenuNet,
           ...(periodePrecedente ? { periodePrecedente } : {}),
@@ -2167,7 +2169,7 @@ export function jarviaServer(
             ? { abonnementsInternesExclus: r.internalExcludedMembers }
             : {}),
           lecture: [
-            "Net = ce que Whop verse après ses frais, remboursements déduits ; les litiges en cours en sont EXCLUS (argent à risque).",
+            "Net = ce que Whop verse après la TVA qu'il reverse à l'État et ses frais, remboursements déduits ; les litiges en cours en sont EXCLUS (argent à risque). fraisWhopPct = frais seuls (brut − TVA − net) ; tvaPct = TVA ÷ brut, absent quand Whop n'en prélève pas.",
             "« premierPaiement » / « renouvellement » : le 1er paiement encaissé d'un abonnement contre les suivants — approximation bornée à l'historique importé.",
             "LTV RÉALISÉE = net cumulé ÷ clients, sans projection (pas de churn inventé). Les offres, remboursements, litiges et le test A/B portent sur TOUT l'historique ; seuls revenuNet, parJour et periodePrecedente suivent la période.",
             "Offres : « prix » est dans « devisePrix » (celle de l'offre, ex. rsd) ; netTotal, ltvRealisee, netParPaiement et netParMoisClient sont, comme ltvRealiseeParClient et revenuMensuelParClient, dans « devise » (celle du revenu), chaque paiement converti au taux du projet.",
@@ -2294,7 +2296,7 @@ export function jarviaServer(
                 clientsAcquis: cur.clients,
                 suspendu:
                   ecart?.masks === true
-                    ? `Chiffres par client SUSPENDUS, comme à l'écran : l'écart clients PostHog/Whop dépasse à la fois ${DASHBOARD_WHOP_TOLERANCE_PCT} % et ${DASHBOARD_WHOP_TOLERANCE_ABS} clients (PostHog ${ecart.posthogClients} personnes, Whop ${ecart.whopClients}, écart inexpliqué ${ecart.diff}, soit ${ecart.pct} %${
+                    ? `Chiffres par client SUSPENDUS, comme à l'écran : l'écart clients PostHog/Whop dépasse à la fois ${DASHBOARD_WHOP_TOLERANCE_PCT} % et ${DASHBOARD_WHOP_TOLERANCE_ABS} clients (nouveaux clients : PostHog ${ecart.posthogClients} personnes hors renouvellements, Whop ${ecart.whopClients}, écart inexpliqué ${ecart.diff}, soit ${ecart.pct} %${
                         ecart.regression ? ", régression d'instrumentation" : ""
                       }). Un chiffre faux est pire qu'un chiffre absent.`
                     : "Aucun client acquis sur la période : rien à diviser.",
@@ -2713,9 +2715,22 @@ export function jarviaServer(
           // jour) disait fini un cycle qui courait encore jusqu'à l'après-midi.
           du: instantParis(c.cycleStart),
           au: instantParis(c.cycleEnd),
-          statut: c.status === "paid" ? "payé" : "en cours",
+          statut: c.status === "paid" ? "payé" : c.status === "cancelled" ? "dû effacé" : "en cours",
           devise: c.currency,
           valeur: c.totalDue,
+          // Dû EFFACÉ (geste de l'écran Paiements) : ce qu'il valait, ce qui
+          // n'a pas été versé, le motif. `valeur` et `resteAVerser` y valent 0.
+          ...(c.cancellation
+            ? {
+                effacement: {
+                  le: instantParis(c.cancellation.at),
+                  par: c.cancellation.byName,
+                  motif: c.cancellation.reason,
+                  valaitALEffacement: c.cancellation.amount,
+                  nonVerse: c.cancellation.remaining,
+                },
+              }
+            : {}),
           ...(c.advances.length > 0
             ? { acomptes: arrondi(c.advances.reduce((s, a) => s + a.amount, 0)) }
             : {}),
@@ -2732,6 +2747,11 @@ export function jarviaServer(
           },
           ...((c.pricingBreakdown?.unmeasuredPayablePosts ?? 0) > 0
             ? { postsPayablesSansMesure: c.pricingBreakdown!.unmeasuredPayablePosts }
+            : {}),
+          // Missions publiées hors du total : un post en doublon, d'un autre
+          // compte, privé ou supprimé (cf convex/missionPayBlock).
+          ...((c.pricingBreakdown?.blockedMissions ?? 0) > 0
+            ? { missionsNonPayees: c.pricingBreakdown!.blockedMissions }
             : {}),
           ...((c.pricingBreakdown?.videoBonusStillOpen ?? 0) > 0
             ? { videosAuBonusEncoreOuvert: c.pricingBreakdown!.videoBonusStillOpen }
@@ -2766,14 +2786,19 @@ export function jarviaServer(
                 derniersReglements: vue.reglees
                   .filter((p) => garder(p.creatorName))
                   .slice(0, limite)
-                  .map((p) => ({ createatrice: p.creatorName, payeLe: jour(p.paidAt), ...cycle(p) })),
+                  .map((p) => ({
+                    createatrice: p.creatorName,
+                    ...(p.status === "cancelled" ? {} : { payeLe: jour(p.paidAt) }),
+                    ...cycle(p),
+                  })),
               }
             : {}),
           lecture: [
             "Un cycle = 30 jours glissants propres à chaque créatrice. « valeur » = ce que vaut le cycle ; « resteAVerser » = valeur − acomptes déjà versés (jamais négatif). « aVerser » = ce que « tout payer » verserait (hors créatrices supprimées).",
-            "Un cycle en cours peut encore monter : une vidéo est rémunérée jusqu'à J+30 après publication. « postsPayablesSansMesure » = posts qui compteront mais dont les vues ne sont pas encore relevées.",
+            "Un cycle en cours peut encore monter : une vidéo est rémunérée jusqu'à J+30 après publication. « postsPayablesSansMesure » = posts qui compteront mais dont les vues ne sont pas encore relevées. « missionsNonPayees » = missions publiées hors du total, parce qu'un de leurs posts est en doublon, d'un autre compte, privé ou supprimé.",
             "Bonus par vidéo : payer un cycle gèle le bonus de ses vidéos tel qu'il est ce jour-là. Un palier franchi APRÈS ce paiement n'est pas perdu : l'écart est reporté sur le premier cycle non payé qui suit (« dontBonusReporte », une ligne par vidéo). « videosAuBonusEncoreOuvert » = vidéos d'un cycle à payer dont le bonus peut encore monter — leur suite se réglera au cycle suivant.",
             "Chaque montant est dans la devise de SA créatrice (« devise » du cycle) : une créatrice n'est payée que dans une devise, mais un projet peut en mêler plusieurs. Les totaux (« aVerser », « totalSurLHistorique ») sont donc donnés PAR DEVISE, jamais additionnés.",
+            "« dû effacé » = cycle qu'on ne paiera pas, effacé depuis l'écran Paiements avec un motif (rien n'est versé ni marqué payé) : il vaut 0, sort de « aVerser » et figure parmi « derniersReglements », avec « effacement » (date, auteur, motif, valeur au moment de l'effacement, montant non versé). Il se rétablit depuis l'écran ; la rentabilité n'en tient pas compte (coût = ce qui a été gagné).",
           ],
         });
       }
@@ -2792,7 +2817,8 @@ export function jarviaServer(
         const horizon = typeof args.jours === "number" ? args.jours : 7;
         const libelles = {
           on_time: "à l'heure",
-          late: "publié hors date",
+          early: "publié en avance",
+          late: "publié en retard",
           missed: "manqué",
           scheduled: "prévu",
         } as const;
@@ -2836,7 +2862,10 @@ export function jarviaServer(
           ({ r }) => isSameLocalDay(r.postDate!, maintenant) && r.postedAt == null,
         );
         const manques = planifiees.filter((p) => p.statut === "missed").sort((a, b) => parJour(b, a));
-        const horsDate = planifiees.filter((p) => p.statut === "late").sort((a, b) => parJour(b, a));
+        // Hors date = publié un autre jour que prévu : après (en retard) OU avant (en avance).
+        const horsDate = planifiees
+          .filter((p) => p.statut === "late" || p.statut === "early")
+          .sort((a, b) => parJour(b, a));
         const limiteAVenir = plannedDayKeyAfter(maintenant, horizon);
         const aujourdhuiCle = plannedDayKey(maintenant);
         const aVenir = planifiees
@@ -2866,7 +2895,9 @@ export function jarviaServer(
           aVenir: { jusquAu: limiteAVenir, ...liste(aVenir) },
           ponctualite: {
             aLHeure: tally.onTime,
-            horsDate: tally.late,
+            horsDate: tally.late + tally.early,
+            enRetard: tally.late,
+            enAvance: tally.early,
             manques: tally.missed,
             prevus: tally.scheduled,
             postsPasses: tally.past,
@@ -2875,7 +2906,7 @@ export function jarviaServer(
           sansDateDePublication: { total: nus.length, aFaire: nus.filter((r) => r.postedAt == null).length },
           lecture: [
             "Statut jugé dans le FUSEAU de la créatrice (une publication du 8 au soir à New York n'est pas en retard parce qu'il est déjà le 9 à Paris) ; le jour prévu est un jour de Paris.",
-            "« manqué » = jour prévu passé chez elle, rien de publié ; « publié hors date » = publié, mais pas le jour prévu ; « prévu » compte le jour même (elle a encore la soirée).",
+            "« manqué » = jour prévu passé chez elle, rien de publié ; « publié en retard » / « publié en avance » = publié après / avant le jour prévu (les deux sont hors date et comptent contre le taux) ; « prévu » compte le jour même (elle a encore la soirée).",
             "Taux à l'heure = à l'heure ÷ posts passés (hors « prévu ») — le même chiffre que le calendrier et les notifications de retard. Les posts sans date de publication n'y entrent pas.",
           ],
         });

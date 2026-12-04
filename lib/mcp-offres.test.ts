@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 import type { ActionCtx } from "../convex/_generated/server";
 import type { Id } from "../convex/_generated/dataModel";
@@ -22,6 +22,15 @@ import type { PlanEconomics, RevenueBreakdown } from "../convex/analyticsHub";
 const PROJET = "p_snytch" as Id<"projects">;
 const USER = "u_admin" as Id<"users">;
 const PANNE_PROD = "Function execution timed out (maximum duration: 1s)";
+
+/**
+ * Le jour de la panne. Sans période, l'outil prend les 30 jours jusqu'à HIER :
+ * le 02/11, ils couvrent toutes les données du cache (28/10 → 01/11), donc
+ * aucun recalcul. Sur l'horloge réelle, la fenêtre glisse : à partir du 28/11
+ * elle n'en garde qu'une partie et l'outil recalcule la période, lecture que
+ * ce faux `ctx` ne sert pas — le test tombait selon le jour où il tournait.
+ */
+const LE_02_NOVEMBRE = Date.parse("2026-11-02T10:00:00Z");
 
 /** Minuit Paris (UTC+1 en novembre, UTC+2 avant le 26/10). */
 const jourParis = (d: string) => Date.parse(`${d}T00:00:00${d >= "2026-10-26" ? "+01:00" : "+02:00"}`);
@@ -104,6 +113,7 @@ const REVENU: RevenueBreakdown = {
   currenciesPresent: ["eur"],
   mixedCurrencyPresent: false,
   feeRate: null,
+  taxRate: null,
   periods: [],
   plans: [plan("plan_8Eo6l4YYhkeI5", 9.99), plan("plan_3Es43XRWkimJw", 11.99)],
   dailyNet: [],
@@ -158,6 +168,14 @@ const appel = (args: Record<string, unknown>) => ({
 });
 
 describe("outil MCP offres — l'attribution illisible ne le fait plus tomber", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(LE_02_NOVEMBRE);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("répond sur la période du test en cours, avec ses deux bras", async () => {
     const { ctx, lu } = await ctxProd();
     const server = jarviaServer(ctx, USER, { kind: "token", id: "t", name: "t", writeScopes: [] });

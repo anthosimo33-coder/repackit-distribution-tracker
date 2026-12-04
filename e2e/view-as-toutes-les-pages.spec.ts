@@ -66,10 +66,13 @@ test.describe("Espace observé — toutes les pages montent", () => {
       { chemin: "/missions", nom: "missions", titre: /^Mes missions$/ },
       { chemin: "/comptes", nom: "comptes", titre: /^Mes comptes$/ },
       { chemin: "/guide", nom: "guide", titre: /^Comment ça marche$/ },
-      { chemin: "/videos", nom: "videos", titre: /^Mes vidéos$/ },
-      { chemin: "/paiements", nom: "paiements", titre: /^Mes paiements$/ },
-      { chemin: "/contrat", nom: "contrat", titre: /^Mon contrat$/ },
-      { chemin: "/progression", nom: "progression", titre: /^Ma progression$/ },
+      { chemin: "/gains", nom: "gains", titre: /^Gains$/ },
+      // Mes vidéos, Mes paiements, Mon contrat et Ma progression sont fondus
+      // dans Gains (axe 5) : leurs adresses renvoient au Gains observé.
+      { chemin: "/videos", nom: "videos → gains", titre: /^Gains$/ },
+      { chemin: "/paiements", nom: "paiements → gains", titre: /^Gains$/ },
+      { chemin: "/contrat", nom: "contrat → gains", titre: /^Gains$/ },
+      { chemin: "/progression", nom: "progression → gains", titre: /^Gains$/ },
       { chemin: "/profil", nom: "profil", titre: /^Mon profil$|^Profil$/ },
     ];
 

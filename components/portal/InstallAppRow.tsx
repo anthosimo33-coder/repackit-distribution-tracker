@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRightIcon, SmartphoneIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 /**
@@ -60,18 +60,17 @@ export function InstallAppRow() {
           if (promptEvent) void promptEvent.prompt().catch(() => {});
           else setShowIosHint((v) => !v);
         }}
-        className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50"
+        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-[16px] text-slate-900 transition-colors hover:bg-slate-50"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <SmartphoneIcon className="size-[18px]" />
-        </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-slate-900">{t("title")}</span>
-          <span className="block text-xs text-slate-500">
-            {ios && showIosHint ? t("iosHint") : t("hint")}
-          </span>
+          <span className="block truncate">{t("title")}</span>
+          {/* iPhone : le geste à faire (Partager → Sur l'écran d'accueil),
+              seulement une fois la ligne touchée. */}
+          {ios && showIosHint && (
+            <span className="mt-1 block text-sm text-slate-600">{t("iosHint")}</span>
+          )}
         </span>
-        <ChevronRightIcon className="size-4 shrink-0 text-slate-300" />
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-slate-400" />
       </button>
     </li>
   );

@@ -5,6 +5,7 @@ import {
   rewardEmoji,
   clamp01,
   computeVictories,
+  featuredVictories,
   type ProgressionUnlock,
 } from "./progression";
 import type { BonusTier } from "./pricing-engine";
@@ -219,5 +220,43 @@ describe("computeVictories", () => {
       tiersUnlocked: 0,
     });
     expect(v.every((x) => !x.achieved)).toBe(true);
+  });
+});
+
+describe("featuredVictories", () => {
+  it("montre la prochaine de chaque famille, puis les plus hautes atteintes", () => {
+    const v = computeVictories({
+      cumulViews: 18_000,
+      publishedPostsCount: 1,
+      tiersUnlocked: 1,
+    });
+    const ids = featuredVictories(v).map((x) => x.id);
+    // Atteintes : 1re vidéo, 1er palier. Prochaines : 5 vidéos, 100 k vues.
+    expect(ids).toEqual(["posts-1", "tier-1", "posts-5", "views-100000"]);
+  });
+
+  it("garde la place des prochaines quand beaucoup sont atteintes", () => {
+    const v = computeVictories({
+      cumulViews: 2_000_000,
+      publishedPostsCount: 12,
+      tiersUnlocked: 1,
+    });
+    const out = featuredVictories(v);
+    expect(out).toHaveLength(4);
+    // Seule prochaine : 25 vidéos. Les 3 autres places : les plus hautes atteintes.
+    expect(out.filter((x) => !x.achieved).map((x) => x.id)).toEqual(["posts-25"]);
+    expect(out.filter((x) => x.achieved).map((x) => x.id)).toEqual([
+      "posts-10",
+      "views-1000000",
+      "tier-1",
+    ]);
+  });
+
+  it("dit l'avancement vers chaque victoire", () => {
+    const v = computeVictories({ cumulViews: 18_000, publishedPostsCount: 1, tiersUnlocked: 0 });
+    const by = Object.fromEntries(v.map((x) => [x.id, x.progress]));
+    expect(by["posts-5"]).toBeCloseTo(0.2);
+    expect(by["views-100000"]).toBeCloseTo(0.18);
+    expect(by["tier-1"]).toBe(0);
   });
 });

@@ -31,7 +31,17 @@ import { VideoExample } from "@/components/formats/VideoExample";
  */
 type ModelVideo = { url: string; title?: string; note?: string };
 
-export function ModelVideoEmbed({ video }: { video: ModelVideo }) {
+export function ModelVideoEmbed({
+  video,
+  compact = false,
+}: {
+  video: ModelVideo;
+  /**
+   * Fiche mission (axe 4, maquette A1) : une ligne — vignette, titre, note et
+   * « Regarder » —, le lecteur ne s'ouvre qu'au clic.
+   */
+  compact?: boolean;
+}) {
   const tm = useTranslations("portal");
   const t = useTranslations("portal");
   const detected = detectInspirationType(video.url);
@@ -101,6 +111,46 @@ export function ModelVideoEmbed({ video }: { video: ModelVideo }) {
           <figcaption className="text-sm text-slate-500">{video.note}</figcaption>
         )}
       </figure>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-3.5" data-testid="model-video">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={tm("modelVideo.playAria", { title: video.title ?? "" }).trim()}
+          className={`group relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-800 text-white ${
+            isVertical ? "h-28 w-16" : "h-16 w-28"
+          }`}
+        >
+          {thumbnailUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={thumbnailUrl}
+              alt=""
+              className="absolute inset-0 size-full object-cover opacity-80 transition-opacity group-hover:opacity-100"
+            />
+          )}
+          <PlayIcon className="relative size-6" />
+        </button>
+        <div className="min-w-0 space-y-1">
+          <p className="text-base font-semibold text-slate-900">
+            {video.title || t("modelVideo.compactTitle")}
+          </p>
+          {video.note && (
+            <p className="text-[15px] leading-[1.4] text-slate-700">{video.note}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="mt-1 text-[15px] font-semibold text-orange-700 hover:text-orange-800"
+          >
+            {t("modelVideo.watch")}
+          </button>
+        </div>
+      </div>
     );
   }
 

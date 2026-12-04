@@ -55,6 +55,7 @@ import {
   assignmentPublishedAt,
   assignmentViewsAndMetrics,
   buildPricingSnapshotFor,
+  loadVideoBonusGrids,
   publicationOwnerAssignment,
   syncBonusUnlocks,
 } from "./pricing";
@@ -71,7 +72,7 @@ import {
 import { effectiveStatus } from "./comptes";
 import { isStrictAccountValidationFor } from "./projects";
 import { countOnHandle, ownerIsClipper, publicationsInRange } from "./clipQuota";
-import { plannedDayStart, representativePostedAt } from "./calendarStatus";
+import { completedPostedAt, plannedDayStart, representativePostedAt } from "./calendarStatus";
 import { COMBO_FREEING_STATUSES } from "./comboFreeing";
 import { statutARetablir } from "./missionAbandon";
 import { hasSubmittedVideo } from "./assignmentVideo";
@@ -99,6 +100,8 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { missionLabelFor } from "./missionLabel";
+import { missionVideoBonusOf } from "./missionVideoBonus";
+import { payBlockNeedsAccount, postPayBlock } from "./missionPayBlock";
 import { resolveCreatorPricing } from "./creatorPricing";
 import { initialMissionState } from "./videoReviewSkip";
 import { PLATEFORMES, plateformeValidator, type Plateforme } from "./platforms";
@@ -1519,8 +1522,11 @@ export const deleteAssignment = permissionMutation("assignments.manage")({
  * test de publication n'est qu'une défense, pour une ligne antérieure à ce garde.
  */
 function canHardDeleteAssignment(a: Doc<"assignments">): boolean {
-  if (DELETABLE_STATUSES.has(a.status)) return true;
-  return a.status === "cancelled" && representativePostedAt(a) === null;
+  // Une plateforme déjà en ligne (lien collé avant les autres, publishOneTarget)
+  // porte une publication suivie : la supprimer l'orphelinerait, quel que soit
+  // le statut — `to_publish` compris.
+  if (representativePostedAt(a) !== null) return false;
+  return DELETABLE_STATUSES.has(a.status) || a.status === "cancelled";
 }
 
 /** Cœur de la suppression d'une mission — l'écran et l'outil MCP `defaire`. */
@@ -1663,6 +1669,27 @@ export const listAssignmentsPilotage = permissionQuery("assignments.manage")({
   handler: async (ctx) => (await listAssignmentsCore(ctx)).map(lignePilotage),
 });
 
+/**
+ * L'écran Missions en DEUX parts, fusionnées par le client
+ * (lib/pilotage-parts.fusionnerPilotage) : les missions créées depuis `depuis`
+ * (« recentes ») et les autres (« anciennes »). Mêmes lignes, même ordre que
+ * `listAssignmentsPilotage`.
+ *
+ * Pourquoi (facture Convex, 21/11/2026) : la liste entière (3,6 Mo lus sur
+ * Snytch, dont 2,6 Mo de missions) était relue à CHAQUE écriture d'une mission
+ * — 497 fois ce jour-là, 1,78 Go, pendant que le connecteur plaçait des
+ * calendriers (16 écritures → 37 relances en 37 min, une par onglet ouvert).
+ * Une écriture ne touche presque toujours que des missions récentes : seule la
+ * part récente est relue ; l'ancienne ne l'est que si une ancienne mission
+ * change. `depuis` est arrondi à la semaine par le client (même argument pour
+ * tous les onglets, une seule bascule par semaine).
+ */
+export const listAssignmentsPilotagePart = permissionQuery("assignments.manage")({
+  args: { depuis: v.number(), part: v.union(v.literal("recentes"), v.literal("anciennes")) },
+  handler: async (ctx, { depuis, part }) =>
+    (await listAssignmentsCore(ctx, { depuis, part })).map(lignePilotage),
+});
+
 type LigneAssignments = Awaited<ReturnType<typeof listAssignmentsCore>>[number];
 
 function lignePilotage(a: LigneAssignments) {
@@ -1688,6 +1715,9 @@ function lignePilotage(a: LigneAssignments) {
     postedAt: a.postedAt,
     managedByAdmin: a.managedByAdmin,
     submittedAt: a.submittedAt,
+    // L'ordre de la liste (création, plus récente d'abord) : la fusion des
+    // deux parts (listAssignmentsPilotagePart) le refait côté client.
+    createdAt: a.createdAt,
     // Les deux porteurs de la vidéo envoyée : l'écran demande à
     // `hasSubmittedVideo` (convex/assignmentVideo) si une suppression ou un
     // abandon toucherait une vidéo. ~1,6 Kio sur 780 lignes.
@@ -1709,18 +1739,41 @@ function lignePilotage(a: LigneAssignments) {
   };
 }
 
-/** Le calcul de l'écran Assignments — appelé par la query ci-dessus ET par l'outil MCP `planning`. */
-export async function listAssignmentsCore(ctx: ProjectQueryCtx) {
+/**
+ * Le calcul de l'écran Assignments — appelé par les queries ci-dessus ET par
+ * l'outil MCP `planning`. `plage` : une seule des deux parts de l'écran (cf
+ * listAssignmentsPilotagePart), coupées sur la date de création du document.
+ */
+export async function listAssignmentsCore(
+  ctx: ProjectQueryCtx,
+  plage?: { depuis: number; part: "recentes" | "anciennes" },
+) {
     // Périmètre du manager : ses créatrices. Le calendrier et la table lisent
     // cette query, ils sont donc bornés tous les deux.
     const assignments = filterByCreatorScope(
       await ctx.db
         .query("assignments")
-        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .withIndex("by_project", (q) =>
+          plage === undefined
+            ? q.eq("projectId", ctx.projectId)
+            : plage.part === "recentes"
+              ? q.eq("projectId", ctx.projectId).gte("_creationTime", plage.depuis)
+              : q.eq("projectId", ctx.projectId).lt("_creationTime", plage.depuis),
+        )
         .collect(),
       (a) => a.creatorId,
       await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
     );
+    // Les briques que ces missions citent, et elles seules : le résumé du combo
+    // n'en lit que le libellé. Toutes celles du projet pesaient 0,82 Mo sur
+    // Snytch (1 232 briques, 786 citées) — relues à chaque écriture d'une mission.
+    const brickIds = new Set<Id<"scriptBricks">>();
+    for (const a of assignments) {
+      if (!a.scriptCombo) continue;
+      brickIds.add(a.scriptCombo.hookBrickId);
+      brickIds.add(a.scriptCombo.fluxBrickId);
+      brickIds.add(a.scriptCombo.ctaBrickId);
+    }
     const [
       creators,
       formats,
@@ -1746,10 +1799,10 @@ export async function listAssignmentsCore(ctx: ProjectQueryCtx) {
           .query("scriptCampaigns")
           .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
           .collect(),
-        ctx.db
-          .query("scriptBricks")
-          .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-          .collect(),
+        Promise.all([...brickIds].map((id) => ctx.db.get(id))).then((bs) =>
+          // Celles du projet seulement, comme la lecture par projet d'avant.
+          bs.filter((b): b is Doc<"scriptBricks"> => b !== null && b.projectId === ctx.projectId),
+        ),
         ctx.db
           .query("assetFolders")
           .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
@@ -1910,8 +1963,9 @@ export async function listAssignmentsCore(ctx: ProjectQueryCtx) {
           scriptCampaignStatus,
           comboSummary,
           // Date de publication réelle (confirmation) → statut calendrier (B) et
-          // vue calendrier (C). null si pas encore publié.
-          postedAt: representativePostedAt(a),
+          // vue calendrier (C). null tant qu'elle n'est pas sortie PARTOUT : une
+          // plateforme en attente de lien la laisse « prévue » (cf completedPostedAt).
+          postedAt: completedPostedAt(a),
           // Assets — N dossiers liés (badge admin). linkedFolderIds = source
           // résolue (dual-read) pour pré-cocher la modale ; total = somme des
           // fichiers across dossiers liés.
@@ -2963,6 +3017,34 @@ async function splitScriptZones(
   // Réglage DU PROJET (convex/scriptZonesSetting) — même décision que l'aperçu
   // admin, qui la reçoit résolue par projectForClient.
   if (!isScriptZonesEnabled(await ctx.db.get(a.projectId))) return null;
+  const sections = await splitScriptSections(ctx, combo, texte, valeurs);
+  if (!sections || sections.end.length === 0) return null;
+  return {
+    // Zone vidéo PAR BRIQUE : chaque bloc porte son mode (défaut "les_deux" au
+    // read, rétrocompat — réplique de lib/script-mode.resolveBrickMode, A6).
+    videoBlocks: [sections.hook, sections.body],
+    descriptionScript: sections.end,
+  };
+}
+
+/** Le script monté en trois parties, dans l'ordre où il se dit. */
+type ScriptSections = { hook: VideoBlock; body: VideoBlock; end: string };
+
+/**
+ * HOOK / CORPS / FIN (axe 4, maquette A1) — le texte figé de la mission rendu en
+ * ses trois briques, pour que la fiche montre le hook en grand. Même lecture et
+ * même garde que les zones Snytch, sans le réglage du projet : le découpage n'est
+ * renvoyé que s'il reconstitue le texte figé À L'OCTET PRÈS (même assemblage que
+ * le write path, labels:false). Brique éditée depuis l'attribution, combo legacy
+ * 4-briques : null, la fiche montre le texte d'un seul tenant. Le MODE est
+ * orthogonal au contenu → hors garde.
+ */
+async function splitScriptSections(
+  ctx: QueryCtx,
+  combo: NonNullable<Doc<"assignments">["scriptCombo"]>,
+  texte: string | undefined,
+  valeurs: ValeursFiche | null,
+): Promise<ScriptSections | null> {
   const [hook, flux, cta] = await Promise.all([
     ctx.db.get(combo.hookBrickId),
     ctx.db.get(combo.fluxBrickId),
@@ -2972,19 +3054,11 @@ async function splitScriptZones(
   const h = remplirVariables(hook.content, valeurs).trim();
   const f = remplirVariables(flux.content, valeurs).trim();
   const c = remplirVariables(cta.content, valeurs).trim();
-  if (c.length === 0) return null;
-  // Garde anti-divergence : le découpage n'est fidèle que s'il reconstitue le
-  // texte figé exactement (même assemblage que le write path, labels:false). Le
-  // MODE est ORTHOGONAL au contenu → n'entre pas dans cette garde.
   if ([h, f, c].join("\n\n") !== texte) return null;
   return {
-    // Zone vidéo PAR BRIQUE : chaque bloc porte son mode (défaut "les_deux" au
-    // read, rétrocompat — réplique de lib/script-mode.resolveBrickMode, A6).
-    videoBlocks: [
-      { text: h, mode: hook.mode ?? "les_deux" },
-      { text: f, mode: flux.mode ?? "les_deux" },
-    ],
-    descriptionScript: c,
+    hook: { text: h, mode: hook.mode ?? "les_deux" },
+    body: { text: f, mode: flux.mode ?? "les_deux" },
+    end: c,
   };
 }
 
@@ -3501,6 +3575,7 @@ export const getClipDetailAsAdmin = adminViewAsClipperQuery({
  * l'admin qui regarde son écran) ne reçoit que le script monté, jamais la
  * décomposition.
  */
+
 async function assignmentDetailFor(
   ctx: QueryCtx,
   creatorId: Id<"creators">,
@@ -3524,10 +3599,15 @@ async function assignmentDetailFor(
   const assets = await resolveAssignmentAssets(ctx, a);
   // Libellé de mission (nom de campagne / format) — MÊME source que la liste.
   const label = await missionLabelFor(ctx, a);
+  const videoBonus = await missionVideoBonusOf(ctx, a);
   if (a.scriptCombo) {
     const texte = await texteDuCombo(ctx, a);
     const valeurs = await valeursDuScenario(ctx, a.scenarioId);
     const scriptZones = await splitScriptZones(ctx, a, a.scriptCombo, texte, valeurs);
+    // Les zones Snytch l'emportent : sans elles, la fiche montre hook / corps / fin.
+    const scriptSections = scriptZones
+      ? null
+      : await splitScriptSections(ctx, a.scriptCombo, texte, valeurs);
     const scriptInstructions = await scriptInstructionsOf(ctx, a.scriptCombo);
     const scriptNotif = await scriptNotifOf(ctx, a.scriptCombo);
     const scriptHookLibre = await scriptHookLibreOf(ctx, a.scriptCombo, texte, valeurs);
@@ -3538,6 +3618,7 @@ async function assignmentDetailFor(
       format: null,
       assembledScript: texte ?? "",
       scriptZones,
+      scriptSections,
       scriptInstructions,
       scriptNotif,
       scriptHookLibre,
@@ -3546,6 +3627,7 @@ async function assignmentDetailFor(
       submittedVideoUrl,
       submittedVideoMimeType,
       assets,
+      videoBonus,
     };
   }
   // SCRIPT LIBRE (défi) — pas de combo, donc pas de zones ni d'instructions de
@@ -3558,6 +3640,7 @@ async function assignmentDetailFor(
       format: null,
       assembledScript: a.freeScript,
       scriptZones: null as ScriptZones | null,
+      scriptSections: null as ScriptSections | null,
       scriptInstructions: [] as ScriptInstruction[],
       scriptNotif: null as ScriptNotif | null,
       scriptHookLibre: null as ScriptHookLibre | null,
@@ -3566,6 +3649,7 @@ async function assignmentDetailFor(
       submittedVideoUrl,
       submittedVideoMimeType,
       assets,
+      videoBonus,
     };
   }
   const format = a.formatId ? await ctx.db.get(a.formatId) : null;
@@ -3576,6 +3660,7 @@ async function assignmentDetailFor(
     format: brief,
     assembledScript: null as string | null,
     scriptZones: null as ScriptZones | null,
+    scriptSections: null as ScriptSections | null,
     scriptInstructions: [] as ScriptInstruction[],
     scriptNotif: null as ScriptNotif | null,
     scriptHookLibre: null as ScriptHookLibre | null,
@@ -3584,6 +3669,7 @@ async function assignmentDetailFor(
     submittedVideoUrl,
     submittedVideoMimeType,
     assets,
+    videoBonus,
   };
 }
 
@@ -3808,6 +3894,79 @@ function assertPostUrlShape(url: string, platform: Plateforme): string {
   return trimmed;
 }
 
+/** Une cible a son lien : collé à la sortie, ou plus tôt, plateforme par
+ *  plateforme (publishOneTarget). */
+function isTargetLinked(t: {
+  publicationId?: Id<"publications">;
+  publishedUrl?: string;
+}): boolean {
+  return t.publicationId !== undefined || t.publishedUrl !== undefined;
+}
+
+/**
+ * Garde warmup au moment de publier (symétrique de validateTargets) : un
+ * compte cible peut être REPASSÉ en warmup (relance admin restartWarmup)
+ * APRÈS la création de l'assignment. En régime STRICT (réglage du projet) un compte en
+ * warmup — même terminé — n'est pas publiable tant que l'admin ne l'a pas
+ * repassé "actif". shadowban/archived ne sont pas re-gatés ici. Partagée par la
+ * sortie complète (confirmPublicationCore) et le lien d'UNE plateforme
+ * (publishOneTarget).
+ */
+async function assertTargetsPublishable(
+  ctx: MutationCtx & { projectId: Id<"projects"> },
+  targets: readonly { accountId?: Id<"comptes"> }[],
+): Promise<void> {
+  const strict = await isStrictAccountValidationFor(ctx, ctx.projectId);
+  for (const t of targets) {
+    if (!t.accountId) continue;
+    const compte = await ctx.db.get(t.accountId);
+    if (
+      compte &&
+      compte.status === "warmup" &&
+      !isAccountAvailable(
+        compte,
+        warmupTargetDaysOf((await ctx.db.get(ctx.projectId)) ?? {}),
+        { strict },
+      )
+    ) {
+      throw err(
+        ERR.ACCOUNT_NOT_APPROVED_TO_PUBLISH,
+        `Le compte ${compte.handle} n'est pas validé pour publier (échauffement en cours ou compte à revalider par l'admin).`,
+        { handle: compte.handle },
+      );
+    }
+  }
+}
+
+/**
+ * Modèle LEGACY (pas de snapshot) : base PAR POST. No-op au modèle PRICING et
+ * au CLIP (gardes C/D d'accrueBaseLineItem), idempotent par (mission,
+ * plateforme). Appelée À LA SORTIE COMPLÈTE de la vidéo, jamais au lien d'une
+ * seule plateforme : la vidéo ne compte pour la paie qu'au dernier lien.
+ */
+async function accrueLegacyBase(
+  ctx: MutationCtx & { projectId: Id<"projects"> },
+  a: Doc<"assignments">,
+  platform: Plateforme,
+  at: { now: number; dateLabel: string },
+  format: Doc<"formats"> | null,
+): Promise<void> {
+  if (a.pricingSnapshot !== undefined) return;
+  const isScript = a.scriptCombo !== undefined && a.formatId === undefined;
+  const label = isScript
+    ? `Vidéo — ${platform} — ${at.dateLabel}`
+    : `${format?.name ?? "Format"} — ${platform} — ${at.dateLabel}`;
+  await accrueBaseLineItem(ctx, {
+    projectId: ctx.projectId,
+    creatorId: a.creatorId,
+    assignmentId: a._id,
+    label,
+    amount: a.rateSnapshot.basePerPost,
+    now: at.now,
+    platform,
+  });
+}
+
 /**
  * Publie UNE cible : matérialise sa publication (suivi des vues) et, au modèle
  * LEGACY (sans barème), accrue sa base PAR POST. Rend la cible publiée.
@@ -3837,21 +3996,7 @@ async function publishTarget(
   // ici — la paie (fixe/CPM/bonus) est calculée à la lecture, en temps réel
   // sur les vues, et GELÉE au paiement (Guard A/B/C, 0 double paiement).
   // Modèle LEGACY (pas de snapshot) : base PAR POST inchangée.
-  if (a.pricingSnapshot === undefined) {
-    const isScript = a.scriptCombo !== undefined && a.formatId === undefined;
-    const label = isScript
-      ? `Vidéo — ${t.platform} — ${at.dateLabel}`
-      : `${format?.name ?? "Format"} — ${t.platform} — ${at.dateLabel}`;
-    await accrueBaseLineItem(ctx, {
-      projectId: ctx.projectId,
-      creatorId: a.creatorId,
-      assignmentId: a._id,
-      label,
-      amount: a.rateSnapshot.basePerPost,
-      now: at.now,
-      platform: t.platform,
-    });
-  }
+  await accrueLegacyBase(ctx, a, t.platform, at, format);
   return {
     platform: t.platform,
     accountId: t.accountId,
@@ -3899,31 +4044,8 @@ async function confirmPublicationCore(
     throw err(ERR.ASSIGNMENT_NO_TARGET, "Aucune cible sur cet assignment.");
   }
 
-  // Garde warmup au moment de publier (symétrique de validateTargets) : un
-  // compte cible peut être REPASSÉ en warmup (relance admin restartWarmup)
-  // APRÈS la création de l'assignment. En régime STRICT (réglage du projet) un compte en
-  // warmup — même terminé — n'est pas publiable tant que l'admin ne l'a pas
-  // repassé "actif". shadowban/archived ne sont pas re-gatés ici.
-  const strict = await isStrictAccountValidationFor(ctx, ctx.projectId);
-  for (const t of targets) {
-    if (!t.accountId) continue;
-    const compte = await ctx.db.get(t.accountId);
-    if (
-      compte &&
-      compte.status === "warmup" &&
-      !isAccountAvailable(
-        compte,
-        warmupTargetDaysOf((await ctx.db.get(ctx.projectId)) ?? {}),
-        { strict },
-      )
-    ) {
-      throw err(
-        ERR.ACCOUNT_NOT_APPROVED_TO_PUBLISH,
-        `Le compte ${compte.handle} n'est pas validé pour publier (échauffement en cours ou compte à revalider par l'admin).`,
-        { handle: compte.handle },
-      );
-    }
-  }
+  // Garde warmup au moment de publier (cf assertTargetsPublishable).
+  await assertTargetsPublishable(ctx, targets);
 
   // Index des URLs par plateforme + validation de chaque lien (format + plateforme).
   const urlByPlatform = new Map<Plateforme, string>();
@@ -3931,10 +4053,11 @@ async function confirmPublicationCore(
     urlByPlatform.set(platform, assertPostUrlShape(url, platform));
   }
 
-  // TOUTES les cibles doivent avoir une URL (publication groupée, même jour).
+  // TOUTES les cibles doivent avoir une URL : celle de cet appel, ou celle
+  // collée plus tôt, plateforme par plateforme (publishOneTarget).
   const format = a.formatId ? await ctx.db.get(a.formatId) : null;
   for (const t of targets) {
-    if (!urlByPlatform.has(t.platform)) {
+    if (!urlByPlatform.has(t.platform) && !isTargetLinked(t)) {
       throw err(ERR.POST_URL_MISSING, `URL manquante pour ${t.platform} — toutes les plateformes sont obligatoires.`, { platform: t.platform });
     }
     if (
@@ -3956,7 +4079,7 @@ async function confirmPublicationCore(
   // sur les cibles qu'on va publier : une cible déjà publiée est conservée telle
   // quelle plus bas (idempotence).
   for (const t of targets) {
-    if (t.publicationId !== undefined || t.publishedUrl !== undefined) continue;
+    if (isTargetLinked(t)) continue;
     const url = urlByPlatform.get(t.platform);
     if (url !== undefined) {
       await assertPostUrlNotLinked(ctx, ctx.projectId, url, t.platform);
@@ -3980,15 +4103,31 @@ async function confirmPublicationCore(
   // garde warmup ci-dessus parce qu'il lui faut `effectiveDate` : le quota se
   // compte sur la date de publication RÉELLE, jamais sur l'horodatage d'écriture.
   // No-op complet pour les comptes de créateurs partenaires.
-  await assertClipperDailyQuota(ctx, targets, effectiveDate);
+  // Une cible collée plus tôt a déjà sa publication, comptée dans la journée :
+  // la recompter ici refuserait à tort.
+  await assertClipperDailyQuota(
+    ctx,
+    targets.filter((t) => !isTargetLinked(t)),
+    effectiveDate,
+  );
 
   const publicationIds: Id<"publications">[] = [];
   const newTargets: NonNullable<Doc<"assignments">["targets"]> = [];
   for (const t of targets) {
-    // Idempotence défensive : cible déjà publiée → conservée telle quelle.
-    if (t.publicationId !== undefined || t.publishedUrl !== undefined) {
+    // Cible déjà en ligne → conservée telle quelle. C'est le cas d'un lien collé
+    // AVANT les autres (publishOneTarget) : sa publication existe déjà (vues
+    // suivies), mais sa paie LEGACY attendait la sortie complète — elle tombe
+    // maintenant, au jour de SON lien. Idempotent par (mission, plateforme).
+    if (isTargetLinked(t)) {
       newTargets.push(t);
       if (t.publicationId) publicationIds.push(t.publicationId);
+      await accrueLegacyBase(
+        ctx,
+        a,
+        t.platform,
+        { now, dateLabel: formatDayMonthFr(t.publishedAt ?? effectiveDate) },
+        format,
+      );
       continue;
     }
     const published = await publishTarget(
@@ -4044,9 +4183,16 @@ async function confirmPublicationCore(
   // confirmPublication (créatrice) ET confirmPublicationAsAdmin, qui passent tous
   // deux par ce cœur. Sur `effectiveDate` (date RÉELLE) et non la saisie : un lien
   // collé en secours 3 jours après ne décale plus le cycle. N'affecte AUCUN montant.
+  // Une plateforme collée plus tôt (publishOneTarget) a posé le VRAI premier post.
+  const firstLinkAt = Math.min(
+    effectiveDate,
+    ...newTargets
+      .map((t) => t.publishedAt)
+      .filter((x): x is number => typeof x === "number"),
+  );
   const creator = await ctx.db.get(a.creatorId);
   if (creator && creator.firstPostAt === undefined) {
-    await ctx.db.patch(a.creatorId, { firstPostAt: effectiveDate });
+    await ctx.db.patch(a.creatorId, { firstPostAt: firstLinkAt });
   }
 
   // PAIE DU CLIP — une ligne par CLIP, pas par cible. Placée ICI pour deux
@@ -4230,6 +4376,112 @@ export const confirmPublication = creatorMutation({
       throw err(ERR.ACCOUNT_MANAGED_PUBLISH, "Compte géré par l'équipe : la publication est gérée par l'admin.");
     }
     return confirmPublicationCore(ctx, a, urls, { confirmedBy: "creator" });
+  },
+});
+
+/**
+ * PUBLIER UNE PLATEFORME À LA FOIS (créatrice) — le lien d'UNE cible, collé dès
+ * que la vidéo y est en ligne. « TikTok maintenant, Instagram ce soir. »
+ *
+ * DEUX ISSUES, et la paie ne suit que la seconde (choix produit du 04/12 :
+ * « la vidéo compte quand tous les liens sont là ») :
+ *  - il manque encore une plateforme → le lien est ENREGISTRÉ et sa publication
+ *    créée (les vues sont suivies dès maintenant), la mission RESTE `to_publish`.
+ *    Aucune paie, aucune notification, le MP4 est gardé ;
+ *  - c'est le DERNIER lien → on passe par `confirmPublicationCore`, exactement
+ *    comme la publication groupée : statut `published`, paie (la base legacy de
+ *    chaque cible tombe au jour de SON lien), ancre J+30 sur le premier lien,
+ *    purge du MP4, notifications.
+ *
+ * Mêmes contrôles qu'à la sortie groupée pour ce lien : forme, plateforme du
+ * format, lien déjà rattaché ailleurs, warmup du compte, quota clippeur.
+ * IDEMPOTENT : une cible déjà liée ou une mission déjà publiée ne change rien.
+ */
+export const publishOneTarget = creatorMutation({
+  args: {
+    id: v.id("assignments"),
+    platform: plateformeValidator,
+    url: v.string(),
+  },
+  handler: async (
+    ctx,
+    { id, platform, url },
+  ): Promise<{ ok: true; complete: boolean; alreadyLinked: boolean }> => {
+    const a = await ctx.db.get(id);
+    if (!a || a.creatorId !== ctx.creatorId) {
+      throw err(ERR.ASSIGNMENT_NOT_FOUND, "Assignment introuvable.");
+    }
+    if (a.managedByAdmin) {
+      throw err(ERR.ACCOUNT_MANAGED_PUBLISH, "Compte géré par l'équipe : la publication est gérée par l'admin.");
+    }
+    if (a.status === "published" || a.status === "paid") {
+      return { ok: true, complete: true, alreadyLinked: true };
+    }
+    if (a.status !== "to_publish") {
+      throw err(ERR.PUBLISH_BEFORE_APPROVAL, "Publication possible seulement après validation de ta vidéo.");
+    }
+    const targets = a.targets ?? [];
+    const target = targets.find((t) => t.platform === platform);
+    if (!target) {
+      throw err(
+        ERR.TARGET_NOT_ON_ASSIGNMENT,
+        `Cette assignation n'a pas de cible ${platform}.`,
+        { platform },
+      );
+    }
+    if (isTargetLinked(target)) {
+      return { ok: true, complete: false, alreadyLinked: true };
+    }
+
+    const missing = targets.filter((t) => !isTargetLinked(t));
+    if (missing.length === 1) {
+      // Le dernier lien : la sortie complète, par le cœur partagé.
+      await confirmPublicationCore(ctx, a, [{ platform, url }], {
+        confirmedBy: "creator",
+      });
+      return { ok: true, complete: true, alreadyLinked: false };
+    }
+
+    await assertTargetsPublishable(ctx, [target]);
+    const clean = assertPostUrlShape(url, platform);
+    const format = a.formatId ? await ctx.db.get(a.formatId) : null;
+    if (
+      format &&
+      format.type !== "custom" &&
+      !isFormatAllowedOnPlatform(format.type, platform)
+    ) {
+      throw err(
+        ERR.FORMAT_PLATFORM_MISMATCH,
+        `Le format « ${format.name} » (${format.type}) ne peut pas être publié sur ${platform}.`,
+        { name: format.name, type: format.type, platform },
+      );
+    }
+    await assertPostUrlNotLinked(ctx, ctx.projectId, clean, platform);
+    const now = Date.now();
+    await assertClipperDailyQuota(ctx, [target], now);
+    // Publication seule — PAS publishTarget : la base legacy attend le dernier
+    // lien (cf confirmPublicationCore, branche « cible déjà en ligne »).
+    const publicationId = await materializeTargetPublication(
+      ctx,
+      a,
+      ctx.projectId,
+      target,
+      clean,
+      now,
+    );
+    await ctx.db.patch(a._id, {
+      targets: targets.map((t) =>
+        t.platform === platform
+          ? {
+              ...t,
+              publishedUrl: clean,
+              publishedAt: now,
+              publicationId: publicationId ?? undefined,
+            }
+          : t,
+      ),
+    });
+    return { ok: true, complete: false, alreadyLinked: false };
   },
 });
 
@@ -4564,6 +4816,12 @@ export const getPublishedLinkFlags = permissionQuery("assignments.manage")({
        * est introuvable). Absent = pas un doublon.
        */
       duplicateOf: { creatorName: string | null } | null;
+      /**
+       * La plateforme dit ce post privé ou supprimé, et il fait tomber la paie
+       * de la mission — MÊME décision que la paie (cf convex/missionPayBlock),
+       * exception du compte archivé comprise. Absent = rien à dire.
+       */
+      unavailable: "privee" | "supprimee" | null;
     }[]
   > => {
     const a = await ctx.db.get(id);
@@ -4574,12 +4832,19 @@ export const getPublishedLinkFlags = permissionQuery("assignments.manage")({
       platform: Plateforme;
       foreignOwner: string | null;
       duplicateOf: { creatorName: string | null } | null;
+      unavailable: "privee" | "supprimee" | null;
     }[] = [];
     for (const t of a.targets ?? []) {
       if (!t.publicationId) continue;
       const pub = await ctx.db.get(t.publicationId);
       if (!pub || pub.projectId !== ctx.projectId) continue;
-      if (!pub.foreignOwner && !pub.duplicateOf) continue;
+      const accountArchived =
+        payBlockNeedsAccount(pub) && t.accountId !== undefined
+          ? (await ctx.db.get(t.accountId))?.status === "archived"
+          : false;
+      const block = postPayBlock(pub, accountArchived);
+      const unavailable = block === "privee" || block === "supprimee" ? block : null;
+      if (!pub.foreignOwner && !pub.duplicateOf && unavailable === null) continue;
       let duplicateOf: { creatorName: string | null } | null = null;
       if (pub.duplicateOf) {
         const keeper = await ctx.db.get(pub.duplicateOf.publicationId);
@@ -4591,6 +4856,7 @@ export const getPublishedLinkFlags = permissionQuery("assignments.manage")({
         platform: t.platform,
         foreignOwner: pub.foreignOwner?.username ?? null,
         duplicateOf,
+        unavailable,
       });
     }
     return out;
@@ -4763,6 +5029,23 @@ export const e2eCancelEmailsFor = e2eMutation({
       .filter((f) => f.name.includes("sendAssignmentCancelled"))
       .map((f) => f.args[0] as { assignmentId: string; videoKept: boolean })
       .filter((a) => a.assignmentId === id);
+  },
+});
+
+/**
+ * E2E — les emails « nouvelle mission » PLANIFIÉS pour ces missions (l'email
+ * porte la première mission de l'appel). Même preuve que ci-dessus : sans
+ * Resend en local, c'est la planification qui dit que l'envoi a été demandé.
+ */
+export const e2eCreatedEmailsFor = e2eMutation({
+  args: { ids: v.array(v.id("assignments")) },
+  handler: async (ctx, { ids }) => {
+    const recents = await ctx.db.system.query("_scheduled_functions").order("desc").take(2000);
+    const voulues = new Set<string>(ids);
+    return recents
+      .filter((f) => f.name.includes("sendAssignmentCreated"))
+      .map((f) => f.args[0] as { assignmentId: string; count: number })
+      .filter((a) => voulues.has(a.assignmentId));
   },
 });
 

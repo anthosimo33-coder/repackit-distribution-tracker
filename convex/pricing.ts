@@ -6,6 +6,7 @@ import {
   permissionQuery,
   creatorScopeFor,
   requireCreatorInScope,
+  type ProjectMutationCtx,
 } from "./functions";
 import { isInCreatorScope } from "./creatorScope";
 import { collectAvailability } from "./collectAvailability";
@@ -23,6 +24,7 @@ import {
 } from "./videoBonusCarry";
 import { isRemunerated, payFlagsOfPublication, type RemunerationFlags } from "./remunerate";
 import { isBonusTierPost, isPromoPost } from "./viewCounters";
+import { postPayBlock, payBlockNeedsAccount, type MissionPayBlock } from "./missionPayBlock";
 import {
   aggregatePayWindow,
   payBaseIsFrozen,
@@ -85,6 +87,13 @@ export type PricingSnapshot = {
    * ABSOLU, jamais pro-raté, et il ne touche QUE le fixe.
    */
   seuilVuesFixe?: number;
+  /**
+   * MINIMUM DE VUES PAR VIDÉO — 0 ou absent = aucun. Réplique de
+   * lib/pricing-engine (A6) : sous la barre, la vidéo ne touche pas son fixe et
+   * ne consomme rien du budget ; le CPM reste dû. Une vidéo non mesurée n'est
+   * pas jugée.
+   */
+  minVuesParVideo?: number;
   // legacy v1 (ignorés par le moteur v2 ; conservés sur les snapshots existants).
   seuilBonusVues: number;
   montantBonus: number;
@@ -100,6 +109,11 @@ type PayoutItem = {
    * dans lib/pricing-engine.
    */
   periodViews?: number;
+  /**
+   * Un post rémunéré de la vidéo sans mesure ⇒ le minimum par vidéo ne la juge
+   * pas (réplique A6, cf lib/pricing-engine.PayoutItem.viewsUnmeasured).
+   */
+  viewsUnmeasured?: boolean;
 };
 
 export type PerPricing = {
@@ -122,6 +136,10 @@ export type PerPricing = {
    * « 0 sur 700 — seuil non atteint », pas afficher un contrat à zéro.
    */
   fixeBloque: boolean;
+  /** Minimum de vues par vidéo (0 = aucun). */
+  minVuesParVideo: number;
+  /** Vidéos du groupe sous le minimum (comptées dans `videoCount`). */
+  videosSousMinimum: number;
 };
 
 export interface MonthlyPayout {
@@ -139,6 +157,8 @@ export interface MonthlyPayout {
     fixed: number;
     /** Vues réellement FACTURÉES — cf lib/pricing-engine.PerAssignment. */
     billedViews: number;
+    /** Sous le minimum de vues par vidéo : fixe non dû. */
+    sousMinimum: boolean;
   }[];
 }
 
@@ -152,9 +172,19 @@ function fixePerVideo(snapshot: PricingSnapshot): number {
   return snapshot.montantFixe / snapshot.nbVideosCible;
 }
 
+/** RÉPLIQUE de lib/pricing-engine.isUnderVideoMinimum (A6, DOIT rester identique). */
+export function isUnderVideoMinimum(
+  snapshot: Pick<PricingSnapshot, "minVuesParVideo">,
+  views: number,
+  viewsUnmeasured = false,
+): boolean {
+  const min = Math.max(0, snapshot.minVuesParVideo ?? 0);
+  return min > 0 && !viewsUnmeasured && min > Math.max(0, views);
+}
+
 // ─── Warmup — RÉPLIQUE de lib/pricing-engine.payableAssignmentViews (A6) ──────
 
-type PublicationViews = RemunerationFlags & { views: number };
+type PublicationViews = RemunerationFlags & { views: number; blocksMissionPay?: boolean };
 
 /**
  * Vues PAYABLES d'une vidéo = Σ des vues des posts RÉMUNÉRÉS (isRemunerated) —
@@ -163,10 +193,13 @@ type PublicationViews = RemunerationFlags & { views: number };
  * lib/pricing-engine.payableAssignmentViews (testée Vitest là-bas). Tant que
  * `remunere` est absent : isRemunerated = !isWarmup → INCHANGÉ.
  */
-function payableAssignmentViews(pubs: PublicationViews[]): {
+export function payableAssignmentViews(pubs: PublicationViews[]): {
   payableViews: number;
   hasPayablePost: boolean;
 } {
+  if (pubs.some((p) => p.blocksMissionPay === true)) {
+    return { payableViews: 0, hasPayablePost: false };
+  }
   let payableViews = 0;
   let remuneratedCount = 0;
   for (const p of pubs) {
@@ -222,6 +255,8 @@ function payoutGroupKey(s: PricingSnapshot): string {
     s.tauxCPM,
     s.seuilVuesFixe ?? 0,
     s.currency ?? "",
+    // Le minimum par vidéo décide qui puise dans le budget du groupe (A6).
+    s.minVuesParVideo ?? 0,
   ].join("|");
 }
 
@@ -275,8 +310,13 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
     let fixedRaw = 0;
     let groupCpm = 0;
     let fixedOverflow = 0;
+    let videosSousMinimum = 0;
     for (const it of groupItems) {
-      const perVideo = fixePerVideo(it.snapshot);
+      // Minimum de vues par vidéo (RÉPLIQUE lib/pricing-engine) : sous la barre,
+      // part fixe nulle AVANT le budget — la vidéo ne prend pas de place.
+      const sousMinimum = isUnderVideoMinimum(it.snapshot, it.totalViews, it.viewsUnmeasured);
+      if (sousMinimum) videosSousMinimum += 1;
+      const perVideo = sousMinimum ? 0 : fixePerVideo(it.snapshot);
       const fixedShare = Math.min(perVideo, Math.max(0, remainingFixe));
       remainingFixe -= fixedShare;
       fixedRaw += fixedShare;
@@ -306,6 +346,7 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
         // vidéos à 1,666…. L'appelant arrondit quand il agrège.
         fixed: fixedShare - (excess - cpmOverflow),
         billedViews: Math.round(Math.min(views, billableViews)),
+        sousMinimum,
       });
     }
     const fixed = round2(round2(fixedRaw) - fixedOverflow);
@@ -327,6 +368,8 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
       seuilVuesFixe,
       groupViews,
       fixeBloque,
+      minVuesParVideo: Math.max(0, groupSnapshot.minVuesParVideo ?? 0),
+      videosSousMinimum,
     });
     fixedTotal = round2(fixedTotal + fixed);
     cpmTotal = round2(cpmTotal + groupCpm);
@@ -542,6 +585,12 @@ export interface AssignmentViews {
   /** Vues des posts en phase PROMO (non-warmup) — base des taux de conversion. */
   promoViews: number;
   hasPayablePost: boolean;
+  /**
+   * Posts FAUTIFS de la vidéo (doublon, autre compte, privé, supprimé — cf
+   * convex/missionPayBlock). Non vide ⇒ la vidéo n'est pas payée :
+   * `hasPayablePost` false, `payableViews` et `bonusTierViews` à 0.
+   */
+  payBlocks: MissionPayBlock[];
   /** Au moins un post en phase promo (détection des jours solo, même à 0 vue). */
   hasPromoPost: boolean;
   hasMetrics: boolean;
@@ -590,6 +639,12 @@ export interface AssignmentViews {
 export type AssignmentViewsCache = {
   views: Map<string, AssignmentViews>;
   pubs?: Map<string, Doc<"publications">>;
+  /**
+   * Fiche de compte archivée ? (cf missionPayBlock — un post vu public avant
+   * l'archivage de son compte n'est pas fautif). Rempli à la demande : seuls les
+   * posts relevés PUIS déclarés privés ou supprimés le lisent.
+   */
+  archivedAccounts?: Map<string, boolean>;
 };
 
 /** Cache vide, éventuellement pré-chargé des publications du projet. */
@@ -616,6 +671,19 @@ export async function loadProjectPublications(
   return new Map(rows.map((p) => [p._id as string, p]));
 }
 
+/** La fiche de ce compte est-elle archivée ? Mémorisé dans le cache de la query. */
+async function accountIsArchived(
+  ctx: QueryCtx | MutationCtx,
+  accountId: Id<"comptes">,
+  cache?: AssignmentViewsCache,
+): Promise<boolean> {
+  const known = cache?.archivedAccounts?.get(accountId as string);
+  if (known !== undefined) return known;
+  const archived = (await ctx.db.get(accountId))?.status === "archived";
+  if (cache) (cache.archivedAccounts ??= new Map()).set(accountId as string, archived);
+  return archived;
+}
+
 export async function assignmentViewsAndMetrics(
   ctx: QueryCtx | MutationCtx,
   a: Doc<"assignments">,
@@ -637,6 +705,13 @@ export async function assignmentViewsAndMetrics(
   let payBaseCutoffAt: number | null = null;
   let hasMetrics = false;
   let unmeasuredPayable = 0;
+  const payBlocks: MissionPayBlock[] = [];
+  /** Compte visé par chaque post (pour l'exception « compte archivé »). */
+  const accountOfPub = new Map<string, Id<"comptes"> | undefined>(
+    (a.targets ?? []).flatMap((t) =>
+      t.publicationId ? [[t.publicationId as string, t.accountId] as const] : [],
+    ),
+  );
   const seen = new Set<string>();
   for (const pid of pubIds) {
     if (seen.has(pid)) continue;
@@ -645,6 +720,17 @@ export async function assignmentViewsAndMetrics(
     // lecture unitaire, exactement comme avant.
     const pub = cache?.pubs?.get(pid as string) ?? (await ctx.db.get(pid));
     if (!pub) continue;
+    // UN MAUVAIS POST ET LA MISSION N'EST PAS PAYÉE (cf convex/missionPayBlock).
+    // La fiche du compte n'est lue que pour un post relevé PUIS déclaré privé ou
+    // supprimé — le cas d'un compte banni.
+    const accountId = accountOfPub.get(pid as string);
+    const block = postPayBlock(
+      pub,
+      payBlockNeedsAccount(pub) && accountId !== undefined
+        ? await accountIsArchived(ctx, accountId, cache)
+        : false,
+    );
+    if (block !== null) payBlocks.push(block);
     const measured = pub.vuesLatest ?? 0;
     // DERNIER relevé de la fenêtre de paie. La borne est un instant, donc elle
     // se lit directement dans l'index sur capturedAt — inutile de charger la
@@ -703,14 +789,15 @@ export async function assignmentViewsAndMetrics(
     0,
   );
   const hasPromoPost = pubs.some((p) => isPromoPost(p));
+  // Mission non payée (un post fautif) : ses vues n'avancent pas les paliers.
+  const blocked = payBlocks.length > 0;
   // Paliers : rémunéré ET promo (isBonusTierPost, point de décision unique).
   // ARGENT ⇒ vues RETENUES.
-  const bonusTierViews = pubs.reduce(
-    (s, p) => s + (isBonusTierPost(p) ? Math.max(0, p.retained) : 0),
-    0,
-  );
+  const bonusTierViews = blocked
+    ? 0
+    : pubs.reduce((s, p) => s + (isBonusTierPost(p) ? Math.max(0, p.retained) : 0), 0);
   const { payableViews, hasPayablePost } = payableAssignmentViews(
-    pubs.map((p) => ({ ...p, views: p.retained })),
+    pubs.map((p) => ({ ...p, views: p.retained, ...(blocked ? { blocksMissionPay: true } : {}) })),
   );
   const payWindow = aggregatePayWindow(windows);
   const out = {
@@ -719,9 +806,11 @@ export async function assignmentViewsAndMetrics(
     bonusTierViews,
     promoViews,
     hasPayablePost,
+    payBlocks,
     hasPromoPost,
     hasMetrics,
-    unmeasuredPayablePosts: unmeasuredPayable,
+    // Une vidéo non payée n'est pas « payée sans mesure ».
+    unmeasuredPayablePosts: blocked ? 0 : unmeasuredPayable,
     payWindowClosed: payWindow.closed,
     payBaseFrozen: payBaseIsFrozen(windows),
     viewsOutsideWindow: payWindow.viewsOutsideWindow,
@@ -1357,6 +1446,13 @@ export interface PricingBreakdown extends MonthlyPayout {
    */
   unmeasuredPayablePosts: number;
   /**
+   * Vidéos publiées de la période NON PAYÉES parce qu'un de leurs posts est
+   * fautif (doublon, autre compte, privé, supprimé — cf convex/missionPayBlock).
+   * Hors du total : c'est l'écran de paiement qui le DIT avant qu'on valide.
+   * 0 sur un breakdown gelé, comme `unmeasuredPayablePosts`.
+   */
+  blockedMissions: number;
+  /**
    * COÛT ENGAGÉ — ce que la période coûterait si les conditions de vues étaient
    * remplies. Égal à `total` dès qu'aucun barème n'est bloqué, c'est-à-dire
    * partout sauf sur une période sous son seuil.
@@ -1661,6 +1757,7 @@ export function assembleBreakdown(input: {
   cashUnlocks: Doc<"bonusUnlocks">[];
   challengeWins: PricingBreakdown["challengeWins"];
   unmeasuredPayablePosts: number;
+  blockedMissions: number;
   videoBonusStillOpen?: number;
   projectPayCurrency: string | null;
   toReference?: PayFxProject;
@@ -1778,6 +1875,7 @@ export function assembleBreakdown(input: {
     videoBonuses,
     videoBonusStillOpen: input.videoBonusStillOpen ?? 0,
     unmeasuredPayablePosts: input.unmeasuredPayablePosts,
+    blockedMissions: input.blockedMissions,
     engage,
     // ⚠️ La prime S'AJOUTE, elle ne remplace rien : `base.total` (fixe + CPM)
     // est intouché. C'est ce que garantit le barème dédié à fixe nul — les
@@ -1998,13 +2096,14 @@ export function engageOf(items: PayoutItem[], base: MonthlyPayout): {
       perAssignment,
     };
   };
-  if (!base.perPricing.some((g) => g.fixeBloque)) {
+  // Les DEUX conditions de vues : le seuil du mois et le minimum par vidéo.
+  if (!base.perPricing.some((g) => g.fixeBloque || g.videosSousMinimum > 0)) {
     return { total: base.total, ...facturees(base) };
   }
   const sansSeuil = computeMonthlyPayout(
     items.map((it) => ({
       ...it,
-      snapshot: { ...it.snapshot, seuilVuesFixe: undefined },
+      snapshot: { ...it.snapshot, seuilVuesFixe: undefined, minVuesParVideo: undefined },
     })),
   );
   return { total: sansSeuil.total, ...facturees(sansSeuil) };
@@ -2104,6 +2203,7 @@ export async function computeLivePricingBreakdown(
     assignments.some((a) => (a.pricingSnapshot?.seuilVuesFixe ?? 0) > 0);
   const items: PayoutItem[] = [];
   let unmeasuredPayablePosts = 0;
+  let blockedMissions = 0;
   /** Combien de vidéos retenues ont vu leur assiette figée par un règlement. */
   let settledCount = 0;
   let videoBonusStillOpen = 0;
@@ -2119,10 +2219,13 @@ export async function computeLivePricingBreakdown(
       payableViews,
       bonusTierViews,
       hasPayablePost,
+      payBlocks,
       payBaseFrozen,
       payBaseCutoffAt,
       unmeasuredPayablePosts: nonMesures,
     } = await assignmentViewsAndMetrics(ctx, a, Date.now(), viewsCache);
+    // Un post fautif : la vidéo n'est pas payée, et on le compte pour le dire.
+    if (payBlocks.length > 0) blockedMissions += 1;
     // Vidéo ENTIÈREMENT warmup → exclue (ni fixe compté, ni CPM). Partiellement
     // warmup → CPM sur les seules vues payables ; compte une fois pour le fixe.
     if (!hasPayablePost) continue;
@@ -2149,6 +2252,7 @@ export async function computeLivePricingBreakdown(
       assignmentId: a._id,
       snapshot: a.pricingSnapshot!,
       totalViews: settledViews ?? payableViews,
+      ...(nonMesures > 0 ? { viewsUnmeasured: true } : {}),
       ...(seuilPresent
         ? {
             periodViews: await payableViewsAsOf(ctx, a, periodEndMs!, viewsCache),
@@ -2203,6 +2307,7 @@ export async function computeLivePricingBreakdown(
       cashUnlocks,
       challengeWins,
       unmeasuredPayablePosts,
+      blockedMissions,
       videoBonusStillOpen,
       projectPayCurrency: await projectPayCurrencyOf(ctx, projectId, sources),
       toReference,
@@ -2270,6 +2375,7 @@ export async function computeCyclePricingBreakdown(
   );
   const items: PayoutItem[] = [];
   let unmeasuredPayablePosts = 0;
+  let blockedMissions = 0;
   // FIN DU CYCLE — la borne du seuil de vues. Elle est connue ici sans rien
   // demander à l'appelant : un cycle EST une fenêtre. Lecture payée seulement si
   // un barème du cycle porte une condition.
@@ -2293,9 +2399,12 @@ export async function computeCyclePricingBreakdown(
       payableViews,
       bonusTierViews,
       hasPayablePost,
+      payBlocks,
       payBaseCutoffAt,
       unmeasuredPayablePosts: nonMesures,
     } = await assignmentViewsAndMetrics(ctx, a, now, viewsCache);
+    // Un post fautif : la vidéo n'est pas payée, et on le compte pour le dire.
+    if (payBlocks.length > 0) blockedMissions += 1;
     // Vidéo ENTIÈREMENT warmup → exclue (ni fixe compté, ni CPM). Partiellement
     // warmup → CPM sur les seules vues payables ; compte une fois pour le fixe.
     if (!hasPayablePost) continue;
@@ -2306,6 +2415,7 @@ export async function computeCyclePricingBreakdown(
       assignmentId: a._id,
       snapshot: a.pricingSnapshot!,
       totalViews: payableViews,
+      ...(nonMesures > 0 ? { viewsUnmeasured: true } : {}),
       ...(seuilPresent
         ? { periodViews: await payableViewsAsOf(ctx, a, cycleEnd, viewsCache) }
         : {}),
@@ -2409,6 +2519,7 @@ export async function computeCyclePricingBreakdown(
     cashUnlocks,
     challengeWins,
     unmeasuredPayablePosts,
+    blockedMissions,
     videoBonusStillOpen,
     projectPayCurrency: await projectPayCurrencyOf(ctx, projectId, sources),
   });
@@ -2447,6 +2558,12 @@ export async function buildPricingSnapshot(
     ...(pricing.seuilVuesFixe !== undefined && pricing.seuilVuesFixe > 0
       ? { seuilVuesFixe: pricing.seuilVuesFixe }
       : {}),
+    // Le minimum par vidéo aussi : c'est une condition du contrat de la vidéo.
+    // Absent du snapshot quand le barème n'en a pas ⇒ snapshots identiques à
+    // ceux d'avant, aucun groupe de paie scindé.
+    ...(pricing.minVuesParVideo !== undefined && pricing.minVuesParVideo > 0
+      ? { minVuesParVideo: pricing.minVuesParVideo }
+      : {}),
     // legacy v1 sur le snapshot (ignorés par le moteur v2) — défaut 0.
     seuilBonusVues: pricing.seuilBonusVues ?? 0,
     montantBonus: pricing.montantBonus ?? 0,
@@ -2479,7 +2596,7 @@ export async function buildPricingSnapshotFor(
 
 // ─── CRUD admin (scopé projet) ───────────────────────────────────────────────
 
-type PricingInput = {
+export type PricingInput = {
   name: string;
   /** Devise du barème (code ISO). Absente ⇒ celle du projet. */
   currency?: string;
@@ -2488,6 +2605,8 @@ type PricingInput = {
   tauxCPM: number;
   /** Seuil de vues conditionnant le fixe. 0 = aucune condition. */
   seuilVuesFixe?: number;
+  /** Minimum de vues par vidéo pour toucher le fixe. 0 = aucun. */
+  minVuesParVideo?: number;
   bonusTiers?: BonusTier[];
   bonusTemplateId?: Id<"bonusTemplates"> | null;
   /** Grille de bonus PAR VIDÉO. `null` = la retirer ; absente = ne pas y toucher. */
@@ -2548,6 +2667,23 @@ function validatePricingFields(args: PricingInput): PricingInput {
       );
     }
   }
+  // MINIMUM DE VUES PAR VIDÉO — mêmes règles que le seuil du mois : entier ≥ 0,
+  // 0 normalisé en absence, et refusé sur un barème sans fixe (il ne
+  // conditionnerait rien).
+  if (args.minVuesParVideo !== undefined) {
+    if (!Number.isFinite(args.minVuesParVideo) || args.minVuesParVideo < 0) {
+      throw err(
+        ERR.PRICING_VIEW_THRESHOLD_INVALID,
+        "minVuesParVideo doit être un nombre ≥ 0.",
+      );
+    }
+    if (args.minVuesParVideo > 0 && args.montantFixe <= 0) {
+      throw new ConvexError(
+        "Le minimum de vues par vidéo ne conditionne que le FIXE : ce barème n'en a pas. " +
+          "Renseigne un montant fixe, ou désactive le minimum.",
+      );
+    }
+  }
   validateBonusTiers(args.bonusTiers ?? []);
   const videoBonus =
     args.videoBonus === undefined || args.videoBonus === null
@@ -2560,6 +2696,10 @@ function validatePricingFields(args: PricingInput): PricingInput {
     seuilVuesFixe:
       args.seuilVuesFixe !== undefined && args.seuilVuesFixe > 0
         ? Math.round(args.seuilVuesFixe)
+        : undefined,
+    minVuesParVideo:
+      args.minVuesParVideo !== undefined && args.minVuesParVideo > 0
+        ? Math.round(args.minVuesParVideo)
         : undefined,
   };
 }
@@ -2671,6 +2811,7 @@ const PRICING_ARGS = {
   nbVideosCible: v.number(),
   tauxCPM: v.number(),
   seuilVuesFixe: v.optional(v.number()),
+  minVuesParVideo: v.optional(v.number()),
   bonusTiers: v.optional(v.array(BONUS_TIER_VALIDATOR)),
   // Provenance de l'échelle — traçabilité seule (cf schema). `null` la coupe
   // explicitement : une échelle repartie de zéro ne doit pas continuer à se
@@ -2713,32 +2854,49 @@ async function pricingCurrencyLocked(
   return challenges.some((c) => c.pricingId === pricingId);
 }
 
+/**
+ * CŒUR de « Nouveau pricing » — partagé par l'écran Barèmes et l'outil MCP
+ * `creer_bareme` (convex/mcpBaremesEdition) : une seule règle d'écriture.
+ */
+export async function createPricingCore(
+  ctx: ProjectMutationCtx,
+  args: PricingInput,
+): Promise<{ pricingId: Id<"pricings"> }> {
+  const project = await ctx.db.get(ctx.projectId);
+  if (!project) throw err(ERR.PROJECT_NOT_FOUND, "Projet introuvable.");
+  // Toujours ÉCRITE à la création, même égale à celle du projet : un barème
+  // neuf n'a aucun snapshot d'avant avec qui partager un groupe de paie, et
+  // une devise explicite se lit sans détour.
+  const currency =
+    normalizeCurrency(args.currency) ?? normalizeCurrency(project.payCurrency);
+  if (currency !== null) await admitPricingCurrency(ctx, project, currency);
+  const fields = pricingWriteFields(validatePricingFields(args));
+  const pricingId = await ctx.db.insert("pricings", {
+    projectId: ctx.projectId,
+    ...fields,
+    currency: currency ?? undefined,
+    status: "active",
+    createdAt: Date.now(),
+  });
+  return { pricingId };
+}
+
 export const createPricing = permissionMutation("pricing.manage")({
   args: PRICING_ARGS,
-  handler: async (ctx, args) => {
-    const project = await ctx.db.get(ctx.projectId);
-    if (!project) throw err(ERR.PROJECT_NOT_FOUND, "Projet introuvable.");
-    // Toujours ÉCRITE à la création, même égale à celle du projet : un barème
-    // neuf n'a aucun snapshot d'avant avec qui partager un groupe de paie, et
-    // une devise explicite se lit sans détour.
-    const currency =
-      normalizeCurrency(args.currency) ?? normalizeCurrency(project.payCurrency);
-    if (currency !== null) await admitPricingCurrency(ctx, project, currency);
-    const fields = pricingWriteFields(validatePricingFields(args));
-    const pricingId = await ctx.db.insert("pricings", {
-      projectId: ctx.projectId,
-      ...fields,
-      currency: currency ?? undefined,
-      status: "active",
-      createdAt: Date.now(),
-    });
-    return { pricingId };
-  },
+  handler: async (ctx, args) => createPricingCore(ctx, args),
 });
 
-export const updatePricing = permissionMutation("pricing.manage")({
-  args: { id: v.id("pricings"), ...PRICING_ARGS },
-  handler: async (ctx, { id, ...args }) => {
+/**
+ * CŒUR de la modification d'un barème — partagé par l'écran et l'outil MCP
+ * `modifier_bareme`. ⚠️ `seuilVuesFixe` et `minVuesParVideo` absents valent
+ * « retirés » (validatePricingFields les normalise) : un appelant qui ne veut
+ * changer qu'un terme renvoie les autres tels quels.
+ */
+export async function updatePricingCore(
+  ctx: ProjectMutationCtx,
+  id: Id<"pricings">,
+  args: PricingInput,
+): Promise<{ ok: true }> {
     const pricing = await ctx.db.get(id);
     if (!pricing || pricing.projectId !== ctx.projectId) {
       throw new ConvexError("Pricing introuvable.");
@@ -2773,7 +2931,11 @@ export const updatePricing = permissionMutation("pricing.manage")({
     // lus en direct : les toucher ici change bien la grille des créatrices.
     await ctx.db.patch(id, fields);
     return { ok: true };
-  },
+}
+
+export const updatePricing = permissionMutation("pricing.manage")({
+  args: { id: v.id("pricings"), ...PRICING_ARGS },
+  handler: async (ctx, { id, ...args }) => updatePricingCore(ctx, id, args),
 });
 
 export const archivePricing = permissionMutation("pricing.manage")({
@@ -2788,9 +2950,11 @@ export const archivePricing = permissionMutation("pricing.manage")({
   },
 });
 
-export const deletePricing = permissionMutation("pricing.manage")({
-  args: { id: v.id("pricings") },
-  handler: async (ctx, { id }) => {
+/** CŒUR de la suppression — partagé par l'écran et le `defaire` de `creer_bareme`. */
+export async function deletePricingCore(
+  ctx: ProjectMutationCtx,
+  id: Id<"pricings">,
+): Promise<{ ok: true }> {
     const pricing = await ctx.db.get(id);
     if (!pricing || pricing.projectId !== ctx.projectId) {
       throw new ConvexError("Pricing introuvable.");
@@ -2802,8 +2966,15 @@ export const deletePricing = permissionMutation("pricing.manage")({
     }
     await ctx.db.delete(id);
     return { ok: true };
-  },
+}
+
+export const deletePricing = permissionMutation("pricing.manage")({
+  args: { id: v.id("pricings") },
+  handler: async (ctx, { id }) => deletePricingCore(ctx, id),
 });
+
+/** Le barème est-il attribué à au moins une vidéo ? (exporté pour l'outil MCP) */
+export const pricingUsedByAssignments = pricingInUse;
 
 /**
  * Devises qu'un barème ferait ADOPTER au projet (premier barème d'un projet
@@ -2967,6 +3138,8 @@ export const listPricings = permissionQuery("pricing.manage")({
         // 0 plutôt qu'`undefined` : l'écran teste `> 0`, et deux formes pour
         // « aucune condition » finiraient par diverger à l'affichage.
         seuilVuesFixe: p.seuilVuesFixe ?? 0,
+        // Même convention : 0 = aucun minimum.
+        minVuesParVideo: p.minVuesParVideo ?? 0,
         bonusTiers: p.bonusTiers,
         // legacy v1 — `tiersOf` en a besoin pour rendre le seuil unique des
         // barèmes d'avant les paliers.
@@ -3257,6 +3430,9 @@ export const listPricingSnapshotDrift = permissionQuery("pricing.manage")({
       montantFixe: number;
       nbVideosCible: number;
       tauxCPM: number;
+      /** Conditions de vues figées (0 = aucune) — elles changent ce que paie le fixe. */
+      seuilVuesFixe: number;
+      minVuesParVideo: number;
       /** Devise FIGÉE de cette génération (résolue) — 465 $ ne se lit pas 465 €. */
       currency: string | null;
       count: number;
@@ -3277,13 +3453,20 @@ export const listPricingSnapshotDrift = permissionQuery("pricing.manage")({
       const live = pricings.find((p) => p._id === snap.pricingId);
       if (!live) continue; // pricing supprimé : hors périmètre de la comparaison
       const snapCurrency = resolvePayCurrency(snap.currency, project?.payCurrency);
+      // Les CONDITIONS de vues en font partie : ajouter un minimum par vidéo à
+      // un barème déjà attribué laisse ses vidéos sans minimum, et c'est ici
+      // que l'écran doit le dire (puis « Appliquer à des vidéos déjà attribuées »).
+      const seuil = snap.seuilVuesFixe ?? 0;
+      const min = snap.minVuesParVideo ?? 0;
       const same =
         snap.montantFixe === live.montantFixe &&
         snap.nbVideosCible === live.nbVideosCible &&
         snap.tauxCPM === live.tauxCPM &&
+        seuil === (live.seuilVuesFixe ?? 0) &&
+        min === (live.minVuesParVideo ?? 0) &&
         snapCurrency === pricingPayCurrency(live, project);
       if (same) continue;
-      const key = `${snap.montantFixe}|${snap.nbVideosCible}|${snap.tauxCPM}|${snapCurrency ?? ""}`;
+      const key = `${snap.montantFixe}|${snap.nbVideosCible}|${snap.tauxCPM}|${seuil}|${min}|${snapCurrency ?? ""}`;
       let gens = byPricing.get(snap.pricingId);
       if (!gens) {
         gens = new Map();
@@ -3295,6 +3478,8 @@ export const listPricingSnapshotDrift = permissionQuery("pricing.manage")({
           montantFixe: snap.montantFixe,
           nbVideosCible: snap.nbVideosCible,
           tauxCPM: snap.tauxCPM,
+          seuilVuesFixe: seuil,
+          minVuesParVideo: min,
           currency: snapCurrency,
           count: 0,
           sample: [],
@@ -3325,6 +3510,8 @@ export const listPricingSnapshotDrift = permissionQuery("pricing.manage")({
             montantFixe: p.montantFixe,
             nbVideosCible: p.nbVideosCible,
             tauxCPM: p.tauxCPM,
+            seuilVuesFixe: p.seuilVuesFixe ?? 0,
+            minVuesParVideo: p.minVuesParVideo ?? 0,
             currency: pricingPayCurrency(p, project),
           },
           driftCount: gens.reduce((s, g) => s + g.count, 0),

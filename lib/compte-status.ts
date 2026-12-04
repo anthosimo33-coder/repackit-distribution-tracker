@@ -109,10 +109,6 @@ export const WARMUP_DONE_CONFIG: StatusConfig = {
   className: "border-blue-200 bg-blue-50 text-blue-700",
 };
 
-export function getWarmupDuration(plateforme: Plateforme): number {
-  return WARMUP_DURATION_FALLBACK[plateforme];
-}
-
 export function isSelectableForPublication(status: CompteStatus): boolean {
   return status === "actif";
 }
@@ -153,19 +149,26 @@ export function getEffectiveStatus(c: {
  * « warmup en cours (J+X/N) vs warmup terminé (À valider) vs statut simple »
  * pour que le JSX reste trivial dans /comptes ET la vue détail — pas de
  * duplication de cette décision d'affichage.
+ *
+ * `targetDays` = la durée RÉSOLUE PAR LE SERVEUR (servie par listComptes,
+ * listMyComptes…), OBLIGATOIRE : recalculée ici, elle retombait sur le repli de
+ * l'app pour un compte passé en warmup sans durée figée — « J+0/3 » là où le
+ * serveur en compte 7. (Le passage à « À valider » n'était pas touché : dès
+ * qu'un jour est coché, le protocole existe et sa durée est figée — schéma.)
+ * Un appelant qui ne l'a pas doit casser le typecheck, pas afficher un autre
+ * chiffre.
  */
 export function getStatusBadge(c: {
   status?: CompteStatus;
   actif?: boolean;
-  plateforme: Plateforme;
   warmupStartedAt?: number;
-  warmupProtocol?: { targetDays?: number; dailyChecks?: string[] } | null;
+  warmupProtocol?: { dailyChecks?: string[] } | null;
+  targetDays: number;
 }): StatusConfig {
   const status = getEffectiveStatus(c);
   if (status === "warmup" && c.warmupStartedAt !== undefined) {
     // ⚠️ Chantier B — décompte fondé sur les CHECKS RÉELS (pas le calendaire).
-    // Durée effective = surcharge protocole sinon défaut plateforme.
-    const target = getEffectiveWarmupDuration(c);
+    const target = c.targetDays;
     const done = c.warmupProtocol?.dailyChecks?.length ?? 0;
     if (done >= target) {
       return WARMUP_DONE_CONFIG;

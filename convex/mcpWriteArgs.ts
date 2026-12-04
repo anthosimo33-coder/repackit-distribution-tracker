@@ -184,6 +184,18 @@ export function roleBriqueDepuis(x: unknown): "hook" | "flux" | "cta" | null {
 }
 
 /**
+ * Le rôle d'une brique qu'on ALLUME, ÉTEINT ou SUPPRIME (`activer_briques`,
+ * `supprimer_briques`) : les trois pièces du script, plus la notif — tirée hors
+ * du combo, mais activable et supprimable comme elles (le banc de montage aussi).
+ */
+export function roleBriqueOuNotifDepuis(x: unknown): "hook" | "flux" | "cta" | "notif" | null {
+  const role = roleBriqueDepuis(x);
+  if (role !== null || typeof x !== "string") return role;
+  const t = plierTexte(x);
+  return t === "notif" || t === "notifs" || t === "notification" || t === "notifications" ? "notif" : null;
+}
+
+/**
  * La CLÉ d'un post dans un lien — pour retrouver une publication par le lien que
  * Claude a lu (outils `meilleurs_posts`, `validation`) quelle qu'en soit la
  * forme : l'id TikTok, le shortcode Instagram (/reel/ et /p/ confondus), l'id

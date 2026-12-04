@@ -58,6 +58,7 @@
  */
 
 import { toCount } from "./apifyItem";
+import { SNAPCHAT_GONE_LABEL } from "./postUnavailable";
 import {
   isSnapchatHost,
   parseSnapchatUrl as parse,
@@ -434,7 +435,8 @@ async function fetchPage(
   if (res.status === 404) {
     return {
       ok: false,
-      result: { kind: "gone", reason: "introuvable sur Snapchat (supprimé ou retiré de Spotlight)" },
+      // Libellé partagé avec la paie (cf convex/postUnavailable).
+      result: { kind: "gone", reason: SNAPCHAT_GONE_LABEL },
     };
   }
   if (!res.ok) {

@@ -1,8 +1,8 @@
 {
   "layout": {
     "metadata": {
-      "title": "Jarvis Creator Studio",
-      "description": "Jarvis Creator Studio — studio de distribution de contenu"
+      "title": "Jarvia Creator Studio",
+      "description": "Jarvia Creator Studio — studio de distribution de contenu"
     }
   },
   "nav": {
@@ -281,25 +281,17 @@
     "modelVideo": {
       "title": "Vidéo à reproduire",
       "playAria": "Lire la vidéo {title}",
-      "linkBadge": "Lien"
+      "linkBadge": "Lien",
+      "compactTitle": "Vidéo modèle",
+      "watch": "Regarder"
     },
     "progression": {
       "nextTier": "Prochain palier",
-      "allUnlocked": "Tous les paliers sont débloqués 🎉",
-      "ladder": "Échelle des récompenses",
-      "noTiers": "Pas encore de paliers de récompense sur ce projet.",
       "unlocked": "Débloqué",
-      "inProgress": "En cours",
       "victories": "Tes victoires",
-      "back": "Retour",
-      "title": "Ma progression",
-      "empty": "Ta progression apparaîtra ici dès tes premières vues.",
       "cumulViews": "Vues cumulées",
       "viewsToGo": "{count, plural, one {Plus que {views} vue.} other {Plus que {views} vues.}}",
-      "subtitle": "Tes vues cumulées débloquent les récompenses de {project}.",
-      "thresholdViews": "{views} vues",
-      "unlockedOn": " · débloqué le {date}",
-      "cashUnlocked": "+ {amount} débloqués"
+      "thresholdViews": "{views} vues"
     },
     "script": {
       "copyDescription": "Copier la description",
@@ -313,7 +305,12 @@
       "copyNotif": "Copier la notif",
       "hookLibreTitle": "Ton hook, avec tes mots",
       "hookLibreExamples": "Par exemple",
-      "hookLibreHint": "Garde l'idée, invente ta phrase : les exemples sont là pour t'inspirer, pas pour être récités."
+      "hookLibreHint": "Garde l'idée, invente ta phrase : les exemples sont là pour t'inspirer, pas pour être récités.",
+      "sheetTitle": "Ton script",
+      "hookLabel": "Hook · les 2 premières secondes",
+      "bodyLabel": "Corps",
+      "endLabel": "Fin",
+      "review": "Revoir le script"
     },
     "scenario": {
       "titre": "1. Récupère la conv",
@@ -341,14 +338,6 @@
     "projectSwitcher": {
       "change": "Changer de projet",
       "mine": "Mes projets"
-    },
-    "todayPost": {
-      "empty": "Aucun post planifié à venir.",
-      "seeNext": "Voir le prochain post",
-      "title": "Aujourd'hui tu postes",
-      "nothing": "Rien à poster aujourd'hui.",
-      "next": "Prochain post {date} : {format}.",
-      "nextWindow": "Prochain post {date} entre {start} et {end} : {format}."
     },
     "comptes": {
       "emptyReadOnly": "Ce créateur n'a pas encore déclaré de compte.",
@@ -439,8 +428,6 @@
         "paidIn": "{days, plural, one {Payé dans # jour (le {date})} other {Payé dans # jours (le {date})}}",
         "nextPayout": "Prochaine paie le {date}"
       },
-      "managedTitle": "Gérées par l'équipe",
-      "managedBody": "L'équipe publie ces vidéos — ouvre-les pour voir le script. Le post et les perfs arrivent dans « Mes vidéos ».",
       "onboardTitle": "Pour commencer à recevoir tes missions",
       "onboardBody": "Termine ces étapes pour activer ton compte.",
       "pendingTitle": "Ton compte est en cours de validation",
@@ -449,14 +436,11 @@
       "teamManagesBody": "Tu n'as rien à configurer. Retrouve tes vidéos et leurs performances dans « Mes vidéos ».",
       "allClearTitle": "Tout est à jour",
       "allClearBody": "Rien à faire pour le moment. Repasse de temps en temps : tes nouvelles missions et tes warmups apparaîtront ici.",
-      "warmupDoneToday": "Warmup en cours — c'est bon pour aujourd'hui ✓",
-      "warmupDailyHint": "Reviens le cocher chaque jour jusqu'au bout : c'est ce qui rend ton compte prêt à publier.",
       "nextTier": "Prochain palier",
       "seeDetail": "Voir le détail",
       "greeting": "Bonjour",
       "greetingNamed": "Bonjour {name}",
-      "subtitle": "Ce que tu as à faire pour {project}.",
-      "dueOn": "Échéance {date}"
+      "subtitle": "Ce que tu as à faire pour {project}."
     },
     "profil": {
       "method": {
@@ -495,12 +479,9 @@
       "contractSeeTerms": "Voir ma grille et mes conditions"
     },
     "assignment": {
-      "started": "C'est parti — bon tournage !",
-      "startFailed": "Impossible de démarrer la mission",
       "videoSent": "Vidéo envoyée — en attente de validation",
       "videoSendFailed": "Échec de l'envoi de la vidéo",
       "published": "Publication confirmée — paiement en route 🎉",
-      "publishFailed": "Échec de la confirmation de publication",
       "myVideo": "Ta vidéo soumise",
       "ro": {
         "todo": "Mission pas encore démarrée par le créateur.",
@@ -511,28 +492,23 @@
         "toPublishNoReview": "Publie sans validation — le créateur doit publier le jour prévu puis coller les URLs."
       },
       "redoTitle": "Vidéo à refaire",
-      "publishedPaid": "Publié et payé ✓",
-      "publishedOnly": "Publié ✓",
-      "uploadTitle": "Soumettre ta vidéo",
-      "uploadHint": "{count, plural, one {Envoie ton MP4 (non publié). L'admin la valide avant que tu la publies sur ton compte.} other {Envoie ton MP4 (non publié). L'admin la valide avant que tu la publies sur tes comptes.}}",
-      "dropHere": "Glisse ta vidéo ici",
-      "validatedPublish": "{count, plural, one {Ta vidéo est validée — publie-la sur ton compte, puis colle l'URL ci-dessous.} other {Ta vidéo est validée — publie-la sur chaque plateforme, puis colle les URLs ci-dessous.}}",
-      "noReviewPublish": "{count, plural, one {Pas de validation pour toi : tourne ta vidéo, publie-la le jour prévu sur ton compte, puis colle l'URL ci-dessous.} other {Pas de validation pour toi : tourne ta vidéo, publie-la le jour prévu sur chaque plateforme, puis colle les URLs ci-dessous.}}",
-      "publishOn": "Publie sur {platform}",
       "wrongLink": "Ce lien n'est pas un lien {platform}.",
       "managedBadge2": "Géré par l'équipe",
-      "shootHint": "Tourne ta vidéo selon le brief, puis envoie-la pour validation.",
-      "submitMine": "Soumettre ma vidéo",
       "sentAwaiting": "Vidéo envoyée — en attente de validation par l'admin.",
-      "resubmit": "Re-soumettre une vidéo",
-      "urlWrongPlatform": "L'URL pour {platform} ne correspond pas à cette plateforme.",
-      "urlIsAccount": "Le lien {platform} est un lien de profil, pas un lien de publication.",
       "profileLink": "C'est un lien de profil, pas le lien de la publication.",
       "unknownLink": "Lien non reconnu. Si c'est bien celui de ta publication, envoie-le : il sera vérifié.",
-      "confirmPublish": "Confirmer la publication",
       "managedNotice": "— l'équipe publie ce contenu. Tu n'as rien à soumettre ni à publier ; le post et ses performances apparaîtront dans « Mes vidéos ».",
       "seePostOn": "Voir le post {platform}",
-      "start": "Je commence"
+      "publishedOnly": "Publié ✓",
+      "publishedPaid": "Publié et payé ✓",
+      "sendShot": "J'ai tourné — envoyer ma vidéo",
+      "resendShot": "Envoyer la nouvelle vidéo",
+      "send": {
+        "title": "Envoi de ta vidéo",
+        "progress": "{sent} sur {total}",
+        "cancel": "Annuler l'envoi",
+        "cancelled": "Envoi annulé"
+      }
     },
     "sidebar": {
       "dashboard": "Tableau de bord",
@@ -577,18 +553,9 @@
       "bonusTiers": "Bonus paliers (cumul de vues)",
       "subtotal": "Sous-total pricing",
       "total": "Total",
-      "dueThisCycle": "Dû ce cycle",
-      "dueForCycle": "Dû pour le cycle en cours ({range})",
-      "seeProgress": "Voir ma progression",
       "liveDetail": "Détail (temps réel)",
       "pending": "En attente",
-      "title": "Mes paiements",
       "firstPayHint": "Ta première paie démarrera après ta première publication.",
-      "currentCycle": "Détail du cycle en cours",
-      "noVideoCycle": "Aucune vidéo publiée sur ce cycle pour l'instant.",
-      "history": "Historique",
-      "paidIn": "{days, plural, one {Payé dans # jour (le {date})} other {Payé dans # jours (le {date})}}",
-      "nextPayout": "Prochaine paie le {date}",
       "line": {
         "fixed": "{count, plural, one {Fixe — # vidéo publiée} other {Fixe — # vidéos publiées}}",
         "cpm": "CPM — {views} vues retenues",
@@ -602,20 +569,19 @@
         "videoBonus": "Bonus vidéo — {views} vues",
         "videoBonusCarried": "Bonus vidéo reporté — {views} vues"
       },
-      "tiersTitle": "🏆 Paliers de récompense",
-      "cumulViews": "{views} vues cumulées",
-      "viewsBefore": "{count, plural, one {Plus que {views} vue avant {reward}.} other {Plus que {views} vues avant {reward}.}}",
-      "paidLabel": "Payé",
-      "paidOn": "Payé le {date}",
-      "rewardFallback": "Récompense",
+      "cancelledLabel": "Annulé",
       "preCapNotice": "Rémunération calculée le {paid}, avant l'entrée en vigueur du plafond de 30 jours (le {effective}). Les vues acquises au-delà de 30 jours y comptent encore.",
       "fixeSeuil": {
         "gauge": "{done} / {target} vues",
         "locked": "Le fixe du mois se débloque à {target} vues cumulées sur tes vidéos du mois.",
         "unlocked": "Seuil atteint — le fixe du mois est acquis."
       },
-      "seeGrid": "Voir ma grille",
-      "videoBonusCarriedHint": "Vidéo d'un cycle déjà payé : ce palier a été atteint après le paiement, il est réglé sur ce cycle."
+      "videoBonusCarriedHint": "Vidéo d'un cycle déjà payé : ce palier a été atteint après le paiement, il est réglé sur ce cycle.",
+      "fixeMin": {
+        "title": "{count, plural, one {# vidéo sous {views} vues — fixe non dû} other {# vidéos sous {views} vues — fixe non dû}}",
+        "views": "{views} vues",
+        "rule": "Une vidéo touche son fixe à partir de {views} vues (plateformes additionnées, sur ses 30 premiers jours)."
+      }
     },
     "videos": {
       "trackingActive": "Suivi actif",
@@ -639,7 +605,6 @@
       "emptyTitle": "Aucune vidéo pour l'instant",
       "emptyBody": "Dès que tu soumets une vidéo, elle apparaît ici avec son statut, puis son suivi (vues + gain) une fois en ligne.",
       "emptyFilter": "Aucune vidéo dans ce filtre.",
-      "unavailable": "Le suivi des vidéos n'est pas disponible pour ce projet.",
       "publishedAgo": "{unit, select, today {Publié aujourd'hui} yesterday {Publié hier} days {{count, plural, one {Publié il y a # jour} other {Publié il y a # jours}}} weeks {{count, plural, one {Publié il y a # semaine} other {Publié il y a # semaines}}} months {{count, plural, one {Publié il y a # mois} other {Publié il y a # mois}}} other {{count, plural, one {Publié il y a # an} other {Publié il y a # ans}}}}",
       "submittedWaiting": "Vidéo soumise — en attente de la validation de l'équipe.",
       "payWindowClosed": "fenêtre de gain close",
@@ -660,14 +625,7 @@
       "handlePlaceholder": "@mon_compte"
     },
     "assignmentDetail": {
-      "backToDashboard": "Retour au tableau de bord",
       "notFound": "Cet assignment est introuvable.",
-      "targets": "Cibles :",
-      "target": "Cible :",
-      "mySubmission": "Ta soumission",
-      "overlayTop": "À incruster en haut de la vidéo",
-      "overlayHint": "Texte à afficher en overlay permanent à l'écran (pas à lire).",
-      "videoToShoot": "Vidéo à tourner",
       "briefGone": "Le brief de ce format n'est plus disponible.",
       "instructions": "Instructions",
       "modelVideos": "Vidéos à reproduire",
@@ -679,7 +637,11 @@
       "downloadReady": "C’est prêt : touche « Enregistrer » pour le ranger dans tes photos.",
       "downloadFailed": "Téléchargement impossible. Touche à nouveau pour ouvrir le fichier.",
       "pay": "Rémunération",
-      "progressRo": "Avancement"
+      "back": "Missions",
+      "onScreen": {
+        "label": "Texte à l'écran",
+        "hint": "En haut de la vidéo, du début à la fin. Tu ne le lis pas."
+      }
     },
     "warmupCard": {
       "checkDone": "Check du jour validé ✓",
@@ -711,12 +673,36 @@
       "subtitle": "Le guide de ton espace créateur.",
       "soonTitle": "Le guide arrive bientôt",
       "soonBody": "Le contenu de ton espace est en cours de préparation.",
-      "fallbackNotice": "Ce guide n’est disponible qu’en français pour le moment."
-    },
-    "calendar": {
-      "title": "Mon calendrier de publication",
-      "prevMonth": "Mois précédent",
-      "nextMonth": "Mois suivant"
+      "fallbackNotice": "Ce guide n’est disponible qu’en français pour le moment.",
+      "default": {
+        "subtitle": "Quatre étapes, toujours les mêmes.",
+        "steps": {
+          "receive": {
+            "title": "Tu reçois un script",
+            "body": "Il arrive dans Missions, avec le jour où le publier."
+          },
+          "shoot": {
+            "title": "Tu tournes et tu envoies",
+            "body": "Suis le script, puis envoie ta vidéo depuis la mission."
+          },
+          "review": {
+            "title": "L'équipe valide",
+            "body": "En général en 20 minutes. Si elle te demande de refaire, le motif est dans la mission."
+          },
+          "publish": {
+            "title": "Tu publies et tu colles le lien",
+            "body": "Le jour prévu, sur chaque réseau. Lien collé, la vidéo compte pour ta paie."
+          }
+        },
+        "pay": {
+          "title": "Comment tu es payée",
+          "perVideo": "par vidéo",
+          "perVideoMin": "par vidéo, dès {views} vues",
+          "cpm": "pour 1 000 vues",
+          "tier": "à {views} vues",
+          "contract": "Voir mon contrat"
+        }
+      }
     },
     "bio": {
       "confirmed": "Bio confirmée ✓",
@@ -736,15 +722,9 @@
       "body": "Ton compte n'est rattaché à aucun projet. Contacte un administrateur.",
       "notLinked": "Aucun projet rattaché à ton compte. Contacte un administrateur."
     },
-    "catchUp": {
-      "title": "À rattraper",
-      "plannedOn": "Prévu le {date} — à publier dès que possible",
-      "plannedOnWindow": "Prévu le {date} ({window}) — à publier dès que possible"
-    },
     "missions": {
       "title": "Mes missions",
       "subtitle": "Tout ce qu'il te reste à faire, jour par jour.",
-      "seeAll": "+{count} de plus — voir toutes mes missions",
       "count": "{count, plural, =1 {# mission} other {# missions}}",
       "empty": "Aucune mission en cours. Tu es à jour.",
       "emptyManaged": "Rien à produire pour l'instant — l'équipe publie sur tes comptes.",
@@ -765,7 +745,16 @@
         "todo": "À faire",
         "done": "Terminées"
       },
-      "doneEmpty": "Aucune mission publiée pour l'instant."
+      "doneEmpty": "Aucune mission publiée pour l'instant.",
+      "late": "En retard",
+      "step": {
+        "shoot": "À tourner",
+        "review": "En validation",
+        "redo": "À refaire",
+        "publish": "À publier",
+        "published": "Publiée",
+        "paid": "Payée"
+      }
     },
     "nudge": {
       "addPaymentInfo": "Ajoute tes coordonnées de paiement",
@@ -822,25 +811,9 @@
     "home": {
       "nextAction": "Ta prochaine action",
       "kind": {
-        "catchupTitle": "Publier « {name} »",
-        "catchupHint": "Prévue le {date}, pas encore publiée.",
-        "catchupOthers": "{count, plural, one {+ # autre à rattraper} other {+ # autres à rattraper}}",
-        "publishTodayTitle": "Publier « {name} »",
-        "publishTodayHint": "À publier aujourd'hui.",
-        "redoTitle": "Refaire « {name} »",
-        "redoHint": "Ta vidéo a été refusée : corrige-la et renvoie-la.",
         "warmupTitle": "{count, plural, one {Faire le check de chauffe du jour} other {Faire les # checks de chauffe du jour}}",
-        "publishTitle": "Publier « {name} »",
-        "publishHint": "Validée, à publier le {date}.",
-        "publishHintNoDate": "Validée : tu peux la publier.",
-        "publishHintNoReview": "À tourner et publier le {date}.",
-        "publishHintNoReviewNoDate": "À tourner puis publier — pas de validation pour toi.",
-        "produceTitle": "Tourner « {name} »",
-        "produceHint": "À envoyer avant le {date}",
         "waitingTitle": "{count, plural, one {Ta vidéo est en validation} other {Tes # vidéos sont en validation}}",
-        "waitingHint": "Rien à faire pour l'instant : l'équipe les regarde.",
-        "others": "{count, plural, one {+ # autre mission du même type} other {+ # autres missions du même type}}",
-        "publishTodayBefore": "À publier aujourd'hui, avant {time}."
+        "waitingHint": "Rien à faire pour l'instant : l'équipe les regarde."
       },
       "cta": {
         "open": "Ouvrir la mission",
@@ -850,11 +823,6 @@
         "warmup": "Cocher ma chauffe",
         "missions": "Voir mes missions"
       },
-      "counters": {
-        "toShoot": "à tourner",
-        "toPublish": "à publier",
-        "toRedo": "à refaire"
-      },
       "gainsTitle": "Ce cycle",
       "rank": {
         "title": "Classement du cycle",
@@ -863,38 +831,93 @@
         "first": "Tu es en tête du cycle.",
         "seeAll": "Voir le classement"
       },
-      "upcoming": "Ensuite",
-      "upcomingAll": "Toutes mes missions",
-      "dayPart": {
-        "morning": "ce matin",
-        "afternoon": "cet après-midi",
-        "evening": "ce soir"
+      "nowLabel": "À faire maintenant",
+      "when": {
+        "yesterday": "hier",
+        "today": "aujourd'hui",
+        "tomorrow": "demain"
       },
-      "chips": {
-        "streak": "{count} à l'heure"
+      "pill": {
+        "late": "{step} · prévue {day}",
+        "before": "{step} · avant {time}",
+        "planned": "{step} · {day}",
+        "due": "{step} · avant le {date}",
+        "shootAndPublish": "À tourner et publier"
+      },
+      "done": {
+        "title": "Journée bouclée",
+        "published": "{count, plural, =1 {Une vidéo publiée} =2 {Deux vidéos publiées} =3 {Trois vidéos publiées} other {# vidéos publiées}}",
+        "sentAfter": "{count, plural, =1 {une envoyée à l'équipe} =2 {deux envoyées à l'équipe} =3 {trois envoyées à l'équipe} other {# envoyées à l'équipe}}",
+        "sentOnly": "{count, plural, =1 {Une vidéo envoyée à l'équipe} =2 {Deux vidéos envoyées à l'équipe} =3 {Trois vidéos envoyées à l'équipe} other {# vidéos envoyées à l'équipe}}"
       }
     },
     "gains": {
       "title": "Gains",
-      "subtitle": "Ce que tu as gagné, et ce qui arrive.",
-      "cycle": "Cycle du {range}",
       "split": {
         "fixed": "Fixe",
         "views": "Vues",
         "bonus": "Bonus"
       },
-      "detail": "Voir le détail et l'historique",
       "tiersTitle": "Paliers de bonus",
       "toGo": "Encore {views} vues",
       "rankingTitle": "Classement du cycle",
-      "videosTitle": "Tes vidéos",
-      "videosAll": "Toutes mes vidéos",
-      "views": "{views} vues",
       "contract": {
         "title": "Mon contrat",
-        "fixe": "{amount} / {count, plural, one {# vidéo} other {# vidéos}}",
-        "cpm": "{amount} / 1 000 vues",
-        "bonus": "Bonus jusqu'à {amount} / vidéo"
+        "perVideo": "{amount} par vidéo",
+        "perThousand": "{amount} les 1 000 vues",
+        "tiers": "{count, plural, one {palier à {list} vues} other {paliers à {list} vues}}",
+        "fixed": "Par vidéo publiée",
+        "fixedMin": "Par vidéo publiée, dès {views} vues",
+        "cap": "Au plus par vidéo (fixe + vues)",
+        "tier": "Une vidéo passe {views} vues",
+        "target": "Objectif du cycle",
+        "targetValue": "{count, plural, one {# vidéo} other {# vidéos}}",
+        "seuil": "Le fixe se débloque à",
+        "seuilValue": "{views} vues sur le cycle",
+        "payout": "Versement",
+        "payoutValue": "fin de chaque cycle",
+        "signed": "Mon contrat signé",
+        "otherTerms": "Une partie des vidéos de ce cycle reste payée selon tes conditions précédentes.",
+        "rule": {
+          "platformsAdd": "Les vues de toutes les plateformes d'une même vidéo s'additionnent (TikTok + Instagram…).",
+          "window30": "Seules les vues des 30 premiers jours après la publication comptent.",
+          "warmupNoBonus": "Les posts de chauffe ne comptent pas pour les bonus.",
+          "highestTierOnly": "Une vidéo touche le palier le plus haut qu'elle atteint : les paliers ne s'additionnent pas.",
+          "tiersAdd": "Les paliers atteints par une vidéo s'additionnent.",
+          "capPerVideo": "Fixe + vues : {amount} au plus par vidéo. Les bonus s'ajoutent en plus."
+        },
+        "cpm": "Les 1 000 vues"
+      },
+      "victoriesAll": "Tout voir",
+      "victoriesLess": "Voir moins",
+      "current": "Cycle en cours",
+      "paidOn": "Versé le {date}",
+      "nextPayout": "Prochain versement le {date}",
+      "fixeVideos": "{done, plural, one {# vidéo publiée} other {# vidéos publiées}} sur {target}",
+      "fixeLocked": "Le fixe se débloque à {target} vues sur le cycle : {done} pour l'instant.",
+      "underMin": "{count, plural, one {# vidéo sous {views} vues ne compte pas pour le fixe.} other {# vidéos sous {views} vues ne comptent pas pour le fixe.}}",
+      "cpmRate": "{amount} les 1 000 vues",
+      "bonusVideos": "{count, plural, one {# vidéo a passé {views} vues} other {# vidéos ont passé {views} vues}}",
+      "bonusVideosAny": "{count, plural, one {# vidéo a passé un palier} other {# vidéos ont passé un palier}}",
+      "bonusNone": "Une vidéo à {views} vues : +{amount}",
+      "how": "Comment c'est calculé",
+      "next": {
+        "label": "Prochain palier",
+        "title": "Ta vidéo du {date} à {views} vues",
+        "progress": "{done} vues sur {target}"
+      },
+      "videos": {
+        "title": "Mes vidéos",
+        "all": "Les {count}",
+        "less": "Moins",
+        "empty": "Tes vidéos en ligne s'afficheront ici, avec ce que chacune rapporte.",
+        "line": "{date} · {views} vues",
+        "linePending": "{date} · vues en cours de calcul"
+      },
+      "payouts": {
+        "title": "Versements",
+        "videos": "{count, plural, one {# vidéo} other {# vidéos}}",
+        "tiers": "{count, plural, one {# palier} other {# paliers}}"
       }
     },
     "moi": {
@@ -910,23 +933,28 @@
       "space": "Mon espace",
       "payment": "Coordonnées de paiement",
       "paymentTodo": "À compléter",
-      "paymentDone": "Renseignées",
-      "guideHint": "Le guide du projet, étape par étape",
-      "filesHint": "Dépose tes fichiers",
-      "toolsHint": "Les outils du projet",
-      "profileHint": "Identité, langue et contrat"
+      "roleIn": "Créatrice {project}",
+      "profile": "Mon profil"
     },
     "mission": {
-      "step": {
-        "shoot": "Tourner",
-        "review": "Validation",
-        "publish": "Publier",
-        "done": "Publiée"
-      },
       "dueBefore": "À envoyer avant le {date}",
       "plannedOn": "À publier le {date}",
-      "earn": "Tu gagnes {amount} par vidéo, plus un bonus selon les vues.",
-      "back": "Mes missions"
+      "back": "Mes missions",
+      "pay": {
+        "how": "Comment c'est calculé",
+        "fixed": "Vidéo publiée",
+        "fixedMin": "Vidéo publiée, dès {views} vues",
+        "cpm": "Pour 1 000 vues",
+        "tier": "À {views} vues",
+        "upTo": "Jusqu'à",
+        "pillRange": "{min} à {max}",
+        "pillWithViews": "{amount} + vues"
+      },
+      "quoted": "« {hook} »",
+      "speech": {
+        "spoken": "Parlé",
+        "silent": "Muet"
+      }
     },
     "celebrate": {
       "publishedTitle": "Publiée !",
@@ -953,57 +981,59 @@
       "perVideo": "+{views} hier"
     },
     "publishFlow": {
-      "paste": "Coller",
       "suggestion": "C'est ce lien ?",
       "use": "Utiliser",
       "copyOpen": "Copier et ouvrir {platform}"
     },
     "install": {
       "title": "Installer l'app",
-      "hint": "Ton espace en un tap depuis l'écran d'accueil",
       "iosHint": "Touche Partager, puis « Sur l'écran d'accueil »."
     },
-    "contrat": {
-      "title": "Mon contrat",
-      "subtitle": "Ce que tu gagnes, et comment c'est calculé.",
-      "noTerms": "Ton barème n'est pas encore rattaché à ta fiche. L'équipe s'en occupe : il apparaîtra ici.",
-      "otherTerms": "Une partie des vidéos de ce cycle reste payée selon tes conditions précédentes. Leur détail est dans « Mes paiements ».",
-      "fixe": {
-        "label": "Fixe par cycle de 30 jours",
-        "forVideos": "{count, plural, one {pour # vidéo} other {pour # vidéos}}",
-        "perVideo": "soit {amount} par vidéo publiée",
-        "seuil": "Débloqué à partir de {views} vues cumulées sur tes vidéos du cycle.",
-        "progress": "{done} / {target} ce cycle",
-        "earned": "{amount} acquis",
-        "locked": "{done} / {target} vues pour débloquer"
-      },
-      "cpm": {
-        "label": "Tes vues",
-        "rate": "{amount} pour 1 000 vues",
-        "cap": "Une vidéo rapporte au plus {amount} (fixe + vues)."
-      },
-      "bonus": {
-        "label": "Bonus par vidéo",
-        "tier": "{views} vues",
-        "toNext": "encore {views}",
-        "best": "Ta meilleure vidéo ce cycle : {title}, {views} vues",
-        "bestNoTitle": "Ta meilleure vidéo ce cycle : {views} vues",
-        "none": "Aucune vidéo n'a encore atteint le premier palier ce cycle."
-      },
-      "cumul": {
-        "label": "Paliers sur ton cumul de vues",
-        "link": "Voir ma progression"
-      },
-      "rules": {
-        "title": "Les règles",
-        "platformsAdd": "Les vues de toutes les plateformes d'une même vidéo s'additionnent (TikTok + Instagram…).",
-        "window30": "Seules les vues des 30 premiers jours après la publication comptent.",
-        "warmupNoBonus": "Les posts de chauffe ne comptent pas pour les bonus.",
-        "highestTierOnly": "Une vidéo touche le palier le plus haut qu'elle atteint : les paliers ne s'additionnent pas.",
-        "tiersAdd": "Les paliers atteints par une vidéo s'additionnent.",
-        "capPerVideo": "Fixe + vues : {amount} au plus par vidéo. Les bonus s'ajoutent en plus.",
-        "paidEvery30": "Paiement à la fin de chaque cycle de 30 jours."
+    "publish": {
+      "title": "{count, plural, one {Publie sur ton compte} =2 {Publie sur tes deux comptes} other {Publie sur tes # comptes}}",
+      "body": "{count, plural, one {Colle le lien dès que la vidéo est en ligne.} =2 {Colle chaque lien dès que la vidéo est en ligne. L'une maintenant, l'autre plus tard : c'est toi qui vois.} other {Colle chaque lien dès que la vidéo est en ligne. Une maintenant, les autres plus tard : c'est toi qui vois.}}",
+      "leftOne": "{platform, select, Instagram {Plus qu'Instagram} other {Plus que {platform}}}",
+      "leftMany": "Plus que {count} plateformes",
+      "partialTonight": "{doneCount, plural, one {{done} est en ligne.} other {{done} sont en ligne.}} {leftCount, plural, one {{left} peut attendre ce soir : on te le rappelle à 20:00 si le lien n'est pas là.} other {{left} peuvent attendre ce soir : on te les rappelle à 20:00 si les liens ne sont pas là.}}",
+      "partial": "{doneCount, plural, one {{done} est en ligne.} other {{done} sont en ligne.}} {leftCount, plural, one {Colle le lien {left} dès que la vidéo y est.} other {Colle les liens {left} dès que la vidéo y est.}}",
+      "noReview": "Pas de validation pour toi : publie-la le jour prévu.",
+      "paste": "Coller le lien",
+      "later": "Plus tard",
+      "save": "Envoyer le lien",
+      "cancel": "Annuler",
+      "linkLabel": "Lien de ta vidéo {platform}",
+      "placeholder": "Colle le lien ici",
+      "linkedAt": "Publiée à {time}",
+      "linkedOn": "Publiée le {date} à {time}",
+      "recognized": "Lien reconnu",
+      "failed": "Le lien n'a pas été enregistré.",
+      "done": {
+        "title": "{count, plural, one {Publiée} other {Publiée partout}}",
+        "at": "{platform} à {time}",
+        "on": "{platform} le {date} à {time}",
+        "paid": "Payée",
+        "gain": "+{added} · ton cycle passe à {total}",
+        "nextToday": "Ensuite, aujourd'hui",
+        "next": "Ensuite",
+        "seeMission": "Voir la mission"
       }
+    },
+    "missionResult": {
+      "aria": "Ce que la vidéo a fait",
+      "viewsPending": "Vues en cours de relevé",
+      "nextTier": "Prochain palier : {views} vues",
+      "toward": "Vers {views} vues",
+      "toGo": "Encore {views} vues",
+      "detail": "Le détail",
+      "base": "Vidéo publiée",
+      "tierReached": "Palier {views} vues atteint",
+      "post": "{platform} · {views} vues",
+      "postPending": "{platform} · vues en cours de relevé",
+      "see": "Voir",
+      "capped": "Gain maximum atteint sur cette vidéo.",
+      "windowClosed": "Plus de 30 jours : {views} vues suivies en plus, sans gain.",
+      "viewsWord": "vues",
+      "earned": "{gain} gagnés"
     }
   },
   "status": {
@@ -1027,6 +1057,7 @@
     },
     "calendar": {
       "on_time": "À l'heure",
+      "early": "En avance",
       "late": "En retard",
       "missed": "Manqué",
       "scheduled": "Prévu"
@@ -1465,6 +1496,8 @@
     "ERR_PAYMENT_NOT_FOUND": "Paiement introuvable.",
     "ERR_PAYMENT_NOT_PAID": "Ce cycle n'est pas marqué payé.",
     "ERR_PAYMENT_REVERT_USED": "Ce cycle a déjà été annulé une fois : la seconde annulation n'existe pas.",
+    "ERR_PAYMENT_DUE_CANCELLED": "Ce dû a été effacé : rétablis-le avant de le payer ou d'y verser un acompte.",
+    "ERR_PAYMENT_NOT_CANCELLED": "Ce cycle n'a pas de dû effacé à rétablir.",
     "ERR_PAYOUT_DAY_INVALID": "Le jour de paie doit être un entier entre 1 et 28.",
     "ERR_PAY_CYCLE_LOCKED": "Le cycle de paie{hasRange, select, yes { du {startDate} au {endDate}} other {}} de ce post est clos{paid, select, yes {, payé le {paidDate}} other { (déjà payé)}} : {what} y est figé. Le montant déjà versé n'est jamais recalculé — modifier ce réglage ferait diverger l'affichage de ce qui a réellement été payé.",
     "ERR_PERMISSION_DENIED": "Cette action ne t'est pas accordée. Demande le droit à un administrateur.",
@@ -1741,7 +1774,13 @@
       "studio": "Le studio",
       "creators": "Pour les créateurs",
       "faq": "FAQ",
-      "signIn": "Se connecter"
+      "signIn": "Se connecter",
+      "main": "Navigation principale",
+      "menu": "Menu",
+      "menuOpen": "Ouvrir le menu",
+      "menuClose": "Fermer le menu",
+      "language": "Langue",
+      "languageCurrent": "Langue : {name}"
     },
     "hero": {
       "label": "Jarvia · studio d'apps · espace créateurs",
@@ -1787,7 +1826,7 @@
         "views": "Vues cumulées",
         "accounts": "Comptes TikTok et Instagram",
         "creators": "Créateurs actifs",
-        "since": "Chiffres en direct du studio · depuis {date}"
+        "live": "Chiffres en direct du studio"
       },
       "nextLabel": "Prochaine app",
       "nextBody": "En préparation au studio."
@@ -1813,16 +1852,36 @@
         "body": "Fixe, CPM et bonus : tu vois ce qui t'est dû, cycle par cycle, et le prochain palier à débloquer."
       }
     },
-    "space": {
-      "label": "Ton espace",
-      "title1": "Chaque mission. Chaque post.",
-      "title2": "Un seul espace.",
-      "body": "Ce que tu vois en te connectant : ta prochaine action, les missions qui suivent, et où tu en es de tes gains.",
-      "caption": "Capture réelle de l'espace créateur · données de démonstration",
-      "altDesktop": "Écran Aujourd'hui de l'espace créateur, sur ordinateur",
-      "altScript": "Écran d'une mission avec son script, sur téléphone",
-      "altGains": "Écran Gains, sur téléphone",
-      "altToday": "Écran Aujourd'hui de l'espace créateur, sur téléphone"
+    "paid": {
+      "label": "Paiements réels",
+      "title": "Ce qu'elles ont perçu.",
+      "body": "Des paiements reçus par nos créatrices, en capture. On a flouté les noms de famille et les IBAN, rien d'autre.",
+      "wallLabel": "Captures de paiements",
+      "listCaption": "Jarvia · onglet Paiements",
+      "altPayment": "Paiement de {amount} à {name}, le {date}",
+      "altStatement": "Relevé bancaire : deux paiements à des créatrices",
+      "altList": "Onglet Paiements de Jarvia : paiements réglés aux créatrices",
+      "student": "étudiante",
+      "studentAge": "{age} ans · étudiante",
+      "period": {
+        "first": "son premier mois",
+        "second": "son deuxième mois",
+        "september": "en septembre"
+      },
+      "facts": {
+        "delay": {
+          "title": "J+30",
+          "body": "Ton premier paiement tombe 30 jours après ton premier post publié."
+        },
+        "transfer": {
+          "title": "Par virement",
+          "body": "Directement sur ton compte bancaire, comme ceux-ci."
+        },
+        "start": {
+          "title": "0 abonné",
+          "body": "Lorena a démarré sur un compte neuf le 11 octobre. Un mois plus tard, 1 080 €."
+        }
+      }
     },
     "how": {
       "label": "Comment ça marche",

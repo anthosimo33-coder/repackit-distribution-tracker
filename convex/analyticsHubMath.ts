@@ -207,8 +207,24 @@ export interface CoherenceInputs {
   reachSteps: FunnelStepInput[];
   /** Nb de devises encaissées (>1 ⇒ jamais sommées). */
   currencyCount: number;
-  /** Clients selon le dashboard (PostHog subscription_completed). null si absent. */
+  /** Nouveaux abonnés au bout du tunnel séquentiel. */
   dashboardClients: number | null;
+  /**
+   * Nouveaux abonnés PostHog (personnes, HORS renouvellements) : le côté PostHog
+   * du contrôle « Clients dashboard vs Whop ». Absent ⇒ contrôle en attente.
+   */
+  posthogNewClients?: number | null;
+  /**
+   * Ce qui sépare la Σ des nouveaux clients/jour (`dailyClientsSum`) de
+   * `posthogNewClients` : une personne compte une fois PAR JOUR où elle émet.
+   * Σ attendue = posthogNewClients + extraDays. Absent ⇒ comparaison au total.
+   */
+  posthogNewClientsDays?: {
+    extraDays: number;
+    multiDayPersons: number;
+    /** Personnes vues plusieurs jours sur UN SEUL abonnement (membership_id). */
+    multiDayOneMembership: number;
+  };
   /**
    * Membres payants Whop COMPARABLES : ancrés sur la MÊME fenêtre que le cache
    * PostHog (paiement ≤ dernière synchro) et hors memberships antérieurs à
@@ -399,11 +415,11 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
   // compte d'ABONNEMENTS transforme chaque personne à deux abonnements en faux
   // écart, et l'écart ne peut alors que croître avec le volume.
   //
-  // Côté PostHog on prend l'ATTEINTE BRUTE (personnes ayant émis
-  // subscription_completed), pas le tunnel séquentiel : un client qui paie sans
-  // checkout tracké reste un client, et le manque de tracking amont a déjà son
-  // propre contrôle (`subscription_double_instrumentation`). Le séquentiel ne
-  // sert de repli que s'il est la seule chose disponible — et le détail le dit.
+  // Côté PostHog : les personnes ayant émis un subscription_completed HORS
+  // renouvellement (`posthogNewClients`), pas une étape du funnel. L'atteinte
+  // brute comme le séquentiel comptent les renouvellements, dont ceux de
+  // clients acquis avant la fenêtre que Whop, lui, exclut — l'écart grossissait
+  // alors d'un cycle de facturation à l'autre sans que rien ne dérive.
   //
   // Masquage SEULEMENT si les DEUX seuils sont franchis (% ET absolu) : sur
   // petits nombres, ±1-2 clients ne suspend rien.
@@ -413,7 +429,6 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
   if (ecart !== null) {
     const rec = i.windowReconciliation;
     const {
-      posthogReach,
       posthogClients,
       signed,
       unexplained,
@@ -448,9 +463,6 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
         `${i.whopMembers} abonnements pour ${i.whopClients} personnes`,
       );
     }
-    if (posthogReach === null) {
-      causes.push("côté PostHog : tunnel séquentiel (atteinte brute absente)");
-    }
     if (i.whopExcludedPre && i.whopExcludedPre > 0) {
       causes.push(`${i.whopExcludedPre} antérieur(s) à l'instrumentation exclu(s)`);
     }
@@ -459,8 +471,8 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
     }
     const base =
       signed === 0
-        ? `écart 0 — ${posthogClients} personnes des deux côtés`
-        : `${posthogClients} personnes vs ${i.whopClients} (écart ${Math.abs(signed)}${
+        ? `écart 0 — ${posthogClients} nouveaux clients (personnes) des deux côtés`
+        : `${posthogClients} nouveaux clients (personnes) vs ${i.whopClients} (écart ${Math.abs(signed)}${
             rec ? "" : `, ${pct} %`
           })`;
     checks.push({
@@ -511,23 +523,42 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
     }
   }
 
-  // Défaut d'instrumentation : subscription_completed compté DEUX FOIS (client +
-  // serveur). L'atteinte brute dépasse le séquentiel — on l'EXPOSE (le garde-fou
-  // s'ancre sur le séquentiel, mais on ne masque pas le vrai problème).
+  // Nouveaux clients PostHog absents du tunnel séquentiel : une étape amont
+  // (visite, inscription, paywall, checkout) manque sur la fenêtre. Ce contrôle
+  // s'intitulait « subscription_completed compté en double » et opposait
+  // l'atteinte brute au séquentiel en accusant la double émission client +
+  // serveur — or ce sont des PERSONNES distinctes : une double émission ne peut
+  // pas en ajouter une. Relevé du 03/12, brut 1 063 vs séquentiel 865 : 108
+  // personnes n'avaient fait que RENOUVELER, 90 nouveaux clients n'avaient pas
+  // tout leur parcours tracké (65 sans inscription, 44 sans checkout, 31 sans
+  // paywall, 15 sans visite), et la double émission n'y était pour rien.
   const reachClients = stepBy(i.reachSteps, "subscription_completed");
   const seqClients = stepBy(i.sequentialSteps, "subscription_completed");
-  if (reachClients !== null && seqClients !== null && reachClients > seqClients) {
+  const newClients = i.posthogNewClients ?? null;
+  if (newClients !== null && seqClients !== null && newClients > seqClients) {
+    // Nul depuis que les funnels excluent les renouvellements (03/12) ; reste
+    // vrai pour un cache de funnel écrit avant.
+    const renewalOnly =
+      reachClients !== null && reachClients > newClients ? reachClients - newClients : 0;
     checks.push({
-      key: "subscription_double_instrumentation",
-      label: "subscription_completed compté en double",
+      key: "new_clients_without_full_path",
+      label: "Nouveaux clients sans parcours complet",
       status: "info",
-      detail: `atteinte brute ${reachClients} vs séquentiel ${seqClients} (écart ${reachClients - seqClients}) — émis côté client ET serveur, à dédupliquer côté app`,
+      detail:
+        `${newClients} nouveaux clients PostHog, ${seqClients} au bout du tunnel séquentiel : ` +
+        `${newClients - seqClients} sans parcours complet sur la fenêtre (visite, inscription, paywall ou checkout absent)` +
+        (renewalOnly > 0
+          ? ` · l'atteinte brute (${reachClients}) compte en plus ${renewalOnly} personne(s) qui n'ont fait que renouveler`
+          : ""),
     });
   }
 
-  // Σ des valeurs quotidiennes ≤ total sur la même période. Une somme de jours qui
-  // dépasse le total = double comptage inter-jours (le défaut qui gonflait 25 en 54).
-  pushSumCheck(checks, "sum_daily_clients_le_total", "Σ clients/jour ≤ total", i.dailyClientsSum, reachClients);
+  // Σ des nouveaux clients/jour : la série compte une personne UNE FOIS PAR
+  // JOUR où elle émet. Elle se comparait à l'atteinte brute, renouvellements
+  // compris — une autre population. Elle se compare désormais à ce qu'elle
+  // doit valoir ; au-delà, c'est un double comptage (le défaut qui gonflait 25
+  // en 54).
+  pushNewClientsDaySumCheck(checks, i.dailyClientsSum, newClients, i.posthogNewClientsDays);
   pushSumCheck(checks, "sum_daily_signups_le_total", "Σ inscrits/jour ≤ total", i.dailySignupsSum, stepBy(i.reachSteps, "signup_completed"));
 
   // Cohérence CROISÉE PAR JOUR entre deux CARTES qui montrent la même notion
@@ -1109,6 +1140,58 @@ function pushSumCheck(
   });
 }
 
+/**
+ * « Σ nouveaux clients/jour » contre ce qu'elle DOIT valoir : les nouveaux
+ * clients de la fenêtre, plus un jour par jour supplémentaire où une même
+ * personne réémet (deuxième abonnement, ou même abonnement revu un autre jour).
+ * Relevé du 03/12 : Σ 1 221 = 955 + 266, portés par 181 personnes (93 à
+ * plusieurs abonnements, 88 à un seul) — exact. Écart dans un sens ou dans
+ * l'autre jugé avec les seuils de `pushSumCheck` : au-dessus, double comptage ;
+ * en dessous, une série quotidienne qui perd des jours (troncature).
+ *
+ * Sans la décomposition (cache d'avant son ajout) : comparaison au seul total.
+ */
+function pushNewClientsDaySumCheck(
+  checks: CoherenceCheck[],
+  sum: number | null | undefined,
+  persons: number | null,
+  days: CoherenceInputs["posthogNewClientsDays"],
+): void {
+  const key = "sum_daily_clients_le_total";
+  const label = "Σ nouveaux clients/jour";
+  if (sum == null || persons === null) return;
+  if (!days) {
+    pushSumCheck(checks, key, label, sum, persons);
+    return;
+  }
+  const expected = persons + days.extraDays;
+  const ratio = expected > 0 ? sum / expected : sum > 0 ? Infinity : 1;
+  const ecart = Math.max(ratio, ratio > 0 ? 1 / ratio : Infinity);
+  const repartition =
+    days.multiDayPersons > 0
+      ? `${persons} nouveaux clients + ${days.extraDays} jour(s) de plus pour ${days.multiDayPersons} personne(s) vue(s) plusieurs jours, dont ${days.multiDayOneMembership} sur un seul abonnement`
+      : `${persons} nouveaux clients, chacun un seul jour`;
+  const status = ecart > 1.5 ? "violation" : ecart > 1.05 ? "info" : "ok";
+  // Les deux agrégats sortent de deux requêtes du même cron, à quelques
+  // secondes d'écart : ±quelques jours-personnes sont du décalage, pas un
+  // défaut. Le diagnostic ne s'écrit qu'au-delà des seuils.
+  const diagnostic =
+    status === "ok"
+      ? ""
+      : sum > expected
+        ? " — double comptage"
+        : " — la série quotidienne perd des jours";
+  checks.push({
+    key,
+    label,
+    status,
+    detail:
+      sum === expected
+        ? `Σ jours ${sum} = ${repartition}`
+        : `Σ jours ${sum} pour ${expected} attendus (${repartition})${diagnostic}`,
+  });
+}
+
 // ─── Évolution vs période précédente ─────────────────────────────────────────
 
 // Défini dans convex/unitEconomics.ts (partagé avec les outils MCP).
@@ -1588,25 +1671,24 @@ export function payDelay(rows: readonly CheckoutDeviceRow[]): {
  * orphelins en rouge, qui étaient les 9 abonnements en double de clients
  * existants (8 personnes en ont 2, une en a 3). Aucun paiement orphelin.
  *
- * Côté applicatif on prend l'atteinte brute (personnes ayant émis
- * subscription_completed) et non le tunnel séquentiel : un client qui paie
- * sans checkout tracké a bien un abonnement applicatif.
+ * Côté applicatif : les NOUVEAUX abonnés (subscription_completed hors
+ * renouvellement), la population que compte Whop. L'atteinte brute du funnel,
+ * lue ici jusqu'au 2026-12-03, comptait aussi les renouvellements de clients
+ * acquis avant la fenêtre : 1 064 « abonnés app » pour 940 clients Whop, un
+ * écart négatif qui pouvait masquer de vrais paiements orphelins.
  */
 export function whopWithoutAppAccess(
   c:
     | {
         whopClients: number | null;
-        dashboardClients: number | null;
-        reachSteps: readonly { key: string; count: number }[];
+        posthogNewClients?: number | null;
       }
     | undefined,
 ): { whop: number; app: number; gap: number } | null {
   if (!c || c.whopClients === null) return null;
-  const reach =
-    c.reachSteps.find((s) => s.key === "subscription_completed")?.count ??
-    c.dashboardClients;
-  if (reach === null) return null;
-  return { whop: c.whopClients, app: reach, gap: c.whopClients - reach };
+  const app = c.posthogNewClients ?? null;
+  if (app === null) return null;
+  return { whop: c.whopClients, app, gap: c.whopClients - app };
 }
 
 export interface ActivationRow {

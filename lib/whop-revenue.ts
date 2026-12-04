@@ -109,6 +109,13 @@ export interface WhopPaymentLike {
   netAmount: number;
   refundedAmount: number;
   currency?: string;
+  /**
+   * TVA (taxe de vente) que Whop prélève et reverse lui-même — comprise dans
+   * `grossAmount` quand le prix est TTC (`tax_behavior: "inclusive"`). Ce n'est
+   * PAS un frais : sans elle, brut − net la rangeait dans les « frais Whop »
+   * (23,8 % au lieu de 7,1 % sur Kopycat, 03/12/2026). Absente = aucune taxe.
+   */
+  taxAmount?: number;
 }
 
 /**
@@ -185,11 +192,13 @@ export interface WhopCurrencyRevenue {
   currency: string;
   /** PILOTAGE — Σ contributions nettes (après frais Whop ET remboursements). */
   net: number;
-  /** Σ brut des paiements encaissés. */
+  /** Σ brut des paiements encaissés (TTC : TVA comprise s'il y en a). */
   gross: number;
+  /** Σ TVA prélevée et reversée par Whop (`taxAmount`) — hors frais. */
+  tax: number;
   /**
-   * Frais EFFECTIFS = brut − net settlé (Σ netAmount). JAMAIS `feeAmount`, qui
-   * est à 0 partout en prod et n'est pas fiable (règle A5). Exclut les
+   * Frais EFFECTIFS = brut − TVA − net settlé (Σ netAmount). JAMAIS `feeAmount`,
+   * qui est à 0 partout en prod et n'est pas fiable (règle A5). Exclut les
    * remboursements (calculé sur le net settlé, avant remboursement).
    */
   fees: number;
@@ -208,7 +217,9 @@ export interface WhopRevenueSummary {
   /** PILOTAGE — Σ contributions nettes. 0 si plusieurs devises (voir mixedCurrency). */
   net: number;
   gross: number;
-  /** Frais effectifs (brut − net settlé), jamais feeAmount. 0 si mixte. */
+  /** TVA reversée par Whop, hors frais. 0 si mixte. */
+  tax: number;
+  /** Frais effectifs (brut − TVA − net settlé), jamais feeAmount. 0 si mixte. */
   fees: number;
   /** Taux de frais (fraction 0–1). null si brut nul OU devises mixtes. */
   feeRate: number | null;
@@ -378,6 +389,7 @@ export function summarizeWhopRevenue(
 ): WhopRevenueSummary {
   type Acc = {
     gross: number;
+    tax: number;
     netSettled: number;
     net: number;
     refunded: number;
@@ -392,6 +404,7 @@ export function summarizeWhopRevenue(
     if (!a) {
       a = {
         gross: 0,
+        tax: 0,
         netSettled: 0,
         net: 0,
         refunded: 0,
@@ -421,6 +434,7 @@ export function summarizeWhopRevenue(
     }
     if (isSecuredRevenue(p.status)) {
       a.gross = round2(a.gross + finite(p.grossAmount));
+      a.tax = round2(a.tax + Math.max(0, finite(p.taxAmount ?? 0)));
       a.netSettled = round2(a.netSettled + finite(p.netAmount));
       a.net = round2(a.net + whopNetContribution(p));
       a.paymentCount += 1;
@@ -429,11 +443,14 @@ export function summarizeWhopRevenue(
 
   const byCurrency: WhopCurrencyRevenue[] = [...buckets.entries()].map(
     ([currency, a]) => {
-      const fees = round2(a.gross - a.netSettled);
+      // La TVA sort de l'écart brut − net : Whop la reverse à l'État, ce
+      // n'est pas ce qu'il prend pour lui.
+      const fees = round2(a.gross - a.netSettled - a.tax);
       return {
         currency,
         net: a.net,
         gross: a.gross,
+        tax: a.tax,
         fees,
         feeRate: a.gross > 0 ? Math.round((fees / a.gross) * 10000) / 10000 : null,
         refunded: a.refunded,
@@ -482,13 +499,15 @@ export function summarizeWhopRevenue(
       );
     const gross = sum((c) => c.gross);
     const net = sum((c) => c.net);
+    const tax = sum((c) => c.tax);
     return {
       net: round2(net),
       gross: round2(gross),
+      tax: round2(tax),
       fees: round2(sum((c) => c.fees)),
       // Le taux de frais est un RATIO : il survit à la conversion, contrairement
       // aux montants. Recalculé sur les totaux convertis plutôt que moyenné.
-      feeRate: gross > 0 ? round2((gross - net) / gross) : null,
+      feeRate: gross > 0 ? round2((gross - net - tax) / gross) : null,
       refunded: round2(sum((c) => c.refunded)),
       disputed: round2(sum((c) => c.disputed)),
       paymentCount,
@@ -514,6 +533,7 @@ export function summarizeWhopRevenue(
     return {
       net: 0,
       gross: 0,
+      tax: 0,
       fees: 0,
       feeRate: null,
       refunded: 0,
@@ -552,6 +572,7 @@ export function summarizeWhopRevenue(
   return {
     net: one ? one.net : 0,
     gross: one ? one.gross : 0,
+    tax: one ? one.tax : 0,
     fees: one ? one.fees : 0,
     feeRate: one ? one.feeRate : null,
     refunded,

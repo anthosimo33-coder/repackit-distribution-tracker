@@ -1,81 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useMutation } from "convex/react";
-import { celebrate } from "@/lib/celebrate";
-import { haptic } from "@/lib/haptics";
-import { suggestedPostUrl } from "@/lib/clipboard-post-url";
-import { estimateMissionEarnings } from "@/lib/pricing-engine";
+import { useState } from "react";
+import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { VideoUploader, type UploadedVideo } from "@/components/VideoUploader";
 import { VideoExample } from "@/components/formats/VideoExample";
 import { StreamPlayer } from "@/components/formats/StreamPlayer";
-import {
-  Loader2Icon,
-  PlayIcon,
-  UploadIcon,
-  SendIcon,
-  ClockIcon,
-  CheckCircle2Icon,
-  ExternalLinkIcon,
-  UsersIcon,
-  ClipboardPasteIcon,
-} from "lucide-react";
-import { toast } from "sonner";
-import { useConvexError } from "@/lib/use-convex-error";
-import { isRecognizedPostUrl } from "@/lib/post-url-recognized";
-import { publishUrlIssue, type PostUrlPlatform } from "@/convex/postUrlShape";
+import { ClockIcon, ExternalLinkIcon, UsersIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { usePostLinkResolver } from "@/lib/use-post-link-resolver";
-import type { Plateforme } from "@/convex/platforms";
+import { PublishTargets, type PublishTarget } from "@/components/portal/PublishTargets";
+import { PublishDone } from "@/components/portal/PublishDone";
+import { SendVideo } from "@/components/portal/SendVideo";
 
 /**
  * Workflow EN DEUX TEMPS côté créateur :
- *   todo → « Je commence » → in_progress
- *   → « Soumettre ma vidéo » (upload MP4 modal) → video_submitted (en revue)
- *   → [refus] video_rejected (feedback) → re-upload → video_submitted
- *   → [validée] to_publish → publie sur CHAQUE plateforme + colle les URLs → published.
+ *   todo / in_progress → « J'ai tourné — envoyer ma vidéo » (SendVideo : la
+ *   galerie, l'envoi, la mission commencée au passage) → video_submitted
+ *   → [refus] video_rejected (feedback) → renvoi → video_submitted
+ *   → [validée] to_publish → colle le lien de CHAQUE plateforme, une à la fois
+ *     (PublishTargets → publishOneTarget) → au dernier lien, published (PublishDone).
  * Créatrice de confiance : la mission NAÎT en to_publish (`reviewSkippedFrom`),
  * elle colle directement ses liens (cf convex/videoReviewSkip).
- * Le PAIEMENT se déclenche à `published` (confirmPublication), 1 base PAR POST.
+ * La vidéo compte pour la PAIE au dernier lien seulement (règle serveur).
  */
 
-type Platform = Plateforme;
-type Target = {
-  platform: Platform;
-  accountHandle: string | null;
-  publishedUrl: string | null;
-  publishedAt: number | null;
-};
-
-/** Bouton d'action TACTILE : pleine largeur + 44px sur mobile, normal en desktop. */
-const ACTION_BTN = "h-11 w-full text-base sm:h-9 sm:w-auto sm:text-sm";
-
-function placeholderFor(p: Platform): string {
-  switch (p) {
-    case "TikTok":
-      return "https://www.tiktok.com/@toi/video/…";
-    case "Instagram":
-      return "https://www.instagram.com/p/…";
-    case "YouTube":
-      return "https://www.youtube.com/watch?v=…";
-    case "Facebook":
-      return "https://www.facebook.com/reel/…";
-    case "Snapchat":
-      return "https://www.snapchat.com/spotlight/…";
-  }
-}
+type Target = PublishTarget;
 
 export function AssignmentActions({
   assignment,
@@ -84,7 +33,7 @@ export function AssignmentActions({
   submittedVideoUrl,
   submittedVideoMimeType,
   readOnly = false,
-  missionName,
+  resultShown = false,
 }: {
   assignment: Doc<"assignments">;
   targets: Target[];
@@ -93,80 +42,37 @@ export function AssignmentActions({
   submittedVideoMimeType?: string | null;
   /** Admin view-as : aucune action ; l'état du workflow est rendu en lecture. */
   readOnly?: boolean;
-  /** Nom de la mission, repris par la célébration de publication. */
-  missionName?: string;
+  /**
+   * La fiche montre déjà les vues et les gains de la vidéo publiée
+   * (MissionResult) : « Publiée partout » ne se montre plus qu'à la fin du
+   * dernier lien.
+   */
+  resultShown?: boolean;
 }) {
-  const showError = useConvexError();
   const t = useTranslations("portal");
   // Alias STABLE : les `.map((t) => …)` de ce fichier nomment leur cible `t` et
   // masquent le hook à l'intérieur. Renommer le paramètre toucherait beaucoup
   // plus de lignes qu'un alias, pour le même résultat.
   const tr = t;
-  const start = useMutation(api.assignments.startAssignment);
-  const submitVideo = useMutation(api.assignments.submitVideo);
-  const confirmPublication = useMutation(api.assignments.confirmPublication);
-  const resolveLinks = usePostLinkResolver();
-
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [urls, setUrls] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  // Lien de publication trouvé dans le presse-papiers, par plateforme.
-  const [clipSuggest, setClipSuggest] = useState<Record<string, string>>({});
-
-  // « C'EST CE LIEN ? » — au retour sur l'écran (elle revient de TikTok), on
-  // regarde le presse-papiers et on propose le lien qui s'y trouve.
-  //
-  // ⚠️ SEULEMENT SI LA LECTURE EST DÉJÀ AUTORISÉE. Lire sans permission ferait
-  // surgir une demande du navigateur à chaque retour sur l'onglet — une
-  // interruption, pas une aide. La première autorisation se donne en touchant
-  // « Coller » (un geste explicite) ; ensuite, la suggestion arrive seule.
-  useEffect(() => {
-    if (assignment.status !== "to_publish" || readOnly || assignment.managedByAdmin) return;
-    let alive = true;
-    async function probe() {
-      try {
-        const perm = await navigator.permissions?.query({
-          name: "clipboard-read" as PermissionName,
-        });
-        if (!perm || perm.state !== "granted") return;
-        const text = await navigator.clipboard.readText();
-        if (!alive) return;
-        const next: Record<string, string> = {};
-        for (const target of targets) {
-          const found = suggestedPostUrl(text, target.platform);
-          if (found) next[target.platform] = found;
-        }
-        setClipSuggest(next);
-      } catch {
-        /* navigateur sans API de permission, ou lecture refusée : pas de suggestion */
-      }
-    }
-    void probe();
-    const onBack = () => {
-      if (document.visibilityState === "visible") void probe();
-    };
-    document.addEventListener("visibilitychange", onBack);
-    window.addEventListener("focus", onBack);
-    return () => {
-      alive = false;
-      document.removeEventListener("visibilitychange", onBack);
-      window.removeEventListener("focus", onBack);
-    };
-  }, [assignment.status, assignment.managedByAdmin, readOnly, targets]);
-
-  /** « Coller » : le geste qui autorise la lecture, et remplit le champ. */
-  async function pasteInto(platform: Platform) {
-    try {
-      const text = await navigator.clipboard.readText();
-      // Lien reconnu → on le garde propre ; sinon le texte brut, que la
-      // vérification du champ commentera (profil, mauvaise plateforme).
-      const value = suggestedPostUrl(text, platform) ?? text.trim();
-      setUrls((prev) => ({ ...prev, [platform]: value }));
-      haptic("tap");
-    } catch {
-      /* lecture refusée : le champ reste modifiable à la main */
-    }
-  }
+  // FIN DE MISSION (maquette A4) : « +5 € · ton cycle passe à 85 € » se lit
+  // comme l'écart du dû du cycle entre AVANT le dernier lien et après. Lu
+  // seulement quand il peut servir (à publier, ou juste publiée) — pas sur
+  // chaque fiche ouverte.
+  const [justPublished, setJustPublished] = useState(false);
+  const [dueBefore, setDueBefore] = useState<number | null>(null);
+  const [now] = useState(() => Date.now());
+  const payments = useQuery(
+    api.payments.getMyPayments,
+    !readOnly && (assignment.status === "to_publish" || justPublished)
+      ? { projectId }
+      : "skip",
+  );
+  const cycleDue = (() => {
+    if (!payments) return null;
+    const cycle =
+      payments.find((p) => now >= p.cycleStart && now < p.cycleEnd) ?? payments[0] ?? null;
+    return cycle?.totalDue ?? 0;
+  })();
 
   const s = assignment.status;
   // Publie SANS VALIDATION (créatrice de confiance, cf convex/videoReviewSkip) :
@@ -177,93 +83,6 @@ export function AssignmentActions({
   // Compte GÉRÉ par l'équipe : la créatrice ne soumet ni ne publie rien (l'admin
   // le fait). Rendu en LECTURE seule + marqueur, quel que soit readOnly.
   const managed = assignment.managedByAdmin === true;
-
-  async function handleStart() {
-    setBusy(true);
-    try {
-      await start({ projectId, id: assignment._id });
-      toast.success(t("assignment.started"));
-    } catch (e) {
-      toast.error(showError(e, t("assignment.startFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleUploaded(v: UploadedVideo) {
-    setBusy(true);
-    try {
-      await submitVideo({
-        projectId,
-        id: assignment._id,
-        storageId: v.storageId,
-        mimeType: v.mimeType,
-      });
-      setUploadOpen(false);
-      toast.success(t("assignment.videoSent"));
-    } catch (e) {
-      toast.error(showError(e, t("assignment.videoSendFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleConfirm(e: React.FormEvent) {
-    e.preventDefault();
-    // Garde client : on ne refuse QUE ce qui est prouvé faux — mauvaise
-    // plateforme, ou lien de profil. Un format d'URL non reconnu PASSE : c'est
-    // au serveur de trancher, et il est permissif. L'inverse — une liste
-    // blanche de formats côté client — a bloqué des créatrices pendant des
-    // semaines sur des liens parfaitement valides (cf convex/postUrlShape.ts).
-    for (const t of targets) {
-      const issue = publishUrlIssue(
-        (urls[t.platform] ?? "").trim(),
-        t.platform as PostUrlPlatform,
-      );
-      if (issue !== null) {
-        toast.error(
-          tr(
-            issue === "account-url"
-              ? "assignment.urlIsAccount"
-              : "assignment.urlWrongPlatform",
-            { platform: t.platform },
-          ),
-        );
-        return;
-      }
-    }
-    setBusy(true);
-    try {
-      await confirmPublication({
-        projectId,
-        id: assignment._id,
-        // Liens courts TikTok résolus AVANT l'envoi : la garde « déjà rattaché
-        // à une autre mission » ne reconnaît la vidéo que sur l'URL canonique.
-        urls: await resolveLinks.urls(
-          targets.map((t) => ({
-            platform: t.platform,
-            url: (urls[t.platform] ?? "").trim(),
-          })),
-        ),
-      });
-      // Le moment de fierté de la mission : il se CÉLÈBRE (confettis, vibration,
-      // gain par vidéo) au lieu d'un toast qui passe inaperçu.
-      const perVideo = assignment.pricingSnapshot
-        ? estimateMissionEarnings(assignment.pricingSnapshot, 0).fixed
-        : null;
-      celebrate({
-        kind: "published",
-        missionName: missionName ?? "",
-        perVideo: perVideo && perVideo > 0 ? perVideo : null,
-      });
-      setUrls({});
-      setClipSuggest({});
-    } catch (err) {
-      toast.error(showError(err, t("assignment.publishFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const streamUid = assignment.submittedVideoStreamUid;
   const streamStatus = assignment.submittedVideoStreamStatus;
@@ -360,14 +179,29 @@ export function AssignmentActions({
           </>
         )}
         {s === "to_publish" && (
-          <ReadOnlyState
-            tone="emerald"
-            label={
-              noReview
-                ? t("assignment.ro.toPublishNoReview")
-                : t("assignment.ro.toPublish")
-            }
-          />
+          <>
+            <ReadOnlyState
+              tone="emerald"
+              label={
+                noReview
+                  ? t("assignment.ro.toPublishNoReview")
+                  : t("assignment.ro.toPublish")
+              }
+            />
+            {/* Une plateforme déjà collée (publication une à une). */}
+            {publishedTargets.map((t) => (
+              <a
+                key={t.platform}
+                href={t.publishedUrl!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+              >
+                {tr("assignment.seePostOn", { platform: t.platform })}
+                <ExternalLinkIcon className="size-3.5" />
+              </a>
+            ))}
+          </>
         )}
         {(s === "published" || s === "paid") && (
           <>
@@ -393,51 +227,15 @@ export function AssignmentActions({
     );
   }
 
-  const uploadModal = (
-    <Dialog open={uploadOpen} onOpenChange={(o) => !busy && setUploadOpen(o)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("assignment.uploadTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("assignment.uploadHint", { count: targets.length })}
-          </DialogDescription>
-        </DialogHeader>
-        <VideoUploader
-          onUploaded={handleUploaded}
-          disabled={busy}
-          title={t("assignment.dropHere")}
-        />
-      </DialogContent>
-    </Dialog>
-  );
-
-  // ── todo ───────────────────────────────────────────────────────────────────
-  if (s === "todo") {
+  // ── todo | in_progress → tourner, puis envoyer ─────────────────────────────
+  if (s === "todo" || s === "in_progress") {
     return (
-      <Button onClick={handleStart} disabled={busy} className={ACTION_BTN}>
-        {busy ? (
-          <Loader2Icon className="mr-2 size-4 animate-spin" />
-        ) : (
-          <PlayIcon className="mr-2 size-4" />
-        )}
-        {t("assignment.start")}
-      </Button>
-    );
-  }
-
-  // ── in_progress → soumettre la vidéo ───────────────────────────────────────
-  if (s === "in_progress") {
-    return (
-      <div className="space-y-2">
-        <p className="text-sm text-slate-600">{t("assignment.shootHint")}</p>
-        <Button
-          onClick={() => setUploadOpen(true)}
-          disabled={busy}
-          className={ACTION_BTN}
-        >
-          <UploadIcon className="mr-2 size-4" />{t("assignment.submitMine")}</Button>
-        {uploadModal}
-      </div>
+      <SendVideo
+        projectId={projectId}
+        assignmentId={assignment._id}
+        label={t("assignment.sendShot")}
+        startFirst={s === "todo"}
+      />
     );
   }
 
@@ -463,169 +261,47 @@ export function AssignmentActions({
           </div>
         )}
         {myVideoPreview}
-        <Button
-          onClick={() => setUploadOpen(true)}
-          disabled={busy}
-          className={ACTION_BTN}
-        >
-          <UploadIcon className="mr-2 size-4" />{t("assignment.resubmit")}</Button>
-        {uploadModal}
+        <SendVideo
+          projectId={projectId}
+          assignmentId={assignment._id}
+          label={t("assignment.resendShot")}
+          startFirst={false}
+        />
       </div>
     );
   }
 
-  // ── to_publish → publie sur CHAQUE plateforme + colle 1 URL par plateforme ──
+  // ── to_publish → un lien par plateforme, chacun dès qu'il est en ligne ───
   if (s === "to_publish") {
-    const allFilled = targets.every(
-      (t) => (urls[t.platform] ?? "").trim().length > 0,
-    );
     return (
-      <form onSubmit={handleConfirm} className="space-y-4">
-        <div
-          data-testid={noReview ? "publish-no-review" : undefined}
-          className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
-        >
-          <CheckCircle2Icon className="size-4 shrink-0" />
-          {noReview
-            ? t("assignment.noReviewPublish", { count: targets.length })
-            : t("assignment.validatedPublish", { count: targets.length })}
-        </div>
-        {targets.map((target) => {
-          const val = urls[target.platform] ?? "";
-          // Trois états, jamais un silence. `issue` = prouvé faux (rouge,
-          // bloquant) ; `unknown` = lien non reconnu (ambre, NON bloquant) —
-          // c'est cet état qui manquait : le champ paraissait valide, le bouton
-          // actif, et l'erreur ne tombait qu'au clic, sur un lien correct.
-          // « Reconnu » se lit PAR PLATEFORME (cf lib/post-url-recognized) :
-          // le détecteur de la veille ignore Facebook et Snapchat, et marquait
-          // chacun de leurs liens « non reconnu ».
-          const issue = publishUrlIssue(
-            val.trim(),
-            target.platform as PostUrlPlatform,
-          );
-          const unknown =
-            issue === null &&
-            val.trim() !== "" &&
-            !isRecognizedPostUrl(val, target.platform);
-          return (
-            <div key={target.platform} className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor={`url-${target.platform}`}>
-                  {t("assignment.publishOn", { platform: target.platform })}
-                  {target.accountHandle ? (
-                    <span className="font-mono text-slate-500">
-                      {" "}
-                      {target.accountHandle}
-                    </span>
-                  ) : null}
-                </Label>
-                <button
-                  type="button"
-                  onClick={() => void pasteInto(target.platform)}
-                  data-testid={`paste-url-${target.platform}`}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
-                >
-                  <ClipboardPasteIcon className="size-3.5" />
-                  {t("publishFlow.paste")}
-                </button>
-              </div>
-              <Input
-                id={`url-${target.platform}`}
-                type="url"
-                inputMode="url"
-                placeholder={placeholderFor(target.platform)}
-                value={val}
-                onChange={(e) =>
-                  setUrls((prev) => ({ ...prev, [target.platform]: e.target.value }))
-                }
-                required
-                className="h-11 sm:h-9"
-              />
-              {clipSuggest[target.platform] && val.trim() === "" && (
-                <button
-                  type="button"
-                  data-testid={`clip-suggest-${target.platform}`}
-                  onClick={() => {
-                    setUrls((prev) => ({
-                      ...prev,
-                      [target.platform]: clipSuggest[target.platform],
-                    }));
-                    haptic("tap");
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-left transition-colors hover:bg-primary/10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1"
-                >
-                  <ClipboardPasteIcon className="size-4 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold text-primary">
-                      {t("publishFlow.suggestion")}
-                    </span>
-                    <span className="block truncate font-mono text-xs text-slate-600">
-                      {clipSuggest[target.platform]}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold text-primary">
-                    {t("publishFlow.use")}
-                  </span>
-                </button>
-              )}
-              {issue !== null && (
-                <p
-                  className="text-xs text-rose-600"
-                  data-testid={`url-issue-${target.platform}`}
-                >
-                  {issue === "account-url"
-                    ? t("assignment.profileLink")
-                    : t("assignment.wrongLink", { platform: target.platform })}
-                </p>
-              )}
-              {unknown && (
-                <p
-                  className="text-xs text-amber-600"
-                  data-testid={`url-unknown-${target.platform}`}
-                >
-                  {t("assignment.unknownLink")}
-                </p>
-              )}
-            </div>
-          );
-        })}
-        <Button
-          type="submit"
-          disabled={busy || !allFilled}
-          className="h-11 w-full text-base sm:h-9 sm:text-sm"
-        >
-          {busy ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : (
-            <SendIcon className="mr-2 size-4" />
-          )}
-          {t("assignment.confirmPublish")}
-        </Button>
-      </form>
+      <PublishTargets
+        assignment={assignment}
+        targets={targets}
+        projectId={projectId}
+        onBeforeLast={() => setDueBefore(cycleDue)}
+        onComplete={() => setJustPublished(true)}
+      />
     );
   }
 
   // ── published | paid ───────────────────────────────────────────────────────
-  const publishedTargets = targets.filter((t) => t.publishedUrl);
+  // Juste après le dernier lien : la fin de mission (gain du cycle, mission
+  // suivante). Ensuite, la fiche montre ses vues et ses gains (MissionResult) ;
+  // sans eux (projet sans paie suivie), « Publiée partout » et ses liens restent.
+  if (!justPublished && resultShown) return null;
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-        <CheckCircle2Icon className="size-4 shrink-0" />
-        {s === "paid" ? t("assignment.publishedPaid") : t("assignment.publishedOnly")}
-      </div>
-      {publishedTargets.map((t) => (
-        <a
-          key={t.platform}
-          href={t.publishedUrl!}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-        >
-          {tr("assignment.seePostOn", { platform: t.platform })}
-          <ExternalLinkIcon className="size-3.5" />
-        </a>
-      ))}
-    </div>
+    <PublishDone
+      assignmentId={assignment._id}
+      status={s}
+      targets={targets}
+      projectId={projectId}
+      justPublished={justPublished}
+      gain={
+        dueBefore !== null && cycleDue !== null
+          ? { added: cycleDue - dueBefore, total: cycleDue }
+          : null
+      }
+    />
   );
 }
 

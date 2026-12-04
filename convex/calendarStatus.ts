@@ -1,11 +1,13 @@
 /**
- * Statut CALENDRIER d'un post planifié — à l'heure / en retard / manqué / prévu.
+ * Statut CALENDRIER d'un post planifié — à l'heure / en avance / en retard /
+ * manqué / prévu.
  * DISTINCT du statut de PRODUCTION (`status` : à publier, etc.) : c'est une
  * information CALCULÉE en plus, jamais stockée.
  *
  * AUCUNE TOLÉRANCE (décision cadrée) :
  *  - à l'heure : une publication existe ET le jour de publication = le jour prévu ;
- *  - en retard : une publication existe mais un AUTRE jour (après OU avant) ;
+ *  - en avance : une publication existe, sortie AVANT le jour prévu ;
+ *  - en retard : une publication existe, sortie APRÈS le jour prévu ;
  *  - manqué   : le jour prévu est entièrement passé et AUCUNE publication ;
  *  - prévu    : le jour prévu est aujourd'hui ou futur, pas encore de publication.
  *
@@ -59,6 +61,10 @@ import { dayIndex } from "./creatorDay";
 
 export type CalendarStatus =
   | "on_time"
+  // Publié AVANT le jour prévu. Hors date comme le retard (décision du
+  // 08/09/2026 : le taux reste strict), mais ce n'est pas un retard — l'écran
+  // l'affichait « En retard » (Hugo, Kopycat, prévu le 02/12, sorti le 01/12).
+  | "early"
   | "late"
   | "missed"
   | "scheduled"
@@ -120,6 +126,32 @@ export function representativePostedAt(a: {
     .filter((x): x is number => typeof x === "number");
   if (stamps.length > 0) return Math.min(...stamps);
   return typeof a.publishedAt === "number" ? a.publishedAt : null;
+}
+
+/**
+ * La vidéo est-elle SORTIE PARTOUT ? `representativePostedAt`, sauf tant que la
+ * mission attend encore des liens (`to_publish`) : `null` alors. Tout autre
+ * statut garde la date du premier lien, comme avant l'axe 1 — une mission
+ * ABANDONNÉE après publication reste « publiée le … » dans la liste admin, et
+ * c'est ce qui y explique qu'elle ne se supprime pas (cf assignment-delete).
+ *
+ * POURQUOI DEUX NOTIONS. Depuis l'axe 1 (04/12/2026), la créatrice colle un lien
+ * PAR plateforme (convex/assignments `publishOneTarget`) : TikTok peut être en
+ * ligne pendant qu'Instagram attend son lien. La mission reste alors `to_publish`
+ * — elle ne compte pour la paie qu'au dernier lien — et doit rester « à publier »
+ * partout où l'on juge si c'est fait : prochaine action, retards, calendrier,
+ * bilan du soir de l'équipe. Ceux-là lisent CETTE fonction.
+ *
+ * Les VERROUS (réécrire le script, changer l'échéance, purger, libérer un
+ * combo) lisent `representativePostedAt` : un seul post en ligne suffit à figer
+ * la mission.
+ */
+export function completedPostedAt(a: {
+  status: string;
+  targets?: { publishedAt?: number | null }[] | null;
+  publishedAt?: number | null;
+}): number | null {
+  return a.status === "to_publish" ? null : representativePostedAt(a);
 }
 
 /**
@@ -232,8 +264,12 @@ export function calendarStatus(input: {
   const plannedDay = jourLocal(postDate, FUSEAU_EQUIPE);
   if (postedAt != null) {
     // Publié : à l'heure SEULEMENT si le même jour calendaire CHEZ ELLE
-    // (0 tolérance). Publier le 8 à 20 h à New York, c'est le 8.
-    return jourLocal(postedAt, timeZone) === plannedDay ? "on_time" : "late";
+    // (0 tolérance). Publier le 8 à 20 h à New York, c'est le 8. Avant : en
+    // avance ; après : en retard. Les index `jourLocal` sont monotones, donc
+    // comparables par `<` (pas soustrayables : cf `dayOffset`).
+    const actualDay = jourLocal(postedAt, timeZone);
+    if (actualDay === plannedDay) return "on_time";
+    return actualDay < plannedDay ? "early" : "late";
   }
   // Pas encore publié : manqué quand SA journée est entièrement passée, sinon
   // prévu (le jour même compte comme « prévu » : elle a encore la soirée).
@@ -243,6 +279,8 @@ export function calendarStatus(input: {
 export const CALENDAR_STATUS_LABEL: Record<CalendarStatus, string> = {
   // i18n-exempt: table jamais rendue — l'affichage passe par status.calendar.* (calendar-status-meta)
   on_time: "À l'heure",
+  // i18n-exempt: table jamais rendue — l'affichage passe par status.calendar.* (calendar-status-meta)
+  early: "En avance",
   // i18n-exempt: table jamais rendue — l'affichage passe par status.calendar.* (calendar-status-meta)
   late: "En retard",
   // i18n-exempt: table jamais rendue — l'affichage passe par status.calendar.* (calendar-status-meta)
@@ -258,14 +296,19 @@ export const CALENDAR_STATUS_LABEL: Record<CalendarStatus, string> = {
  * Définition UNIQUE : `AssignmentsCalendar` et les notifications de retard
  * l'appellent toutes deux. Deux sommes séparées finiraient par ne plus compter la
  * même chose, et l'écran afficherait un taux que le message contredirait.
+ *
+ * Un post EN AVANCE y entre — même si son jour prévu est encore à venir : il est
+ * publié, son verdict est rendu, et il compte hors date (taux strict).
  */
 export function isPastPost(s: CalendarStatus): boolean {
-  return s === "on_time" || s === "late" || s === "missed";
+  return s === "on_time" || s === "early" || s === "late" || s === "missed";
 }
 
 /** Décompte des statuts d'un lot de posts planifiés, + le taux à l'heure. */
 export interface OnTimeTally {
   onTime: number;
+  /** Publiés AVANT le jour prévu — hors date, comptés dans `past`. */
+  early: number;
   late: number;
   missed: number;
   scheduled: number;
@@ -297,6 +340,7 @@ export function onTimeTally(
   now: number,
 ): OnTimeTally {
   let onTime = 0;
+  let early = 0;
   let late = 0;
   let missed = 0;
   let scheduled = 0;
@@ -311,21 +355,19 @@ export function onTimeTally(
     if (s === "none") continue;
     if (isPastPost(s)) past++;
     if (s === "on_time") onTime++;
+    else if (s === "early") early++;
     else if (s === "late") late++;
     else if (s === "missed") missed++;
     else scheduled++;
   }
-  return { onTime, late, missed, scheduled, past, rate: past > 0 ? onTime / past : null };
+  return { onTime, early, late, missed, scheduled, past, rate: past > 0 ? onTime / past : null };
 }
 
 /**
  * Jours de RETARD d'une publication, ou `null` si elle n'est pas en retard.
  *
- * ⚠️ LE SIGNE, PAS LE STATUT. `calendarStatus` range le publié EN AVANCE dans
- * `late` (prévu le 12, sorti le 10 → « en retard »), ce qui convient à une
- * pastille « hors date » mais pas à un message qui annonce « X jours de retard ».
- * En prod les 15 posts hors date sont TOUS après leur date — mais depuis #51
- * antidater n'est plus qu'un avertissement, donc l'avance est atteignable.
+ * Même frontière que le statut `late` de `calendarStatus` (l'avance a son
+ * propre statut, `early`) ; ici on rend en plus le NOMBRE de jours.
  *
  * Renvoie donc un entier STRICTEMENT positif, ou `null` : pas publié, pas
  * planifié, à l'heure, ou en avance.

@@ -1,5 +1,5 @@
 /* Page d'accueil publique — effets que Tailwind n'exprime pas proprement :
-   texte chromé, mur de vidéos, apparitions, curseur, coutures de sections.
+   mur de vidéos, apparitions, curseur, coutures de sections.
    Tout ce qui bouge est neutralisé par `prefers-reduced-motion` en bas. */
 
 /* ─── Échelle typographique et rythme vertical ───────────────────────────── */
@@ -14,36 +14,31 @@
   --section-y: clamp(5rem, 3rem + 9vw, 10rem);
 }
 
+/* Les familles passent par les VARIABLES de next/font, jamais par leur nom :
+   next/font/local enregistre la police sous un nom à lui (« clashDisplay »),
+   et un nom écrit à la main ne charge rien — les titres sont restés en
+   Helvetica jusqu'au 04/12/2026. Les variables sont posées sur la racine de
+   la page (PublicHome). */
 .display {
-  font-family: "Clash Display", sans-serif;
+  font-family: var(--font-clash), sans-serif;
   font-weight: 600;
-  letter-spacing: -0.045em;
+  /* Approche optique réglée pour Clash : nulle jusqu'à 24 px (en dessous,
+     resserrer mange les espaces entre les mots), puis de plus en plus serrée
+     jusqu'à -0.03em sur les grands titres — les valeurs de /login (-0.01em à
+     ~25 px, -0.03em à 92 px). `1em` = la taille du titre lui-même.
+     Règle hors couche : elle bat les classes `tracking-*` de Tailwind — pour
+     la changer sur un titre, il faut une classe forcée (`tracking-[.14em]!`). */
+  letter-spacing: clamp(-0.03em, calc((24px - 1em) * 0.035), 0px);
+  /* Lignes équilibrées : jamais un « ? » ou un mot seul sur la dernière. */
+  text-wrap: balance;
 }
 
 .mono {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: var(--font-plex), ui-monospace, monospace;
   font-weight: 500;
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.chrome {
-  background: linear-gradient(
-    100deg,
-    #f8fafb,
-    #c9cdd6 20%,
-    #eaf2f5 38%,
-    #9d7fe8 52%,
-    #c9cdd6 68%,
-    #f8fafb 85%
-  );
-  background-size: 250% 100%;
-  background-position: 50% 50%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
 }
 
 /* ─── Apparitions au défilement ──────────────────────────────────────────── */
@@ -71,7 +66,7 @@
 .track {
   display: flex;
   width: max-content;
-  animation: marquee 55s linear infinite;
+  animation: marquee var(--marquee, 55s) linear infinite;
 }
 
 .trackFast {
@@ -79,6 +74,43 @@
 }
 
 .wall:hover .track {
+  animation-play-state: paused;
+}
+
+/* ─── Mur des virements ──────────────────────────────────────────────────── */
+/* Deux colonnes de captures qui défilent en sens contraires, chacune deux fois
+   la même liste : -50 % ramène exactement au point de départ, sans à-coup. */
+@keyframes payUp {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes payDown {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.payWall {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%);
+}
+
+.payTrack {
+  display: flex;
+  flex-direction: column;
+  animation: payUp var(--pay, 70s) linear infinite;
+}
+
+.payTrackDown {
+  animation-name: payDown;
+}
+
+.payWall:hover .payTrack {
   animation-play-state: paused;
 }
 
@@ -386,6 +418,31 @@
   margin-bottom: -0.06em;
 }
 
+/* ─── Barre du haut : menu de langue et feuille du téléphone ─────────────── */
+@keyframes navPop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@keyframes navFade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* L'animation joue sur `transform` ; le centrage du menu de langue
+   (-translate-x-1/2) passe par la propriété `translate` : les deux s'ajoutent. */
+.navPop {
+  animation: navPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top center;
+}
+
+.navFade {
+  animation: navFade 0.22s ease-out;
+}
+
 /* ─── Mouvement réduit : tout se fige, rien ne disparaît ─────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .reveal {
@@ -395,7 +452,10 @@
   }
 
   .track,
-  .breathe {
+  .payTrack,
+  .breathe,
+  .navPop,
+  .navFade {
     animation: none;
   }
 

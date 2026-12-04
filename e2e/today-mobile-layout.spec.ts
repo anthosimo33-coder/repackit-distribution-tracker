@@ -19,17 +19,16 @@ const SHOTS = process.env.E2E_SHOTS_DIR;
 /**
  * ACCUEIL « AUJOURD'HUI » — deux dispositions, pas une grille qui s'empile.
  *
- * LE DÉFAUT QU'ELLE VERROUILLE. Sur mobile, la colonne de droite (gains, vues
- * d'hier, série, classement) tombait SOUS tout l'écran, en grosses cartes. Sur
- * mobile désormais : les gains en BANDE juste sous les compteurs, le classement
- * en bas ; les cartes de la colonne de droite ne sont pas montées. Sur desktop,
- * rien ne change.
+ * TÉLÉPHONE (axe 3, « Une seule chose ») : l'argent tient en UNE ligne,
+ * « Ce cycle · 80 € », un lien vers Gains, SOUS la carte ; aucune carte de la
+ * colonne de droite n'est montée. ORDINATEUR : la carte complète du cycle vit
+ * dans la colonne de droite, à côté de la carte d'action.
  *
- * Les deux assertions opposées (mobile / desktop) portent sur la même page, pour
- * que l'une ne puisse pas passer parce que l'autre disposition a disparu.
+ * Les deux assertions opposées (téléphone / ordinateur) portent sur la même page,
+ * pour que l'une ne puisse pas passer parce que l'autre disposition a disparu.
  */
 test.describe("Aujourd'hui — disposition mobile", () => {
-  test("mobile : bande des gains sous l'action ; desktop : colonne de droite", async ({
+  test("téléphone : « Ce cycle » en une ligne sous la carte ; ordinateur : colonne de droite", async ({
     browser,
   }) => {
     test.setTimeout(120_000);
@@ -56,7 +55,7 @@ test.describe("Aujourd'hui — disposition mobile", () => {
     await page.getByRole("button", { name: /activer mon compte/i }).click();
     await page.waitForURL("**/app", { timeout: 20_000 });
 
-    // Deux missions : une à tourner (la prochaine action), une dans « Ensuite ».
+    // Deux missions à tourner, sans jour prévu : la carte en prend une.
     const target = await availableTarget({
       e2eClient: admin,
       creatorId,
@@ -77,27 +76,19 @@ test.describe("Aujourd'hui — disposition mobile", () => {
     await expect(action).toBeVisible({ timeout: 20_000 });
     await expect(gains).toBeVisible();
 
-    // ── MOBILE : les gains sont une BANDE (un lien vers Gains), placée SOUS
-    //    l'action et AU-DESSUS de « Ensuite ».
+    // ── TÉLÉPHONE : une LIGNE (un lien vers Gains), SOUS la carte.
     expect(await gains.evaluate((el) => el.tagName)).toBe("A");
-    const yAction = (await action.boundingBox())!.y;
-    const yGains = (await gains.boundingBox())!.y;
-    const yEnsuite = (await page.getByTestId("home-upcoming").boundingBox())!.y;
-    expect(yGains).toBeGreaterThan(yAction);
-    expect(yGains).toBeLessThan(yEnsuite);
-    // Un seul montant dans la page : la carte desktop n'est pas montée cachée.
+    await expect(gains).toHaveAttribute("href", "/app/gains");
+    await expect(gains).toContainText("Ce cycle");
+    expect((await gains.boundingBox())!.y).toBeGreaterThan((await action.boundingBox())!.y);
+    // Un seul montant dans la page : la carte de l'ordinateur n'est pas montée cachée.
     await expect(page.getByTestId("dashboard-due")).toHaveCount(1);
     // Écran par écran et non `fullPage` : la barre d'onglets est fixe, une
     // capture pleine page la dessinerait au milieu du contenu.
-    if (SHOTS) {
-      await page.screenshot({ path: `${SHOTS}/today-mobile-1.png` });
-      await page.getByTestId("home-upcoming").scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `${SHOTS}/today-mobile-2.png` });
-      await page.evaluate(() => window.scrollTo(0, 0));
-    }
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/today-mobile-1.png` });
 
-    // ── DESKTOP, même page : la carte complète revient dans la colonne de
-    //    droite, à côté de l'action (même hauteur de départ), et la bande part.
+    // ── ORDINATEUR, même page : la carte complète revient dans la colonne de
+    //    droite, à côté de l'action, et la ligne part.
     await page.setViewportSize(DESKTOP);
     await expect(gains).toBeVisible();
     await expect.poll(() => gains.evaluate((el) => el.tagName)).toBe("SECTION");
@@ -105,7 +96,6 @@ test.describe("Aujourd'hui — disposition mobile", () => {
     const boxGains = (await gains.boundingBox())!;
     expect(boxGains.x).toBeGreaterThan(boxAction.x + boxAction.width);
     await expect(page.getByTestId("dashboard-due")).toHaveCount(1);
-    await expect(page.getByTestId("today-chips")).toHaveCount(0);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/today-desktop.png`, fullPage: true });
 
     await ctx.close();

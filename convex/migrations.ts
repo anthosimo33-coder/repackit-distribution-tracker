@@ -30,6 +30,7 @@ import {
   etatDesTextes,
   remettreTexteDe,
   sortirTexteDe,
+  poserHookDe,
 } from "./assignmentScriptText";
 
 const DEFAULT_ACCENT = "#FF5200";
@@ -1070,7 +1071,10 @@ const WARMUP_DAYS_BY_PROJECT: Record<
   // Explicite plutôt qu'implicite : RepackIt ne doit pas dépendre d'un barème
   // global qu'un autre projet pourrait faire bouger — c'est exactement ce qui
   // est arrivé le 2026-06-23.
-  repackit: { tiktok: 7, instagram: 14, youtube: 7 },
+  // 2026-12-04 : TikTok et Instagram passent à 3 jours dans tous les projets
+  // (réglé à l'écran, comptes en chauffe compris). Aligné ici pour qu'une
+  // relance de cette migration ne remette pas l'ancien 7/14 de RepackIt.
+  repackit: { tiktok: 3, instagram: 3, youtube: 7 },
 };
 
 export const setWarmupTargetDaysPerProject = internalMutation({
@@ -1512,4 +1516,56 @@ export const auditTextesDesScripts = internalQuery({
       await ctx.db.query("assignments").collect(),
       await ctx.db.query("assignmentScripts").collect(),
     ),
+});
+
+// ─── HOOK des missions d'avant le champ `scriptHook` ─────────────────────────
+//
+// Le hook (premier paragraphe du texte figé, cf convex/missionHook) est le titre
+// d'une mission dans les listes de la créatrice. Il est posé à chaque écriture
+// du texte ; les missions écrites AVANT le champ ne l'ont pas, et leurs listes
+// retombent sur le nom de campagne. Cette migration le pose. Elle peut passer
+// après le déploiement : il n'y a pas de fenêtre où un titre manque.
+
+/**
+ * Pose `scriptHook` sur chaque assignation « script » qui ne l'a pas (ou dont le
+ * hook a changé). Idempotente ; se relance seule jusqu'au bout.
+ */
+export const poserLesHooks = internalMutation({
+  args: {
+    cursor: v.optional(v.union(v.string(), v.null())),
+    lot: v.optional(v.number()),
+  },
+  handler: async (ctx, { cursor, lot }) => {
+    const page = await ctx.db
+      .query("assignments")
+      .paginate({ cursor: cursor ?? null, numItems: lot ?? TEXTES_PAR_PASSAGE });
+    let poses = 0;
+    for (const a of page.page) {
+      if ((await poserHookDe(ctx, a)) === "pose") poses++;
+    }
+    console.log(
+      `poserLesHooks : ${page.page.length} vues, ${poses} posés${page.isDone ? " — terminé" : ""}`,
+    );
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.migrations.poserLesHooks, {
+        cursor: page.continueCursor,
+        lot,
+      });
+    }
+    return { vues: page.page.length, poses, suite: !page.isDone };
+  },
+});
+
+/** Combien d'assignations « script » n'ont pas encore leur hook. Lecture seule. */
+export const auditHooks = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const all = await ctx.db.query("assignments").collect();
+    const script = all.filter((a) => a.scriptCombo !== undefined);
+    return {
+      script: script.length,
+      avecHook: script.filter((a) => a.scriptHook !== undefined).length,
+      sansHook: script.filter((a) => a.scriptHook === undefined).length,
+    };
+  },
 });

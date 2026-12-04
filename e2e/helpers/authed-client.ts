@@ -103,6 +103,18 @@ export async function ensureE2eProject(url: string): Promise<void> {
     projectId,
     hooks,
   });
+  // Barème de warmup EXPLICITE et LONG (7/14/7), posé à chaque run. Il doit
+  // DIFFÉRER du repli de l'app (3 jours TikTok et Instagram depuis le
+  // 2026-12-04) : sinon une spec qui attend la durée du projet passerait aussi
+  // si un chemin l'ignorait et retombait sur le repli. Les specs qui changent
+  // ce barème (warmup-reglages, warmup-duree-par-projet) le remettent à 7/14/7.
+  await client.mutation(api.comptes.e2eSetProjectWarmupDays, {
+    secret: E2E_SECRET,
+    projectId,
+    tiktok: 7,
+    instagram: 14,
+    youtube: 7,
+  });
 }
 
 function injectProject(

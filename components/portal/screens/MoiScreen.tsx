@@ -3,23 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
-import {
-  AtSignIcon,
-  BookOpenIcon,
-  ChevronRightIcon,
-  FolderIcon,
-  LogOutIcon,
-  PlusIcon,
-  UserIcon,
-  WalletIcon,
-  WrenchIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRightIcon, PlusIcon } from "lucide-react";
+import { PlatformGlyph } from "@/components/portal/PlatformGlyph";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
 import {
   useMyComptes,
   useMyProfile,
-  useWarmupDue,
 } from "@/components/portal/creator-data";
 import { usePortalBase, useReadOnly } from "@/components/portal/ViewAsContext";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,9 +27,11 @@ import { useTranslations } from "next-intl";
  * ce qui peut demander un geste — l'état de chaque compte (chauffe du jour, bio
  * à appliquer) et des coordonnées de paiement manquantes.
  *
- * Chaque ligne mène à l'écran existant, qui garde toute sa fonction. Les liens
- * portent un `aria-label` égal à leur titre : la ligne affiche un sous-titre, et
- * sans ce libellé le nom accessible deviendrait « Mes comptes Jour 2 sur 3… ».
+ * Chaque ligne mène à l'écran existant, qui garde toute sa fonction. Une ligne
+ * de compte = le logo de la plateforme, le pseudo (UN seul « @ », cf
+ * displayHandle) et son état ; « Déclarer un compte » est la dernière ligne de
+ * la même liste. Les lignes de « Mon espace » ne portent que leur nom, plus un
+ * état à droite quand il demande un geste (paiement à compléter).
  *
  * Écran RÉUTILISÉ en observation : pas de déconnexion (l'admin reste lui-même).
  */
@@ -58,127 +49,102 @@ export default function MoiScreen() {
   const readOnly = useReadOnly();
   const profile = useMyProfile(current.projectId);
   const comptes = useMyComptes(current.projectId);
-  const warmupDue = useWarmupDue(current.projectId) ?? 0;
   const tools = getCreatorTools(current.slug);
   const showFiles = current.fileDropEnabled;
   const name = profile?.name ?? current.creatorName ?? "";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-8">
       <header className="flex items-center gap-4">
         <span
           aria-hidden
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground"
+          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[22px] font-bold text-white"
         >
           {initialsOf(name)}
         </span>
-        <div className="min-w-0 space-y-0.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            {t("moi.title")}
-          </p>
-          <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-[28px] leading-tight font-bold tracking-tight text-slate-900">
             {name || t("moi.title")}
           </h1>
-          {profile?.email && (
-            <p className="truncate text-sm text-slate-500">{profile.email}</p>
-          )}
+          <p className="truncate text-[15px] font-medium text-slate-600">
+            {t("moi.roleIn", { project: current.name })}
+          </p>
         </div>
       </header>
 
-      <section className="space-y-2" data-testid="moi-accounts">
-        <div className="flex items-center justify-between gap-2">
+      <section className="space-y-3" data-testid="moi-accounts">
+        {/* Le titre reste un LIEN vers l'écran Comptes (chauffe, bio, ajout) :
+            c'est le chemin quand aucun compte n'est encore déclaré. */}
+        <h2>
           <Link
             href={portalHref(base, "/comptes")}
-            className="text-sm font-semibold text-slate-700 hover:text-slate-900"
+            className="text-[17px] font-bold text-slate-900 hover:underline"
           >
             {t("sidebar.comptes")}
           </Link>
-          {warmupDue > 0 && (
-            <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
-              {warmupDue}
-            </span>
-          )}
-        </div>
+        </h2>
         {comptes === undefined ? (
-          <Skeleton className="h-32 w-full rounded-xl" />
-        ) : comptes.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-            {t("comptes.noneDeclared")}
-          </div>
+          <Skeleton className="h-32 w-full rounded-2xl" />
         ) : (
-          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+          <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {comptes.length === 0 && (
+              <li className="px-4 py-4 text-[15px] text-slate-600">
+                {t("comptes.noneDeclared")}
+              </li>
+            )}
             {comptes.map((c) => (
               <li key={c._id}>
                 <CompteRow compte={c} href={portalHref(base, "/comptes")} />
               </li>
             ))}
+            {!readOnly && (
+              <li>
+                <Link
+                  href={portalHref(base, "/comptes")}
+                  className="flex min-h-16 items-center gap-3 px-4 py-3 text-[16px] font-semibold text-orange-700 transition-colors hover:bg-slate-50"
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-dashed border-slate-300"
+                  >
+                    <PlusIcon className="size-[18px]" />
+                  </span>
+                  {t("comptes.declare")}
+                </Link>
+              </li>
+            )}
           </ul>
-        )}
-        {!readOnly && (
-          <Link
-            href={portalHref(base, "/comptes")}
-            className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 text-sm font-medium text-slate-600 transition-colors hover:bg-white"
-          >
-            <PlusIcon className="size-4" />
-            {t("comptes.declare")}
-          </Link>
         )}
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-slate-700">{t("moi.space")}</h2>
-        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+      <section className="space-y-3">
+        <h2 className="text-[17px] font-bold text-slate-900">{t("moi.space")}</h2>
+        <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <li>
             <MoiRow
               href={portalHref(base, "/profil")}
-              icon={WalletIcon}
               label={t("moi.payment")}
-              hint={
-                profile === undefined
-                  ? ""
-                  : needsPaymentInfo(profile)
-                    ? t("moi.paymentTodo")
-                    : t("moi.paymentDone")
+              status={
+                profile && needsPaymentInfo(profile) ? t("moi.paymentTodo") : undefined
               }
-              tone={profile && needsPaymentInfo(profile) ? "amber" : "slate"}
             />
           </li>
           <li>
-            <MoiRow
-              href={portalHref(base, "/guide")}
-              icon={BookOpenIcon}
-              label={t("sidebar.guide")}
-              hint={t("moi.guideHint")}
-            />
+            <MoiRow href={portalHref(base, "/guide")} label={t("sidebar.guide")} />
           </li>
           {showFiles && (
             <li>
-              <MoiRow
-                href={portalHref(base, "/fichiers")}
-                icon={FolderIcon}
-                label={t("sidebar.fichiers")}
-                hint={t("moi.filesHint")}
-              />
+              <MoiRow href={portalHref(base, "/fichiers")} label={t("sidebar.fichiers")} />
             </li>
           )}
           {tools.length > 0 && (
             <li>
-              <MoiRow
-                href={portalHref(base, "/outils")}
-                icon={WrenchIcon}
-                label={t("tools.title")}
-                hint={t("moi.toolsHint")}
-              />
+              <MoiRow href={portalHref(base, "/outils")} label={t("tools.title")} />
             </li>
           )}
           {!readOnly && <InstallAppRow />}
           <li>
-            <MoiRow
-              href={portalHref(base, "/profil")}
-              icon={UserIcon}
-              label={t("profil.title")}
-              hint={t("moi.profileHint")}
-            />
+            <MoiRow href={portalHref(base, "/profil")} label={t("moi.profile")} />
           </li>
         </ul>
       </section>
@@ -216,80 +182,63 @@ function Pill({ tone, children }: { tone: keyof typeof PILL; children: React.Rea
   );
 }
 
+/** Le pseudo tel qu'il s'affiche : UN seul « @ », qu'il soit enregistré avec
+ *  ou sans (« @lea.snytch » s'affichait « @@lea.snytch »). */
+export function displayHandle(handle: string): string {
+  return `@${handle.trim().replace(/^@+/, "")}`;
+}
+
 function CompteRow({ compte: c, href }: { compte: Compte; href: string }) {
   const t = useTranslations("portal");
   const status = compteStatus(c);
   const checksDone = c.warmupProtocol?.dailyChecks?.length ?? 0;
+  const handle = displayHandle(c.handle);
   return (
     <Link
       href={href}
-      aria-label={`@${c.handle}`}
-      className="flex min-h-16 flex-col gap-2 px-4 py-3 transition-colors hover:bg-slate-50"
+      className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
     >
-      <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-          <AtSignIcon className="size-[18px]" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-900">@{c.handle}</p>
-          <p className="text-xs text-slate-500">{c.plateforme}</p>
-        </div>
-        {status === "actif" && <Pill tone="emerald">{t("moi.account.active")}</Pill>}
-        {status === "warmup" && (
-          <Pill tone="amber">
-            {t("moi.account.warmup", { done: Math.min(checksDone, c.targetDays), target: c.targetDays })}
-          </Pill>
+      <PlatformGlyph plateforme={c.plateforme} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-[16px] font-semibold text-slate-900">{handle}</span>
+        <span className="text-sm text-slate-600">{c.plateforme}</span>
+        {(c.dueToday || c.bioStatus === "to_apply") && (
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            {c.dueToday && <Pill tone="primary">{t("moi.account.checkToday")}</Pill>}
+            {c.bioStatus === "to_apply" && <Pill tone="primary">{t("moi.account.bio")}</Pill>}
+          </span>
         )}
-        {status === "archived" && <Pill tone="slate">{t("moi.account.archived")}</Pill>}
-        {status === "shadowban" && <Pill tone="rose">{t("moi.account.pending")}</Pill>}
-        <ChevronRightIcon className="size-4 shrink-0 text-slate-300" />
-      </div>
-      {(c.dueToday || c.bioStatus === "to_apply") && (
-        <div className="flex flex-wrap gap-1.5 pl-12">
-          {c.dueToday && <Pill tone="primary">{t("moi.account.checkToday")}</Pill>}
-          {c.bioStatus === "to_apply" && <Pill tone="primary">{t("moi.account.bio")}</Pill>}
-        </div>
+      </span>
+      {status === "actif" && <Pill tone="emerald">{t("moi.account.active")}</Pill>}
+      {status === "warmup" && (
+        <Pill tone="amber">
+          {t("moi.account.warmup", { done: Math.min(checksDone, c.targetDays), target: c.targetDays })}
+        </Pill>
       )}
+      {status === "archived" && <Pill tone="slate">{t("moi.account.archived")}</Pill>}
+      {status === "shadowban" && <Pill tone="rose">{t("moi.account.pending")}</Pill>}
     </Link>
   );
 }
 
 function MoiRow({
   href,
-  icon: Icon,
   label,
-  hint,
-  tone = "slate",
+  status,
 }: {
   href: string;
-  icon: LucideIcon;
   label: string;
-  hint: string;
-  tone?: "slate" | "amber";
+  /** Ce qui demande un geste (« À compléter »), à droite. Rien sinon. */
+  status?: string;
 }) {
   return (
     <Link
       href={href}
-      aria-label={label}
-      className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
+      className="flex min-h-14 items-center gap-3 px-4 py-3 text-[16px] text-slate-900 transition-colors hover:bg-slate-50"
     >
-      <span
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
-          tone === "amber" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600",
-        )}
-      >
-        <Icon className="size-[18px]" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-900">{label}</p>
-        {hint && (
-          <p className={cn("truncate text-xs", tone === "amber" ? "text-amber-700" : "text-slate-500")}>
-            {hint}
-          </p>
-        )}
-      </div>
-      <ChevronRightIcon className="size-4 shrink-0 text-slate-300" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {status && <span className="shrink-0 text-sm font-semibold text-orange-700">{status}</span>}
+      <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-slate-400" />
     </Link>
   );
 }
@@ -304,9 +253,8 @@ function SignOutButton({ label }: { label: string }) {
         await signOut();
         router.push("/login");
       }}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-medium text-slate-500 transition-colors hover:bg-white hover:text-slate-900"
+      className="flex h-[52px] w-full items-center justify-center rounded-2xl border border-slate-300 bg-white text-[16px] font-semibold text-slate-900 transition-colors hover:bg-slate-50"
     >
-      <LogOutIcon className="size-4" />
       {label}
     </button>
   );

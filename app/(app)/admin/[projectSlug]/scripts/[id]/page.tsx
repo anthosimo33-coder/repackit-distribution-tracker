@@ -65,7 +65,7 @@ import {
   type BrickKind,
   type ScriptKind,
 } from "@/lib/scriptAssembly";
-import { drawableNotifs, isNotifEnabled } from "@/convex/scriptNotif";
+import { isNotifEnabled, notifBloqueAssignation } from "@/convex/scriptNotif";
 import { enDur, VARIABLES, variablesDe, variablesInconnues } from "@/convex/scenarioFiche";
 import { ScriptNotifCard } from "@/components/scripts/ScriptNotifCard";
 import { NotifBackfill } from "@/components/scripts/NotifBackfill";
@@ -336,7 +336,7 @@ export default function ScriptCampaignDetailPage() {
   // NOTIF — brique optionnelle de la campagne. Allumée sans aucune notif
   // tirable, le serveur REFUSE l'assignation : on le dit ici, avant le clic.
   const notifOn = isNotifEnabled(campaign);
-  const notifMissing = notifOn && drawableNotifs(bricks).length === 0;
+  const notifMissing = notifBloqueAssignation(campaign, bricks);
   const kinds = editableKinds(notifOn);
   // Briques actives qui écrivent une durée ou une relation en dur (tous onglets).
   const briquesEnDur = bricks.filter((b) => b.active && analyseConv(b).enDur.length > 0).length;
@@ -1417,6 +1417,7 @@ function CreatorPreview({
           descriptionScript={cta.content.trim()}
           instructions={instructions}
           hookLibre={hookLibreOf(hookBrick)}
+          variant="sheet"
         />
       ) : (
         <Card>
@@ -1860,6 +1861,7 @@ function PreviewDialog({
                 descriptionScript={cta.content.trim()}
                 instructions={previewInstructions}
                 hookLibre={hookLibreOf(hook)}
+                variant="sheet"
               />
             ) : (
               <div className="space-y-3">

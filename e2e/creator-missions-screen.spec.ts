@@ -105,18 +105,18 @@ test.describe("Créateur — écran « Mes missions »", () => {
     // La 11ᵉ reste SANS date de publication : elle n'apparaît ni au calendrier ni
     // dans les bandeaux, et c'est le cas que rien d'autre ne rattrapait.
 
-    // ── Le dashboard plafonne ET propose le lien. ──
+    // ── L'accueil : UNE carte, puis le reste de la JOURNÉE, sans plafond. ──
+    // Les six en retard et celle du jour s'y trouvent toutes : la plus ancienne
+    // en carte, les six autres en lignes. Demain, J+3, J+9 et la sans-date
+    // n'ont rien à faire sur l'accueil d'aujourd'hui : elles sont dans Missions.
     await cpage.goto("/app");
-    await expect(cpage.getByTestId("produce-count")).toHaveText("11", {
-      timeout: 20_000,
-    });
-    const lien = cpage.getByTestId("see-all-missions");
-    await expect(lien).toBeVisible();
-    // 11 missions : la plus ancienne en retard est LA prochaine action (carte en
-    // tête), « Ensuite » en montre 5 des 10 restantes → « +5 de plus ».
-    await expect(lien).toHaveText(/\+5 de plus/);
-    await lien.click();
-    await cpage.waitForURL("**/app/missions", { timeout: 20_000 });
+    await expect(cpage.getByTestId("home-next-action")).toHaveAttribute(
+      "data-kind",
+      "catchup",
+      { timeout: 20_000 },
+    );
+    await expect(cpage.getByTestId("home-today").getByRole("link")).toHaveCount(6);
+    await cpage.goto("/app/missions");
 
     // ── L'écran : les 7, groupées. ──
     await expect(
@@ -130,7 +130,8 @@ test.describe("Créateur — écran « Mes missions »", () => {
 
     // Les deux jours passés sont regroupés sous « À rattraper », pas dispersés
     // dans les jours à venir.
-    await expect(cpage.getByTestId("missions-group-catchup-count")).toHaveText(
+    await expect(cpage.getByTestId("missions-group-catchup")).toHaveAttribute(
+      "data-count",
       "6",
     );
     // …et les SIX sont réellement rendues, pas seulement comptées : c'est
@@ -140,20 +141,24 @@ test.describe("Créateur — écran « Mes missions »", () => {
     ).toHaveCount(6);
     // La mission sans date de publication a son propre groupe — c'est elle qui
     // n'était joignable par aucun chemin.
-    await expect(cpage.getByTestId("missions-group-undated-count")).toHaveText(
+    await expect(cpage.getByTestId("missions-group-undated")).toHaveAttribute(
+      "data-count",
       "1",
     );
-    // Aujourd'hui / demain sont NOMMÉS, pas datés : c'est ce qui rend la semaine
-    // lisible d'un coup d'œil.
+    // Aujourd'hui / demain sont NOMMÉS (nom de la section, lu par les lecteurs
+    // d'écran ; à l'œil, le jour est dans la marge de l'agenda).
     await expect(
-      cpage.getByRole("heading", { level: 2, name: "Aujourd'hui" }),
+      cpage.getByRole("region", { name: "Aujourd'hui", exact: true }),
     ).toBeVisible();
     await expect(
-      cpage.getByRole("heading", { level: 2, name: "Demain" }),
+      cpage.getByRole("region", { name: "Demain", exact: true }),
     ).toBeVisible();
     // Au-delà de l'horizon d'une semaine → « Plus tard » (J+9), jamais un
     // vingtième groupe-jour.
-    await expect(cpage.getByTestId("missions-group-later-count")).toHaveText("1");
+    await expect(cpage.getByTestId("missions-group-later")).toHaveAttribute(
+      "data-count",
+      "1",
+    );
 
     // ── L'onglet de nav mène ici (l'ask : « accessible depuis la nav »). ──
     await cpage.goto("/app");
@@ -163,9 +168,7 @@ test.describe("Créateur — écran « Mes missions »", () => {
     // ── Une mission mène à son brief. ──
     await lignes.first().click();
     await cpage.waitForURL("**/app/assignments/**", { timeout: 20_000 });
-    await expect(
-      cpage.getByRole("button", { name: /je commence/i }),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(cpage.getByTestId("send-video")).toBeVisible({ timeout: 20_000 });
 
     // ── ISOLATION : une AUTRE créatrice ne voit rien de tout ça. ──
     const autre = await admin.mutation(api.creators.inviteCreator, {

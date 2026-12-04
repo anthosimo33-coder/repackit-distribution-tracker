@@ -56,6 +56,8 @@ export type ProgressionVictory = {
   /** ...ou une clé i18n quand l'indice est une phrase. */
   hintKey?: string;
   achieved: boolean;
+  /** Avancement vers la victoire, dans [0, 1] (1 = atteinte). */
+  progress: number;
 };
 
 /** Entrée brute (serveur) du view-model. */
@@ -159,6 +161,7 @@ export function computeVictories(input: {
       labelParams: { count: m },
       hint: `${publishedPostsCount}/${m}`,
       achieved: publishedPostsCount >= m,
+      progress: clamp01(publishedPostsCount / m),
     });
   }
   // Vues cumulées (badges génériques).
@@ -178,6 +181,7 @@ export function computeVictories(input: {
       labelParams: { count: m },
       hintKey: "progression.hintViews",
       achieved: cumulViews >= m,
+      progress: clamp01(cumulViews / m),
     });
   }
   // Premier palier de récompense débloqué.
@@ -187,8 +191,60 @@ export function computeVictories(input: {
     labelKey: "progression.firstTier",
     hintKey: "progression.hintRewards",
     achieved: tiersUnlocked >= 1,
+    progress: tiersUnlocked >= 1 ? 1 : 0,
   });
   return out;
+}
+
+/** Famille d'une victoire : `posts`, `views` ou `tier` (préfixe de l'id). */
+export function victoryFamily(v: Pick<ProgressionVictory, "id">): string {
+  return v.id.split("-")[0];
+}
+
+/**
+ * LES VICTOIRES À MONTRER EN TÊTE (rangée de Gains) — au plus `max`.
+ *
+ * La PROCHAINE de chaque famille (la première non atteinte) passe toujours :
+ * c'est ce qui donne un but (« 1/5 », « 18 % »). Le reste de la place va aux
+ * victoires ATTEINTES, les plus hautes d'abord dans chaque famille — la 25ᵉ
+ * vidéo dit plus que la 1re. Ordre de rendu : atteintes, puis prochaines.
+ */
+export function featuredVictories(
+  victories: readonly ProgressionVictory[],
+  max = 4,
+): ProgressionVictory[] {
+  const next: ProgressionVictory[] = [];
+  const seen = new Set<string>();
+  for (const v of victories) {
+    const f = victoryFamily(v);
+    if (!v.achieved && !seen.has(f)) {
+      seen.add(f);
+      next.push(v);
+    }
+  }
+  const room = Math.max(0, max - next.length);
+  const achieved = victories.filter((v) => v.achieved);
+  // Par famille, la plus haute d'abord (l'ordre d'origine va du plus petit au
+  // plus grand), puis tour à tour : la plus haute de chaque famille passe avant
+  // la deuxième de n'importe laquelle.
+  const byFamily = new Map<string, ProgressionVictory[]>();
+  for (const v of achieved) {
+    const f = victoryFamily(v);
+    byFamily.set(f, [v, ...(byFamily.get(f) ?? [])]);
+  }
+  const kept = new Set<string>();
+  for (let round = 0; kept.size < room; round++) {
+    let added = false;
+    for (const list of byFamily.values()) {
+      if (kept.size >= room) break;
+      if (round < list.length) {
+        kept.add(list[round].id);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return [...achieved.filter((v) => kept.has(v.id)), ...next].slice(0, max);
 }
 
 /**

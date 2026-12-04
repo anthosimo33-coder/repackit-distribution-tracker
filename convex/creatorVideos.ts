@@ -1,5 +1,4 @@
 import { creatorQuery, adminViewAsMoneyQuery } from "./functions";
-import { isSnytchProject } from "./projects";
 import {
   computeMonthlyPayout,
   assignmentPublishedAt,
@@ -8,6 +7,7 @@ import {
 } from "./pricing";
 import { computeEarnings } from "./payments";
 import { missionLabelFor } from "./missionLabel";
+import { missionVideoBonusOf, videoBonusNow, type VideoBonusNow } from "./missionVideoBonus";
 import { calcCycle, cycleIndexOf } from "./payCycle";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -21,8 +21,9 @@ import { creatorVideoStatus, type CreatorVideoStatus } from "./creatorVideoStatu
  * revue admin (attente / rejet + feedback), l'approbation, la publication et le
  * paiement. EXPOSE des données déjà existantes (assignments + publications +
  * métriques Apify/YouTube + pricing) ; ne recrée AUCUN tracking, n'ajoute AUCUN
- * champ au schéma. SNYTCH UNIQUEMENT (gate slug) : hors Snytch → listes/stats
- * vides, la nav et la carte dashboard ne pointent pas ici (RepackIt intact).
+ * champ au schéma. TOUS LES PROJETS depuis le 04/12/2026 : la page était
+ * réservée à Snytch (gate slug), mais Gains y menait partout — les autres
+ * projets tombaient sur « indisponible ». Une sous-page de Gains, pour toutes.
  *
  * PÉRIMÈTRE : les statuts `video_submitted` et AU-DELÀ (video_submitted,
  * video_rejected, to_publish, published, paid). `todo`/`in_progress` sont exclus
@@ -96,6 +97,14 @@ export type CreatorVideo = {
   formatName: string;
   /** Type de format (short/carousel…) ; null pour un script. */
   formatType: string | null;
+  /** Le HOOK de la vidéo (titre de la mission, axe 2) ; null sans hook. */
+  hook: string | null;
+  /**
+   * BONUS PAR VIDÉO (en ligne seulement) : le montant d'aujourd'hui, les
+   * paliers franchis, le palier suivant s'il peut encore tomber. S'AJOUTE à
+   * `gain` (fixe + vues), comme dans la paie.
+   */
+  bonus: VideoBonusNow;
 };
 
 /** Plateformes de la vidéo (cibles matérialisées ; fallback legacy submittedPlatform). */
@@ -111,7 +120,8 @@ function videoPlatforms(a: Doc<"assignments">): Plateforme[] {
   return a.submittedPlatform ? [a.submittedPlatform] : [];
 }
 
-async function toCreatorVideo(
+/** Exporté : la fiche publiée (convex/missionResult) relit UNE vidéo avec le même calcul. */
+export async function toCreatorVideo(
   ctx: QueryCtx,
   a: Doc<"assignments">,
   status: CreatorVideoStatus,
@@ -128,6 +138,7 @@ async function toCreatorVideo(
   let viewsOutsideWindow = 0;
   let trackingStatus: VideoTrackingStatus | null = null;
   let publishedAt: number | null = null;
+  let bonus: VideoBonusNow = { amount: 0, tiers: [], next: null };
 
   if (isOnline) {
     const {
@@ -137,6 +148,9 @@ async function toCreatorVideo(
       hasMetrics,
       payWindowClosed: windowClosed,
       viewsOutsideWindow: outside,
+      unmeasuredPayablePosts,
+      bonusTierViews,
+      payBlocks,
     } = await assignmentViewsAndMetrics(ctx, a);
     // Gain par vidéo — MÊME moteur cappé que Mes paiements (plafond 150 réutilisé).
     // Warmup : posts warmup EXCLUS de la paie → gain sur les seules vues PAYABLES ;
@@ -149,6 +163,9 @@ async function toCreatorVideo(
               assignmentId: a._id,
               snapshot: a.pricingSnapshot,
               totalViews: payableViews,
+              // Même règle que la paie : une vidéo non mesurée n'est pas jugée
+              // par le minimum de vues par vidéo.
+              ...(unmeasuredPayablePosts > 0 ? { viewsUnmeasured: true } : {}),
             },
           ]).total
         : computeEarnings(a.rateSnapshot, payableViews).total;
@@ -161,6 +178,16 @@ async function toCreatorVideo(
     viewsOutsideWindow = outside;
     trackingStatus = hasMetrics ? "active" : "pending";
     publishedAt = assignmentPublishedAt(a);
+    // BONUS PAR VIDÉO (grille du barème de la mission) — même règle que le
+    // gain : une vidéo entièrement warmup ne touche rien. Le palier suivant ne
+    // s'annonce que s'il peut encore tomber.
+    if (hasPayablePost) {
+      bonus = videoBonusNow(
+        await missionVideoBonusOf(ctx, a),
+        bonusTierViews,
+        !windowClosed && payBlocks.length === 0,
+      );
+    }
   }
 
   const label = await missionLabelFor(ctx, a);
@@ -184,11 +211,13 @@ async function toCreatorVideo(
     managedByAdmin: a.managedByAdmin === true,
     formatName: label.formatName,
     formatType: label.formatType,
+    hook: label.hook,
+    bonus,
   };
 }
 
 /**
- * Vidéos d'UNE créatrice depuis la soumission (Snytch only), triées par activité
+ * Vidéos d'UNE créatrice depuis la soumission, triées par activité
  * décroissante (publishedAt pour les vidéos en ligne, fallback createdAt sinon —
  * cf assignmentPublishedAt) : les vidéos fraîchement soumises et les publiées
  * récentes remontent en tête.
@@ -198,7 +227,6 @@ async function videosForCreator(
   projectId: Id<"projects">,
   creatorId: Id<"creators">,
 ): Promise<CreatorVideo[]> {
-  if (!(await isSnytchProject(ctx, projectId))) return [];
   const assignments = await ctx.db
     .query("assignments")
     .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
@@ -264,7 +292,7 @@ async function videoStatsForCreator(
 
 // ─── Queries (créatrice + view-as admin) ─────────────────────────────────────
 
-/** Mes vidéos depuis la soumission (Snytch). Filtré serveur par ctx.creatorId. */
+/** Mes vidéos depuis la soumission. Filtré serveur par ctx.creatorId. */
 export const listMyPublishedVideos = creatorQuery({
   args: {},
   handler: async (ctx) => videosForCreator(ctx, ctx.projectId, ctx.creatorId),
@@ -282,7 +310,7 @@ export const listPublishedVideosAsAdmin = adminViewAsMoneyQuery({
   handler: async (ctx) => videosForCreator(ctx, ctx.projectId, ctx.creatorId),
 });
 
-/** Récap dashboard — mes 3 chiffres vidéos du mois (Snytch). */
+/** Récap dashboard — mes 3 chiffres vidéos du mois. */
 export const getMyVideoStats = creatorQuery({
   args: {},
   handler: async (ctx) =>

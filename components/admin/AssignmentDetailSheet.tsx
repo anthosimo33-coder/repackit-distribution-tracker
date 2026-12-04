@@ -1229,6 +1229,10 @@ function PublicationSection({ row }: { row: AssignmentRow }) {
   // « Lien en double » : la vidéo est déjà le post d'une autre mission.
   const duplicateOfFor = (platform: Plateforme) =>
     linkFlags?.find((f) => f.platform === platform)?.duplicateOf ?? null;
+  // « Post privé / supprimé » : la plateforme ne le montre plus, la mission
+  // n'est pas payée (cf convex/missionPayBlock).
+  const unavailableFor = (platform: Plateforme) =>
+    linkFlags?.find((f) => f.platform === platform)?.unavailable ?? null;
 
   if (isPublished) {
     return (
@@ -1266,6 +1270,12 @@ function PublicationSection({ row }: { row: AssignmentRow }) {
               <DuplicateLinkNote
                 platform={t.platform}
                 creatorName={duplicateOfFor(t.platform)?.creatorName ?? null}
+              />
+            )}
+            {unavailableFor(t.platform) !== null && (
+              <UnavailablePostNote
+                platform={t.platform}
+                kind={unavailableFor(t.platform) as "privee" | "supprimee"}
               />
             )}
           </div>
@@ -1336,6 +1346,30 @@ function DuplicateLinkNote({
       <span className="block font-normal text-rose-500">
         {tr("lienEnDoubleAide", { platform })}
       </span>
+    </p>
+  );
+}
+
+/**
+ * « Post privé » / « Post supprimé ou introuvable » — la plateforme ne montre
+ * plus ce post : la mission entière n'est pas payée tant qu'il ne redevient pas
+ * public (cf convex/missionPayBlock). Même place et même ton que le doublon.
+ */
+function UnavailablePostNote({
+  platform,
+  kind,
+}: {
+  platform: Plateforme;
+  kind: "privee" | "supprimee";
+}) {
+  const tr = useTranslations("admin.assignments.PublicationSection");
+  return (
+    <p
+      className="w-full text-xs font-medium text-rose-600"
+      data-testid={`detail-unavailable-post-${platform}`}
+    >
+      {kind === "privee" ? tr("postPrive", { platform }) : tr("postSupprime", { platform })}
+      <span className="block font-normal text-rose-500">{tr("postIndisponibleAide")}</span>
     </p>
   );
 }

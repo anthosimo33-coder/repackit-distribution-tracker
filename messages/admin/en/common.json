@@ -947,6 +947,8 @@
       "videos_exemples_mission": "A mission's videos to reproduce",
       "ajouter_hooks": "Add hooks",
       "activer_briques": "Enable / disable blocks",
+      "allumer_notif": "Turn a campaign’s notif on / off",
+      "supprimer_briques": "Delete unused blocks",
       "graduer_hook": "Graduate a hook",
       "classer_campagne": "Classify a campaign as talking or silent (Pilot)",
       "confirmer_publication": "Paste a post link",
@@ -980,7 +982,9 @@
       "modifier_briques": "Bricks edited",
       "preparer_tournages": "Filming files prepared",
       "liens_tournage": "Filming links pasted",
-      "documenter_format": "Playbook entry written"
+      "documenter_format": "Playbook entry written",
+      "creer_bareme": "Pay grid created",
+      "modifier_bareme": "Pay grid edited"
     },
     "section": {
       "treasury": "Cash",
@@ -1037,7 +1041,7 @@
       },
       "baremes": {
         "titre": "Pay grids",
-        "objet": "the pay grids of videos already assigned and exchange rates",
+        "objet": "pay grids (create, edit, change the one of videos already assigned) and exchange rates",
         "aria": "Pay grid edits for {name}"
       }
     }

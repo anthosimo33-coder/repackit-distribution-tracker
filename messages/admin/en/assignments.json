@@ -186,10 +186,13 @@
     "publieEtPaye": "Published and paid ✓",
     "publie": "Published ✓",
     "lienDUnAutreCompte": "Link from another account (@{handle})",
-    "lienDUnAutreCompteAide": "{platform} attributes this post to @{handle}: no views are read until the link is fixed.",
+    "lienDUnAutreCompteAide": "{platform} attributes this post to @{handle}: no views are read and the assignment is not paid until the link is fixed.",
     "lienEnDouble": "Link already attached to another assignment",
     "lienEnDoubleDe": "Link already attached to another assignment ({creator})",
-    "lienEnDoubleAide": "This {platform} post belongs to another assignment: no views and no pay here until the link to this video's post is pasted with “Fix the link”."
+    "lienEnDoubleAide": "This {platform} post belongs to another assignment: no views here, and the assignment is not paid until the link to this video's post is pasted with “Fix the link”.",
+    "postPrive": "{platform} post is private",
+    "postSupprime": "{platform} post deleted or not found",
+    "postIndisponibleAide": "The platform no longer shows it: the assignment is not paid until it is public again, or until “Fix the link” puts the right post here."
   },
   "CorrectUrlButton": {
     "corrigerLeLien": "Fix the link",
@@ -297,8 +300,8 @@
     "rienAPublierAujourdHui": "Nothing to publish today.",
     "tauxALHeure": "On-time rate",
     "aLHeure": "On time",
-    "enRetardManques": "Late + missed",
-    "enRetardManque": "{late} late · {missed} missed",
+    "horsDateManques": "Off date + missed",
+    "horsDateManque": "{late} late{early, plural, =0 {} other { · # early}} · {missed} missed",
     "aVenir": "Upcoming",
     "statutsCalculesEnHeureDe": "Statuses computed in Paris time.",
     "compteCreatriceEllePublie": "creator account (they publish)",
@@ -391,6 +394,7 @@
   "calStatusFilter": {
     "all": "All statuses",
     "on_time": "On time",
+    "early": "Early",
     "late": "Late",
     "missed": "Missed",
     "scheduled": "Scheduled"

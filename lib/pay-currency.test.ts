@@ -175,6 +175,7 @@ function breakdown(
     })) as any,
     challengeWins: [],
     unmeasuredPayablePosts: 0,
+    blockedMissions: 0,
     projectPayCurrency: "usd",
     toReference: extra.toReference,
   });

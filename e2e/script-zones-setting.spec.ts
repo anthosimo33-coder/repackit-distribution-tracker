@@ -13,10 +13,10 @@ if (!envUrl) throw new Error("NEXT_PUBLIC_CONVEX_URL not set");
 const url: string = envUrl;
 const admin = createE2eClient(url);
 
-// Les titres de zone portent leur emoji DANS le même élément (« 🎬Dans la
-// vidéo ») : un `exact` sur le texte seul ne les trouve jamais.
-const ZONE_VIDEO = /Dans la vidéo$/;
+// La fiche « Ton script » (axe 4) : zones allumées, la fin du script est la
+// description à copier ; éteintes, c'est la « Fin », dite dans la vidéo.
 const ZONE_DESCRIPTION = /En description$/;
+const FIN = /^Fin$/;
 
 const DAY = 86_400_000;
 
@@ -128,16 +128,17 @@ test.describe("Script en deux zones — réglage du projet", () => {
     await page.waitForURL("**/app", { timeout: 30_000 });
 
     await page.goto(`/app/assignments/${missionId}`);
-    await expect(page.getByText(ZONE_VIDEO)).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(ZONE_DESCRIPTION)).toBeVisible();
+    await expect(page.getByText(ZONE_DESCRIPTION)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("À afficher en texte à l'écran")).toBeVisible();
-    await expect(page.getByText("Vidéo à tourner", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(FIN)).toHaveCount(0);
 
     await admin.mutation(api.projects.setScriptZonesEnabled, { enabled: false });
     await page.reload();
-    await expect(page.getByText("Vidéo à tourner", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(HOOK)).toBeVisible();
-    await expect(page.getByText(ZONE_VIDEO)).toHaveCount(0);
+    await expect(page.getByText(FIN)).toBeVisible({ timeout: 20_000 });
+    // Le hook est le titre de la fiche (axe 2) ET la première partie du script.
+    await expect(page.getByTestId("mission-title")).toContainText(HOOK);
+    await expect(page.getByText(HOOK, { exact: true }).last()).toBeVisible();
+    await expect(page.getByText(ZONE_DESCRIPTION)).toHaveCount(0);
     await ctx.close();
   });
 

@@ -372,9 +372,8 @@ export function buildGroupedPublicationsMessage(params: {
  *
  * ⚠️ `lateDays` est TOUJOURS strictement positif ici : le calcul en amont
  * (`convex/calendarStatus.lateDays`) rend `null` pour un post à l'heure OU EN
- * AVANCE, et l'action n'émet rien dans ce cas. Le statut calendrier, lui, range
- * l'avance dans « en retard » — correct pour une pastille « hors date », faux
- * pour un message qui annonce des jours de retard.
+ * AVANCE, et l'action n'émet rien dans ce cas (l'avance a son propre statut
+ * calendrier, `early`).
  */
 export interface LatePublicationContext {
   creatorName: string;

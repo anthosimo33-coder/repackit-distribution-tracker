@@ -38,6 +38,11 @@ import { downloadCsv } from "@/lib/csv";
 import { WhopRevenueCard } from "@/components/whop/WhopRevenueCard";
 import { ProfitabilityCard } from "@/components/ProfitabilityCard";
 import { TalentPayCard } from "@/components/admin/TalentPayCard";
+import {
+  CancelDueButton,
+  CancellationJournal,
+  CancelledRow,
+} from "@/components/admin/CancelDue";
 import { PayCurrencyWarning } from "@/components/PayCurrencyWarning";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -200,6 +205,9 @@ function PaiementsPageContenu() {
   const cyclesDus = partage.cyclesDus;
   const ageDuPlusVieux = partage.ageDuPlusVieux;
   const reglees = partage.reglees;
+  /** Le « Reste à payer » du bandeau dans UNE devise (celle d'une créatrice). */
+  const resteEcranEn = (currency: string | null) =>
+    payableTotal.find((t) => t.currency === currency)?.amount ?? 0;
 
   /** « Tout payer » : sélectionne SES cycles dus puis ouvre la confirmation —
    *  jamais de virement sans le récap chiffré, quel que soit le bouton cliqué. */
@@ -245,6 +253,9 @@ function PaiementsPageContenu() {
       creatorId: p.creatorId,
       cycleIndex: p.cycleIndex,
       creatorName: p.creatorName,
+      // Le montant MONTRÉ : la mutation refuse de geler un autre chiffre (cf
+      // convex/payments markCyclePaid — l'écran lit un pré-calcul).
+      totalDue: p.totalDue,
     }));
     if (targets.length === 0) return;
     setBulkBusy(true);
@@ -253,13 +264,22 @@ function PaiementsPageContenu() {
     let ok = 0;
     const failedKeys: string[] = [];
     const failedNames: string[] = [];
+    const changedNames: string[] = [];
     for (const t of targets) {
       try {
-        await markCyclePaid({
+        const r = await markCyclePaid({
           creatorId: t.creatorId,
           cycleIndex: t.cycleIndex,
+          expectedTotalDue: t.totalDue,
         });
-        ok++;
+        if (r.ok) {
+          ok++;
+        } else {
+          // Montant changé depuis l'affichage : rien n'est payé, le cycle reste
+          // sélectionné et l'écran montre déjà le nouveau montant.
+          failedKeys.push(t.key);
+          changedNames.push(t.creatorName);
+        }
       } catch {
         // Cas partiel : on continue, l'échec n'annule pas les cycles déjà passés.
         failedKeys.push(t.key);
@@ -274,6 +294,13 @@ function PaiementsPageContenu() {
     if (ok > 0) {
       toast.success(
         `${ok} cycle${ok > 1 ? "s" : ""} marqué${ok > 1 ? "s" : ""} payé${ok > 1 ? "s" : ""}.`,
+      );
+    }
+    if (changedNames.length > 0) {
+      toast.error(
+        `Montant changé depuis l'affichage, rien n'a été payé pour : ${changedNames
+          .slice(0, 3)
+          .join(", ")}${changedNames.length > 3 ? "…" : ""}. Vérifiez les nouveaux montants puis relancez.`,
       );
     }
     if (failedNames.length > 0) {
@@ -460,6 +487,7 @@ function PaiementsPageContenu() {
                   key={`${g.creatorId}|${g.currency ?? ""}`}
                   group={g}
                   currency={g.currency ?? payCurrency}
+                  resteEcran={resteEcranEn(g.currency)}
                   selected={selected}
                   onToggleCycle={toggleRow}
                   onToggleCreator={() => toggleCreator(g)}
@@ -502,6 +530,7 @@ function PaiementsPageContenu() {
                       key={`${g.creatorId}|${g.currency ?? ""}`}
                       group={g}
                       currency={g.currency ?? payCurrency}
+                      resteEcran={resteEcranEn(g.currency)}
                       selected={selected}
                       onToggleCycle={toggleRow}
                       onToggleCreator={() => toggleCreator(g)}
@@ -515,7 +544,8 @@ function PaiementsPageContenu() {
           )}
 
           {/* ─── RÉGLÉ ──────────────────────────────────────────────────────
-              L'historique, hors du chemin. C'est ici que vit l'annulation. */}
+              L'historique, hors du chemin. C'est ici que vit l'annulation d'un
+              paiement, et le rétablissement d'un dû effacé. */}
           {reglees.length > 0 && (
             <section className="space-y-2" aria-label="Cycles réglés">
               <div className="flex items-baseline justify-between gap-3">
@@ -523,14 +553,19 @@ function PaiementsPageContenu() {
                   Réglé
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Une annulation par cycle, et une seule.
+                  Payés (une annulation par cycle, une seule) et dûs effacés, avec
+                  leur motif.
                 </p>
               </div>
               <Card>
                 <CardContent className="divide-y divide-slate-100 p-0">
-                  {reglees.map((p) => (
-                    <PaidRow key={p.key} p={p} currency={p.currency ?? payCurrency} />
-                  ))}
+                  {reglees.map((p) =>
+                    p.status === "cancelled" ? (
+                      <CancelledRow key={p.key} p={p} currency={p.currency ?? payCurrency} />
+                    ) : (
+                      <PaidRow key={p.key} p={p} currency={p.currency ?? payCurrency} />
+                    ),
+                  )}
                 </CardContent>
               </Card>
             </section>
@@ -820,6 +855,7 @@ function RevertButton({
 function CreatorCard({
   group,
   currency,
+  resteEcran,
   selected,
   onToggleCycle,
   onToggleCreator,
@@ -828,6 +864,8 @@ function CreatorCard({
 }: {
   group: CreatorGroup;
   currency?: string | null;
+  /** « Reste à payer » de l'écran dans la devise de la créatrice. */
+  resteEcran: number;
   selected: Set<string>;
   onToggleCycle: (key: string) => void;
   onToggleCreator: () => void;
@@ -872,6 +910,15 @@ function CreatorCard({
               {group.cycles.length > 1 ? "s" : ""}
             </p>
           </div>
+          {/* EFFACER LE DÛ — on ne la paiera pas (séparation, clause du contrat).
+              Ses cycles ouverts, tous cochés, et un motif obligatoire. */}
+          <CancelDueButton
+            creatorName={group.creatorName}
+            cycles={payables}
+            currency={currency}
+            resteEcran={resteEcran}
+            disabled={selectionDisabled}
+          />
           {/* « Tout payer » n'apparaît qu'à partir de DEUX cycles dus : avec un
               seul, il ferait doublon avec le bouton de la ligne juste en
               dessous, pour exactement le même geste. */}
@@ -927,13 +974,25 @@ function CycleRow({
   const [open, setOpen] = useState(false);
   const avances = p.advances.reduce((s, a) => s + a.amount, 0);
   const nonMesurees = p.pricingBreakdown?.unmeasuredPayablePosts ?? 0;
+  const nonPayees = p.pricingBreakdown?.blockedMissions ?? 0;
   const bonusOuverts = p.pricingBreakdown?.videoBonusStillOpen ?? 0;
 
   async function onMarkPaid() {
     setBusy(true);
     try {
-      await markCyclePaid({ creatorId: p.creatorId, cycleIndex: p.cycleIndex });
-      toast.success("Cycle marqué payé.");
+      const r = await markCyclePaid({
+        creatorId: p.creatorId,
+        cycleIndex: p.cycleIndex,
+        // Le montant MONTRÉ : la mutation refuse de geler un autre chiffre.
+        expectedTotalDue: p.totalDue,
+      });
+      if (r.ok) {
+        toast.success("Cycle marqué payé.");
+      } else if (r.amountChanged) {
+        toast.error(
+          `Rien n'a été payé : ce cycle affichait ${formatMoney(r.amountChanged.seen, currency)}, il est dû ${formatMoney(r.amountChanged.current, currency)} maintenant. L'écran est à jour, vérifiez puis recommencez.`,
+        );
+      }
     } catch (e) {
       toast.error(convexErrorMessage(e, "Une erreur est survenue."));
     } finally {
@@ -993,6 +1052,17 @@ function CycleRow({
                 title={`${nonMesurees} vidéo(s) rémunérée(s) sans vue mesurée — comptée(s) 0 vue dans le CPM`}
               >
                 {nonMesurees} non mesurée{nonMesurees > 1 ? "s" : ""}
+              </span>
+            )}
+            {nonPayees > 0 && (
+              // Missions sorties du total parce qu'un de leurs posts est fautif
+              // (cf convex/missionPayBlock) : dit ICI, avant « Marquer payé ».
+              <span
+                className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] text-rose-900"
+                title={`${nonPayees} mission(s) publiée(s) non payée(s) : un de leurs posts est en doublon, d'un autre compte, privé ou supprimé. Le détail est dans la fiche de chaque mission.`}
+                data-testid={`blocked-missions-${p.key}`}
+              >
+                {nonPayees} non payée{nonPayees > 1 ? "s" : ""}
               </span>
             )}
             {/* TALENTS — ce que le cycle a produit, à côté de ce qu'il coûte.
@@ -1199,6 +1269,8 @@ function CycleDetail({
       {p.lineItems.length === 0 && p.pricingBreakdown.total <= 0 && (
         <p className="text-sm text-slate-400">Aucune ligne.</p>
       )}
+      {/* Un cycle rétabli dit qu'il a été effacé, par qui, et pourquoi. */}
+      <CancellationJournal entries={p.cancellationLog} currency={currency} />
     </div>
   );
 }

@@ -4,16 +4,18 @@ import { useMemo, useState } from "react";
 import { useCreatorProjectId } from "@/components/portal/use-creator-project";
 import { useMyAssignments } from "@/components/portal/creator-data";
 import { usePortalBase } from "@/components/portal/ViewAsContext";
+import { MissionAgenda, type AgendaGroup } from "@/components/portal/MissionAgenda";
 import {
-  MissionListItem,
-  type CreatorAssignment,
-} from "@/components/portal/MissionListItem";
-import { startOfDayUtcFromLocal, groupBySchedule } from "@/lib/creator-schedule";
-import { representativePostedAt } from "@/lib/calendar-status";
-import { isActionable, type AssignmentStatus } from "@/lib/assignment-status";
+  startOfDayUtcFromLocal,
+  groupBySchedule,
+  plannedDayStart,
+} from "@/lib/creator-schedule";
+import { completedPostedAt, representativePostedAt } from "@/lib/calendar-status";
+import type { AssignmentStatus } from "@/lib/assignment-status";
+import { belongsToTodo } from "@/lib/creator-mission-step";
 import { Card, CardContent } from "@/components/ui/card";
 import { MissionsSkeleton } from "@/components/portal/skeletons";
-import { CircleCheckIcon, UsersIcon } from "lucide-react";
+import { CircleCheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 
@@ -28,10 +30,14 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
  * 9 hors des blocs ; une autre avec 4 missions le même jour, dont 2 sans aucun
  * chemin d'accès. Ici, RIEN n'est plafonné.
  *
- * LECTURE PAR JOUR. Le regroupement vient de `lib/creator-schedule.groupBySchedule`,
- * qui réutilise `isToCatchUp` — le MÊME prédicat que le bandeau rouge du
- * dashboard. Deux définitions du retard placeraient une mission dans le bandeau
- * et pas dans la liste, ou l'inverse.
+ * LECTURE PAR JOUR, EN AGENDA (cf MissionAgenda). Le regroupement vient de
+ * `lib/creator-schedule.groupBySchedule`, qui réutilise `isToCatchUp` — le MÊME
+ * prédicat que le bandeau rouge du dashboard. Deux définitions du retard
+ * placeraient une mission dans le bandeau et pas dans la liste, ou l'inverse.
+ *
+ * « À FAIRE » GARDE LA VIDÉO ENVOYÉE (cf lib/creator-mission-step.belongsToTodo) :
+ * en validation, elle reste à son jour avec la pastille « En validation ». Avant,
+ * elle n'était ni dans « À faire » ni dans « Terminées ».
  *
  * Écran RÉUTILISÉ par le portail créateur ET par le mode admin « voir l'espace »
  * (lecture seule) : données via le hook d'indirection, liens préfixés par
@@ -45,15 +51,15 @@ export default function MissionsScreen() {
   const assignments = useMyAssignments(projectId);
   // Ancre temporelle stable au montage (impure au render sinon, cf le dashboard).
   const [nowMs] = useState(() => Date.now());
+  const todayStart = startOfDayUtcFromLocal(nowMs);
 
   const list = useMemo(() => assignments ?? [], [assignments]);
-  // Missions ACTIONNABLES et non gérées : exactement le périmètre des trois blocs
-  // du dashboard (à produire + à publier + à refaire), sans plafond.
+  // « À faire » : ce qu'elle a à faire, plus la vidéo envoyée qui attend l'équipe.
   const mine = useMemo(
     () =>
       list.filter(
         (a) =>
-          !a.managedByAdmin && isActionable(a.status as AssignmentStatus),
+          !a.managedByAdmin && belongsToTodo(a.status as AssignmentStatus),
       ),
     [list],
   );
@@ -70,50 +76,106 @@ export default function MissionsScreen() {
     [list],
   );
 
-  const groups = useMemo(
-    () =>
-      groupBySchedule(
-        mine.map((a) => ({
-          row: a,
-          postDate: a.postDate,
-          postWindow: a.postWindow,
-          publishedAt: representativePostedAt(a),
-        })),
-        nowMs,
-      ),
-    [mine, nowMs],
-  );
-
   // `dayStart` est minuit UTC de l'ÉTIQUETTE du jour prévu (cf groupBySchedule) :
   // il se lit et se compare en UTC, jamais avec l'horloge du lecteur — sinon le
   // libellé recule d'un jour pour toute créatrice à l'ouest de Paris.
-  const dayLabel = (dayStart: number) => {
-    const diff = Math.round(
-      (dayStart - startOfDayUtcFromLocal(nowMs)) / 86_400_000,
+  const dayLabel = useMemo(
+    () => (dayStart: number) => {
+      const diff = Math.round((dayStart - todayStart) / 86_400_000);
+      if (diff === 0) return t("missions.group.today");
+      if (diff === 1) return t("missions.group.tomorrow");
+      // `numeric` et non `2-digit` : « mardi 1 septembre », pas « mardi 01 ».
+      return new Date(dayStart).toLocaleDateString(loc, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      });
+    },
+    [t, loc, todayStart],
+  );
+
+  const todoGroups = useMemo((): AgendaGroup[] => {
+    const g = groupBySchedule(
+      mine.map((a) => ({
+        row: a,
+        postDate: a.postDate,
+        postWindow: a.postWindow,
+        publishedAt: completedPostedAt(a),
+      })),
+      nowMs,
     );
-    if (diff === 0) return t("missions.group.today");
-    if (diff === 1) return t("missions.group.tomorrow");
-    // `numeric` et non `2-digit` : « mardi 1 septembre », pas « mardi 01 ».
-    return new Date(dayStart).toLocaleDateString(loc, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-    });
-  };
+    const dayOf = (postDate: number | null | undefined) =>
+      postDate == null ? null : plannedDayStart(postDate);
+    return [
+      {
+        testId: "missions-group-catchup",
+        label: t("missions.group.catchup"),
+        late: true,
+        rows: g.catchup.map((x) => ({ a: x.row, day: dayOf(x.postDate) })),
+      },
+      ...g.days.map((d) => ({
+        testId: `missions-group-day-${d.dayStart}`,
+        label: dayLabel(d.dayStart),
+        rows: d.items.map((x) => ({ a: x.row, day: d.dayStart })),
+      })),
+      {
+        testId: "missions-group-later",
+        label: t("missions.group.later"),
+        rows: g.later.map((x) => ({ a: x.row, day: dayOf(x.postDate) })),
+      },
+      {
+        testId: "missions-group-undated",
+        label: t("missions.group.undated"),
+        rows: g.undated.map((x) => ({ a: x.row, day: null })),
+      },
+    ];
+  }, [mine, nowMs, t, dayLabel]);
+
+  const managedGroups = useMemo(
+    (): AgendaGroup[] => [
+      {
+        testId: "missions-group-managed",
+        label: t("missions.group.managed"),
+        managed: true,
+        rows: managed.map((a) => ({
+          a,
+          day: a.postDate == null ? null : plannedDayStart(a.postDate),
+        })),
+      },
+    ],
+    [managed, t],
+  );
+
+  // Terminées : le jour où elle a publié, lu à SON heure (un instant réel, pas
+  // une étiquette), dans le même repère UTC que les jours prévus.
+  const doneGroups = useMemo(
+    (): AgendaGroup[] => [
+      {
+        testId: "missions-group-done",
+        label: t("missions.view.done"),
+        rows: done.map((a) => {
+          const at = representativePostedAt(a);
+          return {
+            a,
+            day:
+              at != null
+                ? startOfDayUtcFromLocal(at)
+                : a.postDate != null
+                  ? plannedDayStart(a.postDate)
+                  : null,
+          };
+        }),
+      },
+    ],
+    [done, t],
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          {t("missions.title")}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {assignments === undefined
-            ? t("missions.subtitle")
-            : `${t("missions.count", { count: mine.length })} — ${t("missions.subtitle")}`}
-        </p>
-      </header>
+      <h1 className="text-[34px] leading-tight font-bold tracking-tight text-slate-900">
+        {t("missions.title")}
+      </h1>
 
       <div
         role="group"
@@ -148,13 +210,12 @@ export default function MissionsScreen() {
             </CardContent>
           </Card>
         ) : (
-          <ul className="space-y-2" data-testid="missions-done-list">
-            {done.map((a) => (
-              <li key={a._id}>
-                <MissionListItem assignment={a} base={base} />
-              </li>
-            ))}
-          </ul>
+          <MissionAgenda
+            testId="missions-done-list"
+            groups={doneGroups}
+            base={base}
+            todayStart={todayStart}
+          />
         )
       ) : assignments === undefined ? (
         <MissionsSkeleton />
@@ -168,126 +229,30 @@ export default function MissionsScreen() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-6" data-testid="missions-list">
-          {groups.catchup.length > 0 && (
-            <Section
-              testId="missions-group-catchup"
-              tone="rose"
-              title={t("missions.group.catchup")}
-              hint={t("missions.groupHint.catchup")}
-              count={groups.catchup.length}
-              items={groups.catchup.map((x) => x.row)}
+        <div className="space-y-6">
+          {mine.length > 0 && (
+            <MissionAgenda
+              testId="missions-list"
+              groups={todoGroups}
               base={base}
-            />
-          )}
-          {groups.days.map((d) => (
-            <Section
-              key={d.dayStart}
-              testId={`missions-group-day-${d.dayStart}`}
-              tone="slate"
-              title={dayLabel(d.dayStart)}
-              count={d.items.length}
-              items={d.items.map((x) => x.row)}
-              base={base}
-            />
-          ))}
-          {groups.later.length > 0 && (
-            <Section
-              testId="missions-group-later"
-              tone="slate"
-              title={t("missions.group.later")}
-              count={groups.later.length}
-              items={groups.later.map((x) => x.row)}
-              base={base}
-            />
-          )}
-          {groups.undated.length > 0 && (
-            <Section
-              testId="missions-group-undated"
-              tone="slate"
-              title={t("missions.group.undated")}
-              hint={t("missions.groupHint.undated")}
-              count={groups.undated.length}
-              items={groups.undated.map((x) => x.row)}
-              base={base}
+              todayStart={todayStart}
             />
           )}
           {managed.length > 0 && (
-            <Section
-              testId="missions-group-managed"
-              tone="slate"
-              icon={UsersIcon}
-              title={t("missions.group.managed")}
-              count={managed.length}
-              items={managed}
-              base={base}
-              managed
-            />
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-slate-900">
+                {t("missions.group.managed")}
+              </h2>
+              <MissionAgenda
+                testId="missions-managed-list"
+                groups={managedGroups}
+                base={base}
+                todayStart={todayStart}
+              />
+            </section>
           )}
         </div>
       )}
     </div>
-  );
-}
-
-function Section({
-  testId,
-  title,
-  hint,
-  count,
-  items,
-  base,
-  tone,
-  managed,
-  icon: Icon,
-}: {
-  testId: string;
-  title: string;
-  hint?: string;
-  count: number;
-  items: CreatorAssignment[];
-  base: string;
-  tone: "rose" | "slate";
-  managed?: boolean;
-  icon?: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <section data-testid={testId} className="space-y-2">
-      <div className="flex items-center gap-2">
-        {Icon && <Icon className="size-4 text-slate-400" />}
-        <h2
-          className={
-            tone === "rose"
-              ? "text-sm font-semibold text-rose-700"
-              : "text-sm font-semibold text-slate-900 first-letter:uppercase"
-          }
-        >
-          {title}
-        </h2>
-        <span
-          data-testid={`${testId}-count`}
-          className={
-            tone === "rose"
-              ? "rounded-full border border-rose-300 bg-rose-100 px-1.5 text-xs font-medium text-rose-700"
-              : "rounded-full border border-slate-200 bg-slate-100 px-1.5 text-xs font-medium text-slate-600"
-          }
-        >
-          {count}
-        </span>
-      </div>
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
-      <ul className="space-y-2">
-        {items.map((a) => (
-          <li key={a._id}>
-            <MissionListItem
-              assignment={a}
-              base={base}
-              showFeedback
-              managed={managed}
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

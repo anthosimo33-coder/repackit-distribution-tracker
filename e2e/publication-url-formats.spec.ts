@@ -162,6 +162,7 @@ test.describe("Publication — formes d'URL", () => {
     // on ouvre donc sa session (le join) avant de poser la mission.
     const ctx = await browser.newContext({
       storageState: { cookies: [], origins: [] },
+      permissions: ["clipboard-read", "clipboard-write"],
     });
     const page = await ctx.newPage();
     await page.goto(`/join/${token}`);
@@ -194,17 +195,21 @@ test.describe("Publication — formes d'URL", () => {
 
     await page.goto(`/app/assignments/${aid}`);
 
-    const champ = page.getByLabel(/Publie sur TikTok/);
-    await expect(champ).toBeVisible({ timeout: 15_000 });
-    const confirmer = page.getByRole("button", { name: /confirmer la publication/i });
+    const coller = page.getByTestId("paste-url-TikTok");
+    await expect(coller).toBeVisible({ timeout: 15_000 });
+    const champ = page.locator("#url-TikTok");
+    const envoyer = page.getByTestId("save-url-TikTok");
 
-    // PROUVÉ FAUX — un lien de profil est nommé DÈS LA SAISIE, et le clic ne
-    // publie pas. C'est le seul refus que la garde client s'autorise encore.
+    // PROUVÉ FAUX — un lien de profil collé : le champ s'ouvre, la raison est
+    // nommée, et rien ne part. C'est le seul refus que la garde client s'autorise.
     const inline = page.getByTestId("url-issue-TikTok");
-    await champ.fill(`https://www.tiktok.com/@e2eurlui${ts}`);
+    await page.evaluate(
+      (u) => navigator.clipboard.writeText(u),
+      `https://www.tiktok.com/@e2eurlui${ts}`,
+    );
+    await coller.click();
     await expect(inline).toBeVisible();
-    await confirmer.click();
-    await expect(champ).toBeVisible();
+    await expect(envoyer).toBeDisabled();
 
     // NON PROUVÉ FAUX — le lien court de l'app iOS. Aucun avertissement, et la
     // publication part : c'est exactement ce qui était refusé jusqu'ici.
@@ -213,10 +218,8 @@ test.describe("Publication — formes d'URL", () => {
     await champ.fill(`https://www.tiktok.com/t/ZP${ts.toString(36)}/`);
     await expect(inline).toBeHidden();
     await expect(page.getByTestId("url-unknown-TikTok")).toBeHidden();
-    await confirmer.click();
-    // Texte EXACT de la confirmation : la fiche porte aussi l'étape « Publiée »
-    // du parcours de mission, qu'une regex /Publié/ attraperait en plus.
-    await expect(page.getByText("Publié ✓", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await envoyer.click();
+    await expect(page.getByTestId("publish-done")).toBeVisible({ timeout: 15_000 });
 
     // Le serveur a bien enregistré la publication, pas seulement l'écran.
     const apres = await admin.query(api.assignments.listAssignments, {});
@@ -257,6 +260,7 @@ test.describe("Publication — formes d'URL", () => {
     });
     const ctx = await browser.newContext({
       storageState: { cookies: [], origins: [] },
+      permissions: ["clipboard-read", "clipboard-write"],
     });
     const page = await ctx.newPage();
     await page.goto(`/join/${token}`);
@@ -297,9 +301,11 @@ test.describe("Publication — formes d'URL", () => {
     });
 
     await page.goto(`/app/assignments/${aid}`);
-    const snap = page.getByLabel(/Publie sur Snapchat/);
-    const fb = page.getByLabel(/Publie sur Facebook/);
-    await expect(snap).toBeVisible({ timeout: 15_000 });
+    const coller = (p: string, texte: string) =>
+      page
+        .evaluate((u) => navigator.clipboard.writeText(u), texte)
+        .then(() => page.getByTestId(`paste-url-${p}`).click());
+    await expect(page.getByTestId("paste-url-Snapchat")).toBeVisible({ timeout: 15_000 });
 
     // Liens tels que les apps les rendent. Snapchat : la forme EXACTE du
     // signalement (`snapchat.com/t/<code>`, sans `www.`), code unique par run.
@@ -307,26 +313,29 @@ test.describe("Publication — formes d'URL", () => {
     const fbUrl = `https://www.facebook.com/share/r/1Ab${ts.toString(36)}/?mibextid=wwXIfr`;
 
     // PRÉSENCE — une Story Snapchat n'a pas de vues publiques : l'avertir est juste.
+    // Collée, elle ouvre le champ au lieu de partir.
     const snapUnknown = page.getByTestId("url-unknown-Snapchat");
-    await snap.fill(
+    await coller(
+      "Snapchat",
       "https://story.snapchat.com/p/8b2c5e1f-6a7d-4c3e-9f10-2b3c4d5e6f70/3298765432109876",
     );
     await expect(snapUnknown).toBeVisible();
     // ABSENCE — le lien court de l'app, lui, est reconnu.
-    await snap.fill(snapUrl);
+    await page.locator("#url-Snapchat").fill(snapUrl);
     await expect(snapUnknown).toBeHidden();
     await expect(page.getByTestId("url-issue-Snapchat")).toBeHidden();
+    await page.getByTestId("save-url-Snapchat").click();
+    await expect(page.getByTestId("publish-linked-Snapchat")).toBeVisible({ timeout: 15_000 });
 
     // Même paire côté Facebook : un groupe n'est pas un post, le partage d'un Reel si.
     const fbUnknown = page.getByTestId("url-unknown-Facebook");
-    await fb.fill("https://www.facebook.com/groups/1234567890/");
+    await coller("Facebook", "https://www.facebook.com/groups/1234567890/");
     await expect(fbUnknown).toBeVisible();
-    await fb.fill(fbUrl);
+    await page.locator("#url-Facebook").fill(fbUrl);
     await expect(fbUnknown).toBeHidden();
     await expect(page.getByTestId("url-issue-Facebook")).toBeHidden();
-
-    await page.getByRole("button", { name: /confirmer la publication/i }).click();
-    await expect(page.getByText("Publié ✓", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("save-url-Facebook").click();
+    await expect(page.getByTestId("publish-done")).toBeVisible({ timeout: 15_000 });
 
     // Le serveur a enregistré les DEUX liens tels que collés.
     const apres = (await admin.query(api.assignments.listAssignments, {})).find(
