@@ -156,6 +156,7 @@ import type * as mcpDefaire from "../mcpDefaire.js";
 import type * as mcpExperiences from "../mcpExperiences.js";
 import type * as mcpFormat from "../mcpFormat.js";
 import type * as mcpHttp from "../mcpHttp.js";
+import type * as mcpNotifications from "../mcpNotifications.js";
 import type * as mcpOAuth from "../mcpOAuth.js";
 import type * as mcpOAuthCore from "../mcpOAuthCore.js";
 import type * as mcpOAuthHttp from "../mcpOAuthHttp.js";
@@ -530,6 +531,7 @@ declare const fullApi: ApiFromModules<{
   mcpExperiences: typeof mcpExperiences;
   mcpFormat: typeof mcpFormat;
   mcpHttp: typeof mcpHttp;
+  mcpNotifications: typeof mcpNotifications;
   mcpOAuth: typeof mcpOAuth;
   mcpOAuthCore: typeof mcpOAuthCore;
   mcpOAuthHttp: typeof mcpOAuthHttp;

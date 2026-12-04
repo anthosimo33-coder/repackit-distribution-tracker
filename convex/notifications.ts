@@ -4,6 +4,7 @@ import {
   internalMutation,
   internalQuery,
   type ActionCtx,
+  type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
 import {
@@ -259,47 +260,66 @@ export const setNotifySettings = permissionMutation("notifications.manage")({
     /** Heure du bilan du soir, en heure de PARIS (0-23). Absent ⇒ défaut. */
     eveningHourParis: v.optional(v.number()),
   },
-  handler: async (
-    ctx,
-    { chatId, enabledEvents, tokenEnvVar, eveningHourParis },
-  ) => {
-    const trimmedChat = chatId.trim();
-    const trimmedEnv = (tokenEnvVar ?? DEFAULT_TOKEN_ENV_VAR).trim();
-    if (trimmedEnv.length === 0) {
-      throw new ConvexError("Le nom de la variable d'environnement est requis.");
-    }
-    // Heure BORNÉE serveur : une valeur hors 0-23 ne correspondrait à aucune
-    // heure de Paris, donc le cron ne tirerait JAMAIS — une panne silencieuse
-    // qu'on ne découvrirait qu'en constatant l'absence de bilans.
-    if (
-      eveningHourParis !== undefined &&
-      (!Number.isInteger(eveningHourParis) ||
-        eveningHourParis < 0 ||
-        eveningHourParis > 23)
-    ) {
-      throw new ConvexError(
-        "L'heure du bilan doit être un entier entre 0 et 23.",
-      );
-    }
-    // Destinataire vidé = on RETIRE le bloc : « pas de config » et « config avec
-    // un destinataire vide » doivent se lire pareil (canal éteint), pas laisser
-    // une coquille qui donnerait l'illusion d'un canal branché.
-    if (trimmedChat.length === 0) {
-      await ctx.db.patch(ctx.projectId, { notify: undefined });
-      return { ok: true, cleared: true };
-    }
-    await ctx.db.patch(ctx.projectId, {
-      notify: {
-        channel: "telegram" as const,
-        chatId: trimmedChat,
-        tokenEnvVar: trimmedEnv,
-        enabledEvents: sanitizeEnabledEvents(enabledEvents),
-        ...(eveningHourParis !== undefined ? { eveningHourParis } : {}),
-      },
-    });
-    return { ok: true, cleared: false };
-  },
+  handler: async (ctx, args) => setNotifySettingsCore(ctx, ctx.projectId, args),
 });
+
+/**
+ * Le CŒUR de l'écriture de la config — celui de l'écran, et celui de l'outil
+ * MCP `regler_notifications` (convex/mcpNotifications), qui le rappelle avec la
+ * config du projet telle quelle et seulement `enabledEvents` changé : mêmes
+ * règles, mêmes refus.
+ */
+export async function setNotifySettingsCore(
+  ctx: { db: MutationCtx["db"] },
+  projectId: Id<"projects">,
+  {
+    chatId,
+    enabledEvents,
+    tokenEnvVar,
+    eveningHourParis,
+  }: {
+    chatId: string;
+    enabledEvents: readonly string[];
+    tokenEnvVar?: string;
+    eveningHourParis?: number;
+  },
+): Promise<{ ok: true; cleared: boolean }> {
+  const trimmedChat = chatId.trim();
+  const trimmedEnv = (tokenEnvVar ?? DEFAULT_TOKEN_ENV_VAR).trim();
+  if (trimmedEnv.length === 0) {
+    throw new ConvexError("Le nom de la variable d'environnement est requis.");
+  }
+  // Heure BORNÉE serveur : une valeur hors 0-23 ne correspondrait à aucune
+  // heure de Paris, donc le cron ne tirerait JAMAIS — une panne silencieuse
+  // qu'on ne découvrirait qu'en constatant l'absence de bilans.
+  if (
+    eveningHourParis !== undefined &&
+    (!Number.isInteger(eveningHourParis) ||
+      eveningHourParis < 0 ||
+      eveningHourParis > 23)
+  ) {
+    throw new ConvexError(
+      "L'heure du bilan doit être un entier entre 0 et 23.",
+    );
+  }
+  // Destinataire vidé = on RETIRE le bloc : « pas de config » et « config avec
+  // un destinataire vide » doivent se lire pareil (canal éteint), pas laisser
+  // une coquille qui donnerait l'illusion d'un canal branché.
+  if (trimmedChat.length === 0) {
+    await ctx.db.patch(projectId, { notify: undefined });
+    return { ok: true, cleared: true };
+  }
+  await ctx.db.patch(projectId, {
+    notify: {
+      channel: "telegram" as const,
+      chatId: trimmedChat,
+      tokenEnvVar: trimmedEnv,
+      enabledEvents: sanitizeEnabledEvents(enabledEvents),
+      ...(eveningHourParis !== undefined ? { eveningHourParis } : {}),
+    },
+  });
+  return { ok: true, cleared: false };
+}
 
 // ─── Fenêtre anti-flood : les deux mutations transactionnelles ───────────────
 
