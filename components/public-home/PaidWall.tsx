@@ -91,6 +91,7 @@ export async function PaidWall() {
   const money = (value: number) =>
     new Intl.NumberFormat(locale, {
       style: "currency",
+      // currency-hardcode-exempt: montants lus sur des virements bancaires en euros, la devise est celle de la capture
       currency: "EUR",
       minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
       maximumFractionDigits: 2,
