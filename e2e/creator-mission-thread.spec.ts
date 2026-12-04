@@ -184,8 +184,8 @@ test.describe("Fil d'une mission (axe 6)", () => {
     });
     expect(filA.messages.map((m: { de: string; texte: string }) => [m.de.replace(/ \(.*\)/, ""), m.texte])).toEqual([
       ["équipe — motif du refus", MOTIF],
-      ["elle", "Même texte ?"],
-      ["elle", "Je la refais ce soir."],
+      ["lui", "Même texte ?"],
+      ["lui", "Je la refais ce soir."],
     ]);
     expect(filA.messages[0].le).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     // Sans l'interrupteur « Messages », répondre n'existe pas.
