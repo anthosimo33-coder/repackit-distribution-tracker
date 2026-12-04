@@ -802,13 +802,16 @@ export const listPublishReminderTargets = internalQuery({
           kind === "morning" ? a.publishDayReminderSentAt : a.publishEveningReminderSentAt;
         if (sent !== undefined) continue;
         const label = await missionLabelFor(ctx, a);
+        // Le HOOK d'abord, comme dans ses listes : « tu publies « Il like ses
+        // photos à 2 h » » se reconnaît, le nom de campagne non.
+        const titre = label.hook ?? label.formatName;
         out.push({
           assignmentId: a._id,
           email: entry.c.email,
           name: entry.c.name,
           locale: entry.c.locale ?? null,
           // « — » = format introuvable : le repli « ta vidéo » se lit mieux.
-          missionLabel: label.formatName === "—" ? null : label.formatName,
+          missionLabel: titre === "—" ? null : titre,
           missing,
           kind,
         });

@@ -83,6 +83,9 @@ export const NON_CREATOR_ASSIGNMENT_FIELDS = [
   // ici en plus le rendrait DEUX FOIS, et le jour où l'un des deux chemins se
   // met à filtrer, l'autre ne filtrerait pas.
   "freeScript",
+  // HOOK dérivé du texte figé : servi à part sous `hook` (cf enrichForCreator),
+  // avec le repli du défi (`freeScript`) — même raison que ci-dessus.
+  "scriptHook",
   "scriptCombo",
   // SCÉNARIO de la conversation — servi à part sous `scriptConversation` (la
   // conv se génère au téléchargement), jamais l'id : même règle que la notif.

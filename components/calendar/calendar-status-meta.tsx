@@ -12,9 +12,8 @@ export type CalendarStatusVisual = Exclude<CalendarStatus, "none">;
 
 /**
  * Rendu PARTAGÉ du statut calendrier (couleur + icône + CLÉ de libellé). Source UNIQUE
- * utilisée côté pilotage admin (AssignmentsCalendar) ET côté créatrice
- * (CreatorPublicationCalendar / TodayPostBanner) → la créatrice voit EXACTEMENT
- * les mêmes statuts que l'admin. `chip` = classes d'un badge cliquable.
+ * des calendriers de l'équipe (AssignmentsCalendar…). `chip` = classes d'un badge
+ * cliquable.
  */
 export const CALENDAR_STATUS_META: Record<
   CalendarStatusVisual,

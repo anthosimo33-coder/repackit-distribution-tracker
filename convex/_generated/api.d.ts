@@ -184,6 +184,7 @@ import type * as metricSnapshots from "../metricSnapshots.js";
 import type * as metricsDisplay from "../metricsDisplay.js";
 import type * as migrations from "../migrations.js";
 import type * as missionAbandon from "../missionAbandon.js";
+import type * as missionHook from "../missionHook.js";
 import type * as missionLabel from "../missionLabel.js";
 import type * as missionOps from "../missionOps.js";
 import type * as missionOpsPlan from "../missionOpsPlan.js";
@@ -555,6 +556,7 @@ declare const fullApi: ApiFromModules<{
   metricsDisplay: typeof metricsDisplay;
   migrations: typeof migrations;
   missionAbandon: typeof missionAbandon;
+  missionHook: typeof missionHook;
   missionLabel: typeof missionLabel;
   missionOps: typeof missionOps;
   missionOpsPlan: typeof missionOpsPlan;

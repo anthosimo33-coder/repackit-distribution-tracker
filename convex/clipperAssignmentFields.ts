@@ -88,6 +88,10 @@ export const NON_CLIPPER_ASSIGNMENT_FIELDS = [
   // SCÉNARIO de la conversation de la vidéo (hors combo) — l'espace clippeur
   // ne le sert pas : aucune campagne à conversation n'a de clippeur.
   "scenarioId",
+  // HOOK dérivé du texte figé — titre des listes de la créatrice. L'espace
+  // clippeur reçoit déjà le texte entier (`assembledScript`) et n'affiche pas
+  // de hook.
+  "scriptHook",
   "scriptCombo",
   "comboKey",
   "comboImposed",

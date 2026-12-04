@@ -25,6 +25,7 @@ import { EarningsCalculator } from "@/components/portal/EarningsCalculator";
 import { PricingEstimator } from "@/components/portal/PricingEstimator";
 import { AssignmentActions } from "@/components/portal/AssignmentActions";
 import { MissionStepper } from "@/components/portal/MissionStepper";
+import { SpeechPill, useMissionTitle } from "@/components/portal/MissionTitle";
 import { ScriptText } from "@/components/scripts/HookLibreBlock";
 import { ScriptNotifCard } from "@/components/scripts/ScriptNotifCard";
 import { MissionScenarioCard } from "@/components/portal/MissionScenarioCard";
@@ -68,6 +69,7 @@ export default function AssignmentDetailScreen({
 }) {
   const ta = useTranslations("portal.assignmentDetail");
   const tm = useTranslations("portal.mission");
+  const missionTitle = useMissionTitle();
   const loc = useIntlLocale();
   const projectId = useCreatorProjectId();
   const payCurrency = useCreatorProject().current.payCurrency;
@@ -101,15 +103,20 @@ export default function AssignmentDetailScreen({
               {/* ── Colonne gauche : ce qu'il faut produire. ── */}
               <div className="contents lg:block lg:space-y-6">
                 <header className="order-1 space-y-3">
-                  {/* Mission SCRIPT : NOM DE CAMPAGNE en titre — il dit le type de
-                      contenu. Pour un FORMAT, nom + type sont déjà en tête du
-                      brief (FormatBriefPreview) : pas de doublon. */}
-                  {data.origin === "script" && (
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                      {data.formatName}
+                  {/* Le titre est celui de la ligne qui a ouvert la fiche : le
+                      HOOK (cf MissionTitle), sinon le NOM DE CAMPAGNE. Pour un
+                      FORMAT, nom + type sont déjà en tête du brief
+                      (FormatBriefPreview) : pas de doublon. */}
+                  {(data.origin === "script" || data.hook) && (
+                    <h1
+                      data-testid="mission-title"
+                      className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"
+                    >
+                      {missionTitle(data)}
                     </h1>
                   )}
                   <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <SpeechPill speech={data.speech} className="h-7" />
                     {data.targets.map((t) => (
                       <span
                         key={t.platform}

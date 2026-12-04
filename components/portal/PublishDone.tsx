@@ -9,6 +9,7 @@ import { useMyAssignments } from "@/components/portal/creator-data";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
 import { usePortalBase } from "@/components/portal/ViewAsContext";
 import { useLinkedWhen, type PublishTarget } from "@/components/portal/PublishTargets";
+import { useMissionTitle } from "@/components/portal/MissionTitle";
 import { isPlannedToday } from "@/lib/calendar-status";
 import { belongsToTodo, creatorStep, CREATOR_STEP_PILL } from "@/lib/creator-mission-step";
 import type { AssignmentStatus } from "@/lib/assignment-status";
@@ -113,6 +114,7 @@ function NextMission({
   now: number;
 }) {
   const t = useTranslations("portal");
+  const title = useMissionTitle();
   const base = usePortalBase();
   const list = useMyAssignments(projectId);
   if (!list) return null;
@@ -149,7 +151,7 @@ function NextMission({
           </span>
         )}
         <p className="text-xl leading-snug font-bold tracking-tight text-slate-900">
-          {next.formatName}
+          {title(next)}
         </p>
         <Link
           href={portalHref(base, `/assignments/${next._id}`)}

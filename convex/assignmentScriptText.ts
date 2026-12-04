@@ -18,9 +18,14 @@
  *   - supprimer : avec l'assignation.
  *
  * Le script libre d'un DÉFI (`freeScript`) reste sur l'assignation.
+ *
+ * Il tient aussi le HOOK (`scriptHook`, cf convex/missionHook) : une ligne tirée
+ * du texte, posée à chaque écriture du texte, pour que les listes nomment la
+ * mission sans relire le texte.
  */
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { hookDuTexte } from "./missionHook";
 
 type Combo = NonNullable<Doc<"assignments">["scriptCombo"]>;
 
@@ -124,6 +129,10 @@ export async function ecrireTexteDuCombo(
   } else if (ligne.text !== text) {
     await ctx.db.patch(ligne._id, { text });
   }
+  // Le HOOK suit le texte, toujours ici : c'est le seul endroit qui l'écrit, et
+  // un texte corrigé (brique éditée sur la mission, rejeu, outil MCP) doit
+  // renommer la mission dans ses listes.
+  await ctx.db.patch(a._id, { scriptHook: hookDuTexte(text) });
 }
 
 /**
@@ -160,6 +169,23 @@ export async function supprimerTexteDuCombo(
 ): Promise<void> {
   const ligne = await ligneDe(ctx, assignmentId);
   if (ligne !== null) await ctx.db.delete(ligne._id);
+}
+
+// ─── Migration : hook des missions d'avant le champ (cf migrations.ts) ───────
+
+/**
+ * Pose le hook d'UNE assignation à partir de son texte figé. Idempotente :
+ * « rien » si le hook est déjà le bon ou s'il n'y a pas de combo.
+ */
+export async function poserHookDe(
+  ctx: Ecrivain,
+  a: Doc<"assignments">,
+): Promise<"pose" | "rien"> {
+  if (a.scriptCombo === undefined) return "rien";
+  const hook = hookDuTexte(await texteDuCombo(ctx, a));
+  if (hook === a.scriptHook) return "rien";
+  await ctx.db.patch(a._id, { scriptHook: hook });
+  return "pose";
 }
 
 // ─── Migration : sortie des textes déjà stockés (cf migrations.ts) ───────────

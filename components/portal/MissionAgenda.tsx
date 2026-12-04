@@ -11,6 +11,8 @@ import {
   creatorStep,
 } from "@/lib/creator-mission-step";
 import type { AssignmentStatus } from "@/lib/assignment-status";
+import { SpeechPill, useMissionTitle } from "@/components/portal/MissionTitle";
+import { PlatformIcon } from "@/components/portal/PlatformGlyph";
 
 /**
  * LISTE DES MISSIONS EN AGENDA — le jour prévu dans la marge, la mission et son
@@ -26,6 +28,10 @@ import type { AssignmentStatus } from "@/lib/assignment-status";
  * « jeudi 10 décembre »), sans titre visible : le bloc de date en marge suffit à
  * l'œil, et n'est écrit qu'une fois par jour. Les missions en retard portent
  * chacune leur jour, en rouge, suivi de « En retard ».
+ *
+ * LE TITRE EST LE HOOK (cf MissionTitle) : toutes les missions d'une campagne
+ * portaient le même nom. Sous lui, « Parlé » ou « Muet », l'étape, et pour une
+ * vidéo à publier les logos des comptes où elle part.
  */
 
 export type AgendaRow = {
@@ -121,6 +127,7 @@ function AgendaLine({
 }) {
   const t = useTranslations("portal");
   const loc = useIntlLocale();
+  const title = useMissionTitle();
   const step = creatorStep(a.status as AssignmentStatus);
   // Une vidéo EN VALIDATION n'est pas en retard de son fait : elle attend
   // l'équipe. Elle reste à son jour, sans rouge ni « En retard ».
@@ -180,11 +187,15 @@ function AgendaLine({
           </>
         )}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="text-[15px] leading-snug font-semibold text-slate-900">
-          {a.formatName}
+      <span className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <span
+          data-testid="mission-title"
+          className="text-base leading-snug font-semibold text-slate-900"
+        >
+          {title(a)}
         </span>
         <span className="flex flex-wrap items-center gap-2">
+          <SpeechPill speech={a.speech} />
           {managed ? (
             <span className="inline-flex h-[26px] items-center rounded-full bg-slate-100 px-2.5 text-[13px] font-semibold text-slate-700">
               {t("dashboard.managedBadge")}
@@ -204,6 +215,17 @@ function AgendaLine({
           {isLate && (
             <span className="text-[13px] font-semibold text-red-700">
               {t("missions.late")}
+            </span>
+          )}
+          {step === "publish" && !managed && a.targets.length > 0 && (
+            <span
+              data-testid="mission-platforms"
+              className="ml-auto flex items-center gap-2 text-slate-500"
+            >
+              {a.targets.map((x) => (
+                <PlatformIcon key={x.platform} plateforme={x.platform} />
+              ))}
+              <span className="sr-only">{a.targets.map((x) => x.platform).join(", ")}</span>
             </span>
           )}
         </span>

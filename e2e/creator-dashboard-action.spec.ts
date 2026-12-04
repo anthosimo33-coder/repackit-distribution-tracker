@@ -14,15 +14,16 @@ const admin = createE2eClient(url);
 const DAY = 86_400_000;
 
 /**
- * Dashboard créateur orienté ACTION (/app), scopé au PROJET COURANT.
- *  - sur e2e-test : 2 à produire + 1 à publier + 1 à refaire (feedback) →
- *    les blocs affichent les bons compteurs, chaque item mène au détail ;
+ * Accueil créatrice (/app) : UNE carte, scopée au PROJET COURANT.
+ *  - sur e2e-test : 2 à produire + 1 à publier + 1 à refaire (feedback), sans
+ *    jour prévu → la carte prend la vidéo refusée, avec son retour, et mène à
+ *    sa fiche ; rien n'est prévu aujourd'hui, donc pas de lignes du jour ;
  *  - SCOPE PROJET : on rattache le créateur à un 2ᵉ projet VIDE → en switchant
- *    dessus, « tout à jour » s'affiche (compteurs distincts par projet, 0 vs 2),
- *    aucune fuite ; retour sur e2e-test → les compteurs reviennent.
+ *    dessus, « tout à jour » s'affiche, aucune fuite ; retour sur e2e-test → la
+ *    carte revient.
  */
 test.describe("Créateur — dashboard orienté action (scopé projet)", () => {
-  test("blocs + compteurs + scope projet courant + tout à jour", async ({
+  test("une carte + retour de l'équipe + scope projet courant + tout à jour", async ({
     browser,
   }) => {
     test.setTimeout(120_000);
@@ -82,32 +83,23 @@ test.describe("Créateur — dashboard orienté action (scopé projet)", () => {
       videoReviewFeedback: `Refais le hook ${ts}`,
     });
 
-    // ── Dashboard e2e-test : compteurs justes + feedback + navigation. ──
-    await cpage.goto("/app");
-    await expect(cpage.getByTestId("produce-count")).toHaveText("2", {
-      timeout: 15_000,
-    });
-    await expect(cpage.getByTestId("publish-count")).toHaveText("1");
-    await expect(cpage.getByTestId("redo-count")).toHaveText("1");
-    await expect(cpage.getByText(`Refais le hook ${ts}`)).toBeVisible();
-    await expect(cpage.getByTestId("dashboard-due")).toBeVisible();
-
+    // ── Accueil e2e-test : UNE carte, le retour de l'équipe, la navigation. ──
     // La vidéo refusée est LA prochaine action (elle bloque sa mission) : la
-    // carte l'annonce, et les trois autres missions attendent dans « Ensuite ».
-    await expect(cpage.getByTestId("home-next-action")).toHaveAttribute(
-      "data-kind",
-      "redo",
-    );
-    await expect(
-      cpage.getByTestId("home-upcoming").locator('a[href*="/app/assignments/"]'),
-    ).toHaveCount(3);
-    // Un item de « Ensuite » mène au détail de l'assignment.
-    await cpage
-      .getByTestId("home-upcoming")
-      .locator('a[href*="/app/assignments/"]')
-      .first()
-      .click();
-    await expect(cpage).toHaveURL(/\/app\/assignments\/.+/, { timeout: 10_000 });
+    // carte l'annonce, avec le retour à corriger. Aucune mission n'est prévue
+    // aujourd'hui : pas de lignes « Aujourd'hui », et les compteurs de l'ancien
+    // accueil ne reviennent pas.
+    await cpage.goto("/app");
+    const carte = cpage.getByTestId("home-next-action");
+    await expect(carte).toHaveAttribute("data-kind", "redo", { timeout: 15_000 });
+    await expect(carte.getByTestId("home-next-pill")).toHaveText("À refaire");
+    await expect(carte).toContainText(`Refais le hook ${ts}`);
+    await expect(carte.getByRole("heading")).toHaveText(`[E2E_TEST] Format Dash ${ts}`);
+    await expect(cpage.getByTestId("home-today")).toHaveCount(0);
+    await expect(cpage.getByTestId("produce-count")).toHaveCount(0);
+    await expect(cpage.getByTestId("dashboard-due")).toBeVisible();
+    // Le bouton de la carte mène au détail de la mission refusée.
+    await carte.getByRole("link", { name: "Voir le retour" }).click();
+    await expect(cpage).toHaveURL(`/app/assignments/${mine[1]._id}`, { timeout: 10_000 });
 
     // ── Rattachement à un 2ᵉ projet VIDE. ──
     const { projectId: projectBId } = await admin.mutation(
@@ -127,13 +119,13 @@ test.describe("Créateur — dashboard orienté action (scopé projet)", () => {
     await cpage.waitForURL("**/app", { timeout: 10_000 });
     await expect(cpage.getByTestId("all-clear")).toBeVisible({ timeout: 15_000 });
     await expect(cpage.getByTestId("home-next-action")).toHaveCount(0);
-    await expect(cpage.getByTestId("home-upcoming")).toHaveCount(0);
+    await expect(cpage.getByTestId("home-today")).toHaveCount(0);
 
-    // ── Retour sur e2e-test → compteurs de nouveau présents (scope projet). ──
+    // ── Retour sur e2e-test → la carte revient (scope projet). ──
     await cpage.getByRole("button", { name: "Changer de projet" }).click();
     await cpage.getByRole("menuitem", { name: "E2E Test" }).click();
     await cpage.waitForURL("**/app", { timeout: 10_000 });
-    await expect(cpage.getByTestId("produce-count")).toHaveText("2", {
+    await expect(cpage.getByTestId("home-next-action")).toHaveAttribute("data-kind", "redo", {
       timeout: 15_000,
     });
 

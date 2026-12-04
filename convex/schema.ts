@@ -2576,6 +2576,19 @@ export default defineSchema({
      * différence.
      */
     freeScript: v.optional(v.string()),
+    /**
+     * HOOK — le premier paragraphe du texte FIGÉ du combo, ramené sur une ligne
+     * (cf `hookDuTexte`). C'est le TITRE de la mission dans les listes de la
+     * créatrice : toutes ses missions d'une campagne portaient le même nom.
+     *
+     * Une copie dérivée, posée par `convex/assignmentScriptText` à CHAQUE
+     * écriture du texte (le seul module qui l'écrit) : lire le texte entier par
+     * mission pour en tirer une ligne coûterait la lecture que la sortie des
+     * textes (#361) a supprimée. Absent = mission d'avant le champ
+     * (`migrations:poserLesHooks`) ou sans combo : la liste retombe sur le nom
+     * de campagne. Un défi le tire de `freeScript`, déjà dans le document.
+     */
+    scriptHook: v.optional(v.string()),
     // S2 — signature top-level du combo. Refonte : "hook:flux:cta" (3 segments)
     // pour les nouveaux ; "hook:corps:flux:cta" (4 segments) pour l'historique.
     // Espaces de clés DISJOINTS → index by_creator_combo pour l'anti-coordination

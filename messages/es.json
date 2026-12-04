@@ -344,14 +344,6 @@
       "change": "Cambiar de proyecto",
       "mine": "Mis proyectos"
     },
-    "todayPost": {
-      "empty": "No hay ningún post programado.",
-      "seeNext": "Ver el próximo post",
-      "title": "Hoy publicas",
-      "nothing": "Nada que publicar hoy.",
-      "next": "Próximo post {date}: {format}.",
-      "nextWindow": "Próximo post {date} entre las {start} y las {end}: {format}."
-    },
     "comptes": {
       "emptyReadOnly": "Este creador todavía no ha registrado ninguna cuenta.",
       "emptyCreator": "Registra tu primera cuenta para empezar su calentamiento.",
@@ -441,8 +433,6 @@
         "paidIn": "{days, plural, one {Se paga en # día (el {date})} other {Se paga en # días (el {date})}}",
         "nextPayout": "Próximo pago el {date}"
       },
-      "managedTitle": "Gestionados por el equipo",
-      "managedBody": "El equipo publica estos vídeos: ábrelos para ver el guion. El post y su rendimiento aparecen en «Mis vídeos».",
       "onboardTitle": "Para empezar a recibir misiones",
       "onboardBody": "Completa estos pasos para activar tu cuenta.",
       "pendingTitle": "Tu cuenta está en validación",
@@ -451,14 +441,11 @@
       "teamManagesBody": "No tienes nada que configurar. Encuentra tus vídeos y su rendimiento en «Mis vídeos».",
       "allClearTitle": "Todo al día",
       "allClearBody": "Nada que hacer por ahora. Vuelve de vez en cuando: tus nuevas misiones y tus calentamientos aparecerán aquí.",
-      "warmupDoneToday": "Calentamiento en curso: por hoy está hecho ✓",
-      "warmupDailyHint": "Vuelve a marcarlo cada día hasta el final: es lo que deja tu cuenta lista para publicar.",
       "nextTier": "Próximo nivel",
       "seeDetail": "Ver el detalle",
       "greeting": "Hola",
       "greetingNamed": "Hola, {name}",
-      "subtitle": "Lo que tienes que hacer para {project}.",
-      "dueOn": "Fecha límite {date}"
+      "subtitle": "Lo que tienes que hacer para {project}."
     },
     "profil": {
       "method": {
@@ -743,11 +730,6 @@
         }
       }
     },
-    "calendar": {
-      "title": "Mi calendario de publicación",
-      "prevMonth": "Mes anterior",
-      "nextMonth": "Mes siguiente"
-    },
     "bio": {
       "confirmed": "Bio confirmada ✓",
       "error": "Se ha producido un error.",
@@ -766,15 +748,9 @@
       "body": "Tu cuenta no está vinculada a ningún proyecto. Contacta con un administrador.",
       "notLinked": "No hay ningún proyecto vinculado a tu cuenta. Contacta con un administrador."
     },
-    "catchUp": {
-      "title": "Por recuperar",
-      "plannedOn": "Previsto el {date}: publícalo lo antes posible",
-      "plannedOnWindow": "Previsto el {date} ({window}): publícalo lo antes posible"
-    },
     "missions": {
       "title": "Mis misiones",
       "subtitle": "Todo lo que te queda por hacer, día a día.",
-      "seeAll": "+{count} más — ver todas mis misiones",
       "count": "{count, plural, =1 {# misión} other {# misiones}}",
       "empty": "No hay misiones en curso. Estás al día.",
       "emptyManaged": "Nada que grabar por ahora: el equipo publica en tus cuentas.",
@@ -861,25 +837,9 @@
     "home": {
       "nextAction": "Tu próxima acción",
       "kind": {
-        "catchupTitle": "Publicar «{name}»",
-        "catchupHint": "Prevista el {date}, todavía sin publicar.",
-        "catchupOthers": "{count, plural, one {+ # más por recuperar} other {+ # más por recuperar}}",
-        "publishTodayTitle": "Publicar «{name}»",
-        "publishTodayHint": "Para publicar hoy.",
-        "redoTitle": "Rehacer «{name}»",
-        "redoHint": "Tu vídeo ha sido rechazado: corrígelo y vuelve a enviarlo.",
         "warmupTitle": "{count, plural, one {Hacer la tarea de calentamiento del día} other {Hacer las # tareas de calentamiento del día}}",
-        "publishTitle": "Publicar «{name}»",
-        "publishHint": "Validada, para publicar el {date}.",
-        "publishHintNoDate": "Validada: ya puedes publicarla.",
-        "publishHintNoReview": "Grábalo y publícalo el {date}.",
-        "publishHintNoReviewNoDate": "Grábalo y luego publícalo: sin validación para ti.",
-        "produceTitle": "Grabar «{name}»",
-        "produceHint": "Para enviar antes del {date}",
         "waitingTitle": "{count, plural, one {Tu vídeo está en validación} other {Tus # vídeos están en validación}}",
-        "waitingHint": "Nada que hacer por ahora: el equipo los está revisando.",
-        "others": "{count, plural, one {+ # misión más del mismo tipo} other {+ # misiones más del mismo tipo}}",
-        "publishTodayBefore": "Para publicar hoy, antes de las {time}."
+        "waitingHint": "Nada que hacer por ahora: el equipo los está revisando."
       },
       "cta": {
         "open": "Abrir la misión",
@@ -889,11 +849,6 @@
         "warmup": "Marcar mi calentamiento",
         "missions": "Ver mis misiones"
       },
-      "counters": {
-        "toShoot": "por grabar",
-        "toPublish": "por publicar",
-        "toRedo": "por rehacer"
-      },
       "gainsTitle": "Este ciclo",
       "rank": {
         "title": "Clasificación del ciclo",
@@ -902,15 +857,24 @@
         "first": "Vas en cabeza del ciclo.",
         "seeAll": "Ver la clasificación"
       },
-      "upcoming": "Después",
-      "upcomingAll": "Todas mis misiones",
-      "dayPart": {
-        "morning": "esta mañana",
-        "afternoon": "esta tarde",
-        "evening": "esta noche"
+      "nowLabel": "Por hacer ahora",
+      "when": {
+        "yesterday": "ayer",
+        "today": "hoy",
+        "tomorrow": "mañana"
       },
-      "chips": {
-        "streak": "{count} a tiempo"
+      "pill": {
+        "late": "{step} · prevista {day}",
+        "before": "{step} · antes de las {time}",
+        "planned": "{step} · {day}",
+        "due": "{step} · antes del {date}",
+        "shootAndPublish": "Grabar y publicar"
+      },
+      "done": {
+        "title": "Día terminado",
+        "published": "{count, plural, =1 {Un vídeo publicado} =2 {Dos vídeos publicados} =3 {Tres vídeos publicados} other {# vídeos publicados}}",
+        "sentAfter": "{count, plural, =1 {uno enviado al equipo} =2 {dos enviados al equipo} =3 {tres enviados al equipo} other {# enviados al equipo}}",
+        "sentOnly": "{count, plural, =1 {Un vídeo enviado al equipo} =2 {Dos vídeos enviados al equipo} =3 {Tres vídeos enviados al equipo} other {# vídeos enviados al equipo}}"
       }
     },
     "gains": {
@@ -973,6 +937,11 @@
         "upTo": "Hasta",
         "pillRange": "{min} a {max}",
         "pillWithViews": "{amount} + vistas"
+      },
+      "quoted": "«{hook}»",
+      "speech": {
+        "spoken": "Hablado",
+        "silent": "Mudo"
       }
     },
     "celebrate": {
