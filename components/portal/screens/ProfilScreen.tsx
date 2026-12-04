@@ -231,7 +231,7 @@ export default function ProfilScreen() {
               <ContractFilesList contracts={contracts} />
               {argent && (
                 <Link
-                  href={portalHref(base, "/contrat")}
+                  href={portalHref(base, "/gains#contrat")}
                   data-testid="profil-see-terms"
                   className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-slate-600 underline underline-offset-4 hover:text-slate-900"
                 >

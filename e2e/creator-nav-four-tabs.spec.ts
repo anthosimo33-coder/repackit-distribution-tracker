@@ -99,11 +99,12 @@ test.describe("Créateur — barre mobile à quatre onglets", () => {
     // …et « Aujourd'hui » ne l'est pas (deux tests opposés, même condition).
     await expect(onglet("Aujourd'hui")).not.toHaveAttribute("aria-current", "page");
 
-    // ── Vidéos est une sous-page de « Gains ».
+    // ── Mes vidéos est fondue dans « Gains » : son adresse y renvoie.
     await page.goto("/app/videos");
+    await page.waitForURL("**/app/gains");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Mes vidéos" }),
-    ).toBeVisible({ timeout: 20_000 });
+      page.getByRole("heading", { level: 1, name: "Gains" }),
+    ).toBeAttached({ timeout: 20_000 });
     await expect(onglet("Gains")).toHaveAttribute("aria-current", "page");
     await expect(onglet("Moi")).not.toHaveAttribute("aria-current", "page");
 

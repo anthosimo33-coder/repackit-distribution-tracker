@@ -7,6 +7,7 @@ import {
 } from "./pricing";
 import { computeEarnings } from "./payments";
 import { missionLabelFor } from "./missionLabel";
+import { missionVideoBonusOf, videoBonusNow, type VideoBonusNow } from "./missionVideoBonus";
 import { calcCycle, cycleIndexOf } from "./payCycle";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -96,6 +97,14 @@ export type CreatorVideo = {
   formatName: string;
   /** Type de format (short/carousel…) ; null pour un script. */
   formatType: string | null;
+  /** Le HOOK de la vidéo (titre de la mission, axe 2) ; null sans hook. */
+  hook: string | null;
+  /**
+   * BONUS PAR VIDÉO (en ligne seulement) : le montant d'aujourd'hui, les
+   * paliers franchis, le palier suivant s'il peut encore tomber. S'AJOUTE à
+   * `gain` (fixe + vues), comme dans la paie.
+   */
+  bonus: VideoBonusNow;
 };
 
 /** Plateformes de la vidéo (cibles matérialisées ; fallback legacy submittedPlatform). */
@@ -111,7 +120,8 @@ function videoPlatforms(a: Doc<"assignments">): Plateforme[] {
   return a.submittedPlatform ? [a.submittedPlatform] : [];
 }
 
-async function toCreatorVideo(
+/** Exporté : la fiche publiée (convex/missionResult) relit UNE vidéo avec le même calcul. */
+export async function toCreatorVideo(
   ctx: QueryCtx,
   a: Doc<"assignments">,
   status: CreatorVideoStatus,
@@ -128,6 +138,7 @@ async function toCreatorVideo(
   let viewsOutsideWindow = 0;
   let trackingStatus: VideoTrackingStatus | null = null;
   let publishedAt: number | null = null;
+  let bonus: VideoBonusNow = { amount: 0, tiers: [], next: null };
 
   if (isOnline) {
     const {
@@ -138,6 +149,8 @@ async function toCreatorVideo(
       payWindowClosed: windowClosed,
       viewsOutsideWindow: outside,
       unmeasuredPayablePosts,
+      bonusTierViews,
+      payBlocks,
     } = await assignmentViewsAndMetrics(ctx, a);
     // Gain par vidéo — MÊME moteur cappé que Mes paiements (plafond 150 réutilisé).
     // Warmup : posts warmup EXCLUS de la paie → gain sur les seules vues PAYABLES ;
@@ -165,6 +178,16 @@ async function toCreatorVideo(
     viewsOutsideWindow = outside;
     trackingStatus = hasMetrics ? "active" : "pending";
     publishedAt = assignmentPublishedAt(a);
+    // BONUS PAR VIDÉO (grille du barème de la mission) — même règle que le
+    // gain : une vidéo entièrement warmup ne touche rien. Le palier suivant ne
+    // s'annonce que s'il peut encore tomber.
+    if (hasPayablePost) {
+      bonus = videoBonusNow(
+        await missionVideoBonusOf(ctx, a),
+        bonusTierViews,
+        !windowClosed && payBlocks.length === 0,
+      );
+    }
   }
 
   const label = await missionLabelFor(ctx, a);
@@ -188,6 +211,8 @@ async function toCreatorVideo(
     managedByAdmin: a.managedByAdmin === true,
     formatName: label.formatName,
     formatType: label.formatType,
+    hook: label.hook,
+    bonus,
   };
 }
 

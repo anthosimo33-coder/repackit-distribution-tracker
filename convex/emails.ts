@@ -425,7 +425,7 @@ export const sendPaymentReverted = internalAction({
     if (isNonNotifiableRecipient(c.email, c.name)) {
       return { ok: false, reason: "test-recipient" };
     }
-    const url = `${cfg.appBaseUrl}/app/paiements`;
+    const url = `${cfg.appBaseUrl}/app/gains`;
     const copy = revertedEmailCopy(c.locale);
     const period = copy.period(
       emailDate(cycleStart, c.locale),
@@ -471,7 +471,7 @@ export const sendPaymentPaid = internalAction({
     if (isNonNotifiableRecipient(c.email, c.name)) {
       return { ok: false, reason: "test-recipient" };
     }
-    const url = `${cfg.appBaseUrl}/app/paiements`;
+    const url = `${cfg.appBaseUrl}/app/gains`;
     // cycleEnd est exclusif côté modèle → dernier jour inclus = cycleEnd - 1 j.
     // « du X au Y » plutôt qu'un tiret (aucun tiret cadratin dans les contenus).
     const copy = paidEmailCopy(c.locale);

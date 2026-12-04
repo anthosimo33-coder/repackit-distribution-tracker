@@ -283,25 +283,17 @@
     "modelVideo": {
       "title": "Video to recreate",
       "playAria": "Play the video {title}",
-      "linkBadge": "Link"
+      "linkBadge": "Link",
+      "compactTitle": "Model video",
+      "watch": "Watch"
     },
     "progression": {
       "nextTier": "Next tier",
-      "allUnlocked": "All tiers unlocked 🎉",
-      "ladder": "Reward ladder",
-      "noTiers": "No reward tiers on this project yet.",
       "unlocked": "Unlocked",
-      "inProgress": "In progress",
       "victories": "Your wins",
-      "back": "Back",
-      "title": "My progress",
-      "empty": "Your progress will show up here as soon as you get your first views.",
       "cumulViews": "Total views",
       "viewsToGo": "{count, plural, one {{views} view to go.} other {{views} views to go.}}",
-      "subtitle": "Your total views unlock {project}'s rewards.",
-      "thresholdViews": "{views} views",
-      "unlockedOn": " · unlocked on {date}",
-      "cashUnlocked": "+ {amount} unlocked"
+      "thresholdViews": "{views} views"
     },
     "script": {
       "copyDescription": "Copy the description",
@@ -315,7 +307,12 @@
       "copyNotif": "Copy the notification",
       "hookLibreTitle": "Your hook, in your own words",
       "hookLibreExamples": "For example",
-      "hookLibreHint": "Keep the idea and make up your own line: the examples are there to inspire you, not to be recited."
+      "hookLibreHint": "Keep the idea and make up your own line: the examples are there to inspire you, not to be recited.",
+      "sheetTitle": "Your script",
+      "hookLabel": "Hook · the first 2 seconds",
+      "bodyLabel": "Body",
+      "endLabel": "Ending",
+      "review": "See the script again"
     },
     "scenario": {
       "titre": "1. Get the conversation",
@@ -484,8 +481,6 @@
       "contractSeeTerms": "See my pay grid and terms"
     },
     "assignment": {
-      "started": "You're on — happy shooting!",
-      "startFailed": "Couldn't start the assignment",
       "videoSent": "Video sent — waiting for approval",
       "videoSendFailed": "Couldn't send the video",
       "published": "Publication confirmed — payment on its way 🎉",
@@ -499,22 +494,23 @@
         "toPublishNoReview": "Publishes without review — the creator has to publish on the planned day, then paste the URLs."
       },
       "redoTitle": "Video to redo",
-      "uploadTitle": "Submit your video",
-      "uploadHint": "{count, plural, one {Send your MP4 (unpublished). The admin approves it before you publish it on your account.} other {Send your MP4 (unpublished). The admin approves it before you publish it on your accounts.}}",
-      "dropHere": "Drop your video here",
       "wrongLink": "This isn't a {platform} link.",
       "managedBadge2": "Managed by the team",
-      "shootHint": "Shoot your video from the brief, then send it for approval.",
-      "submitMine": "Submit my video",
       "sentAwaiting": "Video sent — waiting for the admin to approve it.",
-      "resubmit": "Submit another video",
       "profileLink": "That's a profile link, not the link to the post.",
       "unknownLink": "Unrecognized link. If it's the one for your post, send it anyway — it'll be checked.",
       "managedNotice": "— the team publishes this content. There's nothing for you to submit or publish; the post and its performance will show up in “My videos”.",
       "seePostOn": "View the {platform} post",
-      "start": "Start",
       "publishedOnly": "Published ✓",
-      "publishedPaid": "Published and paid ✓"
+      "publishedPaid": "Published and paid ✓",
+      "sendShot": "I've shot it — send my video",
+      "resendShot": "Send the new video",
+      "send": {
+        "title": "Sending your video",
+        "progress": "{sent} of {total}",
+        "cancel": "Cancel upload",
+        "cancelled": "Upload cancelled"
+      }
     },
     "sidebar": {
       "dashboard": "Dashboard",
@@ -559,18 +555,9 @@
       "bonusTiers": "Tier bonuses (cumulative views)",
       "subtotal": "Pricing subtotal",
       "total": "Total",
-      "dueThisCycle": "Due this cycle",
-      "dueForCycle": "Due for the current cycle ({range})",
-      "seeProgress": "See my tiers",
       "liveDetail": "Breakdown (live)",
       "pending": "Pending",
-      "title": "My payments",
       "firstPayHint": "Your first payout starts after your first publication.",
-      "currentCycle": "Current cycle breakdown",
-      "noVideoCycle": "No video published in this cycle yet.",
-      "history": "History",
-      "paidIn": "{days, plural, one {Paid in # day (on {date})} other {Paid in # days (on {date})}}",
-      "nextPayout": "Next payout on {date}",
       "line": {
         "fixed": "{count, plural, one {Flat — # video published} other {Flat — # videos published}}",
         "cpm": "CPM — {views} paid views",
@@ -584,21 +571,13 @@
         "videoBonus": "Video bonus — {views} views",
         "videoBonusCarried": "Carried-over video bonus — {views} views"
       },
-      "tiersTitle": "🏆 Reward tiers",
-      "cumulViews": "{views} total views",
-      "viewsBefore": "{count, plural, one {{views} view to go before {reward}.} other {{views} views to go before {reward}.}}",
-      "paidLabel": "Paid",
-      "paidOn": "Paid on {date}",
       "cancelledLabel": "Cancelled",
-      "cancelledCycle": "This cycle was cancelled.",
-      "rewardFallback": "Reward",
       "preCapNotice": "Earnings calculated on {paid}, before the 30-day cap took effect (on {effective}). Views past day 30 still count in this cycle.",
       "fixeSeuil": {
         "gauge": "{done} / {target} views",
         "locked": "This month's flat fee unlocks at {target} cumulative views on your videos this month.",
         "unlocked": "Threshold reached — this month's flat fee is secured."
       },
-      "seeGrid": "See my pay grid",
       "videoBonusCarriedHint": "Video from an already-paid cycle: this tier was reached after payment, so it is paid in this cycle.",
       "fixeMin": {
         "title": "{count, plural, one {# video under {views} views — no fixed pay} other {# videos under {views} views — no fixed pay}}",
@@ -648,14 +627,7 @@
       "handlePlaceholder": "@my_account"
     },
     "assignmentDetail": {
-      "backToDashboard": "Back to the dashboard",
       "notFound": "This assignment can't be found.",
-      "targets": "Targets:",
-      "target": "Target:",
-      "mySubmission": "Your submission",
-      "overlayTop": "To overlay at the top of the video",
-      "overlayHint": "Text to keep on screen as a permanent overlay (not to be read out).",
-      "videoToShoot": "Video to shoot",
       "briefGone": "This format's brief is no longer available.",
       "instructions": "Brief",
       "modelVideos": "Videos to recreate",
@@ -667,7 +639,11 @@
       "downloadReady": "Ready: tap “Save” to add it to your photos.",
       "downloadFailed": "Download failed. Tap again to open the file.",
       "pay": "Pay",
-      "progressRo": "Progress"
+      "back": "My missions",
+      "onScreen": {
+        "label": "On-screen text",
+        "hint": "At the top of the video, from start to finish. You don't read it out."
+      }
     },
     "warmupCard": {
       "checkDone": "Today's check is done ✓",
@@ -879,28 +855,72 @@
     },
     "gains": {
       "title": "Earnings",
-      "subtitle": "What you've earned, and what's coming.",
-      "cycle": "Cycle {range}",
       "split": {
         "fixed": "Fixed",
         "views": "Views",
         "bonus": "Bonus"
       },
-      "detail": "See breakdown and history",
       "tiersTitle": "Bonus tiers",
       "toGo": "{views} views to go",
       "rankingTitle": "Cycle ranking",
-      "videosTitle": "Your videos",
-      "videosAll": "All my videos",
-      "views": "{views} views",
       "contract": {
         "title": "My contract",
-        "fixe": "{amount} / {count, plural, one {# video} other {# videos}}",
-        "cpm": "{amount} / 1,000 views",
-        "bonus": "Bonus up to {amount} / video"
+        "perVideo": "{amount} per video",
+        "perThousand": "{amount} per 1,000 views",
+        "tiers": "{count, plural, one {tier at {list} views} other {tiers at {list} views}}",
+        "fixed": "Per video posted",
+        "fixedMin": "Per video posted, from {views} views",
+        "cap": "Max per video (fixed + views)",
+        "tier": "A video passes {views} views",
+        "target": "Cycle goal",
+        "targetValue": "{count, plural, one {# video} other {# videos}}",
+        "seuil": "Fixed pay unlocks at",
+        "seuilValue": "{views} views per cycle",
+        "payout": "Payout",
+        "payoutValue": "end of each cycle",
+        "signed": "My signed contract",
+        "otherTerms": "Some videos in this cycle are still paid under your previous terms.",
+        "rule": {
+          "platformsAdd": "Views from every platform of the same video add up (TikTok + Instagram…).",
+          "window30": "Only views from the first 30 days after posting count.",
+          "warmupNoBonus": "Warm-up posts don't count toward bonuses.",
+          "highestTierOnly": "A video earns the highest tier it reaches — tiers don't add up.",
+          "tiersAdd": "The tiers a video reaches add up.",
+          "capPerVideo": "Fixed + views: at most {amount} per video. Bonuses come on top."
+        },
+        "cpm": "Per 1,000 views"
       },
       "victoriesAll": "See all",
-      "victoriesLess": "See less"
+      "victoriesLess": "See less",
+      "current": "Current cycle",
+      "paidOn": "Paid on {date}",
+      "nextPayout": "Next payout on {date}",
+      "fixeVideos": "{done, plural, one {# video posted} other {# videos posted}} out of {target}",
+      "fixeLocked": "Your fixed pay unlocks at {target} views this cycle: {done} so far.",
+      "underMin": "{count, plural, one {# video under {views} views doesn't count toward fixed pay.} other {# videos under {views} views don't count toward fixed pay.}}",
+      "cpmRate": "{amount} per 1,000 views",
+      "bonusVideos": "{count, plural, one {# video passed {views} views} other {# videos passed {views} views}}",
+      "bonusVideosAny": "{count, plural, one {# video reached a tier} other {# videos reached a tier}}",
+      "bonusNone": "A video at {views} views: +{amount}",
+      "how": "How it's calculated",
+      "next": {
+        "label": "Next tier",
+        "title": "Your {date} video at {views} views",
+        "progress": "{done} views out of {target}"
+      },
+      "videos": {
+        "title": "My videos",
+        "all": "All {count}",
+        "less": "Less",
+        "empty": "Your live videos will show up here, with what each one earns.",
+        "line": "{date} · {views} views",
+        "linePending": "{date} · views being counted"
+      },
+      "payouts": {
+        "title": "Payouts",
+        "videos": "{count, plural, one {# video} other {# videos}}",
+        "tiers": "{count, plural, one {# tier} other {# tiers}}"
+      }
     },
     "moi": {
       "title": "Me",
@@ -919,12 +939,6 @@
       "profile": "My profile"
     },
     "mission": {
-      "step": {
-        "shoot": "Shoot",
-        "review": "Review",
-        "publish": "Post",
-        "done": "Posted"
-      },
       "dueBefore": "Send before {date}",
       "plannedOn": "Post on {date}",
       "back": "My missions",
@@ -977,50 +991,6 @@
       "title": "Install the app",
       "iosHint": "Tap Share, then “Add to Home Screen”."
     },
-    "contrat": {
-      "title": "My contract",
-      "subtitle": "What you earn, and how it's calculated.",
-      "noTerms": "Your pay grid isn't linked to your profile yet. The team is on it — it will show up here.",
-      "otherTerms": "Some videos in this cycle are still paid under your previous terms. Their details are in “My payments”.",
-      "fixe": {
-        "label": "Fixed pay per 30-day cycle",
-        "forVideos": "{count, plural, one {for # video} other {for # videos}}",
-        "perVideo": "that's {amount} per published video",
-        "seuil": "Unlocked once your videos reach {views} combined views in the cycle.",
-        "progress": "{done} / {target} this cycle",
-        "earned": "{amount} earned",
-        "locked": "{done} / {target} views to unlock",
-        "minPerVideo": "Each video needs at least {views} views to earn its fixed pay.",
-        "underMin": "{count, plural, one {# video under the view minimum, no fixed pay} other {# videos under the view minimum, no fixed pay}}"
-      },
-      "cpm": {
-        "label": "Your views",
-        "rate": "{amount} per 1,000 views",
-        "cap": "A video earns at most {amount} (fixed + views)."
-      },
-      "bonus": {
-        "label": "Per-video bonus",
-        "tier": "{views} views",
-        "toNext": "{views} to go",
-        "best": "Your best video this cycle: {title}, {views} views",
-        "bestNoTitle": "Your best video this cycle: {views} views",
-        "none": "No video has reached the first tier yet this cycle."
-      },
-      "cumul": {
-        "label": "Tiers on your total views",
-        "link": "See my tiers"
-      },
-      "rules": {
-        "title": "The rules",
-        "platformsAdd": "Views from every platform of the same video add up (TikTok + Instagram…).",
-        "window30": "Only views from the first 30 days after posting count.",
-        "warmupNoBonus": "Warm-up posts don't count toward bonuses.",
-        "highestTierOnly": "A video earns the highest tier it reaches — tiers don't add up.",
-        "tiersAdd": "The tiers a video reaches add up.",
-        "capPerVideo": "Fixed + views: at most {amount} per video. Bonuses come on top.",
-        "paidEvery30": "Paid at the end of each 30-day cycle."
-      }
-    },
     "publish": {
       "title": "{count, plural, one {Post on your account} =2 {Post on both your accounts} other {Post on your # accounts}}",
       "body": "{count, plural, one {Paste the link as soon as the video is live.} =2 {Paste each link as soon as the video is live. One now, the other later: your call.} other {Paste each link as soon as the video is live. One now, the rest later: your call.}}",
@@ -1049,6 +1019,23 @@
         "next": "Next",
         "seeMission": "See mission"
       }
+    },
+    "missionResult": {
+      "aria": "What the video did",
+      "viewsPending": "Views are being counted",
+      "nextTier": "Next tier: {views} views",
+      "toward": "Toward {views} views",
+      "toGo": "{views} views to go",
+      "detail": "Breakdown",
+      "base": "Video published",
+      "tierReached": "{views} views tier reached",
+      "post": "{platform} · {views} views",
+      "postPending": "{platform} · views being counted",
+      "see": "View",
+      "capped": "Maximum earnings reached on this video.",
+      "windowClosed": "Past 30 days: {views} more views tracked, not paid.",
+      "viewsWord": "views",
+      "earned": "{gain} earned"
     }
   },
   "status": {

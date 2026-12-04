@@ -94,7 +94,7 @@ test("deux plateformes : TikTok maintenant, Instagram ensuite, puis « Publiée 
   await expect(tiktok).toContainText(/Publiée à \d{2}:\d{2}/);
   await expect(tiktok).toContainText("Lien reconnu");
   await expect(bloc.getByRole("heading", { name: "Plus qu'Instagram" })).toBeVisible();
-  await expect(page.getByTestId("mission-stepper")).toContainText("1/2");
+  await expect(page.getByTestId("mission-step")).toHaveText("1/2 Publiée");
   await expect(page.getByRole("link", { name: "Plus tard" })).toHaveAttribute("href", "/app/missions");
   expect(await statut()).toBe("to_publish");
 

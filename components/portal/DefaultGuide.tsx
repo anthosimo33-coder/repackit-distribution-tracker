@@ -108,7 +108,7 @@ function PaySummary({ projectId }: { projectId: Id<"projects"> }) {
         ))}
       </dl>
       <Link
-        href={portalHref(base, "/contrat")}
+        href={portalHref(base, "/gains#contrat")}
         className="inline-flex h-11 items-center text-[15px] font-semibold text-primary hover:underline"
       >
         {t("pay.contract")}

@@ -15,10 +15,11 @@ const admin = createE2eClient(convexUrl);
 /**
  * P7 — boucle créateur complète (UI) : assignment en retard visible au
  * dashboard → fiche brief (FormatBriefPreview + vidéo + calculateur) →
- * « Je commence » → soumission URL → « soumis » des deux côtés.
+ * « J'ai tourné — envoyer ma vidéo » → la galerie, l'envoi, la mission
+ * commencée au passage → « soumise » des deux côtés (axe 4 : un geste).
  */
 test.describe("Portail créateur — boucle assignment", () => {
-  test("dashboard → brief → je commence → soumission URL", async ({
+  test("dashboard → brief → envoyer ma vidéo en un geste", async ({
     browser,
   }) => {
     test.setTimeout(90_000);
@@ -93,19 +94,24 @@ test.describe("Portail créateur — boucle assignment", () => {
     // Calculateur : 10k vues × (50 base + 2$/1k) = 70 $ par défaut.
     await expect(page.getByTestId("earnings-total")).toContainText("70");
 
-    // Je commence → in_progress → l'action devient « Soumettre ma vidéo »
-    // (upload MP4). Le parcours complet upload→publication est couvert par
-    // mp4-workflow ; ici on prouve le câblage brief + démarrage.
-    await page.getByRole("button", { name: /je commence/i }).click();
-    await expect(
-      page.getByRole("button", { name: /soumettre ma vidéo/i }),
-    ).toBeVisible({ timeout: 8000 });
+    // UN bouton : la galerie s'ouvre, la vidéo part dès qu'elle est choisie, la
+    // mission « à faire » est commencée au passage. Plus de « Je commence ».
+    await expect(page.getByRole("button", { name: /je commence/i })).toHaveCount(0);
+    const send = page.getByTestId("send-video");
+    await expect(send).toHaveText("J'ai tourné — envoyer ma vidéo");
+    const chooser = page.waitForEvent("filechooser");
+    await send.click();
+    await (await chooser).setFiles("e2e/fixtures/video-7s4.mp4");
+    await expect(page.getByText("Vidéo envoyée — en attente de validation").first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId("send-video")).toHaveCount(0);
 
-    // Côté admin : statut in_progress.
+    // Côté admin : la vidéo est soumise.
     const list = await admin.query(api.assignments.listAssignments, {});
     const mine = list.filter((a) => a.formatId === fid);
     expect(mine.length).toBe(1);
-    expect(mine[0].status).toBe("in_progress");
+    expect(mine[0].status).toBe("video_submitted");
 
     await ctx.close();
   });

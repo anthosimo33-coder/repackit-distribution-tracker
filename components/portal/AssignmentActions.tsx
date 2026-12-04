@@ -1,39 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { VideoUploader, type UploadedVideo } from "@/components/VideoUploader";
 import { VideoExample } from "@/components/formats/VideoExample";
 import { StreamPlayer } from "@/components/formats/StreamPlayer";
-import {
-  Loader2Icon,
-  PlayIcon,
-  UploadIcon,
-  ClockIcon,
-  ExternalLinkIcon,
-  UsersIcon,
-} from "lucide-react";
-import { toast } from "sonner";
-import { useConvexError } from "@/lib/use-convex-error";
+import { ClockIcon, ExternalLinkIcon, UsersIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PublishTargets, type PublishTarget } from "@/components/portal/PublishTargets";
 import { PublishDone } from "@/components/portal/PublishDone";
+import { SendVideo } from "@/components/portal/SendVideo";
 
 /**
  * Workflow EN DEUX TEMPS côté créateur :
- *   todo → « Je commence » → in_progress
- *   → « Soumettre ma vidéo » (upload MP4 modal) → video_submitted (en revue)
- *   → [refus] video_rejected (feedback) → re-upload → video_submitted
+ *   todo / in_progress → « J'ai tourné — envoyer ma vidéo » (SendVideo : la
+ *   galerie, l'envoi, la mission commencée au passage) → video_submitted
+ *   → [refus] video_rejected (feedback) → renvoi → video_submitted
  *   → [validée] to_publish → colle le lien de CHAQUE plateforme, une à la fois
  *     (PublishTargets → publishOneTarget) → au dernier lien, published (PublishDone).
  * Créatrice de confiance : la mission NAÎT en to_publish (`reviewSkippedFrom`),
@@ -43,10 +26,6 @@ import { PublishDone } from "@/components/portal/PublishDone";
 
 type Target = PublishTarget;
 
-/** Bouton d'action TACTILE : pleine largeur + 44px sur mobile, normal en desktop. */
-const ACTION_BTN = "h-11 w-full text-base sm:h-9 sm:w-auto sm:text-sm";
-
-
 export function AssignmentActions({
   assignment,
   targets,
@@ -54,6 +33,7 @@ export function AssignmentActions({
   submittedVideoUrl,
   submittedVideoMimeType,
   readOnly = false,
+  resultShown = false,
 }: {
   assignment: Doc<"assignments">;
   targets: Target[];
@@ -62,18 +42,18 @@ export function AssignmentActions({
   submittedVideoMimeType?: string | null;
   /** Admin view-as : aucune action ; l'état du workflow est rendu en lecture. */
   readOnly?: boolean;
+  /**
+   * La fiche montre déjà les vues et les gains de la vidéo publiée
+   * (MissionResult) : « Publiée partout » ne se montre plus qu'à la fin du
+   * dernier lien.
+   */
+  resultShown?: boolean;
 }) {
-  const showError = useConvexError();
   const t = useTranslations("portal");
   // Alias STABLE : les `.map((t) => …)` de ce fichier nomment leur cible `t` et
   // masquent le hook à l'intérieur. Renommer le paramètre toucherait beaucoup
   // plus de lignes qu'un alias, pour le même résultat.
   const tr = t;
-  const start = useMutation(api.assignments.startAssignment);
-  const submitVideo = useMutation(api.assignments.submitVideo);
-
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   // FIN DE MISSION (maquette A4) : « +5 € · ton cycle passe à 85 € » se lit
   // comme l'écart du dû du cycle entre AVANT le dernier lien et après. Lu
   // seulement quand il peut servir (à publier, ou juste publiée) — pas sur
@@ -103,36 +83,6 @@ export function AssignmentActions({
   // Compte GÉRÉ par l'équipe : la créatrice ne soumet ni ne publie rien (l'admin
   // le fait). Rendu en LECTURE seule + marqueur, quel que soit readOnly.
   const managed = assignment.managedByAdmin === true;
-
-  async function handleStart() {
-    setBusy(true);
-    try {
-      await start({ projectId, id: assignment._id });
-      toast.success(t("assignment.started"));
-    } catch (e) {
-      toast.error(showError(e, t("assignment.startFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleUploaded(v: UploadedVideo) {
-    setBusy(true);
-    try {
-      await submitVideo({
-        projectId,
-        id: assignment._id,
-        storageId: v.storageId,
-        mimeType: v.mimeType,
-      });
-      setUploadOpen(false);
-      toast.success(t("assignment.videoSent"));
-    } catch (e) {
-      toast.error(showError(e, t("assignment.videoSendFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const streamUid = assignment.submittedVideoStreamUid;
   const streamStatus = assignment.submittedVideoStreamStatus;
@@ -277,51 +227,15 @@ export function AssignmentActions({
     );
   }
 
-  const uploadModal = (
-    <Dialog open={uploadOpen} onOpenChange={(o) => !busy && setUploadOpen(o)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("assignment.uploadTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("assignment.uploadHint", { count: targets.length })}
-          </DialogDescription>
-        </DialogHeader>
-        <VideoUploader
-          onUploaded={handleUploaded}
-          disabled={busy}
-          title={t("assignment.dropHere")}
-        />
-      </DialogContent>
-    </Dialog>
-  );
-
-  // ── todo ───────────────────────────────────────────────────────────────────
-  if (s === "todo") {
+  // ── todo | in_progress → tourner, puis envoyer ─────────────────────────────
+  if (s === "todo" || s === "in_progress") {
     return (
-      <Button onClick={handleStart} disabled={busy} className={ACTION_BTN}>
-        {busy ? (
-          <Loader2Icon className="mr-2 size-4 animate-spin" />
-        ) : (
-          <PlayIcon className="mr-2 size-4" />
-        )}
-        {t("assignment.start")}
-      </Button>
-    );
-  }
-
-  // ── in_progress → soumettre la vidéo ───────────────────────────────────────
-  if (s === "in_progress") {
-    return (
-      <div className="space-y-2">
-        <p className="text-sm text-slate-600">{t("assignment.shootHint")}</p>
-        <Button
-          onClick={() => setUploadOpen(true)}
-          disabled={busy}
-          className={ACTION_BTN}
-        >
-          <UploadIcon className="mr-2 size-4" />{t("assignment.submitMine")}</Button>
-        {uploadModal}
-      </div>
+      <SendVideo
+        projectId={projectId}
+        assignmentId={assignment._id}
+        label={t("assignment.sendShot")}
+        startFirst={s === "todo"}
+      />
     );
   }
 
@@ -347,13 +261,12 @@ export function AssignmentActions({
           </div>
         )}
         {myVideoPreview}
-        <Button
-          onClick={() => setUploadOpen(true)}
-          disabled={busy}
-          className={ACTION_BTN}
-        >
-          <UploadIcon className="mr-2 size-4" />{t("assignment.resubmit")}</Button>
-        {uploadModal}
+        <SendVideo
+          projectId={projectId}
+          assignmentId={assignment._id}
+          label={t("assignment.resendShot")}
+          startFirst={false}
+        />
       </div>
     );
   }
@@ -372,6 +285,10 @@ export function AssignmentActions({
   }
 
   // ── published | paid ───────────────────────────────────────────────────────
+  // Juste après le dernier lien : la fin de mission (gain du cycle, mission
+  // suivante). Ensuite, la fiche montre ses vues et ses gains (MissionResult) ;
+  // sans eux (projet sans paie suivie), « Publiée partout » et ses liens restent.
+  if (!justPublished && resultShown) return null;
   return (
     <PublishDone
       assignmentId={assignment._id}

@@ -1,17 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  FileTextIcon,
-  LockIcon,
-  TrendingUpIcon,
-} from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, FileTextIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
 import {
+  useMyContracts,
   useMyPayments,
   useMyProgression,
   useMyPublishedVideos,
@@ -23,213 +18,717 @@ import { RankCard } from "@/components/portal/RankCard";
 import { AnimatedNumber } from "@/components/portal/AnimatedNumber";
 import { ViewsPulseCard } from "@/components/portal/ViewsPulseCard";
 import { VictoriesRow } from "@/components/portal/VictoriesRow";
-import { useMyViewsPulse } from "@/components/portal/creator-data";
+import {
+  LineItems,
+  PricingBreakdown,
+  type Payment,
+} from "@/components/portal/gains/CycleStatement";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buildProgression, type ProgressionReward } from "@/lib/progression";
 import { formatMoney, formatMoneyWhole, formatViews } from "@/lib/format-rate";
-import { maxVideoBonus } from "@/lib/creator-terms";
+import { fixePerVideo, termsPosition, termsRules, type Terms } from "@/lib/creator-terms";
+import {
+  closestNextTier,
+  currentCycle,
+  cycleBonus,
+  cycleCounts,
+  fixeProgress,
+  onlineVideos,
+  videoEarned,
+} from "@/lib/creator-gains";
 import { formatMoneyDate } from "@/lib/format";
 import { formatCycleRange } from "@/lib/pay-cycle";
+import { PAY_WINDOW_EFFECTIVE_AT } from "@/convex/payWindow";
 import { portalHref } from "@/lib/view-as";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useLabel } from "@/lib/use-label";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
 
 /**
- * « GAINS » — l'onglet de ce que la créatrice a gagné et de ce qui arrive.
+ * « GAINS » — UNE page pour l'argent (axe 5, maquettes A1/A2). Elle remplace
+ * Gains, Mes paiements, Ma progression, Mon contrat et Mes vidéos, dont les
+ * adresses renvoient ici.
  *
- * Réunit ce qu'il fallait ouvrir un par un : le cycle en cours (qui était
- * « Mes paiements »), les victoires et les paliers (l'ancien écran « Ma
- * progression », supprimé : /progression renvoie ici) et le classement (au fond
- * de l'accueil). Les écrans détaillés restent, et se rejoignent d'ici :
- * `/paiements` pour le relevé ligne à ligne et l'historique, `/videos` pour
- * chaque vidéo — sur TOUS les projets.
+ * Le cycle d'abord : ce qu'il vaut aujourd'hui et quand il est versé, le fixe et
+ * sa barre, le bonus ; puis le palier le plus proche, les vidéos (ce que chacune
+ * a rapporté, vers sa fiche), le contrat replié, les versements passés. Le
+ * relevé ligne à ligne de l'ancien « Mes paiements » est replié sous « Comment
+ * c'est calculé » et sous chaque versement.
  *
- * Aucun chiffre n'est calculé ici : montants, répartition et paliers viennent
- * des mêmes queries que les écrans détaillés (moteur de paie, progression).
+ * Gardés hors maquette (aucun n'avait d'autre place) : le rappel des
+ * coordonnées de paiement, les victoires (choix B5 C), les paliers de cumul, le
+ * classement et les vues d'hier.
  *
- * Écran RÉUTILISÉ en observation (« voir son espace ») : la coque refuse l'URL
- * sans le droit « Paiements » (cf `MONEY_SUBS`), les queries view-as ne partent
- * pas non plus.
+ * Aucun chiffre n'est calculé ici : montants, répartition, bonus et paliers
+ * viennent du moteur de paie (convex/payments, convex/creatorVideos). Écran
+ * RÉUTILISÉ en observation (« voir son espace ») : la coque refuse l'URL sans le
+ * droit « Paiements » (cf `MONEY_SUBS`).
  */
+
+/** Un montant sans centimes quand il est rond (« 80 € », « 11,67 € »). */
+function useMoney() {
+  const loc = useIntlLocale();
+  return (n: number, currency: string | null | undefined) =>
+    Number.isInteger(n) ? formatMoneyWhole(n, currency ?? null, loc) : formatMoney(n, currency, loc);
+}
+
+function useDates() {
+  const loc = useIntlLocale();
+  const cap = (s: string) => s.charAt(0).toLocaleUpperCase(loc) + s.slice(1);
+  return {
+    /** « 3 janvier » */
+    dayMonth: (ts: number) => new Date(ts).toLocaleDateString(loc, { day: "numeric", month: "long" }),
+    /** « 2 déc. » */
+    short: (ts: number) => new Date(ts).toLocaleDateString(loc, { day: "numeric", month: "short" }),
+    /** « Mer. 2 déc. » */
+    row: (ts: number) =>
+      cap(new Date(ts).toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" })),
+  };
+}
+
 export default function GainsScreen() {
   const t = useTranslations("portal");
-  const loc = useIntlLocale();
   const { current } = useCreatorProject();
-  const base = usePortalBase();
-  const currency = current.payCurrency;
   const payments = useMyPayments(current.projectId);
   const [now] = useState(() => Date.now());
-
-  const cycle =
-    payments?.find((p) => now >= p.cycleStart && now < p.cycleEnd) ?? payments?.[0] ?? null;
-  const due = cycle?.totalDue ?? 0;
-  const payoutTs = cycle?.cycleEnd ?? null;
-  const days =
-    payoutTs !== null ? Math.max(0, Math.ceil((payoutTs - now) / 86_400_000)) : null;
-
-  // Répartition du cycle, lue sur l'aperçu pricing temps réel. La prime de défi
-  // et le bonus par vidéo comptent avec les bonus : ce sont des gains au-delà
-  // du barème, comme un palier.
-  const b = cycle?.pricingBreakdown;
-  const split = b
-    ? [
-        { key: "fixed" as const, amount: b.fixedTotal, color: "bg-slate-900" },
-        { key: "views" as const, amount: b.cpmTotal, color: "bg-primary" },
-        {
-          key: "bonus" as const,
-          amount:
-            b.bonusTierCashTotal +
-            b.challengeWins.reduce((s, w) => s + w.montant, 0) +
-            b.videoBonusTotal,
-          color: "bg-emerald-500",
-        },
-      ]
-    : [];
-  const splitTotal = split.reduce((s, x) => s + x.amount, 0);
+  const cycle = payments ? currentCycle(payments, now) : null;
+  const past = (payments ?? []).filter((p) => p !== cycle);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("gains.title")}</h1>
-        <p className="text-sm text-slate-500">{t("gains.subtitle")}</p>
-      </header>
-
+    <div className="mx-auto max-w-5xl space-y-8">
+      <h1 className="sr-only">{t("gains.title")}</h1>
       <PaymentInfoNudge projectId={current.projectId} />
 
-      <ViewsPulseCard />
-
-      {payments === undefined ? (
-        <Skeleton className="h-52 w-full rounded-xl" />
-      ) : (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div className="space-y-1">
-              <p className="text-sm text-slate-500">
-                {cycle
-                  ? t("gains.cycle", { range: formatCycleRange(cycle.cycleStart, cycle.cycleEnd, loc) })
-                  : t("paiements.dueThisCycle")}
-              </p>
-              <AnimatedNumber
-                testId="gains-due"
-                value={due}
-                format={(n) => formatMoney(n, currency, loc)}
-                className="block text-4xl font-bold tracking-tight tabular-nums text-slate-900 sm:text-5xl"
-              />
-              <p className="text-sm text-slate-500">
-                {payoutTs !== null && days !== null
-                  ? due > 0
-                    ? t("paiements.paidIn", { days, date: formatMoneyDate(payoutTs, loc) })
-                    : t("paiements.nextPayout", { date: formatMoneyDate(payoutTs, loc) })
-                  : t("paiements.firstPayHint")}
-              </p>
-            </div>
-            <Link
-              href={portalHref(base, "/paiements")}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50"
-            >
-              {t("gains.detail")}
-              <ArrowRightIcon className="size-4" />
-            </Link>
-          </div>
-
-          {splitTotal > 0 && (
-            <div className="mt-5 space-y-3">
-              <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-slate-100 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-4 motion-safe:duration-700">
-                {split
-                  .filter((x) => x.amount > 0)
-                  .map((x) => (
-                    <div
-                      key={x.key}
-                      className={x.color}
-                      style={{ width: `${(x.amount / splitTotal) * 100}%` }}
-                    />
-                  ))}
-              </div>
-              <dl className="grid grid-cols-3 gap-3">
-                {split.map((x) => (
-                  <div key={x.key} className="min-w-0 space-y-0.5">
-                    <dt className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <span className={cn("size-2 rounded-sm", x.color)} />
-                      {t(`gains.split.${x.key}`)}
-                    </dt>
-                    <dd className="text-sm font-semibold tabular-nums break-words text-slate-900 sm:text-base">
-                      {formatMoney(x.amount, currency, loc)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <div className="space-y-8">
+          {payments === undefined ? (
+            <Skeleton className="h-80 w-full rounded-2xl" />
+          ) : (
+            <CycleBlock cycle={cycle} />
           )}
-        </section>
-      )}
-
-      <ContractCard />
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-        <div className="space-y-6">
+          <NextTierCard />
+          <VideosBlock />
+        </div>
+        <div className="space-y-8">
+          <ContractBlock cycle={cycle} />
+          <PayoutsBlock past={past} />
           <VictoriesCard />
           <TiersCard />
-          <VideosCard />
+          <RankCard variant="full" />
+          <ViewsPulseCard />
         </div>
-        <RankCard variant="full" />
       </div>
     </div>
   );
 }
 
 /**
- * « Mon contrat » en une ligne — l'entrée de la page du barème. Rien tant que le
- * barème charge, rien non plus s'il n'y en a pas : une carte vide n'apprend rien
- * (la page, elle, le dit).
+ * Le cycle en cours : son montant en très gros, la date du versement, puis le
+ * fixe (barre « 12 vidéos publiées sur 30 »), les vues payées et le bonus.
  */
-function ContractCard() {
+function CycleBlock({ cycle }: { cycle: Payment | null }) {
   const t = useTranslations("portal");
   const loc = useIntlLocale();
+  const money = useMoney();
+  const dates = useDates();
+  const { current } = useCreatorProject();
+  const terms = useMyTerms(current.projectId)?.pricing ?? null;
+  const [how, setHow] = useState(false);
+
+  const currency = cycle?.currency ?? current.payCurrency;
+  const due = cycle?.totalDue ?? 0;
+  const cancelled = cycle?.status === "cancelled";
+  const b = cycle?.pricingBreakdown ?? null;
+  const fixe = cancelled ? null : fixeProgress(b?.perPricing ?? [], terms);
+  const bonus = b ? cycleBonus(b) : 0;
+  const lowest = terms?.videoBonus?.tiers[0] ?? null;
+  const showCpm = !cancelled && ((b?.cpmTotal ?? 0) > 0 || (terms?.tauxCPM ?? 0) > 0);
+  const showBonus = !cancelled && (bonus > 0 || lowest !== null);
+  const hasDetail =
+    cycle !== null && !cancelled && (cycle.pricingBreakdown.total > 0 || cycle.lineItems.length > 0);
+  const dueText = money(due, currency);
+  const size =
+    dueText.length <= 6 ? "text-[76px]" : dueText.length <= 9 ? "text-[60px]" : "text-5xl";
+
+  const bonusLines: string[] = [];
+  if (b && !cancelled) {
+    if (b.videoBonuses.length > 0) {
+      bonusLines.push(
+        lowest
+          ? t("gains.bonusVideos", {
+              count: b.videoBonuses.length,
+              views: formatViews(lowest.seuilVues, loc),
+            })
+          : t("gains.bonusVideosAny", { count: b.videoBonuses.length }),
+      );
+    }
+    if (b.bonusTierCashTotal > 0) {
+      if (b.bonusTierCashUnlocks.length > 0) {
+        for (const u of b.bonusTierCashUnlocks) {
+          bonusLines.push(t("paiements.line.tierBonus", { views: formatViews(u.seuilVues, loc) }));
+        }
+      } else {
+        bonusLines.push(t("paiements.bonusTiers"));
+      }
+    }
+    for (const w of b.challengeWins) {
+      bonusLines.push(t("paiements.line.challengeWin", { name: w.challengeName }));
+    }
+  }
+  if (bonusLines.length === 0 && lowest) {
+    bonusLines.push(
+      t("gains.bonusNone", {
+        views: formatViews(lowest.seuilVues, loc),
+        amount: money(lowest.montant, terms?.currency ?? currency),
+      }),
+    );
+  }
+
+  return (
+    <section data-testid="gains-cycle" className="space-y-8">
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium text-slate-500">{t("gains.current")}</p>
+        <AnimatedNumber
+          testId="gains-due"
+          value={due}
+          format={(n) => money(n, currency)}
+          className={cn(
+            "block leading-none font-extrabold tracking-[-0.045em] tabular-nums text-slate-900",
+            size,
+          )}
+        />
+        {cancelled ? (
+          <p className="pt-1.5 text-base font-medium text-slate-700" data-testid="cycle-cancelled">
+            {t("paiements.cancelledLabel")}
+          </p>
+        ) : (
+          <p className="pt-1.5 text-base font-medium text-slate-700" data-testid="gains-payout-date">
+            {cycle === null
+              ? t("paiements.firstPayHint")
+              : due > 0
+                ? t("gains.paidOn", { date: dates.dayMonth(cycle.cycleEnd) })
+                : t("gains.nextPayout", { date: dates.dayMonth(cycle.cycleEnd) })}
+          </p>
+        )}
+      </div>
+
+      {(fixe || showCpm || showBonus) && (
+        <div className="divide-y divide-slate-200">
+          {fixe && (
+            <div className="space-y-2.5 pb-4" data-testid="gains-fixe">
+              <SplitHead label={t("gains.split.fixed")} amount={money(b?.fixedTotal ?? 0, currency)} />
+              {fixe.target > 0 && (
+                <Bar value={fixe.done} max={fixe.target} label={t("gains.split.fixed")} />
+              )}
+              <p className="text-[15px] text-slate-700">
+                {t("gains.fixeVideos", { done: fixe.done, target: fixe.target })}
+              </p>
+              {fixe.fixeBloque && fixe.seuil > 0 && (
+                <p className="text-[15px] text-slate-700">
+                  {t("gains.fixeLocked", {
+                    done: new Intl.NumberFormat(loc).format(fixe.groupViews),
+                    target: new Intl.NumberFormat(loc).format(fixe.seuil),
+                  })}
+                </p>
+              )}
+              {fixe.sousMinimum > 0 && (
+                <p className="text-[15px] text-slate-700">
+                  {t("gains.underMin", {
+                    count: fixe.sousMinimum,
+                    views: new Intl.NumberFormat(loc).format(fixe.minVues),
+                  })}
+                </p>
+              )}
+            </div>
+          )}
+          {showCpm && (
+            <div className="space-y-1.5 py-4" data-testid="gains-cpm">
+              <SplitHead label={t("gains.split.views")} amount={money(b?.cpmTotal ?? 0, currency)} />
+              {terms && terms.tauxCPM > 0 && (
+                <p className="text-[15px] text-slate-700">
+                  {t("gains.cpmRate", { amount: formatMoney(terms.tauxCPM, terms.currency, loc) })}
+                </p>
+              )}
+            </div>
+          )}
+          {showBonus && (
+            <div className="space-y-1.5 py-4 last:pb-0" data-testid="gains-bonus">
+              <SplitHead label={t("gains.split.bonus")} amount={money(bonus, currency)} />
+              {bonusLines.map((line, i) => (
+                <p key={i} className="text-[15px] text-slate-700">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {hasDetail && cycle && (
+        <div className="-mt-4">
+          <button
+            type="button"
+            onClick={() => setHow((o) => !o)}
+            aria-expanded={how}
+            data-testid="gains-how"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-orange-700 hover:text-orange-800"
+          >
+            {t("gains.how")}
+            <ChevronDownIcon className={cn("size-4 transition-transform", how && "rotate-180")} />
+          </button>
+          {how && (
+            <div className="mt-2 space-y-2">
+              <PricingBreakdown b={cycle.pricingBreakdown} videos={cycle.bonusVideos} currency={currency} />
+              {cycle.lineItems.length > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-white">
+                  <LineItems p={cycle} currency={currency} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SplitHead({ label, amount }: { label: string; amount: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-base font-semibold text-slate-900">{label}</span>
+      <span className="text-base font-bold tabular-nums text-slate-900">{amount}</span>
+    </div>
+  );
+}
+
+function Bar({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  return (
+    <div
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={label}
+      className="h-2 overflow-hidden rounded-full bg-slate-100"
+    >
+      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** La vidéo la plus proche de son palier suivant, vers sa fiche. */
+function NextTierCard() {
+  const t = useTranslations("portal.gains.next");
+  const loc = useIntlLocale();
+  const money = useMoney();
+  const dates = useDates();
   const { current } = useCreatorProject();
   const base = usePortalBase();
-  const terms = useMyTerms(current.projectId);
-  const p = terms?.pricing;
-  if (!p) return null;
-  const whole = (n: number) => formatMoneyWhole(n, p.currency, loc);
-  const chips = [
-    p.montantFixe > 0
-      ? t("gains.contract.fixe", { amount: whole(p.montantFixe), count: p.nbVideosCible })
-      : null,
-    p.tauxCPM > 0
-      ? t("gains.contract.cpm", { amount: formatMoney(p.tauxCPM, p.currency, loc) })
-      : null,
-    p.videoBonus
-      ? t("gains.contract.bonus", { amount: whole(maxVideoBonus(p.videoBonus)) })
-      : null,
-  ].filter((c): c is string => c !== null);
+  const videos = useMyPublishedVideos(current.projectId);
+  if (!videos) return null;
+  const v = closestNextTier(onlineVideos(videos));
+  if (!v) return null;
+  const n = v.bonus.next;
+  const count = (x: number) => new Intl.NumberFormat(loc).format(x);
   return (
     <Link
-      href={portalHref(base, "/contrat")}
-      data-testid="gains-contract"
-      className="block rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:bg-slate-50"
+      href={portalHref(base, `/assignments/${v.id}`)}
+      prefetch={false}
+      data-testid="gains-next-tier"
+      className="block space-y-3.5 rounded-[20px] border border-slate-200 bg-white p-5 transition-colors hover:bg-slate-50"
     >
-      <span className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <FileTextIcon className="size-4 text-slate-400" />
-          {t("gains.contract.title")}
+      <span className="flex items-start justify-between gap-4">
+        <span className="space-y-1.5">
+          <span className="block text-[13px] font-semibold tracking-[0.02em] text-orange-700 uppercase">
+            {t("label")}
+          </span>
+          <span className="block text-[17px] leading-snug font-semibold text-slate-900">
+            {t("title", { date: dates.short(v.publishedAt), views: formatViews(n.views, loc) })}
+          </span>
         </span>
-        <ChevronRightIcon className="size-4 text-slate-400" />
+        <span className="shrink-0 text-[26px] font-extrabold tracking-[-0.02em] tabular-nums text-primary">
+          +{money(n.adds, v.currency ?? current.payCurrency)}
+        </span>
       </span>
-      {chips.length > 0 && (
-        <span className="mt-2.5 flex flex-wrap gap-1.5">
-          {chips.map((c) => (
-            <span
-              key={c}
-              className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium tabular-nums text-slate-700"
-            >
-              {c}
-            </span>
-          ))}
-        </span>
-      )}
+      <Bar value={n.progress} max={n.views} label={t("label")} />
+      <span className="block text-[15px] tabular-nums text-slate-700">
+        {t("progress", { done: count(n.progress), target: count(n.views) })}
+      </span>
     </Link>
+  );
+}
+
+const VIDEOS_FOLDED = 3;
+
+/** Les vidéos en ligne : le hook, le jour, les vues, ce qu'elle a rapporté. */
+function VideosBlock() {
+  const t = useTranslations("portal");
+  const loc = useIntlLocale();
+  const money = useMoney();
+  const dates = useDates();
+  const { current } = useCreatorProject();
+  const base = usePortalBase();
+  const videos = useMyPublishedVideos(current.projectId);
+  const [all, setAll] = useState(false);
+  if (videos === undefined) return <Skeleton className="h-48 w-full rounded-2xl" />;
+  const online = onlineVideos(videos);
+  const shown = all ? online : online.slice(0, VIDEOS_FOLDED);
+  const count = (x: number) => new Intl.NumberFormat(loc).format(x);
+
+  return (
+    <section data-testid="gains-videos" className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-[-0.01em] text-slate-900">{t("gains.videos.title")}</h2>
+        {online.length > VIDEOS_FOLDED && (
+          <button
+            type="button"
+            onClick={() => setAll((a) => !a)}
+            aria-expanded={all}
+            data-testid="gains-videos-all"
+            className="text-[15px] font-semibold text-orange-700 hover:text-orange-800"
+          >
+            {all ? t("gains.videos.less") : t("gains.videos.all", { count: online.length })}
+          </button>
+        )}
+      </div>
+      {online.length === 0 ? (
+        <p className="rounded-2xl border border-slate-200 bg-white px-4 py-5 text-[15px] text-slate-600">
+          {t("gains.videos.empty")}
+        </p>
+      ) : (
+        <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {shown.map((v) => {
+            const earned = videoEarned(v);
+            return (
+              <li key={v.id}>
+                <Link
+                  href={portalHref(base, `/assignments/${v.id}`)}
+                  prefetch={false}
+                  data-testid="gains-video"
+                  className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50"
+                >
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="block truncate text-[15px] font-semibold text-slate-900">
+                      {v.hook ? t("mission.quoted", { hook: v.hook }) : v.formatName}
+                    </span>
+                    <span className="block text-sm tabular-nums text-slate-500">
+                      {v.views === null
+                        ? t("gains.videos.linePending", { date: dates.row(v.publishedAt) })
+                        : t("gains.videos.line", { date: dates.row(v.publishedAt), views: count(v.views) })}
+                    </span>
+                  </span>
+                  <span
+                    className="shrink-0 text-base font-bold tabular-nums text-slate-900"
+                    data-testid="gains-video-amount"
+                  >
+                    {earned === null ? "—" : money(earned, v.currency ?? current.payCurrency)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * « Mon contrat », replié en une ligne qui le résume ; ouvert, ce que rapporte
+ * une vidéo, chaque palier, l'objectif, le versement, les règles que ce contrat
+ * met en jeu, et le PDF signé. `/contrat` renvoie ici, ouvert (#contrat).
+ */
+function ContractBlock({ cycle }: { cycle: Payment | null }) {
+  const t = useTranslations("portal");
+  const loc = useIntlLocale();
+  const money = useMoney();
+  const { current } = useCreatorProject();
+  const terms = useMyTerms(current.projectId);
+  const contracts = useMyContracts(current.projectId);
+  // Ouvert d'office quand on arrive par /contrat ou « Voir mon contrat »
+  // (#contrat), jusqu'à ce qu'elle le replie ou le rouvre elle-même.
+  const linked = useHash() === "#contrat";
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? linked;
+  const setOpen = (o: boolean) => setToggled(o);
+  const ref = useRef<HTMLElement>(null);
+  const loaded = terms !== undefined;
+  useEffect(() => {
+    if (loaded && linked) ref.current?.scrollIntoView({ block: "start" });
+  }, [loaded, linked]);
+
+  if (terms === undefined) return <Skeleton className="h-20 w-full rounded-2xl" />;
+  const p: Terms | null = terms.pricing;
+  const files = contracts ?? [];
+  if (!p && files.length === 0) return null;
+
+  const cur = p?.currency ?? null;
+  const tiers = p?.videoBonus?.tiers ?? [];
+  const list = (xs: string[]) => new Intl.ListFormat(loc, { type: "conjunction" }).format(xs);
+  const summary = p
+    ? [
+        p.montantFixe > 0 && p.nbVideosCible > 0
+          ? t("gains.contract.perVideo", { amount: money(fixePerVideo(p), cur) })
+          : null,
+        p.tauxCPM > 0 ? t("gains.contract.perThousand", { amount: formatMoney(p.tauxCPM, cur, loc) }) : null,
+        tiers.length > 0
+          ? t("gains.contract.tiers", {
+              count: tiers.length,
+              list: list(tiers.map((x) => formatViews(x.seuilVues, loc))),
+            })
+          : null,
+      ]
+        .filter((s): s is string => s !== null)
+        .join(" · ")
+    : t("gains.contract.signed");
+
+  const live = cycle && cycle.status === "accruing" ? cycle.pricingBreakdown : null;
+  const otherTerms = p && live ? termsPosition(p, live).otherTerms : false;
+  const rules = p ? termsRules(p).filter((r) => r !== "paidEvery30") : [];
+  const capText = p ? money(p.plafondParVideo, cur) : "";
+  const count = (x: number) => new Intl.NumberFormat(loc).format(x);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-expanded={false}
+        data-testid="gains-contract"
+        className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-colors hover:bg-slate-50"
+      >
+        <span className="min-w-0 flex-1 space-y-1">
+          <span className="block text-base font-semibold text-slate-900">{t("gains.contract.title")}</span>
+          {summary && <span className="block text-sm text-slate-500">{summary}</span>}
+        </span>
+        <ChevronDownIcon className="size-5 shrink-0 text-slate-400" />
+      </button>
+    );
+  }
+
+  return (
+    <section
+      ref={ref}
+      id="contrat"
+      data-testid="gains-contract-open"
+      className="scroll-mt-20 rounded-[20px] border border-slate-200 bg-white px-5 pt-2 pb-5"
+    >
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        aria-expanded
+        data-testid="gains-contract"
+        className="flex w-full items-center justify-between gap-3 pt-3 pb-3.5 text-left"
+      >
+        <span className="text-lg font-bold text-slate-900">{t("gains.contract.title")}</span>
+        <ChevronDownIcon className="size-5 rotate-180 text-slate-400" />
+      </button>
+      {p && (
+        <dl>
+          {p.montantFixe > 0 && p.nbVideosCible > 0 && (
+            <ContractRow
+              kind="fixed"
+              label={
+                p.minVuesParVideo > 0
+                  ? t("gains.contract.fixedMin", { views: count(p.minVuesParVideo) })
+                  : t("gains.contract.fixed")
+              }
+              value={money(fixePerVideo(p), cur)}
+            />
+          )}
+          {p.tauxCPM > 0 && (
+            <>
+              <ContractRow kind="cpm" label={t("gains.contract.cpm")} value={formatMoney(p.tauxCPM, cur, loc)} />
+              <ContractRow kind="cap" label={t("gains.contract.cap")} value={money(p.plafondParVideo, cur)} />
+            </>
+          )}
+          {tiers.map((x) => (
+            <ContractRow
+              key={x.seuilVues}
+              kind="tier"
+              label={t("gains.contract.tier", { views: formatViews(x.seuilVues, loc) })}
+              value={`+${money(x.montant, cur)}`}
+            />
+          ))}
+          {p.montantFixe > 0 && p.nbVideosCible > 0 && (
+            <ContractRow
+              kind="target"
+              label={t("gains.contract.target")}
+              value={t("gains.contract.targetValue", { count: p.nbVideosCible })}
+            />
+          )}
+          {p.seuilVuesFixe > 0 && (
+            <ContractRow
+              kind="seuil"
+              label={t("gains.contract.seuil")}
+              value={t("gains.contract.seuilValue", { views: count(p.seuilVuesFixe) })}
+            />
+          )}
+          <ContractRow kind="payout" label={t("gains.contract.payout")} value={t("gains.contract.payoutValue")} />
+        </dl>
+      )}
+      {rules.length > 0 && (
+        <ul className="space-y-2 border-t border-slate-200 pt-3 text-[15px] text-slate-600">
+          {rules.map((r) => (
+            <li key={r} data-testid="gains-contract-rule" data-rule={r}>
+              {r === "capPerVideo"
+                ? t("gains.contract.rule.capPerVideo", { amount: capText })
+                : t(`gains.contract.rule.${r}`)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {otherTerms && (
+        <p className="mt-3 text-[15px] text-slate-600" data-testid="gains-contract-other">
+          {t("gains.contract.otherTerms")}
+        </p>
+      )}
+      {files.length > 0 && (
+        <div className="mt-4 space-y-2">
+          {files.map((f) =>
+            f.url ? (
+              <a
+                key={f._id}
+                href={f.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="gains-contract-file"
+                className="flex h-[52px] items-center justify-center gap-2.5 rounded-[14px] border border-slate-300 px-4 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-50"
+              >
+                <FileTextIcon className="size-5 shrink-0" />
+                <span className="truncate">
+                  {files.length === 1 ? t("gains.contract.signed") : f.fileName}
+                </span>
+              </a>
+            ) : (
+              <p key={f._id} className="text-[15px] text-slate-600">
+                {t("profil.contractMissing", { fileName: f.fileName })}
+              </p>
+            ),
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Le fragment de l'adresse, relu à chaque rendu : Next le pose APRÈS avoir rendu
+ * la nouvelle page (une lecture au montage le manquerait), et la page se rend à
+ * nouveau dès que ses données arrivent.
+ */
+function subscribeHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
+  };
+}
+
+function useHash(): string {
+  return useSyncExternalStore(
+    subscribeHash,
+    () => window.location.hash,
+    () => "",
+  );
+}
+
+function ContractRow({ kind, label, value }: { kind: string; label: string; value: string }) {
+  return (
+    <div
+      data-testid="gains-contract-row"
+      data-row={kind}
+      className="flex items-baseline justify-between gap-4 border-t border-slate-200 py-3"
+    >
+      <dt className="min-w-0 text-[15px] text-slate-700">{label}</dt>
+      <dd className="shrink-0 text-base font-bold tabular-nums text-slate-900">{value}</dd>
+    </div>
+  );
+}
+
+/** Les cycles passés : la date du versement, ce qu'il a compté, son montant. */
+function PayoutsBlock({ past }: { past: Payment[] }) {
+  const t = useTranslations("portal.gains");
+  if (past.length === 0) return null;
+  return (
+    <section data-testid="gains-payouts" className="space-y-3">
+      <h2 className="text-xl font-bold tracking-[-0.01em] text-slate-900">{t("payouts.title")}</h2>
+      <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        {past.map((p) => (
+          <PayoutRow key={p.key} p={p} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PayoutRow({ p }: { p: Payment }) {
+  const t = useTranslations("portal");
+  const loc = useIntlLocale();
+  const money = useMoney();
+  const dates = useDates();
+  const { current } = useCreatorProject();
+  const [open, setOpen] = useState(false);
+  const currency = p.currency ?? current.payCurrency;
+  const { videos, tiers } = cycleCounts(p);
+  const sub = [
+    p.status === "cancelled"
+      ? t("paiements.cancelledLabel")
+      : p.status !== "paid"
+        ? t("paiements.pending")
+        : null,
+    videos > 0 ? t("gains.payouts.videos", { count: videos }) : null,
+    tiers > 0 ? t("gains.payouts.tiers", { count: tiers }) : null,
+  ].filter((s): s is string => s !== null);
+
+  return (
+    <li data-testid="gains-payout" data-status={p.status}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-slate-50"
+      >
+        <span className="min-w-0 flex-1 space-y-1">
+          <span className="block text-[15px] font-semibold text-slate-900">
+            {p.status === "paid"
+              ? dates.dayMonth(p.paidAt ?? p.cycleEnd)
+              : formatCycleRange(p.cycleStart, p.cycleEnd, loc)}
+          </span>
+          {sub.length > 0 && <span className="block text-sm text-slate-500">{sub.join(" · ")}</span>}
+        </span>
+        <span
+          className="shrink-0 text-[17px] font-bold tabular-nums text-slate-900"
+          data-testid="gains-payout-amount"
+        >
+          {money(p.totalDue, currency)}
+        </span>
+        <ChevronRightIcon
+          className={cn("size-4 shrink-0 text-slate-400 transition-transform", open && "rotate-90")}
+        />
+      </button>
+      {open && (
+        <div className="border-t border-slate-100 bg-slate-50/60">
+          {p.computedBeforePayWindow && p.paidAt !== null && (
+            <p data-testid="pre-cap-notice" className="border-b border-slate-100 px-4 py-2 text-sm text-slate-500">
+              {t("paiements.preCapNotice", {
+                paid: formatMoneyDate(p.paidAt, loc),
+                effective: formatMoneyDate(PAY_WINDOW_EFFECTIVE_AT, loc),
+              })}
+            </p>
+          )}
+          {p.lineItems.length > 0 ? (
+            <LineItems p={p} currency={currency} />
+          ) : (
+            <div className="p-3">
+              <PricingBreakdown b={p.pricingBreakdown} videos={p.bonusVideos} currency={currency} />
+            </div>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -245,95 +744,70 @@ function RewardText({ reward, currency }: { reward: ProgressionReward; currency?
   );
 }
 
-/** Échelle des paliers : débloqués, celui en cours (avec sa barre), verrouillés. */
+/** Paliers de CUMUL de vues (barème qui en porte) : débloqués, en cours, verrouillés. */
 function TiersCard() {
   const t = useTranslations("portal");
   const loc = useIntlLocale();
   const { current } = useCreatorProject();
   const raw = useMyProgression(current.projectId);
-  if (raw === undefined) return <Skeleton className="h-64 w-full rounded-xl" />;
+  if (raw === undefined) return <Skeleton className="h-64 w-full rounded-2xl" />;
   if (raw === null) return null;
   const p = buildProgression(raw);
   if (p.ladder.length === 0) return null;
   const nextIndex = p.ladder.findIndex((l) => !l.unlocked);
 
   return (
-    <section data-testid="gains-tiers" className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex items-baseline justify-between gap-3 pb-2">
-        <h2 className="text-base font-semibold text-slate-900">{t("gains.tiersTitle")}</h2>
-        <p className="text-xs tabular-nums text-slate-500">
+    <section data-testid="gains-tiers" className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-[-0.01em] text-slate-900">{t("gains.tiersTitle")}</h2>
+        <p className="text-sm tabular-nums text-slate-500">
           {formatViews(p.cumulViews, loc)} · {t("progression.cumulViews")}
         </p>
       </div>
-      <ol>
+      <ol className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white px-4">
         {p.ladder.map((l, i) => {
           const state = l.unlocked ? "done" : i === nextIndex ? "now" : "todo";
           return (
-            <li
-              key={l.threshold}
-              data-state={state}
-              className="flex gap-3 border-t border-slate-100 py-3"
-            >
-              <span
-                className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full",
-                  state === "done" && "bg-emerald-500 text-white",
-                  state === "now" && "bg-primary text-primary-foreground",
-                  state === "todo" && "bg-slate-100 text-slate-400",
-                )}
-              >
-                {state === "done" ? (
-                  <CheckIcon className="size-3.5" strokeWidth={3} />
-                ) : state === "now" ? (
-                  <TrendingUpIcon className="size-3.5" />
-                ) : (
-                  <LockIcon className="size-3" />
-                )}
-              </span>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p
-                    className={cn(
-                      "text-sm font-semibold",
-                      state === "todo" ? "text-slate-500" : "text-slate-900",
-                    )}
-                  >
-                    {t("progression.thresholdViews", { views: formatViews(l.threshold, loc) })}
-                  </p>
-                  <p
-                    className={cn(
-                      "text-sm font-bold",
-                      state === "done" && "text-emerald-600",
-                      state === "now" && "text-primary",
-                      state === "todo" && "text-slate-400",
-                    )}
-                  >
-                    <RewardText reward={l.reward} currency={current.payCurrency} />
-                  </p>
-                </div>
-                {state === "now" && (
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.round(p.progressToNext * 100)}%` }}
-                    />
-                  </div>
-                )}
-                <p className="text-xs text-slate-500">
-                  {state === "done"
-                    ? l.unlockedAt
-                      ? `${t("progression.unlocked")} · ${formatMoneyDate(l.unlockedAt, loc)}`
-                      : t("progression.unlocked")
-                    : state === "now"
-                      ? t("progression.viewsToGo", {
-                          count: p.remainingViews,
-                          views: formatViews(p.remainingViews, loc),
-                        })
-                      : t("gains.toGo", {
-                          views: formatViews(Math.max(0, l.threshold - p.cumulViews), loc),
-                        })}
+            <li key={l.threshold} data-state={state} className="space-y-2 py-3.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <p
+                  className={cn(
+                    "text-[15px] font-semibold",
+                    state === "todo" ? "text-slate-500" : "text-slate-900",
+                  )}
+                >
+                  {t("progression.thresholdViews", { views: formatViews(l.threshold, loc) })}
+                </p>
+                <p
+                  className={cn(
+                    "text-base font-bold tabular-nums",
+                    state === "todo" ? "text-slate-400" : "text-slate-900",
+                  )}
+                >
+                  <RewardText reward={l.reward} currency={current.payCurrency} />
                 </p>
               </div>
+              {state === "now" && (
+                <Bar
+                  value={Math.round(p.progressToNext * 100)}
+                  max={100}
+                  label={t("progression.thresholdViews", { views: formatViews(l.threshold, loc) })}
+                />
+              )}
+              <p className="text-sm text-slate-500">
+                {state === "done"
+                  ? l.unlockedAt
+                    ? `${t("progression.unlocked")} · ${formatMoneyDate(l.unlockedAt, loc)}`
+                    : t("progression.unlocked")
+                  : state === "now"
+                    ? t("progression.viewsToGo", {
+                        count: p.remainingViews,
+                        views: formatViews(p.remainingViews, loc),
+                      })
+                    : t("gains.toGo", {
+                        views: formatViews(Math.max(0, l.threshold - p.cumulViews), loc),
+                      })}
+              </p>
             </li>
           );
         })}
@@ -342,68 +816,11 @@ function TiersCard() {
   );
 }
 
-/** Les victoires en badges (cf VictoriesRow) — l'ancien écran « Ma progression ». */
+/** Les victoires en badges (choix B5 C : plus de page Progression, ses badges ici). */
 function VictoriesCard() {
   const { current } = useCreatorProject();
   const raw = useMyProgression(current.projectId);
-  if (raw === undefined) return <Skeleton className="h-32 w-full rounded-xl" />;
+  if (raw === undefined) return <Skeleton className="h-32 w-full rounded-2xl" />;
   if (raw === null) return null;
   return <VictoriesRow victories={buildProgression(raw).victories} />;
-}
-
-/** Les dernières vidéos en ligne : vues et gain de chacune (tous projets). */
-function VideosCard() {
-  const t = useTranslations("portal");
-  const loc = useIntlLocale();
-  const { current } = useCreatorProject();
-  const base = usePortalBase();
-  const videos = useMyPublishedVideos(current.projectId);
-  const pulse = useMyViewsPulse(current.projectId);
-  const yesterdayOf = (assignmentId: string) =>
-    pulse?.perAssignment.find((p) => p.assignmentId === assignmentId)?.views ?? 0;
-  if (videos === undefined) return <Skeleton className="h-48 w-full rounded-xl" />;
-  const online = videos
-    .filter((v) => v.publishedAt !== null && (v.status === "published" || v.status === "paid"))
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    .slice(0, 4);
-  if (online.length === 0) return null;
-
-  return (
-    <section data-testid="gains-videos" className="space-y-2">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-base font-semibold text-slate-900">{t("gains.videosTitle")}</h2>
-        <Link
-          href={portalHref(base, "/videos")}
-          className="text-sm font-semibold text-primary hover:underline"
-        >
-          {t("gains.videosAll")}
-        </Link>
-      </div>
-      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-        {online.map((v, i) => (
-          <li key={`${i}-${v.publishedAt}`} className="flex items-center gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-900">{v.formatName}</p>
-              <p className="text-xs text-slate-500">
-                {v.publishedAt !== null && formatMoneyDate(v.publishedAt, loc)}
-              </p>
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-sm font-semibold tabular-nums text-slate-900">
-                {v.gain === null ? "—" : formatMoney(v.gain, v.currency ?? current.payCurrency, loc)}
-              </p>
-              <p className="text-xs tabular-nums text-slate-500">
-                {v.views === null ? "—" : t("gains.views", { views: formatViews(v.views, loc) })}
-              </p>
-              {yesterdayOf(v.id) > 0 && (
-                <p className="text-[11px] font-semibold tabular-nums text-emerald-600">
-                  {t("pulse.perVideo", { views: formatViews(yesterdayOf(v.id), loc) })}
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }

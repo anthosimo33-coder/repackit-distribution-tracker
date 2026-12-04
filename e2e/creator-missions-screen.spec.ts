@@ -168,9 +168,7 @@ test.describe("Créateur — écran « Mes missions »", () => {
     // ── Une mission mène à son brief. ──
     await lignes.first().click();
     await cpage.waitForURL("**/app/assignments/**", { timeout: 20_000 });
-    await expect(
-      cpage.getByRole("button", { name: /je commence/i }),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(cpage.getByTestId("send-video")).toBeVisible({ timeout: 20_000 });
 
     // ── ISOLATION : une AUTRE créatrice ne voit rien de tout ça. ──
     const autre = await admin.mutation(api.creators.inviteCreator, {
