@@ -14,7 +14,9 @@ if (!convexUrl) throw new Error("NEXT_PUBLIC_CONVEX_URL not set");
  * creatorId, pas juste l'UI).
  */
 test.describe("Comptes créateurs — serveur", () => {
-  test("défauts de warmup : 3 sur tiktok, 14 sur instagram", async () => {
+  // 7 et 14 : le barème du projet e2e (posé par ensureE2eProject), PAS le repli
+  // de l'app (3 et 3) — c'est ce qui prouve que le barème du projet est lu.
+  test("warmup posé au barème du projet : 7 sur tiktok, 14 sur instagram", async () => {
     const ts = Date.now();
     const A = await createCreatorSession(convexUrl, {
       name: `[E2E_TEST] Defaults ${ts}`,

@@ -1070,7 +1070,10 @@ const WARMUP_DAYS_BY_PROJECT: Record<
   // Explicite plutôt qu'implicite : RepackIt ne doit pas dépendre d'un barème
   // global qu'un autre projet pourrait faire bouger — c'est exactement ce qui
   // est arrivé le 2026-06-23.
-  repackit: { tiktok: 7, instagram: 14, youtube: 7 },
+  // 2026-12-04 : TikTok et Instagram passent à 3 jours dans tous les projets
+  // (réglé à l'écran, comptes en chauffe compris). Aligné ici pour qu'une
+  // relance de cette migration ne remette pas l'ancien 7/14 de RepackIt.
+  repackit: { tiktok: 3, instagram: 3, youtube: 7 },
 };
 
 export const setWarmupTargetDaysPerProject = internalMutation({

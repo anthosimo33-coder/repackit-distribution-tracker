@@ -16,9 +16,13 @@ test.describe("Compte status CRUD", () => {
     const ts = Date.now();
     const handle = `@e2e_status_${ts}`;
     // Créé sans status → défaut "actif".
+    // YouTube, pas TikTok : l'info durée de la fenêtre lit le REPLI de l'app
+    // (getWarmupDuration), le badge lit la durée figée par le serveur (barème
+    // du projet e2e, 7/14/7). Depuis le 2026-12-04 le repli TikTok vaut 3 ; sur
+    // YouTube les deux valent 7, et la spec reste sur son sujet (le statut).
     await convex.mutation(api.comptes.createCompte, {
       handle,
-      plateforme: "TikTok",
+      plateforme: "YouTube",
       notes: "[E2E_TEST] status crud",
     });
 
@@ -36,7 +40,7 @@ test.describe("Compte status CRUD", () => {
     await dialog.getByRole("combobox", { name: "Statut" }).click();
     await page.getByRole("option", { name: "Warmup", exact: true }).click();
     await expect(
-      dialog.getByText("Durée warmup pour TikTok : 7 jours"),
+      dialog.getByText("Durée warmup pour YouTube : 7 jours"),
     ).toBeVisible();
 
     // Save (date par défaut = aujourd'hui).
@@ -54,7 +58,7 @@ test.describe("Compte status CRUD", () => {
       "Warmup",
     );
     await expect(
-      dialog.getByText("Durée warmup pour TikTok : 7 jours"),
+      dialog.getByText("Durée warmup pour YouTube : 7 jours"),
     ).toBeVisible();
 
     // Statut → Shadowban : le date picker disparaît.

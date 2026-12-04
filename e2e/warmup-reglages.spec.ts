@@ -17,8 +17,9 @@ const convex = createE2eClient(convexUrl);
  */
 test.describe("Réglages — durée de warmup du projet", () => {
   test.afterEach(async () => {
-    // Le projet e2e est PARTAGÉ : on le rend au barème par défaut, sinon les
-    // specs de warmup qui suivent verraient une cible qu'elles n'attendent pas.
+    // Le projet e2e est PARTAGÉ : on le rend à son barème habituel (7/14/7,
+    // posé par ensureE2eProject), sinon les specs de warmup qui suivent
+    // verraient une cible qu'elles n'attendent pas.
     const projectId = await convex.getProjectId();
     await convex.mutation(api.comptes.e2eSetProjectWarmupDays, {
       secret: E2E_SECRET,
@@ -29,7 +30,7 @@ test.describe("Réglages — durée de warmup du projet", () => {
     });
   });
 
-  test("régler 3 jours, puis vider un champ = « non défini »", async ({ page }) => {
+  test("régler 4 jours, puis vider un champ = « non défini »", async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto(adminPath("/comptes"));
     await page.getByRole("button", { name: /durées de warmup/i }).click();
@@ -40,9 +41,11 @@ test.describe("Réglages — durée de warmup du projet", () => {
       panel.getByText(/ne change que les chauffes à venir/i),
     ).toBeVisible();
 
-    // Régler TikTok et Instagram à 3, laisser YouTube vide (hors périmètre).
-    await panel.getByLabel("TikTok").fill("3");
-    await panel.getByLabel("Instagram").fill("3");
+    // Régler TikTok et Instagram à 4, laisser YouTube vide (hors périmètre).
+    // 4 et pas 3 : 3 est le repli de l'app sur ces deux plateformes depuis le
+    // 2026-12-04, un réglage ignoré passerait inaperçu.
+    await panel.getByLabel("TikTok").fill("4");
+    await panel.getByLabel("Instagram").fill("4");
     await panel.getByLabel("YouTube").fill("");
     // Facebook réglé, Snapchat laissé vide : les deux nouvelles plateformes
     // suivent la même règle que les trois premières.
@@ -53,10 +56,10 @@ test.describe("Réglages — durée de warmup du projet", () => {
       timeout: 10_000,
     });
 
-    // Le serveur a bien retenu 3/3 ET l'absence de YouTube.
+    // Le serveur a bien retenu 4/4 ET l'absence de YouTube.
     const saved = await convex.query(api.projects.getWarmupSettings, {});
-    expect(saved.defined.tiktok).toBe(3);
-    expect(saved.defined.instagram).toBe(3);
+    expect(saved.defined.tiktok).toBe(4);
+    expect(saved.defined.instagram).toBe(4);
     expect(saved.defined.youtube).toBeNull();
     // Un champ vide n'est PAS zéro : la plateforme prend le défaut.
     expect(saved.effective.youtube).toBe(7);
@@ -64,7 +67,7 @@ test.describe("Réglages — durée de warmup du projet", () => {
     expect(saved.defined.snapchat).toBeNull();
     expect(saved.effective.snapchat).toBe(7);
 
-    // Un compte créé maintenant prend 3 — la règle vaut vraiment.
+    // Un compte créé maintenant prend 4 — la règle vaut vraiment.
     const id = await convex.mutation(api.comptes.createCompte, {
       handle: `[E2E_TEST]_reglage_${Date.now()}`,
       plateforme: "TikTok",
@@ -81,7 +84,7 @@ test.describe("Réglages — durée de warmup du projet", () => {
       notes: "",
     });
     const rows = await convex.query(api.comptes.listComptes, {});
-    expect(rows.find((r) => String(r._id) === String(id))?.targetDays).toBe(3);
+    expect(rows.find((r) => String(r._id) === String(id))?.targetDays).toBe(4);
     expect(rows.find((r) => String(r._id) === String(idFb))?.targetDays).toBe(5);
   });
 
