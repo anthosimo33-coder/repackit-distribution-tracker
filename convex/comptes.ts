@@ -276,6 +276,19 @@ export const listComptes = permissionQuery("accounts.manage")({
 });
 
 /**
+ * Barème de warmup du projet, pour la fenêtre d'un compte : la durée qu'elle
+ * annonce doit être celle que `createCompte` / `updateCompte` figeront, pas le
+ * repli de l'app. Permission des comptes, pas des réglages : qui peut créer un
+ * compte doit voir combien de jours il chauffera, sans pouvoir changer le
+ * barème (`getWarmupSettings`, lui, exige `project.settings`).
+ */
+export const getProjectWarmupDays = permissionQuery("accounts.manage")({
+  args: {},
+  handler: (ctx): Promise<WarmupTargetDays> =>
+    warmupDaysFor(ctx, ctx.projectId),
+});
+
+/**
  * Cœur de `listComptes` — partagé avec l'outil MCP `comptes` (convex/mcpTools) : même lecture, même périmètre de manager.
  */
 export async function listComptesCore(
