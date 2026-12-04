@@ -406,7 +406,7 @@ function Contenu() {
 }
 
 /** Les domaines qu'une connexion peut être autorisée à modifier (convex/functions MCP_WRITE_SCOPES). */
-const DOMAINES = ["compta", "missions", "scripts", "publications", "veille", "messages", "conversations", "baremes"] as const;
+const DOMAINES = ["compta", "missions", "scripts", "publications", "veille", "messages", "conversations", "baremes", "notifications"] as const;
 type Domaine = (typeof DOMAINES)[number];
 type OutilEcriture =
   | "ventiler_virement"
@@ -455,6 +455,7 @@ type OutilEcriture =
   | "supprimer_conversation"
   | "changer_bareme"
   | "regler_taux"
+  | "regler_notifications"
   | "ajouter_notifs"
   | "creer_scenario"
   | "modifier_scenario"

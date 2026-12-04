@@ -350,10 +350,11 @@ export function mcpPermissionQuery(permission: PermissionId) {
  * publications (lien collé en secours, chauffe), la bibliothèque d'inspirations
  * (clé `veille`, gardée depuis le départ du Radar : elle est enregistrée dans les
  * connexions), les messages aux créatrices (le coach : un
- * email, qui ne se reprend pas), les conversations Instagram, et les barèmes des
- * vidéos déjà attribuées (de l'argent : un interrupteur à lui).
+ * email, qui ne se reprend pas), les conversations Instagram, les barèmes des
+ * vidéos déjà attribuées (de l'argent : un interrupteur à lui), et les
+ * notifications Telegram de l'équipe (quels événements partent).
  */
-export const MCP_WRITE_SCOPES = ["compta", "missions", "scripts", "publications", "veille", "messages", "conversations", "baremes"] as const;
+export const MCP_WRITE_SCOPES = ["compta", "missions", "scripts", "publications", "veille", "messages", "conversations", "baremes", "notifications"] as const;
 export type McpWriteScope = (typeof MCP_WRITE_SCOPES)[number];
 
 /** La connexion MCP (clé ou application OAuth) qui porte un appel d'écriture. */

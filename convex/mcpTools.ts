@@ -1468,6 +1468,7 @@ export function jarviaServer(
     messages: "les messages aux créatrices (le coach : chaque message part par EMAIL, un tous les 3 jours au plus)",
     conversations: "les conversations Instagram et BLUSH (créer, modifier, supprimer un brouillon de capture ; l'image s'exporte depuis l'écran de l'app)",
     baremes: "les barèmes des vidéos déjà attribuées (passer les vidéos d'une créatrice sur un autre barème à partir d'un jour — c'est sa paie) et les taux de change du projet (jamais la paie : la marge, les coûts, les barèmes dans une autre devise)",
+    notifications: "les notifications Telegram de l'équipe (allumer ou éteindre un événement — le canal lui-même se branche à l'écran)",
   };
   // Un libellé par INTERRUPTEUR : deux domaines peuvent partager le même
   // (expériences et missions) — sans ce dédoublonnage, « les missions » sortait

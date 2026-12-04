@@ -173,6 +173,16 @@ export const annulationValidator = v.union(
     apres: v.union(v.number(), v.null()),
     cible: v.optional(v.string()),
   }),
+  /**
+   * regler_notifications : les événements RÉELLEMENT basculés, et l'état où ils
+   * ont été mis (`allumees`). Défaire les remet dans l'état inverse si chacun
+   * montre encore celui-là — les autres événements ne sont jamais touchés.
+   */
+  v.object({
+    type: v.literal("notificationsProjet"),
+    evenements: v.array(v.string()),
+    allumees: v.boolean(),
+  }),
   /** creer_campagne : la campagne créée (et ses briques). */
   v.object({ type: v.literal("campagneCreee"), campaignId: v.id("scriptCampaigns") }),
   /** ajouter_hooks, ajouter_flux_cta, ajouter_notifs : les briques créées. */

@@ -96,6 +96,9 @@ import { fxRateOf } from "./fxRatesMath";
 import type { PricingSnapshot } from "./pricing";
 import { deletePricingCore, pricingUsedByAssignments, updatePricingCore } from "./pricing";
 import { empreinteTermes, termesDe, termesDepuisEmpreinte, versChampsPricing } from "./baremeTermes";
+import { basculer } from "./mcpNotifications";
+import { NOTIFICATION_EVENTS, sanitizeEnabledEvents } from "./notificationEvents";
+import { setNotifySettingsCore } from "./notifications";
 
 const FENETRE_MS = 30 * 86_400_000;
 const LIMITE = 30;
@@ -166,6 +169,7 @@ export const OUTILS_DEFAISABLES: ReadonlySet<string> = new Set([
   "creer_bareme",
   "modifier_bareme",
   "regler_taux",
+  "regler_notifications",
   "creer_campagne",
   "ajouter_hooks",
   "ajouter_flux_cta",
@@ -825,6 +829,26 @@ async function annuler(
         throw refus(`Rien n'a été remis : ${m}`);
       }
       return a.avant === null ? `Taux ${C} retiré, comme avant.` : `Taux ${C} remis à ${a.avant}.`;
+    }
+    case "notificationsProjet": {
+      const project = await ctx.db.get(ctx.projectId);
+      if (!project) throw refus("Projet introuvable.");
+      const notify = project.notify;
+      if (!notify) throw refus("Le canal Telegram a été débranché depuis : rien à remettre.");
+      const bouges = a.evenements.filter((k) => notify.enabledEvents.includes(k) !== a.allumees);
+      if (bouges.length > 0) {
+        const noms = bouges.map((k) => `« ${NOTIFICATION_EVENTS.find((e) => e.key === k)?.label ?? k} »`).join(", ");
+        throw refus(`Rebasculé depuis à l'écran : ${noms}. Rien n'a été écrasé.`);
+      }
+      const { apres } = basculer(notify.enabledEvents, sanitizeEnabledEvents(a.evenements), !a.allumees);
+      // Le cœur de l'écran Notifications, avec la config du projet telle quelle.
+      await setNotifySettingsCore(ctx, ctx.projectId, {
+        chatId: notify.chatId,
+        tokenEnvVar: notify.tokenEnvVar,
+        enabledEvents: apres,
+        ...(notify.eveningHourParis !== undefined ? { eveningHourParis: notify.eveningHourParis } : {}),
+      });
+      return `${a.evenements.length} notification(s) ${a.allumees ? "éteinte(s)" : "rallumée(s)"}, comme avant.`;
     }
     case "scenarioCree": {
       const sc = await ctx.db.get(a.scenarioId);
