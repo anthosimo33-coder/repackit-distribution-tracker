@@ -13,12 +13,15 @@ import {
 import { findLinkedPublication, storedPostKey } from "./postDuplicateGuard";
 import { markDuplicate } from "./postDuplicates";
 import { authedAction, e2eMutation } from "./functions";
-import { isVideoKey, postKeyOf } from "./postUrlShape";
+import { isVideoKey, needsLinkResolution, postKeyOf } from "./postUrlShape";
+import { isInstagramShareLink, resolveInstagramShareLink } from "./instagramShareLink";
 import type { MutationCtx } from "./_generated/server";
 
 /**
  * Résolution des SHORTLINKS TikTok (vm./vt.tiktok.com) → URL canonique
- * /@user/video/ID, pour le tracking des métriques. Sans ça, `tiktokPostId`
+ * /@user/video/ID, et des liens de PARTAGE Instagram (instagram.com/share/…) →
+ * /reel/<code>/ (depuis le 04/12/2026, cf convex/instagramShareLink), pour le
+ * tracking des métriques. Sans ça, `tiktokPostId`
  * renvoie null sur un shortlink → la publication est écartée AVANT l'appel Apify
  * (jamais de snapshot). On résout donc UNE FOIS à la saisie (planifié par les
  * mutations qui posent un postUrl) + un BACKFILL ponctuel des posts existants, et
@@ -34,6 +37,15 @@ import type { MutationCtx } from "./_generated/server";
  * (garde anti-SSRF : ne suit que les shortlinks TikTok, cible finale tiktok.com).
  * ⚠️ TS7022 — handlers appelés via runQuery/runMutation : types de retour annotés.
  */
+
+/**
+ * Suit un lien court TikTok ou un lien de partage Instagram jusqu'au post.
+ * Chaque résolveur ne contacte QUE sa forme de lien et n'accepte qu'une cible
+ * sur sa plateforme (anti-SSRF) ; `null` = rien de résolu.
+ */
+function resolveShortlink(url: string): Promise<string | null> {
+  return isInstagramShareLink(url) ? resolveInstagramShareLink(url) : resolveTikTokShortlink(url);
+}
 
 /** URL + plateforme d'une publication (lecture ciblée pour la résolution). */
 export const getPublicationUrl = internalQuery({
@@ -84,7 +96,8 @@ async function patchPostUrlCore(
 ): Promise<boolean> {
   const pub = await ctx.db.get(publicationId);
   if (!pub || typeof pub.postUrl !== "string") return false;
-  if (!isTikTokShortlink(pub.postUrl)) return false; // déjà résolu / changé
+  // Déjà résolu / changé entre-temps : on n'écrase rien.
+  if (!needsLinkResolution(pub.plateforme, pub.postUrl)) return false;
   // La clé suit : c'est ici, et seulement ici, qu'un lien court révèle sa vidéo.
   await ctx.db.patch(publicationId, {
     postUrl: canonicalUrl,
@@ -127,15 +140,10 @@ export const resolvePublicationShortlink = internalAction({
       internal.postUrlResolution.getPublicationUrl,
       { publicationId },
     );
-    if (
-      !pub ||
-      pub.plateforme !== "TikTok" ||
-      !pub.postUrl ||
-      !isTikTokShortlink(pub.postUrl)
-    ) {
+    if (!pub || !pub.postUrl || !needsLinkResolution(pub.plateforme, pub.postUrl)) {
       return null;
     }
-    const canonical = await resolveTikTokShortlink(pub.postUrl);
+    const canonical = await resolveShortlink(pub.postUrl);
     if (!canonical || canonical === pub.postUrl) {
       console.warn(
         `[shortlink] résolution échouée pour ${publicationId} (${pub.postUrl}) — URL d'origine conservée.`,
@@ -177,8 +185,11 @@ export const resolvePostLinks = authedAction({
   handler: async (_ctx, { urls }): Promise<string[]> => {
     return Promise.all(
       urls.map(async (url, i) => {
-        if (i >= MAX_LINKS_PER_CALL || !isTikTokShortlink(url.trim())) return url;
-        const resolved = await resolveTikTokShortlink(url.trim());
+        const lien = url.trim();
+        if (i >= MAX_LINKS_PER_CALL || !(isTikTokShortlink(lien) || isInstagramShareLink(lien))) {
+          return url;
+        }
+        const resolved = await resolveShortlink(lien);
         // Seule une URL qui porte l'id de la vidéo remplace le lien collé : un
         // lien court mort mène à l'accueil TikTok, qui n'est pas un post.
         return resolved !== null && isVideoKey(postKeyOf(resolved)) ? resolved : url;

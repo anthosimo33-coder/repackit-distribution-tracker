@@ -32,8 +32,7 @@ import {
 } from "./tiktokInternal";
 import { recomputeLatestMetrics } from "./metricSnapshots";
 import { TRACKING_WINDOW_DAYS, planLots, selectDueOnManualSync } from "./syncScope";
-import { unmatchableUrlReason } from "./postUrlShape";
-import { isTikTokShortlink } from "./postUrlDate";
+import { needsLinkResolution, unmatchableUrlReason } from "./postUrlShape";
 import { syncBonusForPublication } from "./pricing";
 import { syncBonusAfterReleves } from "./bonusSync";
 import { collectSnapchatInternally } from "./snapchatInternal";
@@ -743,7 +742,7 @@ export const runDailySync = internalAction({
               at: now,
               reason: unmatchableUrlReason(p.postUrl, plateforme),
             });
-            if (plateforme === "TikTok" && isTikTokShortlink(p.postUrl)) {
+            if (needsLinkResolution(plateforme, p.postUrl)) {
               await ctx.scheduler.runAfter(
                 0,
                 internal.postUrlResolution.resolvePublicationShortlink,

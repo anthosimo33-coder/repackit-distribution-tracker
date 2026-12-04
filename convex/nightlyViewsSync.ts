@@ -45,8 +45,7 @@ import {
 } from "./facebookApify";
 import { parisHour } from "./calendarStatus";
 import { ownerIsPubHandle } from "./postOwner";
-import { unmatchableUrlReason } from "./postUrlShape";
-import { isTikTokShortlink } from "./postUrlDate";
+import { needsLinkResolution, unmatchableUrlReason } from "./postUrlShape";
 import { deliver, resolveNotifyContext } from "./notifications";
 import { buildSyncFailureMessage } from "./notificationMessage";
 import {
@@ -340,7 +339,7 @@ export const runNightlySync = internalAction({
           // simple aller-retour de redirection, gratuit (aucun run Apify). On
           // la relance ici — c'est le seul endroit qui repasse chaque nuit sur
           // les publications restées non rapprochables.
-          if (plateforme === "TikTok" && isTikTokShortlink(p.postUrl)) {
+          if (needsLinkResolution(plateforme, p.postUrl)) {
             await ctx.scheduler.runAfter(
               0,
               internal.postUrlResolution.resolvePublicationShortlink,
