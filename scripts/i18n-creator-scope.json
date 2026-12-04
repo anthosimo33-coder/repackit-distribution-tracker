@@ -160,6 +160,7 @@
     "convex/platforms.ts",
     "convex/postUrlDate.ts",
     "convex/postUrlShape.ts",
+    "convex/postWindow.ts",
     "convex/roles.ts",
     "convex/rushScriptEligibility.ts",
     "convex/rushStatus.ts",

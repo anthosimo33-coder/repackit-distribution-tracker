@@ -382,7 +382,6 @@
     "convex/pilotePlan.ts",
     "convex/playbookFiche.ts",
     "convex/postUnavailable.ts",
-    "convex/postWindow.ts",
     "convex/posthogApi.ts",
     "convex/posthogSync.ts",
     "convex/pricing.ts",
