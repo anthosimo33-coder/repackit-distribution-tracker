@@ -303,7 +303,7 @@ function useStepLabel() {
 
 /**
  * LA GRANDE CARTE (maquette A1) — l'étape et son moment en pastille, le hook en
- * titre, « Parlé · TikTok et Instagram », un bouton. Rien d'autre, sauf le
+ * titre, « TikTok et Instagram », un bouton. Rien d'autre, sauf le
  * retour de l'équipe sur une vidéo à refaire : c'est ce qu'elle doit corriger.
  */
 function NextActionCard({
@@ -384,7 +384,6 @@ function NextActionCard({
           : label;
   const red = late || step === "redo";
   const meta = [
-    a.speech ? t(`mission.speech.${a.speech}`) : null,
     a.targets.length > 0
       ? new Intl.ListFormat(loc, { type: "conjunction" }).format(a.targets.map((x) => x.platform))
       : null,
@@ -421,12 +420,9 @@ function NextActionCard({
             {title(a)}
           </Link>
         </h2>
-        {(a.speech || a.targets.length > 0) && (
+        {a.targets.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {a.speech && <GreyPill>{t(`mission.speech.${a.speech}`)}</GreyPill>}
-            {a.targets.length > 0 && (
-              <GreyPill>{a.targets.map((x) => x.platform).join(" + ")}</GreyPill>
-            )}
+            <GreyPill>{a.targets.map((x) => x.platform).join(" + ")}</GreyPill>
           </div>
         )}
         {action.kind === "redo" && a.videoReviewFeedback && (
@@ -548,10 +544,10 @@ function DeskDay({
     sub: string;
     pill: { label: string; tone: string } | null;
   };
-  // « Aujourd'hui · Parlé », « Sam. 5 déc. » : la majuscule est dans le texte
-  // (lu tel quel par un lecteur d'écran), pas seulement à l'affichage.
-  const sub = (day: string | null, a: CreatorAssignment) => {
-    const s = [day, a.speech ? t(`mission.speech.${a.speech}`) : null].filter(Boolean).join(" · ");
+  // « Aujourd'hui », « Sam. 5 déc. » : la majuscule est dans le texte (lu tel
+  // quel par un lecteur d'écran), pas seulement à l'affichage.
+  const sub = (day: string | null) => {
+    const s = day ?? "";
     return s.charAt(0).toLocaleUpperCase(loc) + s.slice(1);
   };
   const pillOf = (a: CreatorAssignment, late: boolean) => {
@@ -576,7 +572,7 @@ function DeskDay({
       key: row._id,
       href: portalHref(base, `/assignments/${row._id}`),
       title: missionTitle(row),
-      sub: sub(late && day ? t("home.desk.plannedOn", { day }) : day, row),
+      sub: sub(late && day ? t("home.desk.plannedOn", { day }) : day),
       pill: pillOf(row, late),
     });
   }
@@ -588,7 +584,6 @@ function DeskDay({
       row.postDate != null
         ? formatPlannedDay(row.postDate, loc, { weekday: "short", day: "numeric", month: "short" })
         : null,
-      row,
     ),
     pill: pillOf(row, false),
   }));
@@ -603,7 +598,7 @@ function DeskDay({
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="truncate text-[17px] font-semibold text-slate-900">{it.title}</span>
-            <span className="text-[15px] text-slate-500">{it.sub}</span>
+            {it.sub && <span className="text-[15px] text-slate-500">{it.sub}</span>}
           </span>
           {it.pill && (
             <span

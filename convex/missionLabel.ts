@@ -3,20 +3,6 @@ import type { Doc } from "./_generated/dataModel";
 import { hookDuTexte } from "./missionHook";
 
 /**
- * PARLÉ ou MUET — comment se tourne la vidéo, lu sur l'étage du tunnel de la
- * campagne (`funnelStage` : « tofu » = parlé, « bofu » = réaction + démo
- * muette). Seule la TRADUCTION sort : la créatrice lit « Parlé », jamais le nom
- * de l'étage. `null` = campagne hors du pilote, ou format : pas de pastille.
- */
-export type MissionSpeech = "spoken" | "silent";
-
-export function speechOfFunnelStage(stage: "tofu" | "bofu" | undefined): MissionSpeech | null {
-  if (stage === "tofu") return "spoken";
-  if (stage === "bofu") return "silent";
-  return null;
-}
-
-/**
  * Libellé de mission RÉEXPOSÉ au créateur — le SEUL élément du `scriptCombo`
  * qu'il reçoit. Script → NOM DE CAMPAGNE (ex. « Format 3 - POV Demo ») ; format
  * → nom + type du format. La décomposition (bricks/comboKey) et les données
@@ -24,6 +10,10 @@ export function speechOfFunnelStage(stage: "tofu" | "bofu" | undefined): Mission
  * campagne. `formatType` est null pour un script (le type de contenu est porté
  * par le nom de campagne, pas par un champ dédié). Fallback « Vidéo à tourner »
  * si la campagne a disparu → jamais de libellé vide.
+ *
+ * « Parlé » / « Muet » (l'étage `funnelStage` de la campagne) n'en sort PAS :
+ * c'est une donnée de pilotage, réservée à l'admin (04/12/2026). La créatrice
+ * l'a vu sur ses missions pendant une semaine, retiré à sa demande.
  */
 export async function missionLabelFor(
   ctx: QueryCtx,
@@ -35,7 +25,6 @@ export async function missionLabelFor(
   /** Le TITRE de la mission dans ses listes (cf convex/missionHook) ; `null` =
    *  pas encore posé, ou pas de script : l'écran garde `formatName`. */
   hook: string | null;
-  speech: MissionSpeech | null;
 }> {
   if (a.scriptCombo) {
     const campaign = await ctx.db.get(a.scriptCombo.campaignId);
@@ -57,7 +46,6 @@ export async function missionLabelFor(
       // Lu sur le DOCUMENT (copie posée avec le texte), jamais dans le texte :
       // une lecture de plus par mission, c'est ce que la sortie des textes a ôté.
       hook: a.scriptHook ?? null,
-      speech: speechOfFunnelStage(campaign?.funnelStage),
     };
   }
   const format = a.formatId ? await ctx.db.get(a.formatId) : null;
@@ -67,6 +55,5 @@ export async function missionLabelFor(
     origin: "format",
     // DÉFI : son script libre est déjà dans le document.
     hook: hookDuTexte(a.freeScript) ?? null,
-    speech: null,
   };
 }

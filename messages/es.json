@@ -937,11 +937,7 @@
         "pillRange": "{min} a {max}",
         "pillWithViews": "{amount} + vistas"
       },
-      "quoted": "«{hook}»",
-      "speech": {
-        "spoken": "Hablado",
-        "silent": "Mudo"
-      }
+      "quoted": "«{hook}»"
     },
     "celebrate": {
       "publishedTitle": "¡Publicada!",

@@ -15,11 +15,13 @@ const DAY = 86_400_000;
 /**
  * RECONNAÎTRE SES MISSIONS (axe 2) et UNE SEULE CHOSE (axe 3), sur de vraies
  * missions « script » : quatre hooks d'une campagne PARLÉE, une vidéo chacune.
+ * « Parlé » / « Muet » est réservé à l'admin (04/12/2026) : la campagne est
+ * classée, et la créatrice ne le lit nulle part (carte, liste, fiche).
  *
  *  - A1 : la carte prend le retard d'hier, titrée par SON hook, « À publier ·
- *    prévue hier », « Parlé · TikTok » ; les deux missions du jour en lignes
+ *    prévue hier », « TikTok » ; les deux missions du jour en lignes
  *    fines ; celle de demain n'est pas là ; l'argent en une ligne, dessous ;
- *  - Missions : chaque ligne porte son hook, « Parlé », et les logos des
+ *  - Missions : chaque ligne porte son hook et les logos des
  *    comptes pour les vidéos à publier ; la fiche a le même titre ;
  *  - A2 : tout le prévu du jour publié ou envoyé → « Journée bouclée », « Une
  *    vidéo publiée, une envoyée à l'équipe », et la mission de demain.
@@ -125,7 +127,8 @@ test("hook en titre, une seule chose, puis « Journée bouclée » et demain", a
   await expect(carte).toHaveAttribute("data-kind", "catchup", { timeout: 20_000 });
   await expect(carte.getByRole("heading")).toHaveText(q(hookOf(late)));
   await expect(carte.getByTestId("home-next-pill")).toHaveText("À publier · prévue hier");
-  await expect(carte).toContainText("Parlé · TikTok");
+  await expect(carte).toContainText("TikTok");
+  await expect(carte).not.toContainText(/Parlé|Muet/);
   await expect(carte.getByRole("link", { name: "Publier maintenant" })).toHaveAttribute(
     "href",
     `/app/assignments/${late._id}`,
@@ -147,14 +150,14 @@ test("hook en titre, une seule chose, puis « Journée bouclée » et demain", a
   expect((await cycle.boundingBox())!.y).toBeGreaterThan((await jour.boundingBox())!.y);
   await expect(page.getByTestId("produce-count")).toHaveCount(0);
 
-  // ── Missions : le hook en titre, « Parlé », les comptes des vidéos à publier. ──
+  // ── Missions : le hook en titre, les comptes des vidéos à publier — pas « Parlé ». ──
   await page.goto("/app/missions");
   const liste = page.getByTestId("missions-list");
   await expect(liste.getByTestId("mission-title")).toHaveCount(4, { timeout: 20_000 });
   expect(new Set(await liste.getByTestId("mission-title").allTextContents())).toEqual(
     new Set(hooks.map(q)),
   );
-  await expect(liste.getByTestId("mission-speech")).toHaveText(["Parlé", "Parlé", "Parlé", "Parlé"]);
+  await expect(liste).not.toContainText(/Parlé|Muet/);
   await expect(liste.getByTestId("mission-platforms")).toHaveCount(2);
 
   // ── La fiche porte le même titre que sa ligne. ──
@@ -162,6 +165,8 @@ test("hook en titre, une seule chose, puis « Journée bouclée » et demain", a
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(q(hookOf(todayShoot)), {
     timeout: 20_000,
   });
+  await expect(page.getByTestId("mission-meta")).toBeVisible();
+  await expect(page.getByTestId("mission-meta")).not.toContainText(/Parlé|Muet/);
 
   // ── A2 : le retard et la mission du jour publiés, l'autre envoyée. ──
   for (const [i, m] of [late, todayPost].entries()) {
