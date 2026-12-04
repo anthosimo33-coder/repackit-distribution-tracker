@@ -226,7 +226,11 @@ test.describe("Gains — une seule page pour l'argent (axe 5)", () => {
     await expect(lignes.nth(4)).toContainText("fin de chaque cycle");
     expect(
       await ouvert.getByTestId("gains-contract-rule").evaluateAll((els) => els.map((e) => e.getAttribute("data-rule"))),
-    ).toEqual(["platformsAdd", "window30", "warmupNoBonus", "tiersAdd"]);
+    ).toEqual(["platformsAdd", "window30", "warmupNoBonus", "tiersAdd", "extraVideos"]);
+    // Vidéos en plus : fixe sans minimum de vues, pas de CPM, des paliers.
+    await expect(ouvert.locator('[data-rule="extraVideos"]')).toHaveText(
+      "Tu peux poster des vidéos en plus, autant que tu veux : l'équipe les valide comme tes missions. Le fixe reste pour tes missions. Une vidéo en plus touche tes bonus.",
+    );
 
     // ── Versements : le cycle 0, payé, et son relevé.
     const versement = page.getByTestId("gains-payout");

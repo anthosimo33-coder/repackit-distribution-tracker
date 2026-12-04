@@ -179,7 +179,10 @@ test("Mon contrat : le barème de la fiche, sa position, et les portes d'entrée
   const regles = await contrat
     .getByTestId("gains-contract-rule")
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-rule")));
-  expect(regles).toEqual(["platformsAdd", "window30", "warmupNoBonus", "highestTierOnly"]);
+  expect(regles).toEqual(["platformsAdd", "window30", "warmupNoBonus", "highestTierOnly", "extraVideos"]);
+  await expect(contrat.locator('[data-rule="extraVideos"]')).toHaveText(
+    "Tu peux poster des vidéos en plus, autant que tu veux : l'équipe les valide comme tes missions. Le fixe reste pour tes missions. Une vidéo en plus touche tes bonus.",
+  );
   await expect(page.getByText(nomInterne)).toHaveCount(0);
 
   // Replié, le contrat se résume en une ligne.
