@@ -502,7 +502,6 @@
       "videoSent": "Video sent — waiting for approval",
       "videoSendFailed": "Couldn't send the video",
       "published": "Publication confirmed — payment on its way 🎉",
-      "publishFailed": "Couldn't confirm the publication",
       "myVideo": "Your submitted video",
       "ro": {
         "todo": "The creator hasn't started this assignment yet.",
@@ -513,28 +512,22 @@
         "toPublishNoReview": "Publishes without review — the creator has to publish on the planned day, then paste the URLs."
       },
       "redoTitle": "Video to redo",
-      "publishedPaid": "Published and paid ✓",
-      "publishedOnly": "Published ✓",
       "uploadTitle": "Submit your video",
       "uploadHint": "{count, plural, one {Send your MP4 (unpublished). The admin approves it before you publish it on your account.} other {Send your MP4 (unpublished). The admin approves it before you publish it on your accounts.}}",
       "dropHere": "Drop your video here",
-      "validatedPublish": "{count, plural, one {Your video is approved — publish it on your account, then paste the URL below.} other {Your video is approved — publish it on each platform, then paste the URLs below.}}",
-      "noReviewPublish": "{count, plural, one {No review for you: shoot your video, publish it on your account on the planned day, then paste the URL below.} other {No review for you: shoot your video, publish it on each platform on the planned day, then paste the URLs below.}}",
-      "publishOn": "Publish on {platform}",
       "wrongLink": "This isn't a {platform} link.",
       "managedBadge2": "Managed by the team",
       "shootHint": "Shoot your video from the brief, then send it for approval.",
       "submitMine": "Submit my video",
       "sentAwaiting": "Video sent — waiting for the admin to approve it.",
       "resubmit": "Submit another video",
-      "urlWrongPlatform": "The URL for {platform} doesn't match that platform.",
-      "urlIsAccount": "The {platform} link is a profile link, not a link to a post.",
       "profileLink": "That's a profile link, not the link to the post.",
       "unknownLink": "Unrecognized link. If it's the one for your post, send it anyway — it'll be checked.",
-      "confirmPublish": "Confirm publication",
       "managedNotice": "— the team publishes this content. There's nothing for you to submit or publish; the post and its performance will show up in “My videos”.",
       "seePostOn": "View the {platform} post",
-      "start": "Start"
+      "start": "Start",
+      "publishedOnly": "Published ✓",
+      "publishedPaid": "Published and paid ✓"
     },
     "sidebar": {
       "dashboard": "Dashboard",
@@ -1007,7 +1000,6 @@
       "perVideo": "+{views} yesterday"
     },
     "publishFlow": {
-      "paste": "Paste",
       "suggestion": "Is this the link?",
       "use": "Use it",
       "copyOpen": "Copy and open {platform}"
@@ -1058,6 +1050,35 @@
         "tiersAdd": "The tiers a video reaches add up.",
         "capPerVideo": "Fixed + views: at most {amount} per video. Bonuses come on top.",
         "paidEvery30": "Paid at the end of each 30-day cycle."
+      }
+    },
+    "publish": {
+      "title": "{count, plural, one {Post on your account} =2 {Post on both your accounts} other {Post on your # accounts}}",
+      "body": "{count, plural, one {Paste the link as soon as the video is live.} =2 {Paste each link as soon as the video is live. One now, the other later: your call.} other {Paste each link as soon as the video is live. One now, the rest later: your call.}}",
+      "leftOne": "Just {platform} left",
+      "leftMany": "{count} platforms left",
+      "partialTonight": "{doneCount, plural, one {{done} is live.} other {{done} are live.}} {leftCount, plural, one {{left} can wait until tonight: we'll remind you at 8 pm if the link isn't there.} other {{left} can wait until tonight: we'll remind you at 8 pm if the links aren't there.}}",
+      "partial": "{doneCount, plural, one {{done} is live.} other {{done} are live.}} {leftCount, plural, one {Paste the {left} link once the video is up there.} other {Paste the {left} links once the video is up there.}}",
+      "noReview": "No review for you: post it on the planned day.",
+      "paste": "Paste link",
+      "later": "Later",
+      "save": "Send link",
+      "cancel": "Cancel",
+      "linkLabel": "Link to your {platform} video",
+      "placeholder": "Paste the link here",
+      "linkedAt": "Posted at {time}",
+      "linkedOn": "Posted on {date} at {time}",
+      "recognized": "Link recognized",
+      "failed": "The link wasn't saved.",
+      "done": {
+        "title": "{count, plural, one {Posted} other {Posted everywhere}}",
+        "at": "{platform} at {time}",
+        "on": "{platform} on {date} at {time}",
+        "paid": "Paid",
+        "gain": "+{added} · your cycle is now {total}",
+        "nextToday": "Next, today",
+        "next": "Next",
+        "seeMission": "See mission"
       }
     }
   },

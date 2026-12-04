@@ -11,7 +11,7 @@ import { localeOrDefault, type Locale } from "./locales";
  *
  * Les e-mails sont traduits dans les QUATRE langues livrées (fr, en, es, pt) :
  * INVITE, PASSWORD_RESET, APPROVED, REJECTED, PAID, REVERTED, ASSIGNED, NUDGE,
- * REMINDER, CANCELLED. Le type `Record<Locale, …>` refuse de compiler une langue oubliée.
+ * REMINDER, CANCELLED, PUBLISH_DAY. Le type `Record<Locale, …>` refuse de compiler une langue oubliée.
  *
  * L'invitation compte double : c'est le premier contact d'un créateur étranger,
  * reçu AVANT sa première connexion — donc avant tout écran, avant tout
@@ -716,6 +716,157 @@ const REMINDER: Record<Locale, ReminderCopy> = {
     groupCtaLabel: "Ver minhas missões",
   },
 };
+
+// ─── Jour de publication : le matin, puis 20 h s'il manque un lien ───────────
+// Cf convex/publishReminders.ts. `missionStrong` et `platforms` arrivent déjà
+// échappés et mis en forme (« TikTok et Instagram », dans la langue).
+
+export interface PublishDayCopy {
+  greeting: (name: string) => string;
+  /** Repli quand la mission n'a pas de nom lisible. */
+  fallbackMission: string;
+  /** Le nom de la mission entre les guillemets de la langue. */
+  quote: (mission: string) => string;
+  morningSubject: (count: number, mission: string | null) => string;
+  morningBody: (missionStrong: string, platforms: string) => string;
+  morningHint: (platformCount: number) => string;
+  morningIntro: string;
+  eveningSubject: (count: number, platforms: string, platformCount: number) => string;
+  eveningBody: (missionStrong: string, platforms: string, platformCount: number) => string;
+  eveningHint: string;
+  eveningIntro: string;
+  ctaLabel: (count: number) => string;
+}
+
+const PUBLISH_DAY: Record<Locale, PublishDayCopy> = {
+  fr: {
+    greeting: (name) => `Salut ${name},`,
+    fallbackMission: "ta vidéo",
+    quote: (m) => `« ${m} »`,
+    morningSubject: (n, m) =>
+      n > 1
+        ? `Aujourd'hui, tu publies ${n} vidéos`
+        : m === null
+          ? "Aujourd'hui, tu publies ta vidéo"
+          : `Aujourd'hui, tu publies « ${m} »`,
+    morningBody: (m, pl) => `Aujourd'hui tu publies ${m} sur ${pl}.`,
+    morningHint: (k) =>
+      k > 1
+        ? "Colle chaque lien dès que la vidéo est en ligne : l'une maintenant, l'autre plus tard si tu veux."
+        : "Colle le lien dès que la vidéo est en ligne.",
+    morningIntro: "Aujourd'hui tu publies :",
+    eveningSubject: (n, pl, k) =>
+      n > 1
+        ? `${n} vidéos attendent leur lien`
+        : k > 1
+          ? `Il manque les liens ${pl}`
+          : `Il manque le lien ${pl}`,
+    eveningBody: (m, pl, k) =>
+      k > 1
+        ? `${m} est prévue aujourd'hui, et les liens ${pl} ne sont pas encore là.`
+        : `${m} est prévue aujourd'hui, et le lien ${pl} n'est pas encore là.`,
+    eveningHint:
+      "Colle-le dès que la vidéo est en ligne : la vidéo compte quand tous ses liens sont là.",
+    eveningIntro: "Ces vidéos sont prévues aujourd'hui, et il leur manque un lien :",
+    ctaLabel: (n) => (n > 1 ? "Voir mes missions" : "Coller le lien"),
+  },
+  en: {
+    greeting: (name) => `Hi ${name},`,
+    fallbackMission: "your video",
+    quote: (m) => `“${m}”`,
+    morningSubject: (n, m) =>
+      n > 1
+        ? `Today you post ${n} videos`
+        : m === null
+          ? "Today you post your video"
+          : `Today you post “${m}”`,
+    morningBody: (m, pl) => `Today you post ${m} on ${pl}.`,
+    morningHint: (k) =>
+      k > 1
+        ? "Paste each link as soon as the video is live: one now, the other later if you like."
+        : "Paste the link as soon as the video is live.",
+    morningIntro: "Today you post:",
+    eveningSubject: (n, pl, k) =>
+      n > 1
+        ? `${n} videos are waiting for their link`
+        : k > 1
+          ? `The ${pl} links are missing`
+          : `The ${pl} link is missing`,
+    eveningBody: (m, pl, k) =>
+      k > 1
+        ? `${m} is planned for today, and the ${pl} links aren't in yet.`
+        : `${m} is planned for today, and the ${pl} link isn't in yet.`,
+    eveningHint:
+      "Paste it as soon as the video is live: the video counts once all its links are in.",
+    eveningIntro: "These videos are planned for today, and each is missing a link:",
+    ctaLabel: (n) => (n > 1 ? "View my assignments" : "Paste the link"),
+  },
+  es: {
+    greeting: (name) => `Hola ${name}:`,
+    fallbackMission: "tu vídeo",
+    quote: (m) => `«${m}»`,
+    morningSubject: (n, m) =>
+      n > 1
+        ? `Hoy publicas ${n} vídeos`
+        : m === null
+          ? "Hoy publicas tu vídeo"
+          : `Hoy publicas «${m}»`,
+    morningBody: (m, pl) => `Hoy publicas ${m} en ${pl}.`,
+    morningHint: (k) =>
+      k > 1
+        ? "Pega cada enlace en cuanto el vídeo esté publicado: una ahora y la otra más tarde si quieres."
+        : "Pega el enlace en cuanto el vídeo esté publicado.",
+    morningIntro: "Hoy publicas:",
+    eveningSubject: (n, pl, k) =>
+      n > 1
+        ? `${n} vídeos esperan su enlace`
+        : k > 1
+          ? `Faltan los enlaces de ${pl}`
+          : `Falta el enlace de ${pl}`,
+    eveningBody: (m, pl, k) =>
+      k > 1
+        ? `${m} está previsto para hoy y todavía faltan los enlaces de ${pl}.`
+        : `${m} está previsto para hoy y todavía falta el enlace de ${pl}.`,
+    eveningHint:
+      "Pégalo en cuanto el vídeo esté publicado: el vídeo cuenta cuando están todos sus enlaces.",
+    eveningIntro: "Estos vídeos están previstos para hoy y a cada uno le falta un enlace:",
+    ctaLabel: (n) => (n > 1 ? "Ver mis misiones" : "Pegar el enlace"),
+  },
+  pt: {
+    greeting: (name) => `Oi ${name},`,
+    fallbackMission: "seu vídeo",
+    quote: (m) => `“${m}”`,
+    morningSubject: (n, m) =>
+      n > 1
+        ? `Hoje você publica ${n} vídeos`
+        : m === null
+          ? "Hoje você publica seu vídeo"
+          : `Hoje você publica “${m}”`,
+    morningBody: (m, pl) => `Hoje você publica ${m} no ${pl}.`,
+    morningHint: (k) =>
+      k > 1
+        ? "Cole cada link assim que o vídeo estiver no ar: um agora, o outro depois se quiser."
+        : "Cole o link assim que o vídeo estiver no ar.",
+    morningIntro: "Hoje você publica:",
+    eveningSubject: (n, pl, k) =>
+      n > 1
+        ? `${n} vídeos estão esperando o link`
+        : k > 1
+          ? `Faltam os links do ${pl}`
+          : `Falta o link do ${pl}`,
+    eveningBody: (m, pl, k) =>
+      k > 1
+        ? `${m} está previsto para hoje, e os links do ${pl} ainda não estão aqui.`
+        : `${m} está previsto para hoje, e o link do ${pl} ainda não está aqui.`,
+    eveningHint:
+      "Cole assim que o vídeo estiver no ar: o vídeo conta quando todos os links estiverem aqui.",
+    eveningIntro: "Estes vídeos estão previstos para hoje, e falta um link em cada um:",
+    ctaLabel: (n) => (n > 1 ? "Ver minhas missões" : "Colar o link"),
+  },
+};
+
+export const publishDayEmailCopy = (l: unknown): PublishDayCopy =>
+  PUBLISH_DAY[localeOrDefault(l)];
 
 export const approvedEmailCopy = (l: unknown): ApprovedCopy =>
   APPROVED[localeOrDefault(l)];

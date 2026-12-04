@@ -30,7 +30,7 @@ import {
   type AssignmentStatus,
 } from "@/lib/assignment-status";
 import { useLabel } from "@/lib/use-label";
-import { formatPlannedDay, representativePostedAt } from "@/lib/calendar-status";
+import { completedPostedAt, formatPlannedDay } from "@/lib/calendar-status";
 import { sortBySchedule } from "@/lib/creator-schedule";
 import { nextCreatorAction, type NextAction } from "@/lib/creator-next-action";
 import {
@@ -151,7 +151,7 @@ export default function DashboardScreen() {
         row: a,
         postDate: a.postDate,
         postWindow: a.postWindow,
-        publishedAt: representativePostedAt(a),
+        publishedAt: completedPostedAt(a),
       })),
     nowMs,
   ).map((x) => x.row);

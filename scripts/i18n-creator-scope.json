@@ -84,6 +84,8 @@
     "components/portal/PricingEstimator.tsx",
     "components/portal/ProgressionCelebration.tsx",
     "components/portal/ProjectAvatar.tsx",
+    "components/portal/PublishDone.tsx",
+    "components/portal/PublishTargets.tsx",
     "components/portal/RankCard.tsx",
     "components/portal/SansBlocSiEchec.tsx",
     "components/portal/StreakCard.tsx",

@@ -310,7 +310,14 @@ export default function AssignmentDetailScreen({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-5">
-                    <MissionStepper status={a.status} noReview={a.reviewSkippedFrom !== undefined} />
+                    <MissionStepper
+                      status={a.status}
+                      noReview={a.reviewSkippedFrom !== undefined}
+                      linked={{
+                        done: data.targets.filter((x) => x.publishedUrl).length,
+                        total: data.targets.length,
+                      }}
+                    />
                     <AssignmentActions
                       assignment={a}
                       targets={data.targets}
@@ -318,7 +325,6 @@ export default function AssignmentDetailScreen({
                       submittedVideoUrl={data.submittedVideoUrl}
                       submittedVideoMimeType={data.submittedVideoMimeType}
                       readOnly={readOnly}
-                      missionName={data.formatName}
                     />
                   </CardContent>
                 </Card>

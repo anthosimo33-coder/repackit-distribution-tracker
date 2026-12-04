@@ -244,6 +244,7 @@ import type * as publicShare from "../publicShare.js";
 import type * as publicShares from "../publicShares.js";
 import type * as publicationLateness from "../publicationLateness.js";
 import type * as publications from "../publications.js";
+import type * as publishReminders from "../publishReminders.js";
 import type * as pyRandom from "../pyRandom.js";
 import type * as quadrant from "../quadrant.js";
 import type * as quadrantSettings from "../quadrantSettings.js";
@@ -614,6 +615,7 @@ declare const fullApi: ApiFromModules<{
   publicShares: typeof publicShares;
   publicationLateness: typeof publicationLateness;
   publications: typeof publications;
+  publishReminders: typeof publishReminders;
   pyRandom: typeof pyRandom;
   quadrant: typeof quadrant;
   quadrantSettings: typeof quadrantSettings;

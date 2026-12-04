@@ -502,7 +502,6 @@
       "videoSent": "Vídeo enviado: pendiente de validación",
       "videoSendFailed": "No se ha podido enviar el vídeo",
       "published": "Publicación confirmada: pago en camino 🎉",
-      "publishFailed": "No se ha podido confirmar la publicación",
       "myVideo": "Tu vídeo enviado",
       "ro": {
         "todo": "El creador todavía no ha empezado la misión.",
@@ -513,28 +512,22 @@
         "toPublishNoReview": "Publica sin validación: el creador tiene que publicar el día previsto y pegar las URLs."
       },
       "redoTitle": "Vídeo por rehacer",
-      "publishedPaid": "Publicado y pagado ✓",
-      "publishedOnly": "Publicado ✓",
       "uploadTitle": "Envía tu vídeo",
       "uploadHint": "{count, plural, one {Envía tu MP4 (sin publicar). El admin lo valida antes de que lo publiques en tu cuenta.} other {Envía tu MP4 (sin publicar). El admin lo valida antes de que lo publiques en tus cuentas.}}",
       "dropHere": "Arrastra tu vídeo aquí",
-      "validatedPublish": "{count, plural, one {Tu vídeo está validado: publícalo en tu cuenta y pega la URL abajo.} other {Tu vídeo está validado: publícalo en cada plataforma y pega las URLs abajo.}}",
-      "noReviewPublish": "{count, plural, one {Sin validación para ti: graba tu vídeo, publícalo en tu cuenta el día previsto y pega la URL abajo.} other {Sin validación para ti: graba tu vídeo, publícalo en cada plataforma el día previsto y pega las URLs abajo.}}",
-      "publishOn": "Publica en {platform}",
       "wrongLink": "Este enlace no es un enlace de {platform}.",
       "managedBadge2": "Gestionado por el equipo",
       "shootHint": "Graba tu vídeo según el brief y envíalo para validación.",
       "submitMine": "Enviar mi vídeo",
       "sentAwaiting": "Vídeo enviado: pendiente de validación por el admin.",
       "resubmit": "Volver a enviar un vídeo",
-      "urlWrongPlatform": "La URL para {platform} no corresponde a esa plataforma.",
-      "urlIsAccount": "El enlace de {platform} es un enlace de perfil, no de una publicación.",
       "profileLink": "Es un enlace de perfil, no el enlace de la publicación.",
       "unknownLink": "Enlace no reconocido. Si es el de tu publicación, envíalo: se comprobará.",
-      "confirmPublish": "Confirmar la publicación",
       "managedNotice": "— el equipo publica este contenido. No tienes nada que enviar ni publicar; el post y su rendimiento aparecerán en «Mis vídeos».",
       "seePostOn": "Ver el post de {platform}",
-      "start": "Empiezo"
+      "start": "Empiezo",
+      "publishedOnly": "Publicado ✓",
+      "publishedPaid": "Publicado y pagado ✓"
     },
     "sidebar": {
       "dashboard": "Panel",
@@ -1007,7 +1000,6 @@
       "perVideo": "+{views} ayer"
     },
     "publishFlow": {
-      "paste": "Pegar",
       "suggestion": "¿Es este enlace?",
       "use": "Usar",
       "copyOpen": "Copiar y abrir {platform}"
@@ -1058,6 +1050,35 @@
         "tiersAdd": "Los niveles que alcanza un vídeo se suman.",
         "capPerVideo": "Fijo + visualizaciones: como máximo {amount} por vídeo. Los bonos se suman aparte.",
         "paidEvery30": "Pago al final de cada ciclo de 30 días."
+      }
+    },
+    "publish": {
+      "title": "{count, plural, one {Publica en tu cuenta} =2 {Publica en tus dos cuentas} other {Publica en tus # cuentas}}",
+      "body": "{count, plural, one {Pega el enlace en cuanto el vídeo esté publicado.} =2 {Pega cada enlace en cuanto el vídeo esté publicado. Una ahora y la otra más tarde: tú decides.} other {Pega cada enlace en cuanto el vídeo esté publicado. Una ahora y las demás más tarde: tú decides.}}",
+      "leftOne": "Solo falta {platform}",
+      "leftMany": "Faltan {count} plataformas",
+      "partialTonight": "{doneCount, plural, one {{done} ya está publicado.} other {{done} ya están publicados.}} {leftCount, plural, one {{left} puede esperar a esta noche: te lo recordamos a las 20:00 si falta el enlace.} other {{left} pueden esperar a esta noche: te los recordamos a las 20:00 si faltan los enlaces.}}",
+      "partial": "{doneCount, plural, one {{done} ya está publicado.} other {{done} ya están publicados.}} {leftCount, plural, one {Pega el enlace de {left} cuando el vídeo esté allí.} other {Pega los enlaces de {left} cuando el vídeo esté allí.}}",
+      "noReview": "Sin validación para ti: publícalo el día previsto.",
+      "paste": "Pegar enlace",
+      "later": "Más tarde",
+      "save": "Enviar enlace",
+      "cancel": "Cancelar",
+      "linkLabel": "Enlace de tu vídeo de {platform}",
+      "placeholder": "Pega el enlace aquí",
+      "linkedAt": "Publicado a las {time}",
+      "linkedOn": "Publicado el {date} a las {time}",
+      "recognized": "Enlace reconocido",
+      "failed": "No se guardó el enlace.",
+      "done": {
+        "title": "{count, plural, one {Publicado} other {Publicado en todas partes}}",
+        "at": "{platform} a las {time}",
+        "on": "{platform} el {date} a las {time}",
+        "paid": "Pagado",
+        "gain": "+{added} · tu ciclo sube a {total}",
+        "nextToday": "Después, hoy",
+        "next": "Después",
+        "seeMission": "Ver la misión"
       }
     }
   },

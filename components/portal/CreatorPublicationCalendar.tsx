@@ -23,7 +23,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import {
   calendarStatus,
-  representativePostedAt,
+  completedPostedAt,
 } from "@/lib/calendar-status";
 import {
   CALENDAR_STATUS_META,
@@ -37,6 +37,7 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
 
 
 type CalRow = {
+  status: string;
   _id: Id<"assignments">;
   formatName: string;
   postDate?: number;
@@ -78,7 +79,7 @@ export function CreatorPublicationCalendar({
           row: a,
           status: calendarStatus({
             postDate: a.postDate,
-            postedAt: representativePostedAt(a),
+            postedAt: completedPostedAt(a),
             now,
             // Sa journée à elle : publier le 8 au soir à New York n'est pas un
             // retard parce qu'il est déjà le 9 à Paris.

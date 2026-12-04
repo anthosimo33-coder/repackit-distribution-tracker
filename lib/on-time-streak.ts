@@ -20,7 +20,7 @@ import {
   calendarStatus,
   isOnPublicationCalendar,
   isPastPost,
-  representativePostedAt,
+  completedPostedAt,
 } from "../convex/calendarStatus";
 
 export type StreakRow = {
@@ -39,7 +39,7 @@ export function onTimeStreak(
   const past = rows
     .filter((r) => !r.managedByAdmin && isOnPublicationCalendar(r) && r.postDate != null)
     .map((r) => {
-      const postedAt = representativePostedAt(r);
+      const postedAt = completedPostedAt(r);
       return {
         postDate: r.postDate as number,
         postedAt,

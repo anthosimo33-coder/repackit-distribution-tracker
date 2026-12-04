@@ -72,7 +72,7 @@ import {
 import { effectiveStatus } from "./comptes";
 import { isStrictAccountValidationFor } from "./projects";
 import { countOnHandle, ownerIsClipper, publicationsInRange } from "./clipQuota";
-import { plannedDayStart, representativePostedAt } from "./calendarStatus";
+import { completedPostedAt, plannedDayStart, representativePostedAt } from "./calendarStatus";
 import { COMBO_FREEING_STATUSES } from "./comboFreeing";
 import { statutARetablir } from "./missionAbandon";
 import { hasSubmittedVideo } from "./assignmentVideo";
@@ -1521,8 +1521,11 @@ export const deleteAssignment = permissionMutation("assignments.manage")({
  * test de publication n'est qu'une défense, pour une ligne antérieure à ce garde.
  */
 function canHardDeleteAssignment(a: Doc<"assignments">): boolean {
-  if (DELETABLE_STATUSES.has(a.status)) return true;
-  return a.status === "cancelled" && representativePostedAt(a) === null;
+  // Une plateforme déjà en ligne (lien collé avant les autres, publishOneTarget)
+  // porte une publication suivie : la supprimer l'orphelinerait, quel que soit
+  // le statut — `to_publish` compris.
+  if (representativePostedAt(a) !== null) return false;
+  return DELETABLE_STATUSES.has(a.status) || a.status === "cancelled";
 }
 
 /** Cœur de la suppression d'une mission — l'écran et l'outil MCP `defaire`. */
@@ -1959,8 +1962,9 @@ export async function listAssignmentsCore(
           scriptCampaignStatus,
           comboSummary,
           // Date de publication réelle (confirmation) → statut calendrier (B) et
-          // vue calendrier (C). null si pas encore publié.
-          postedAt: representativePostedAt(a),
+          // vue calendrier (C). null tant qu'elle n'est pas sortie PARTOUT : une
+          // plateforme en attente de lien la laisse « prévue » (cf completedPostedAt).
+          postedAt: completedPostedAt(a),
           // Assets — N dossiers liés (badge admin). linkedFolderIds = source
           // résolue (dual-read) pour pré-cocher la modale ; total = somme des
           // fichiers across dossiers liés.
@@ -3884,6 +3888,79 @@ function assertPostUrlShape(url: string, platform: Plateforme): string {
   return trimmed;
 }
 
+/** Une cible a son lien : collé à la sortie, ou plus tôt, plateforme par
+ *  plateforme (publishOneTarget). */
+function isTargetLinked(t: {
+  publicationId?: Id<"publications">;
+  publishedUrl?: string;
+}): boolean {
+  return t.publicationId !== undefined || t.publishedUrl !== undefined;
+}
+
+/**
+ * Garde warmup au moment de publier (symétrique de validateTargets) : un
+ * compte cible peut être REPASSÉ en warmup (relance admin restartWarmup)
+ * APRÈS la création de l'assignment. En régime STRICT (réglage du projet) un compte en
+ * warmup — même terminé — n'est pas publiable tant que l'admin ne l'a pas
+ * repassé "actif". shadowban/archived ne sont pas re-gatés ici. Partagée par la
+ * sortie complète (confirmPublicationCore) et le lien d'UNE plateforme
+ * (publishOneTarget).
+ */
+async function assertTargetsPublishable(
+  ctx: MutationCtx & { projectId: Id<"projects"> },
+  targets: readonly { accountId?: Id<"comptes"> }[],
+): Promise<void> {
+  const strict = await isStrictAccountValidationFor(ctx, ctx.projectId);
+  for (const t of targets) {
+    if (!t.accountId) continue;
+    const compte = await ctx.db.get(t.accountId);
+    if (
+      compte &&
+      compte.status === "warmup" &&
+      !isAccountAvailable(
+        compte,
+        warmupTargetDaysOf((await ctx.db.get(ctx.projectId)) ?? {}),
+        { strict },
+      )
+    ) {
+      throw err(
+        ERR.ACCOUNT_NOT_APPROVED_TO_PUBLISH,
+        `Le compte ${compte.handle} n'est pas validé pour publier (échauffement en cours ou compte à revalider par l'admin).`,
+        { handle: compte.handle },
+      );
+    }
+  }
+}
+
+/**
+ * Modèle LEGACY (pas de snapshot) : base PAR POST. No-op au modèle PRICING et
+ * au CLIP (gardes C/D d'accrueBaseLineItem), idempotent par (mission,
+ * plateforme). Appelée À LA SORTIE COMPLÈTE de la vidéo, jamais au lien d'une
+ * seule plateforme : la vidéo ne compte pour la paie qu'au dernier lien.
+ */
+async function accrueLegacyBase(
+  ctx: MutationCtx & { projectId: Id<"projects"> },
+  a: Doc<"assignments">,
+  platform: Plateforme,
+  at: { now: number; dateLabel: string },
+  format: Doc<"formats"> | null,
+): Promise<void> {
+  if (a.pricingSnapshot !== undefined) return;
+  const isScript = a.scriptCombo !== undefined && a.formatId === undefined;
+  const label = isScript
+    ? `Vidéo — ${platform} — ${at.dateLabel}`
+    : `${format?.name ?? "Format"} — ${platform} — ${at.dateLabel}`;
+  await accrueBaseLineItem(ctx, {
+    projectId: ctx.projectId,
+    creatorId: a.creatorId,
+    assignmentId: a._id,
+    label,
+    amount: a.rateSnapshot.basePerPost,
+    now: at.now,
+    platform,
+  });
+}
+
 /**
  * Publie UNE cible : matérialise sa publication (suivi des vues) et, au modèle
  * LEGACY (sans barème), accrue sa base PAR POST. Rend la cible publiée.
@@ -3913,21 +3990,7 @@ async function publishTarget(
   // ici — la paie (fixe/CPM/bonus) est calculée à la lecture, en temps réel
   // sur les vues, et GELÉE au paiement (Guard A/B/C, 0 double paiement).
   // Modèle LEGACY (pas de snapshot) : base PAR POST inchangée.
-  if (a.pricingSnapshot === undefined) {
-    const isScript = a.scriptCombo !== undefined && a.formatId === undefined;
-    const label = isScript
-      ? `Vidéo — ${t.platform} — ${at.dateLabel}`
-      : `${format?.name ?? "Format"} — ${t.platform} — ${at.dateLabel}`;
-    await accrueBaseLineItem(ctx, {
-      projectId: ctx.projectId,
-      creatorId: a.creatorId,
-      assignmentId: a._id,
-      label,
-      amount: a.rateSnapshot.basePerPost,
-      now: at.now,
-      platform: t.platform,
-    });
-  }
+  await accrueLegacyBase(ctx, a, t.platform, at, format);
   return {
     platform: t.platform,
     accountId: t.accountId,
@@ -3975,31 +4038,8 @@ async function confirmPublicationCore(
     throw err(ERR.ASSIGNMENT_NO_TARGET, "Aucune cible sur cet assignment.");
   }
 
-  // Garde warmup au moment de publier (symétrique de validateTargets) : un
-  // compte cible peut être REPASSÉ en warmup (relance admin restartWarmup)
-  // APRÈS la création de l'assignment. En régime STRICT (réglage du projet) un compte en
-  // warmup — même terminé — n'est pas publiable tant que l'admin ne l'a pas
-  // repassé "actif". shadowban/archived ne sont pas re-gatés ici.
-  const strict = await isStrictAccountValidationFor(ctx, ctx.projectId);
-  for (const t of targets) {
-    if (!t.accountId) continue;
-    const compte = await ctx.db.get(t.accountId);
-    if (
-      compte &&
-      compte.status === "warmup" &&
-      !isAccountAvailable(
-        compte,
-        warmupTargetDaysOf((await ctx.db.get(ctx.projectId)) ?? {}),
-        { strict },
-      )
-    ) {
-      throw err(
-        ERR.ACCOUNT_NOT_APPROVED_TO_PUBLISH,
-        `Le compte ${compte.handle} n'est pas validé pour publier (échauffement en cours ou compte à revalider par l'admin).`,
-        { handle: compte.handle },
-      );
-    }
-  }
+  // Garde warmup au moment de publier (cf assertTargetsPublishable).
+  await assertTargetsPublishable(ctx, targets);
 
   // Index des URLs par plateforme + validation de chaque lien (format + plateforme).
   const urlByPlatform = new Map<Plateforme, string>();
@@ -4007,10 +4047,11 @@ async function confirmPublicationCore(
     urlByPlatform.set(platform, assertPostUrlShape(url, platform));
   }
 
-  // TOUTES les cibles doivent avoir une URL (publication groupée, même jour).
+  // TOUTES les cibles doivent avoir une URL : celle de cet appel, ou celle
+  // collée plus tôt, plateforme par plateforme (publishOneTarget).
   const format = a.formatId ? await ctx.db.get(a.formatId) : null;
   for (const t of targets) {
-    if (!urlByPlatform.has(t.platform)) {
+    if (!urlByPlatform.has(t.platform) && !isTargetLinked(t)) {
       throw err(ERR.POST_URL_MISSING, `URL manquante pour ${t.platform} — toutes les plateformes sont obligatoires.`, { platform: t.platform });
     }
     if (
@@ -4032,7 +4073,7 @@ async function confirmPublicationCore(
   // sur les cibles qu'on va publier : une cible déjà publiée est conservée telle
   // quelle plus bas (idempotence).
   for (const t of targets) {
-    if (t.publicationId !== undefined || t.publishedUrl !== undefined) continue;
+    if (isTargetLinked(t)) continue;
     const url = urlByPlatform.get(t.platform);
     if (url !== undefined) {
       await assertPostUrlNotLinked(ctx, ctx.projectId, url, t.platform);
@@ -4056,15 +4097,31 @@ async function confirmPublicationCore(
   // garde warmup ci-dessus parce qu'il lui faut `effectiveDate` : le quota se
   // compte sur la date de publication RÉELLE, jamais sur l'horodatage d'écriture.
   // No-op complet pour les comptes de créateurs partenaires.
-  await assertClipperDailyQuota(ctx, targets, effectiveDate);
+  // Une cible collée plus tôt a déjà sa publication, comptée dans la journée :
+  // la recompter ici refuserait à tort.
+  await assertClipperDailyQuota(
+    ctx,
+    targets.filter((t) => !isTargetLinked(t)),
+    effectiveDate,
+  );
 
   const publicationIds: Id<"publications">[] = [];
   const newTargets: NonNullable<Doc<"assignments">["targets"]> = [];
   for (const t of targets) {
-    // Idempotence défensive : cible déjà publiée → conservée telle quelle.
-    if (t.publicationId !== undefined || t.publishedUrl !== undefined) {
+    // Cible déjà en ligne → conservée telle quelle. C'est le cas d'un lien collé
+    // AVANT les autres (publishOneTarget) : sa publication existe déjà (vues
+    // suivies), mais sa paie LEGACY attendait la sortie complète — elle tombe
+    // maintenant, au jour de SON lien. Idempotent par (mission, plateforme).
+    if (isTargetLinked(t)) {
       newTargets.push(t);
       if (t.publicationId) publicationIds.push(t.publicationId);
+      await accrueLegacyBase(
+        ctx,
+        a,
+        t.platform,
+        { now, dateLabel: formatDayMonthFr(t.publishedAt ?? effectiveDate) },
+        format,
+      );
       continue;
     }
     const published = await publishTarget(
@@ -4120,9 +4177,16 @@ async function confirmPublicationCore(
   // confirmPublication (créatrice) ET confirmPublicationAsAdmin, qui passent tous
   // deux par ce cœur. Sur `effectiveDate` (date RÉELLE) et non la saisie : un lien
   // collé en secours 3 jours après ne décale plus le cycle. N'affecte AUCUN montant.
+  // Une plateforme collée plus tôt (publishOneTarget) a posé le VRAI premier post.
+  const firstLinkAt = Math.min(
+    effectiveDate,
+    ...newTargets
+      .map((t) => t.publishedAt)
+      .filter((x): x is number => typeof x === "number"),
+  );
   const creator = await ctx.db.get(a.creatorId);
   if (creator && creator.firstPostAt === undefined) {
-    await ctx.db.patch(a.creatorId, { firstPostAt: effectiveDate });
+    await ctx.db.patch(a.creatorId, { firstPostAt: firstLinkAt });
   }
 
   // PAIE DU CLIP — une ligne par CLIP, pas par cible. Placée ICI pour deux
@@ -4306,6 +4370,112 @@ export const confirmPublication = creatorMutation({
       throw err(ERR.ACCOUNT_MANAGED_PUBLISH, "Compte géré par l'équipe : la publication est gérée par l'admin.");
     }
     return confirmPublicationCore(ctx, a, urls, { confirmedBy: "creator" });
+  },
+});
+
+/**
+ * PUBLIER UNE PLATEFORME À LA FOIS (créatrice) — le lien d'UNE cible, collé dès
+ * que la vidéo y est en ligne. « TikTok maintenant, Instagram ce soir. »
+ *
+ * DEUX ISSUES, et la paie ne suit que la seconde (choix produit du 04/12 :
+ * « la vidéo compte quand tous les liens sont là ») :
+ *  - il manque encore une plateforme → le lien est ENREGISTRÉ et sa publication
+ *    créée (les vues sont suivies dès maintenant), la mission RESTE `to_publish`.
+ *    Aucune paie, aucune notification, le MP4 est gardé ;
+ *  - c'est le DERNIER lien → on passe par `confirmPublicationCore`, exactement
+ *    comme la publication groupée : statut `published`, paie (la base legacy de
+ *    chaque cible tombe au jour de SON lien), ancre J+30 sur le premier lien,
+ *    purge du MP4, notifications.
+ *
+ * Mêmes contrôles qu'à la sortie groupée pour ce lien : forme, plateforme du
+ * format, lien déjà rattaché ailleurs, warmup du compte, quota clippeur.
+ * IDEMPOTENT : une cible déjà liée ou une mission déjà publiée ne change rien.
+ */
+export const publishOneTarget = creatorMutation({
+  args: {
+    id: v.id("assignments"),
+    platform: plateformeValidator,
+    url: v.string(),
+  },
+  handler: async (
+    ctx,
+    { id, platform, url },
+  ): Promise<{ ok: true; complete: boolean; alreadyLinked: boolean }> => {
+    const a = await ctx.db.get(id);
+    if (!a || a.creatorId !== ctx.creatorId) {
+      throw err(ERR.ASSIGNMENT_NOT_FOUND, "Assignment introuvable.");
+    }
+    if (a.managedByAdmin) {
+      throw err(ERR.ACCOUNT_MANAGED_PUBLISH, "Compte géré par l'équipe : la publication est gérée par l'admin.");
+    }
+    if (a.status === "published" || a.status === "paid") {
+      return { ok: true, complete: true, alreadyLinked: true };
+    }
+    if (a.status !== "to_publish") {
+      throw err(ERR.PUBLISH_BEFORE_APPROVAL, "Publication possible seulement après validation de ta vidéo.");
+    }
+    const targets = a.targets ?? [];
+    const target = targets.find((t) => t.platform === platform);
+    if (!target) {
+      throw err(
+        ERR.TARGET_NOT_ON_ASSIGNMENT,
+        `Cette assignation n'a pas de cible ${platform}.`,
+        { platform },
+      );
+    }
+    if (isTargetLinked(target)) {
+      return { ok: true, complete: false, alreadyLinked: true };
+    }
+
+    const missing = targets.filter((t) => !isTargetLinked(t));
+    if (missing.length === 1) {
+      // Le dernier lien : la sortie complète, par le cœur partagé.
+      await confirmPublicationCore(ctx, a, [{ platform, url }], {
+        confirmedBy: "creator",
+      });
+      return { ok: true, complete: true, alreadyLinked: false };
+    }
+
+    await assertTargetsPublishable(ctx, [target]);
+    const clean = assertPostUrlShape(url, platform);
+    const format = a.formatId ? await ctx.db.get(a.formatId) : null;
+    if (
+      format &&
+      format.type !== "custom" &&
+      !isFormatAllowedOnPlatform(format.type, platform)
+    ) {
+      throw err(
+        ERR.FORMAT_PLATFORM_MISMATCH,
+        `Le format « ${format.name} » (${format.type}) ne peut pas être publié sur ${platform}.`,
+        { name: format.name, type: format.type, platform },
+      );
+    }
+    await assertPostUrlNotLinked(ctx, ctx.projectId, clean, platform);
+    const now = Date.now();
+    await assertClipperDailyQuota(ctx, [target], now);
+    // Publication seule — PAS publishTarget : la base legacy attend le dernier
+    // lien (cf confirmPublicationCore, branche « cible déjà en ligne »).
+    const publicationId = await materializeTargetPublication(
+      ctx,
+      a,
+      ctx.projectId,
+      target,
+      clean,
+      now,
+    );
+    await ctx.db.patch(a._id, {
+      targets: targets.map((t) =>
+        t.platform === platform
+          ? {
+              ...t,
+              publishedUrl: clean,
+              publishedAt: now,
+              publicationId: publicationId ?? undefined,
+            }
+          : t,
+      ),
+    });
+    return { ok: true, complete: false, alreadyLinked: false };
   },
 });
 

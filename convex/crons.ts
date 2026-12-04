@@ -144,6 +144,19 @@ crons.daily(
   {},
 );
 
+// Rappels du JOUR DE PUBLICATION (email) — HORAIRE, parce que l'heure est celle
+// de la créatrice : 9 h « aujourd'hui tu publies », 20 h « il manque le lien
+// Instagram ». Chaque run ne retient que les créatrices qui sont à 9 h ou à
+// 20 h chez elles. Un rappel de chaque sorte par mission (marqueurs
+// assignments.publish*ReminderSentAt). No-op sans Resend. Cf
+// convex/publishReminders.ts.
+crons.hourly(
+  "creator-publish-day-reminders",
+  { minuteUTC: 0 },
+  internal.emails.runPublishReminders,
+  {},
+);
+
 // Digest quotidien des notifications hors-app — UN message par projet configuré,
 // et AUCUN message s'il n'y a rien à signaler (trois sections vides → pas
 // d'envoi). 06:00 UTC = 08:00 Europe/Paris en ÉTÉ, 07:00 en HIVER : le décalage

@@ -27,6 +27,7 @@ export {
   parisDayIndex,
   parisHour,
   representativePostedAt,
+  completedPostedAt,
   type CalendarStatus,
   type OnTimeTally,
 } from "../convex/calendarStatus";

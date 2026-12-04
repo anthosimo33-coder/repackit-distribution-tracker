@@ -8,9 +8,12 @@
  * est BORNÉ aux statuts SÛRS — ceux sans empreinte financière/analytique :
  *
  *  - SUPPRIMABLES : todo, in_progress, video_submitted, video_rejected, to_publish
- *    (+ legacy submitted, rejected). Aucune publication n'est matérialisée et
- *    aucune lineItem de paie n'est accrue avant `published` → le hard-delete est
- *    propre (il ne reste qu'une éventuelle vidéo soumise à purger).
+ *    (+ legacy submitted, rejected). Aucune lineItem de paie n'est accrue avant
+ *    `published` → le hard-delete est propre (il ne reste qu'une éventuelle
+ *    vidéo soumise à purger). Seule exception, gardée CÔTÉ SERVEUR seulement
+ *    (canHardDeleteAssignment) : une `to_publish` dont UNE plateforme a déjà son
+ *    lien (publication une plateforme à la fois) porte une publication suivie,
+ *    et le serveur refuse.
  *    + cancelled (ABANDONNÉE) : l'abandon est borné à ces mêmes statuts, une
  *    abandonnée n'a donc jamais été publiée ni payée.
  *  - BLOQUÉS : published, paid (+ legacy validated). Ils portent une publication

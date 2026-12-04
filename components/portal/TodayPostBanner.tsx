@@ -10,13 +10,14 @@ import {
   calendarStatus,
   formatPlannedDay,
   isPlannedToday,
-  representativePostedAt,
+  completedPostedAt,
 } from "@/lib/calendar-status";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 
 type BannerRow = {
   _id: Id<"assignments">;
+  status: string;
   formatName: string;
   postDate?: number;
   postWindow?: { startMin: number; endMin: number };
@@ -66,7 +67,7 @@ export function TodayPostBanner({
   const isScheduled = (a: BannerRow) =>
     calendarStatus({
       postDate: a.postDate,
-      postedAt: representativePostedAt(a),
+      postedAt: completedPostedAt(a),
       now,
       timeZone: a.creatorTimezone,
     }) === "scheduled";

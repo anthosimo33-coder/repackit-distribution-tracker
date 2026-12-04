@@ -97,6 +97,8 @@ export const NON_CLIPPER_ASSIGNMENT_FIELDS = [
   // Interne / bookkeeping admin.
   "creatorNameSnapshot",
   "deadlineReminderSentAt",
+  "publishDayReminderSentAt",
+  "publishEveningReminderSentAt",
   "lastNudgeAt",
   "adminFeedback",
   // Entrée dans la file Validation : mesure du temps de réponse DE L'ÉQUIPE.

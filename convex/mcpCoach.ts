@@ -36,7 +36,7 @@ import {
   type DomaineEcriture,
 } from "./mcpWriteCommon";
 import { jourTexte } from "./mcpWriteArgs";
-import { calendarStatus, isOnPublicationCalendar, plannedDayKey, representativePostedAt } from "./calendarStatus";
+import { calendarStatus, completedPostedAt, isOnPublicationCalendar, plannedDayKey } from "./calendarStatus";
 import { parisDayKey } from "./comptaMath";
 import { parisDayStart } from "./managerCpm";
 import { shiftDay } from "./analyticsDates";
@@ -130,7 +130,7 @@ export const lireBilan = mcpPermissionQuery("creators.read")({
       .filter((m) => m.postDate != null && plannedDayKey(m.postDate) >= a.du && plannedDayKey(m.postDate) <= a.au)
       .sort((x, y) => (x.postDate ?? 0) - (y.postDate ?? 0));
     const statuts = prevues.map((m) => {
-      const s = calendarStatus({ postDate: m.postDate, postedAt: representativePostedAt(m), now: maintenant, timeZone: fuseau });
+      const s = calendarStatus({ postDate: m.postDate, postedAt: completedPostedAt(m), now: maintenant, timeZone: fuseau });
       return s === "none" ? "prévue" : libelles[s];
     });
     const compte = (s: string) => statuts.filter((x) => x === s).length;

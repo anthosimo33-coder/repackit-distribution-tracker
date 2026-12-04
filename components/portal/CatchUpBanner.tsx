@@ -7,7 +7,7 @@ import { portalHref } from "@/lib/view-as";
 import { formatPlannedDay } from "@/lib/calendar-status";
 import { isToCatchUp, sortBySchedule } from "@/lib/creator-schedule";
 import { postWindowBoundsFor } from "@/convex/postWindow";
-import { representativePostedAt } from "@/lib/calendar-status";
+import { completedPostedAt } from "@/lib/calendar-status";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useTranslations } from "next-intl";
 
@@ -29,6 +29,7 @@ import { useTranslations } from "next-intl";
  */
 /** MÊME forme que BannerRow (TodayPostBanner) : les deux lisent la même liste. */
 export type CatchUpRow = {
+  status: string;
   _id: string;
   formatName: string;
   managedByAdmin?: boolean;
@@ -68,7 +69,7 @@ export function CatchUpBanner({
           {
             postDate: a.postDate,
             postWindow: a.postWindow,
-            publishedAt: representativePostedAt(a),
+            publishedAt: completedPostedAt(a),
           },
           now,
         ),
