@@ -1816,7 +1816,7 @@
         "views": "Visualizações acumuladas",
         "accounts": "Contas no TikTok e Instagram",
         "creators": "Criadores ativos",
-        "since": "Números ao vivo do estúdio · desde {date}"
+        "live": "Números ao vivo do estúdio"
       },
       "nextLabel": "Próximo app",
       "nextBody": "Em preparação no estúdio."

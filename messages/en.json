@@ -1816,7 +1816,7 @@
         "views": "Total views",
         "accounts": "TikTok and Instagram accounts",
         "creators": "Active creators",
-        "since": "Live numbers from the studio · since {date}"
+        "live": "Live numbers from the studio"
       },
       "nextLabel": "Next app",
       "nextBody": "In the works at the studio."

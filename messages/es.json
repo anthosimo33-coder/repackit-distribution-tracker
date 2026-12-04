@@ -1816,7 +1816,7 @@
         "views": "Vistas acumuladas",
         "accounts": "Cuentas de TikTok e Instagram",
         "creators": "Creadores activos",
-        "since": "Cifras en directo del estudio · desde {date}"
+        "live": "Cifras en directo del estudio"
       },
       "nextLabel": "Próxima app",
       "nextBody": "En preparación en el estudio."
