@@ -27,10 +27,12 @@ const DAY_MS = 86_400_000;
 // est une règle PRODUIT par projet (projects.warmupTargetDays), pas une
 // constante de l'app. Durée figée au démarrage du warmup → changement non
 // rétroactif sur les warmups en cours.
+// 2026-12-04 : 3 jours sur TikTok et Instagram dans TOUS les projets, repli
+// compris (un projet créé sans réglage ne repart pas sur 7 et 14).
 export const WARMUP_TARGET_DAYS_FALLBACK = {
   youtube: 7,
-  tiktok: 7,
-  instagram: 14,
+  tiktok: 3,
+  instagram: 3,
   facebook: 7,
   snapchat: 7,
 } as const satisfies Record<PlateformeKey, number>;

@@ -26,20 +26,25 @@
  * Barème de DERNIER RECOURS, quand un projet n'a pas fixé le sien.
  *
  * ⚠️ Ce n'est PLUS « le barème de l'app ». La durée de warmup est une règle
- * PRODUIT qui diffère d'un projet à l'autre : Snytch chauffe 3 jours sur TikTok
- * comme sur Instagram, RepackIt 7/14/7. Le 2026-06-23, le commit d1265cb a porté
- * TikTok et YouTube de 3 à 7 pour TOUT LE MONDE — une décision RepackIt qui a
- * silencieusement changé la règle de Snytch, et fait attendre ses créatrices
- * quatre jours de trop par compte pendant deux mois. C'est ce que le champ
- * `projects.warmupTargetDays` empêche de reproduire.
+ * PRODUIT réglable par projet (`projects.warmupTargetDays`). Le 2026-06-23, le
+ * commit d1265cb a porté TikTok et YouTube de 3 à 7 pour TOUT LE MONDE — une
+ * décision RepackIt qui a silencieusement changé la règle de Snytch, et fait
+ * attendre ses créatrices quatre jours de trop par compte pendant deux mois.
+ * C'est ce que le champ par projet empêche de reproduire.
+ *
+ * 2026-12-04 — décision produit : 3 jours de chauffe sur TikTok et Instagram
+ * dans TOUS les projets. Les quatre projets de la prod portent 3/3 dans leur
+ * barème, et ce repli vaut 3/3 aussi, pour qu'un projet créé sans réglage ne
+ * reparte pas sur 7 et 14. YouTube, Facebook et Snapchat n'ont pas été tranchés :
+ * leur repli reste 7.
  *
  * La durée reste FIGÉE sur warmupProtocol.targetDays au DÉMARRAGE du warmup :
  * changer un barème n'affecte que les warmups À VENIR, jamais ceux en cours.
  */
 export const WARMUP_TARGET_DAYS_FALLBACK = {
   youtube: 7,
-  tiktok: 7,
-  instagram: 14,
+  tiktok: 3,
+  instagram: 3,
   // Facebook et Snapchat (2026-09-25) : aucune règle produit posée à leur
   // arrivée, donc le repli le plus courant. Chaque projet règle la sienne.
   facebook: 7,

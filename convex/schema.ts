@@ -201,7 +201,8 @@ export default defineSchema({
     // dernier recours (lib/warmup.WARMUP_TARGET_DAYS_FALLBACK).
     //
     // POURQUOI PAR PROJET. C'est une règle PRODUIT, pas une constante technique :
-    // Snytch chauffe 3 jours sur TikTok comme sur Instagram, RepackIt 7/14/7. Le
+    // depuis le 2026-12-04, tous les projets chauffent 3 jours sur TikTok et
+    // Instagram, mais chacun peut régler la sienne. Le
     // 2026-06-23 (d1265cb), porter TikTok de 3 à 7 « pour l'app » a changé la
     // règle de Snytch en silence et fait attendre ses créatrices quatre jours de
     // trop par compte pendant deux mois.
