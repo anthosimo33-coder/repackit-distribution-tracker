@@ -1764,7 +1764,13 @@
       "studio": "O estúdio",
       "creators": "Para criadores",
       "faq": "Perguntas",
-      "signIn": "Entrar"
+      "signIn": "Entrar",
+      "main": "Navegação principal",
+      "menu": "Menu",
+      "menuOpen": "Abrir o menu",
+      "menuClose": "Fechar o menu",
+      "language": "Idioma",
+      "languageCurrent": "Idioma: {name}"
     },
     "hero": {
       "label": "Jarvia · estúdio de apps · espaço de criadores",

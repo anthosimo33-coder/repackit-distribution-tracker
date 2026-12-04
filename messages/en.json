@@ -1764,7 +1764,13 @@
       "studio": "The studio",
       "creators": "For creators",
       "faq": "FAQ",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "main": "Main navigation",
+      "menu": "Menu",
+      "menuOpen": "Open menu",
+      "menuClose": "Close menu",
+      "language": "Language",
+      "languageCurrent": "Language: {name}"
     },
     "hero": {
       "label": "Jarvia · app studio · creator space",

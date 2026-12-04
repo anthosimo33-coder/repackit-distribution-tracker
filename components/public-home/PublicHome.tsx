@@ -3,8 +3,8 @@ import Link from "next/link";
 import { IBM_Plex_Mono } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRightIcon, EyeIcon } from "lucide-react";
-import { BrandMark } from "@/components/brand/BrandMark";
 import { LocaleSwitch } from "@/components/public/LocaleSwitch";
+import { LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import { clashDisplay, switzer } from "@/components/brand/fonts";
 import { cn } from "@/lib/utils";
 import todayDesktop from "@/public/landing/captures/creator-today-desktop.png";
@@ -13,6 +13,7 @@ import gainsMobile from "@/public/landing/captures/creator-gains-mobile.png";
 import todayMobile from "@/public/landing/captures/creator-today-mobile.png";
 import { BentoCards } from "./BentoCards";
 import { EntranceGate } from "./EntranceGate";
+import { HomeNav } from "./HomeNav";
 import { ShowcaseFigures, type ShowcaseStats } from "./ShowcaseFigures";
 import { Cursor } from "./Cursor";
 import { HeroDiamond } from "./HeroDiamond";
@@ -86,7 +87,8 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
   // Les vues du mur seulement : les chiffres de la vitrine sont formatés dans
   // `ShowcaseFigures`, qui les rafraîchit côté client. Arrondi au millier :
   // « 400K » à côté de « 750K », pas « 399.6K ».
-  const compact = new Intl.NumberFormat(await getLocale(), {
+  const locale = (await getLocale()) as Locale;
+  const compact = new Intl.NumberFormat(locale, {
     notation: "compact",
     maximumFractionDigits: 0,
   });
@@ -108,32 +110,23 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
       <Cursor />
       <EntranceGate />
 
-      {/* ── Navigation ─────────────────────────────────────────────── */}
-      <nav
-        className={cn(styles.entFade, "relative z-20 flex items-center justify-between gap-4 px-[var(--gutter)] py-4 md:py-5")}
-        style={{ "--d": "1.9s" } as React.CSSProperties}
-      >
-        <Link href="/" aria-label={t("nav.home")} className="flex items-center gap-3">
-          <BrandMark size={32} className="rounded-[7px] border border-white/10" />
-          <span className={cn(styles.display, "text-lg tracking-[.14em]")}>
-            {/* i18n-exempt: nom de la marque — ne se traduit pas. */}
-            JARVIA
-          </span>
-        </Link>
-        <div className="hidden items-center gap-8 text-[length:var(--step0)] text-[#f4f4f5]/80 lg:flex">
-          <a href="#apps" className={cn(styles.navLink, "hover:text-white")}>{t("nav.studio")}</a>
-          <a href="#studio" className={cn(styles.navLink, "hover:text-white")}>{t("nav.creators")}</a>
-          <a href="#faq" className={cn(styles.navLink, "hover:text-white")}>{t("nav.faq")}</a>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:block">
-            <LocaleSwitch />
-          </div>
-          <PrimaryLink href="/login" small>
-            {t("nav.signIn")}
-          </PrimaryLink>
-        </div>
-      </nav>
+      {/* ── Navigation : capsule fixe, la cale garde le hero à sa place ── */}
+      <HomeNav
+        labels={{
+          main: t("nav.main"),
+          home: t("nav.home"),
+          studio: t("nav.studio"),
+          creators: t("nav.creators"),
+          faq: t("nav.faq"),
+          signIn: t("nav.signIn"),
+          menu: t("nav.menu"),
+          menuOpen: t("nav.menuOpen"),
+          menuClose: t("nav.menuClose"),
+          language: t("nav.language"),
+          languageCurrent: t("nav.languageCurrent", { name: LOCALE_LABELS[locale] }),
+        }}
+      />
+      <div aria-hidden className="h-16 md:h-[72px]" />
 
       {/* ── Hero : diamant, titre, mur de vidéos ───────────────────── */}
       <header className="relative flex flex-col items-center overflow-hidden px-[var(--gutter)] pt-10 pb-10 text-center md:pt-20 md:pb-14">
@@ -489,7 +482,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
       </section>
 
       {/* ── FAQ ────────────────────────────────────────────────────── */}
-      <section id="faq" className={cn("scroll-mt-4 bg-[#f1f2f5] px-[var(--gutter)] pt-10 pb-[var(--section-y)]", INK)}>
+      <section id="faq" className={cn("scroll-mt-20 bg-[#f1f2f5] px-[var(--gutter)] pt-10 pb-[var(--section-y)]", INK)}>
         <div className={cn(CONTAINER, "grid gap-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-20")}>
           <Reveal className="flex flex-col gap-5">
             <span className={cn(styles.mono, "text-[#7c5cbf]")}>{t("faq.label")}</span>
@@ -552,7 +545,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         </div>
         <div
           aria-hidden
-          className={cn(styles.display, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em] md:-mx-5 md:text-[330px]")}
+          className={cn(styles.display, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em]! md:-mx-5 md:text-[330px]")}
         >
           {/* i18n-exempt: mot-marque décoratif, ne se traduit pas. */}
           Jarvia
@@ -565,12 +558,10 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
 function PrimaryLink({
   href,
   children,
-  small = false,
   dark = false,
 }: {
   href: string;
   children: React.ReactNode;
-  small?: boolean;
   dark?: boolean;
 }) {
   return (
@@ -582,8 +573,7 @@ function PrimaryLink({
       prefetch={false}
       className={cn(
         styles.btn,
-        "inline-flex items-center justify-center gap-2.5 rounded-md font-semibold",
-        small ? "px-4 py-2.5 text-sm md:px-5" : "px-7 py-[15px] text-[15px]",
+        "inline-flex items-center justify-center gap-2.5 rounded-md px-7 py-[15px] text-[15px] font-semibold",
         dark ? "bg-[#0a0a0b] text-[#f4f4f5]" : "bg-[#f4f4f5] text-[#0a0a0b] hover:bg-white",
       )}
     >

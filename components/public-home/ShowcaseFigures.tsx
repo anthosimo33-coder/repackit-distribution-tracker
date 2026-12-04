@@ -79,7 +79,11 @@ export function ShowcaseFigures({ initial }: { initial: ShowcaseStats | null }) 
 
   return (
     <>
-      <dl className="m-0 grid grid-cols-2 gap-x-4 border-t border-white/10 lg:grid-cols-4 lg:gap-x-0">
+      {/* Quatre de front à partir de 1280 px seulement, et à 44 px : en Clash,
+          « 15,2 mi » (portugais, le plus long) fait 166 px à 56 px, pour des
+          colonnes de 113 px à 1024, 159 px à 1280, 168 px au-delà. En dessous
+          de 1280, deux par deux, à 56 px. */}
+      <dl className="m-0 grid grid-cols-2 gap-x-4 border-t border-white/10 xl:grid-cols-4 xl:gap-x-0">
         {(
           [
             ["videos", stats.videos, false],
@@ -95,13 +99,13 @@ export function ShowcaseFigures({ initial }: { initial: ShowcaseStats | null }) 
           <div
             key={key}
             className={cn(
-              "flex flex-col-reverse justify-end gap-1.5 py-4 lg:px-6 lg:py-5",
-              i > 0 && "lg:border-l lg:border-white/10",
-              i === 0 && "lg:pl-0",
+              "flex flex-col-reverse justify-end gap-1.5 py-4 xl:px-6 xl:py-5",
+              i > 0 && "xl:border-l xl:border-white/10",
+              i === 0 && "xl:pl-0",
             )}
           >
             <dt className="text-[13px] text-[#f4f4f5]/65 md:text-sm">{t(`apps.stats.${key}`)}</dt>
-            <dd className={cn(styles.display, "m-0 text-4xl leading-none md:text-[56px]")}>
+            <dd className={cn(styles.display, "m-0 text-4xl leading-none md:text-[56px] xl:text-[44px]")}>
               <CountUp value={value} locale={locale} compact={isCompact}>
                 {(isCompact ? compact : whole).format(value)}
               </CountUp>
