@@ -231,7 +231,7 @@ async function decrireModification(ctx: ProjectQueryCtx, bareme: string, c: Chan
             videosDejaAttribuees:
               `${figees.total} vidéo(s) attribuée(s) sur ce barème (dont ${figees.nonPubliees} pas encore publiée(s)) ` +
               "GARDENT les anciens termes : la modification ne vaut que pour les prochaines attributions. " +
-              "Pour elles, `changer_bareme` par créatrice, à partir d'un jour.",
+              "Pour elles, `changer_bareme` par créateur, à partir d'un jour.",
           }
         : {}),
     },
@@ -315,7 +315,7 @@ function changementsArgs(args: Record<string, unknown>): ChangementsBareme {
 }
 
 const OU_DEFAIRE_CREATION =
-  "`defaire` le supprime tant qu'il n'est attribué à aucune vidéo ni grille de créatrice ; sinon écran Barèmes › « Archiver ».";
+  "`defaire` le supprime tant qu'il n'est attribué à aucune vidéo ni grille de créateur ; sinon écran Barèmes › « Archiver ».";
 const OU_DEFAIRE_MODIFICATION =
   "`defaire` remet les termes d'avant (tant qu'ils n'ont pas rebougé) ; sinon écran Barèmes › le barème.";
 

@@ -59,7 +59,7 @@ import {
 
 // ─── Déclaration des outils ─────────────────────────────────────────────────
 
-const USAGES_TEXTE = "rémunération, paiement créatrices, mise de côté (impôts, URSSAF), charges de l'activité, à récupérer, autre";
+const USAGES_TEXTE = "rémunération, paiement créateurs, mise de côté (impôts, URSSAF), charges de l'activité, à récupérer, autre";
 const CATEGORIES_TEXTE = "hébergement, outils, abonnements, publicité, scans, autre";
 
 export const OUTILS_ECRITURE_COMPTA: readonly McpTool[] = [

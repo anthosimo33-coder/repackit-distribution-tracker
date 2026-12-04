@@ -688,7 +688,7 @@ export const proposerMcp = mcpPermissionQuery("assignments.manage")({
       (c) => c._id,
       await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
     );
-    const choisies = a.createatrices.map((nom) => designerOuRefuser(creators, (c) => c.name, nom, "créatrices"));
+    const choisies = a.createatrices.map((nom) => designerOuRefuser(creators, (c) => c.name, nom, "créateurs"));
     const retires = a.retirer.map((r) => {
       const jour = /\d{4}-\d{2}-\d{2}/.exec(r)?.[0];
       const plageMot = Object.keys(PLAGES_MCP).find((p) => plierTexte(r).includes(p));
@@ -697,9 +697,9 @@ export const proposerMcp = mcpPermissionQuery("assignments.manage")({
         .replace(plageMot ?? "", "")
         .trim();
       if (!jour || !plageMot || nom === "") {
-        throw err(ERR.MCP_DESIGNATION, `« retirer » : « ${r} » — écris « Créatrice AAAA-MM-JJ midi|après-midi|soir ».`);
+        throw err(ERR.MCP_DESIGNATION, `« retirer » : « ${r} » — écris « Créateur AAAA-MM-JJ midi|après-midi|soir ».`);
       }
-      const cr = designerOuRefuser(choisies, (c) => c.name, nom, "créatrices du plan");
+      const cr = designerOuRefuser(choisies, (c) => c.name, nom, "créateurs du plan");
       return creneauId(cr._id, jour, PLAGES_MCP[plageMot]);
     });
     return await planCore(ctx, {

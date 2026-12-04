@@ -257,7 +257,7 @@ export async function admitPricingCurrency(
     ERR.PRICING_CURRENCY_INVALID,
     // Repli FR du code, que le client traduit (cf messages/*.json, error.*).
     `Ce projet ne sait pas convertir la devise ${c.toUpperCase()} : règle d'abord son taux (bouton « Taux de change » en haut des barèmes), ` + // i18n-exempt: repli FR du code ERR_PRICING_CURRENCY_INVALID
-      "sans quoi le coût d'une créatrice payée dans cette devise ne pourrait pas entrer dans la marge.", // i18n-exempt: repli FR du code ERR_PRICING_CURRENCY_INVALID
+      "sans quoi le coût d'un créateur payé dans cette devise ne pourrait pas entrer dans la marge.", // i18n-exempt: repli FR du code ERR_PRICING_CURRENCY_INVALID
     { currency: c.toUpperCase() },
   );
 }
@@ -333,7 +333,7 @@ export async function ensureCreatorPayCurrency(
   throw err(
     ERR.CREATOR_PAY_CURRENCY_MISMATCH,
     // Repli FR du code, que le client traduit (cf messages/*.json, error.*).
-    `${creator.name} est payée en ${from} : un barème en ${to} ne peut pas lui être attribué. ` + // i18n-exempt: repli FR du code ERR_CREATOR_PAY_CURRENCY_MISMATCH
+    `${creator.name} est payé en ${from} : un barème en ${to} ne peut pas lui être attribué. ` + // i18n-exempt: repli FR du code ERR_CREATOR_PAY_CURRENCY_MISMATCH
       `Choisis un barème en ${from}.`, // i18n-exempt: repli FR du code ERR_CREATOR_PAY_CURRENCY_MISMATCH
     { name: creator.name, creatorCurrency: from, pricingCurrency: to },
   );

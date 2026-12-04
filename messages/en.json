@@ -1493,7 +1493,7 @@
     "ERR_CHALLENGE_BRICK_NOT_FOUND": "Challenge script brick not found.",
     "ERR_CHALLENGE_CLOSED": "This challenge is closed: it doesn't accept videos any more.",
     "ERR_CHALLENGE_CLOSED_FOREVER": "Challenge closed: it doesn't reopen.",
-    "ERR_CHALLENGE_CREATOR_NOT_JOINED": "{name} hasn't joined yet: she wouldn't see the challenge.",
+    "ERR_CHALLENGE_CREATOR_NOT_JOINED": "{name} hasn't joined yet: they wouldn't see the challenge.",
     "ERR_CHALLENGE_DEADLINE_OVER": "This challenge's deadline has passed.",
     "ERR_CHALLENGE_DEADLINE_PASSED": "The deadline has already passed: extend it before opening.",
     "ERR_CHALLENGE_DELETE_LOCKED": "This challenge carries {published, plural, =0 {} one {# published video} other {# published videos}}{published, plural, =0 {} other {{wins, plural, =0 {} other { and }}}}{wins, plural, =0 {} one {# win} other {# wins}}: deleting them would break the link between these videos and their pay cycle. Hide it instead — it disappears from creators' space, and its videos and payments stay intact.",
@@ -1504,7 +1504,7 @@
     "ERR_CHALLENGE_NOT_OPEN_YET": "This challenge isn't open yet.",
     "ERR_CHALLENGE_NOT_PARTICIPANT": "This creator isn't taking part in this challenge.",
     "ERR_CHALLENGE_NO_SCRIPT": "This challenge has no script yet: write it before producing for it.",
-    "ERR_CHALLENGE_PARTICIPANT_LOCKED": "{name} has already taken part in this challenge: she can't be removed from it.",
+    "ERR_CHALLENGE_PARTICIPANT_LOCKED": "{name} has already taken part in this challenge: they can't be removed from it.",
     "ERR_CHALLENGE_PARTNER_ONLY": "{name} isn't a partner creator: challenges are for them only.",
     "ERR_CHALLENGE_PRICING_FIXED_NOT_ZERO": "A challenge's pay grid must have a fixed amount of 0 (“{name}” is {amount}). Challenge videos are paid by CPM, plus the bonus — otherwise they would eat into the fixed budget of regular videos.",
     "ERR_CHALLENGE_SCRIPT_TOO_LONG": "Script too long ({length} characters, maximum {p2}).",
@@ -1530,7 +1530,7 @@
     "ERR_CREATOR_NOT_FOUND": "Creator not found.",
     "ERR_CREATOR_NOT_IN_PROJECT": "Creator not found in the project.",
     "ERR_CREATOR_NOT_IN_THIS_PROJECT": "Creator not found in this project.",
-    "ERR_CREATOR_OUT_OF_SCOPE": "This creator isn't in your scope. Ask an administrator to add her to your creators.",
+    "ERR_CREATOR_OUT_OF_SCOPE": "This creator isn't in your scope. Ask an administrator to add them to your creators.",
     "ERR_CREATOR_RECORD_NOT_FOUND": "Creator record not found.",
     "ERR_CYCLE_INVALID": "Invalid cycle.",
     "ERR_DEADLINE_INVALID": "Invalid deadline.",
@@ -1976,8 +1976,8 @@
       "student": "student",
       "studentAge": "{age}, student",
       "period": {
-        "first": "her first month",
-        "second": "her second month",
+        "first": "their first month",
+        "second": "their second month",
         "september": "in September"
       },
       "facts": {

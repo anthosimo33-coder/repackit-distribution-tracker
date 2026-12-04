@@ -867,7 +867,7 @@ export async function setAssignmentTargetAccountCore(
   ) {
     throw err(
       ERR.TARGET_ACCOUNT_MANAGED_MISMATCH,
-      "Un compte géré par l'équipe ne remplace pas un compte de la créatrice, ni l'inverse : cela changerait qui publie. Crée une nouvelle assignation.",
+      "Un compte géré par l'équipe ne remplace pas un compte du créateur, ni l'inverse : cela changerait qui publie. Crée une nouvelle assignation.",
     );
   }
   await ctx.db.patch(id, {
@@ -963,7 +963,7 @@ async function assertTargetAddable(
   if (refusal === "managedMismatch") {
     throw err(
       ERR.TARGET_ACCOUNT_MANAGED_MISMATCH,
-      "Un compte géré par l'équipe ne remplace pas un compte de la créatrice, ni l'inverse : cela changerait qui publie. Crée une nouvelle assignation.",
+      "Un compte géré par l'équipe ne remplace pas un compte du créateur, ni l'inverse : cela changerait qui publie. Crée une nouvelle assignation.",
     );
   }
   if (refusal === "formatIncompatible" && format) {
@@ -1376,7 +1376,7 @@ export async function restoreAssignmentCore(
     if (memeScript.some((x) => x._id !== id && !COMBO_FREEING_STATUSES.has(x.status))) {
       throw err(
         ERR.ASSIGNMENT_RESTORE_COMBO_TAKEN,
-        "La créatrice a déjà une autre mission sur ce même script : abandonne ou supprime l'autre avant de rétablir celle-ci.",
+        "Le créateur a déjà une autre mission sur ce même script : abandonne ou supprime l'autre avant de rétablir celle-ci.",
       );
     }
   }

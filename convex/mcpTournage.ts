@@ -57,7 +57,7 @@ export function lienEcranTournage(projet: string): string {
   return `${base}/admin/${projet}/scenarios/tournage`;
 }
 
-const ARG_CREATRICE = { type: "string", description: "La créatrice, par son nom (outil `tournages` ou `createatrices`)." } as const;
+const ARG_CREATRICE = { type: "string", description: "Le créateur, par son nom (outil `tournages` ou `createatrices`)." } as const;
 
 // ─── Lecture ────────────────────────────────────────────────────────────────
 
@@ -66,10 +66,10 @@ export const OUTILS_TOURNAGE_LECTURE: readonly McpTool[] = [
     name: "tournages",
     title: "Mode tournage BLUSH",
     description:
-      "Le MODE TOURNAGE BLUSH, créatrice par créatrice et histoire par histoire (A1, C2…) : « à préparer » (pas encore de fichier), « lien à coller » (fichier prêt : à importer dans BLUSH, qui crée le lien), « prêt » (lien collé : sa mission lui donne le fichier et le lien). Pour chaque paire pas prête, le nombre de ses missions qui l'attendent — une mission n'affiche RIEN tant que son lien manque. Donne aussi le lien de l'écran « Mode tournage », d'où l'équipe télécharge les fichiers (Claude ne les télécharge pas).",
+      "Le MODE TOURNAGE BLUSH, créateur par créateur et histoire par histoire (A1, C2…) : « à préparer » (pas encore de fichier), « lien à coller » (fichier prêt : à importer dans BLUSH, qui crée le lien), « prêt » (lien collé : sa mission lui donne le fichier et le lien). Pour chaque paire pas prête, le nombre de ses missions qui l'attendent — une mission n'affiche RIEN tant que son lien manque. Donne aussi le lien de l'écran « Mode tournage », d'où l'équipe télécharge les fichiers (Claude ne les télécharge pas).",
     inputSchema: {
       type: "object",
-      properties: { projet: ARG_PROJET, createatrice: { ...ARG_CREATRICE, description: "Filtrer sur une créatrice (facultatif)." } },
+      properties: { projet: ARG_PROJET, createatrice: { ...ARG_CREATRICE, description: "Filtrer sur un créateur (facultatif)." } },
       additionalProperties: false,
     },
   },
@@ -109,7 +109,7 @@ export const lireTournagesMcp = mcpPermissionQuery("scripts.manage")({
   args: { createatrice: v.optional(v.string()) },
   handler: async (ctx, a) => {
     let createatrices = await createatricesDe(ctx);
-    if (a.createatrice) createatrices = [designerOuRefuser(createatrices, (c) => c.name, a.createatrice, "créatrices")];
+    if (a.createatrice) createatrices = [designerOuRefuser(createatrices, (c) => c.name, a.createatrice, "créateurs")];
     const tournages = await ctx.db
       .query("scenarioTournages")
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
@@ -178,7 +178,7 @@ export async function appelerTournagesLecture(
         liensAutomatiques: liste.automatiques,
         createatrices: liste.createatrices,
         lecture: [
-          "liensAutomatiques = true : `preparer_tournages` fabrique le fichier ET demande le lien à BLUSH (~3 min, une lecture payée ≈ 1 € par fichier) ; l'état passe de « lien en création » à « prêt » tout seul. « échec » donne la raison : une lecture trop longue se reprend gratuitement avec `preparer_tournages` sur la même créatrice ; un vrai échec de BLUSH se relance (lecture payée) avec « Réessayer » sur sa ligne, à l'écran.",
+          "liensAutomatiques = true : `preparer_tournages` fabrique le fichier ET demande le lien à BLUSH (~3 min, une lecture payée ≈ 1 € par fichier) ; l'état passe de « lien en création » à « prêt » tout seul. « échec » donne la raison : une lecture trop longue se reprend gratuitement avec `preparer_tournages` sur le même créateur ; un vrai échec de BLUSH se relance (lecture payée) avec « Réessayer » sur sa ligne, à l'écran.",
           "liensAutomatiques = false : l'équipe télécharge le fichier depuis l'écran (« ecran »), l'importe dans BLUSH, crée le lien (askblush.com/admin › Tournage), puis `liens_tournage` le colle.",
           "Tant qu'une paire n'est pas « prêt », ses missions n'affichent ni fichier ni bouton : importer sans lien serait une vraie lecture payée.",
         ],
@@ -196,7 +196,7 @@ export const OUTILS_ECRITURE_TOURNAGE: readonly McpTool[] = [
     name: "preparer_tournages",
     title: "Préparer des fichiers de tournage",
     description:
-      "MODIFIE les scripts : fabrique les fichiers du MODE TOURNAGE BLUSH d'une créatrice — un .txt par histoire en service (ou seulement `histoires`), à son prénom, FIGÉ (jamais refait, même si l'histoire change ensuite : c'est lui que BLUSH aura lu). Les paires déjà préparées ne bougent pas. Quand l'API BLUSH est branchée (`tournages` : liensAutomatiques), il DEMANDE AUSSI à BLUSH le lien de chaque fichier de la créatrice qui n'en a pas : ~3 min ou plus (BLUSH lit à la file), UNE LECTURE PAYÉE ≈ 1 € PAR LIEN — dis-le avant. Une lecture trop longue est reprise sans être repayée ; un vrai échec de BLUSH (« alerte »…) ne se relance PAS ici : bouton « Réessayer » de sa ligne à l'écran. Sinon, l'équipe importe les fichiers dans BLUSH et colle les liens (`liens_tournage`). Les fichiers se défont tant qu'aucun lien n'est posé.",
+      "MODIFIE les scripts : fabrique les fichiers du MODE TOURNAGE BLUSH d'un créateur — un .txt par histoire en service (ou seulement `histoires`), à son prénom, FIGÉ (jamais refait, même si l'histoire change ensuite : c'est lui que BLUSH aura lu). Les paires déjà préparées ne bougent pas. Quand l'API BLUSH est branchée (`tournages` : liensAutomatiques), il DEMANDE AUSSI à BLUSH le lien de chaque fichier du créateur qui n'en a pas : ~3 min ou plus (BLUSH lit à la file), UNE LECTURE PAYÉE ≈ 1 € PAR LIEN — dis-le avant. Une lecture trop longue est reprise sans être repayée ; un vrai échec de BLUSH (« alerte »…) ne se relance PAS ici : bouton « Réessayer » de sa ligne à l'écran. Sinon, l'équipe importe les fichiers dans BLUSH et colle les liens (`liens_tournage`). Les fichiers se défont tant qu'aucun lien n'est posé.",
     inputSchema: {
       type: "object",
       properties: {
@@ -206,7 +206,7 @@ export const OUTILS_ECRITURE_TOURNAGE: readonly McpTool[] = [
           type: "array",
           items: { type: "string" },
           maxItems: 50,
-          description: "Les codes des histoires (A1, C2…) ; absent = toutes celles en service qui n'ont pas encore de fichier pour elle.",
+          description: "Les codes des histoires (A1, C2…) ; absent = toutes celles en service qui n'ont pas encore de fichier pour lui.",
         },
       },
       required: ["createatrice"],
@@ -218,7 +218,7 @@ export const OUTILS_ECRITURE_TOURNAGE: readonly McpTool[] = [
     name: "liens_tournage",
     title: "Coller des liens de tournage",
     description:
-      "MODIFIE les scripts : colle les liens de tournage créés dans BLUSH (askblush.com/admin › Tournage), un par paire créatrice × histoire déjà préparée (`preparer_tournages`). Dès qu'un lien est collé, les missions de la créatrice sur cette histoire lui donnent le fichier et le lien. Un lien vide (\"\") le retire. Tout ou rien : une créatrice ou une histoire introuvable, un fichier pas préparé, un lien qui n'est pas https — et rien n'est écrit. Se défait.",
+      "MODIFIE les scripts : colle les liens de tournage créés dans BLUSH (askblush.com/admin › Tournage), un par paire créateur × histoire déjà préparée (`preparer_tournages`). Dès qu'un lien est collé, les missions du créateur sur cette histoire lui donnent le fichier et le lien. Un lien vide (\"\") le retire. Tout ou rien : un créateur ou une histoire introuvable, un fichier pas préparé, un lien qui n'est pas https — et rien n'est écrit. Se défait.",
     inputSchema: {
       type: "object",
       properties: {
@@ -253,7 +253,7 @@ export const NOMS_ECRITURE_TOURNAGE = new Set(OUTILS_ECRITURE_TOURNAGE.map((t) =
 export const planTournageMcp = mcpPermissionQuery("scripts.manage")({
   args: { createatrice: v.string(), histoires: v.optional(v.array(v.string())) },
   handler: async (ctx, a) => {
-    const c = designerOuRefuser(await createatricesDe(ctx), (x) => x.name, a.createatrice, "créatrices");
+    const c = designerOuRefuser(await createatricesDe(ctx), (x) => x.name, a.createatrice, "créateurs");
     const prenom = firstNameOf(c.name);
     if (!prenom) throw err(ERR.MCP_DESIGNATION, `« ${c.name} » n'a pas de prénom : corrige son nom dans Créateurs.`);
     let voulues: Set<string> | null = null;
@@ -276,7 +276,7 @@ export const ecrirePreparationTournages = mcpWriteMutation("scripts.manage", "sc
   handler: async (ctx, a) => {
     await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, a.creatorId);
     const c = await ctx.db.get(a.creatorId);
-    if (!c || c.projectId !== ctx.projectId) throw err(ERR.MCP_DESIGNATION, "Créatrice introuvable.");
+    if (!c || c.projectId !== ctx.projectId) throw err(ERR.MCP_DESIGNATION, "Créateur introuvable.");
     const ids: Id<"scenarioTournages">[] = [];
     const codes: string[] = [];
     for (const f of a.fichiers) {
@@ -331,7 +331,7 @@ export const ecrireLiensTournage = mcpWriteMutation("scripts.manage", "scripts")
       const c = designer(createatrices, (x) => x.name, l.createatrice);
       const s = designer(scenarios, (x) => x.code, l.histoire);
       if (!c.ok) {
-        problemes.push(`« ${l.createatrice} » : ${c.candidats.length > 1 ? "plusieurs créatrices" : "créatrice introuvable"}`);
+        problemes.push(`« ${l.createatrice} » : ${c.candidats.length > 1 ? "plusieurs créateurs" : "créateur introuvable"}`);
         continue;
       }
       if (!s.ok) {
@@ -431,7 +431,7 @@ export async function appelerEcritureTournage(
     });
     const r = await ecrire(() => ctx.runMutation(internal.mcpTournage.ecrireLiensTournage, { ...cible, liens: propres }));
     return resultatEcriture(projet, r.summary, r.inchange ? "Rien à défaire." : OU_DEFAIRE[name], {
-      aSavoir: "Dès qu'un lien est collé, les missions de la créatrice sur cette histoire lui donnent le fichier et le lien.",
+      aSavoir: "Dès qu'un lien est collé, les missions du créateur sur cette histoire lui donnent le fichier et le lien.",
     });
   }
   throw new ToolError(`Outil inconnu : ${name}.`);

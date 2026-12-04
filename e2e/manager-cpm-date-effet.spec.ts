@@ -142,11 +142,11 @@ test("« à partir d'hier » : les vidéos d'avant sortent du relevé, celles d'
     .getByLabel("Rémunération au CPM")
     .filter({ has: page.getByText(`[E2E_TEST] Kelly Moreau ${ts}`) })
     // Un manager « toutes les créatrices » liste Kelly aussi : le nôtre n'a qu'elle.
-    .filter({ hasText: "Appliquer aux 1 créatrice listée" });
+    .filter({ hasText: "Appliquer aux 1 créateur listé" });
   await expect(bloc).toHaveCount(1, { timeout: 30_000 });
   await expect(bloc.getByText("depuis toujours", { exact: true })).toBeVisible();
-  await bloc.getByLabel("Date d'effet pour toutes les créatrices listées").fill(hier);
-  await bloc.getByRole("button", { name: /Appliquer aux 1 créatrice listée/ }).click();
+  await bloc.getByLabel("Date d'effet pour tous les créateurs listés").fill(hier);
+  await bloc.getByRole("button", { name: /Appliquer aux 1 créateur listé/ }).click();
   await expect(bloc.getByLabel(`Date d'effet du taux ([E2E_TEST] Kelly Moreau ${ts})`)).toHaveValue(
     hier,
   );

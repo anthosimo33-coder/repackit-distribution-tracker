@@ -255,7 +255,7 @@ function AjoutMembre({ nbDefauts }: { nbDefauts: number }) {
         </form>
         <p className="text-xs leading-relaxed text-slate-500">
           {role === "manager"
-            ? `Un manager démarre avec les ${nbDefauts} droits par défaut (aucun de la section Argent), sur toutes les créatrices. `
+            ? `Un manager démarre avec les ${nbDefauts} droits par défaut (aucun de la section Argent), sur tous les créateurs. `
             : "Un administrateur peut tout faire sur ce projet. "}
           S&apos;il a déjà un compte, il trouve le projet à sa prochaine
           connexion. Sinon, un compte est créé et tu reçois un lien pour qu&apos;il
@@ -968,23 +968,23 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
       });
       setChoix(choixValides);
       toast.success(
-        `Créatrices de ${membre.email} mises à jour` +
+        `Créateurs de ${membre.email} mises à jour` +
           (res.retirees > 0 || supprimees.length > 0
             ? ` — fiche supprimée retirée de sa liste`
             : ""),
       );
     } catch (e) {
-      toast.error(convexErrorMessage(e, "Échec de la mise à jour des créatrices"));
+      toast.error(convexErrorMessage(e, "Échec de la mise à jour des créateurs"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="space-y-3" aria-label="Créatrices gérées">
+    <div className="space-y-3" aria-label="Créateurs gérés">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Créatrices
+          Créateurs
         </div>
         <Button
           size="sm"
@@ -993,7 +993,7 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
           onClick={() => setToutes(true)}
           disabled={busy}
         >
-          Toutes
+          Tous
         </Button>
         <Button
           size="sm"
@@ -1002,26 +1002,26 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
           onClick={() => setToutes(false)}
           disabled={busy}
         >
-          Seulement celles-ci
+          Seulement ceux-ci
         </Button>
         <Button size="sm" onClick={go} disabled={busy || !modifie}>
           {busy && <Loader2Icon className="size-3.5 animate-spin" />}
-          Enregistrer les créatrices
+          Enregistrer les créateurs
         </Button>
       </div>
 
       {toutes ? (
         <p className="text-xs text-slate-500">
-          Ce manager exerce ses droits sur toutes les créatrices du projet, y
-          compris celles qui arriveront.
+          Ce manager exerce ses droits sur tous les créateurs du projet, y
+          compris ceux qui arriveront.
         </p>
       ) : (
         <>
           <p className="text-xs text-slate-500">
-            Hors de cette liste, une créatrice est invisible pour lui (fiche,
+            Hors de cette liste, un créateur est invisible pour lui (fiche,
             comptes, assignments, validation, rushes) et le serveur refuse tout
-            geste sur elle. Le Dashboard et le Tracker restent à l&apos;échelle du
-            projet. Une créatrice qu&apos;il invite lui-même s&apos;ajoute ici.
+            geste sur ce créateur. Le Dashboard et le Tracker restent à l&apos;échelle du
+            projet. Un créateur qu&apos;il invite lui-même s&apos;ajoute ici.
           </p>
           {supprimees.length > 0 && (
             <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
@@ -1029,11 +1029,11 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
               <div>
                 <strong>
                   {supprimees.length === 1
-                    ? "1 créatrice de sa liste a été supprimée"
-                    : `${supprimees.length} créatrices de sa liste ont été supprimées`}
+                    ? "1 créateur de sa liste a été supprimé"
+                    : `${supprimees.length} créateurs de sa liste ont été supprimés`}
                 </strong>{" "}
-                (sa fiche n&apos;existe plus, elle ne peut donc pas s&apos;afficher ici).
-                Elle sera retirée de sa liste au prochain enregistrement.
+                (sa fiche n&apos;existe plus, il ne peut donc pas s&apos;afficher ici).
+                Il sera retiré de sa liste au prochain enregistrement.
               </div>
             </div>
           )}
@@ -1041,7 +1041,7 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
             <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
               <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
               <div>
-                <strong>Aucune créatrice cochée.</strong> Ce n&apos;est pas « toutes » :
+                <strong>Aucun créateur coché.</strong> Ce n&apos;est pas « tous » :
                 il ne verra aucune fiche, aucun compte, aucun assignment.
               </div>
             </div>
@@ -1050,8 +1050,8 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
             <Input
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher une créatrice"
-              aria-label="Rechercher une créatrice"
+              placeholder="Rechercher un créateur"
+              aria-label="Rechercher un créateur"
               className="h-8 max-w-xs"
             />
             <span className="text-xs text-slate-400">
@@ -1090,7 +1090,7 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
                     </span>
                     {(c.status === "paused" || c.status === "churned") && (
                       <Badge variant="outline" className="text-[10px] font-normal text-slate-500">
-                        {c.status === "paused" ? "en pause" : "partie"}
+                        {c.status === "paused" ? "en pause" : "parti"}
                       </Badge>
                     )}
                   </label>
@@ -1284,10 +1284,10 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
         </Button>
       </div>
       <p className="text-xs text-slate-500">
-        Pour chaque créatrice : ce que le manager touche pour 1 000 vues rémunérées
+        Pour chaque créateur : ce que le manager touche pour 1 000 vues rémunérées
         de ses vidéos assignées{devise ? ` (en ${devise})` : ""}, et{" "}
         <strong>à partir de quelle date</strong> (vidéos publiées à partir de ce
-        jour, minuit heure de Paris). Taux vide = elle ne lui rapporte rien. Un
+        jour, minuit heure de Paris). Taux vide = il ne lui rapporte rien. Un
         nouveau taux prend la date du jour par défaut ; les vidéos publiées avant
         gardent leur ancien taux. Changer seulement la date corrige le taux en
         cours. Date vide = depuis toujours (premier taux seulement). Il voit ses
@@ -1300,7 +1300,7 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
           onChange={(e) => setPourToutes(e.target.value)}
           placeholder="ex. 0,20"
           inputMode="decimal"
-          aria-label="CPM pour toutes les créatrices listées"
+          aria-label="CPM pour tous les créateurs listés"
           className="h-8 w-24"
         />
         <span className="text-xs text-slate-500">à partir du</span>
@@ -1309,7 +1309,7 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
           value={jourPourToutes}
           max={aujourdhui}
           onChange={(e) => setJourPourToutes(e.target.value)}
-          aria-label="Date d'effet pour toutes les créatrices listées"
+          aria-label="Date d'effet pour tous les créateurs listés"
           className="h-8 w-40"
         />
         <Button
@@ -1318,14 +1318,14 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
           onClick={appliquerPartout}
           disabled={listees.length === 0 || (lireCpm(pourToutes) === null && nbTaux === 0)}
         >
-          Appliquer aux {listees.length} créatrice{listees.length > 1 ? "s" : ""} listée
+          Appliquer aux {listees.length} créateur{listees.length > 1 ? "s" : ""} listé
           {listees.length > 1 ? "s" : ""}
         </Button>
         <Input
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
-          placeholder="Rechercher une créatrice"
-          aria-label="Rechercher une créatrice (CPM)"
+          placeholder="Rechercher un créateur"
+          aria-label="Rechercher un créateur (CPM)"
           className="h-8 max-w-xs"
         />
         <span className="text-xs text-slate-400">
@@ -1348,10 +1348,10 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
       ) : listees.length === 0 ? (
         <p className="text-xs text-slate-500">
           {recherche.trim() !== ""
-            ? "Aucune créatrice ne correspond à la recherche."
+            ? "Aucun créateur ne correspond à la recherche."
             : perimetre === null
-              ? "Aucune créatrice sur ce projet pour l'instant."
-              : "Aucune créatrice dans son périmètre : coche d'abord celles qu'il gère."}
+              ? "Aucun créateur sur ce projet pour l'instant."
+              : "Aucun créateur dans son périmètre : coche d'abord ceux qu'il gère."}
         </p>
       ) : (
         <div className="grid max-h-96 gap-1.5 overflow-y-auto lg:grid-cols-2">

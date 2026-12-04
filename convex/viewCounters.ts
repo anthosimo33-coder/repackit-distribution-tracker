@@ -137,5 +137,5 @@ export const VIEW_COUNTER_USAGE = {
   totales: "Affichage et suivi",
   payables: "Fixe + CPM",
   promo: "Tous les taux de conversion",
-  paliers: "Bonus paliers créatrice",
+  paliers: "Bonus paliers créateur",
 } as const;

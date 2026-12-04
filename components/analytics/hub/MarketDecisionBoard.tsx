@@ -88,7 +88,7 @@ export function MarketDecisionBoard({
           <Tuile
             label="Coût / 1 000 vues"
             value={argent(pour1000(cout))}
-            hint={`${argent(cout)} de créatrices · ${compactViews(vues)} vues promo`}
+            hint={`${argent(cout)} de créateurs · ${compactViews(vues)} vues promo`}
             info={EXPLAIN.paysResumeCout1000}
           />
           <Tuile

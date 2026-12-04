@@ -638,7 +638,7 @@ export async function setSkipVideoReviewCore(
   if (enabled && resolveCreatorKind(creator.kind) !== "partner") {
     throw err(
       ERR.VIDEO_REVIEW_SKIP_PARTNER_ONLY,
-      `${creator.name} n'est pas une créatrice partenaire : la publication sans validation ne s'adresse qu'à elles.`,
+      `${creator.name} n'est pas un créateur partenaire : la publication sans validation ne s'adresse qu'à eux.`,
       { name: creator.name },
     );
   }
@@ -2088,7 +2088,7 @@ async function assertRefSlugFree(
     (i) => normalizeRef(i.ref) === next,
   );
   if (influencer) {
-    throw err(ERR.REF_TAKEN_BY_INFLUENCER, `La ref « ${next} » est déclarée pour l'influenceuse ${influencer.name}. Une ref ne peut appartenir qu'à une seule personne.`, { next, name: influencer.name });
+    throw err(ERR.REF_TAKEN_BY_INFLUENCER, `La ref « ${next} » est déclarée pour l'influenceur ${influencer.name}. Une ref ne peut appartenir qu'à une seule personne.`, { next, name: influencer.name });
   }
 }
 
@@ -2130,7 +2130,7 @@ export const setCreatorRefSlugBySlug = internalMutation({
     const matches = creators.filter((c) => fold(c.name) === fold(creatorName));
     if (matches.length !== 1) {
       throw new ConvexError(
-        `${matches.length} créatrice(s) « ${creatorName} » sur ${projectSlug} — il en faut exactement une.`,
+        `${matches.length} créateur(s) « ${creatorName} » sur ${projectSlug} — il en faut exactement une.`,
       );
     }
     const c = matches[0];

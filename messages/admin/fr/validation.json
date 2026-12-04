@@ -69,7 +69,7 @@
     "refuseeLeCreateurPeutRe": "Refusée — le créateur peut re-soumettre.",
     "echecDuRefusDeLa": "Échec du refus de la vidéo",
     "hookLibre": "✍️ hook libre",
-    "hookLibreAValider": "Hook libre : la créatrice dit l'accroche avec ses mots. Vérifie l'idée, pas la phrase de l'exemple.",
+    "hookLibreAValider": "Hook libre : le créateur dit l'accroche avec ses mots. Vérifie l'idée, pas la phrase de l'exemple.",
     "envoyeeIlYa": "Envoyée il y a {duree}",
     "videoEnPlus": "Vidéo en plus",
     "pasDeScriptHook": "Pas de script · Hook du créateur : « {hook} »"
@@ -129,7 +129,7 @@
     "briefCreeEtMisEn": "Brief créé et mis en service",
     "echecDeLaCreationDu": "Échec de la création du brief",
     "dossierDrive": "Dossier Drive du projet",
-    "dossierDriveAide": "Les dossiers des créatrices y sont créés. Colle le lien du dossier ; le compte de service doit pouvoir y écrire. Ne concerne que les nouveaux dossiers.",
+    "dossierDriveAide": "Les dossiers des créateurs y sont créés. Colle le lien du dossier ; le compte de service doit pouvoir y écrire. Ne concerne que les nouveaux dossiers.",
     "dossierDriveLegacy": "Aucun dossier posé : ce projet utilise encore le dossier historique de l'environnement.",
     "dossierDriveManquant": "Aucun dossier Drive : le dépôt est ouvert mais aucun fichier ne peut arriver. Pose le dossier ci-dessous.",
     "dossierDrivePlaceholder": "https://drive.google.com/drive/folders/…",

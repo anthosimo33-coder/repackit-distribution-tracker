@@ -323,7 +323,7 @@ export function buildPublicationMessage(params: {
   if (ctx.byAdmin) {
     lignes.push(
       `⚠️ Lien saisi par l'admin en secours, pas par ${
-        ctx.isClip ? "le clippeur" : "la créatrice"
+        ctx.isClip ? "le clippeur" : "le créateur"
       }.`,
     );
   }
@@ -594,7 +594,7 @@ export function buildCreatorMessageMessage(params: {
     .filter(Boolean)
     .join(" · ");
   return [
-    "💬 <b>Message d'une créatrice</b>",
+    "💬 <b>Message d'un créateur</b>",
     "",
     `<b>${escapeTelegram(params.creatorName)}</b> — ${escapeTelegram(describeMission(params))}`,
     escapeTelegram(mission),

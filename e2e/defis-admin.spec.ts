@@ -153,7 +153,7 @@ test.describe("Défis — administration", () => {
     // Ouvrir sans participante est refusé — un défi que personne ne voit.
     await expect(
       admin.mutation(api.challenges.openChallenge, { id: challengeId }),
-    ).rejects.toThrow(/au moins une créatrice/i);
+    ).rejects.toThrow(/au moins un créateur/i);
 
     await admin.mutation(api.challenges.setChallengeParticipants, {
       id: challengeId,

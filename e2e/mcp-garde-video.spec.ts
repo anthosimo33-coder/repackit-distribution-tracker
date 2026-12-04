@@ -137,7 +137,7 @@ test.describe("Garde-fous vidéo et journal", () => {
     ]);
     const j2 = await journal("annuler_mission");
     const ligne = JSON.parse((await appel("modifications", { limite: 30 })).texte).modifications.find((x: { rang: number }) => x.rang === j2.rang);
-    expect(ligne.fait).toContain("créatrice prévenue par email");
+    expect(ligne.fait).toContain("créateur prévenu par email");
   });
 
   test("reecrire_mission : hook, notif et consigne réécrits sans email ; défait à l'identique ; refusé si vidéo envoyée", async ({ page }) => {
@@ -346,7 +346,7 @@ test.describe("Garde-fous vidéo et journal", () => {
     const prevenue = await appel("assigner_scripts", { campagne, createatrices: [nom], jours: [J3], bareme });
     expect(prevenue.erreur, prevenue.texte).toBe(false);
     expect(JSON.parse(prevenue.texte).parCreatrice[0]).toMatchObject({ creees: 1, emailEnvoye: true });
-    expect(JSON.parse(prevenue.texte).pourDefaire).toContain("L'email à la créatrice est parti.");
+    expect(JSON.parse(prevenue.texte).pourDefaire).toContain("L'email au créateur est parti.");
     expect(await emails(J3)).toEqual([{ assignmentId: (await missionDu(J3))._id, count: 1 }]);
 
     // « prevenir: false » : la mission existe, aucun email planifié, la réponse le dit.
@@ -355,7 +355,7 @@ test.describe("Garde-fous vidéo et journal", () => {
     const resultat = JSON.parse(silence.texte) as { fait: string | string[]; pourDefaire: string; parCreatrice: Record<string, unknown>[] };
     // 20/11 : la réponse disait « L'email à la créatrice est parti » même ici.
     expect(resultat.pourDefaire).toContain("Aucun email n'est parti.");
-    expect(resultat.pourDefaire).not.toContain("L'email à la créatrice est parti.");
+    expect(resultat.pourDefaire).not.toContain("L'email au créateur est parti.");
     expect(resultat.parCreatrice[0]).toMatchObject({ creees: 1, emailEnvoye: false });
     expect(String(resultat.fait)).toContain("sans email");
     expect(await missionDu(J4)).toBeDefined();

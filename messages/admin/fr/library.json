@@ -27,7 +27,7 @@
   "FolderDialog": {
     "unDossierRegroupeDesImages": "Un dossier regroupe des images et vidéos à fournir aux créateurs.",
     "nom": "Nom",
-    "lesImagesDeposeesSerontNettoyees": "Les images déposées seront nettoyées de leurs métadonnées (C2PA, EXIF, XMP) et ré-encodées en JPEG. À laisser DÉSACTIVÉ pour du matériel source que les créatrices retravaillent : la recompression est irréversible.",
+    "lesImagesDeposeesSerontNettoyees": "Les images déposées seront nettoyées de leurs métadonnées (C2PA, EXIF, XMP) et ré-encodées en JPEG. À laisser DÉSACTIVÉ pour du matériel source que les créateurs retravaillent : la recompression est irréversible.",
     "contenuAPublier": "Contenu à publier",
     "annuler": "Annuler",
     "modifierLeDossier": "Modifier le dossier",

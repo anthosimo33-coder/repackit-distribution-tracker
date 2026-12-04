@@ -372,7 +372,7 @@ export function planMissionOps(input: {
     const a = assignments.get(id);
     if (!a) fail(`${what} : mission inconnue dans ce projet (${id}).`);
     if (a.creatorId !== expectCreatorId) {
-      fail(`${what} : la mission ${id} appartient à une autre créatrice (${a.creatorId}).`);
+      fail(`${what} : la mission ${id} appartient à un autre créateur (${a.creatorId}).`);
     }
     if (!a.scriptCombo) fail(`${what} : la mission ${id} n'a pas de script de campagne.`);
     if (isPublished(a)) fail(`${what} : la mission ${id} est déjà publiée — son script ne se réécrit plus.`);
@@ -503,7 +503,7 @@ export function planMissionOps(input: {
           continue;
         }
         const day = parisDayOf(other.postDate);
-        const chez = other.creatorId === a.creatorId ? "chez elle aussi" : "chez une autre créatrice";
+        const chez = other.creatorId === a.creatorId ? "chez lui aussi" : "chez un autre créateur";
         plan.warnings.push(`Mission ${a._id} : même script prévu le ${day} ${chez} (${other._id}) — délai entre deux usages.`);
       }
     }

@@ -41,7 +41,7 @@ export default function CreatorSpaceError({
   const t = useTranslations("portal.error");
   useEffect(() => {
     // i18n-exempt: étiquette de journal (console du navigateur), jamais affichée.
-    console.error("[espace créatrice] rendu interrompu :", error);
+    console.error("[espace créateur] rendu interrompu :", error);
   }, [error]);
 
   const code = convexRequestId(error) ?? error.digest ?? null;

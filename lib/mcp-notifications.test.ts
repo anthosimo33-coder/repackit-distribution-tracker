@@ -65,9 +65,9 @@ describe("designer un événement — par sa clé ou son libellé d'écran", () 
     if (!r.ok) expect(r.refus).toContain(`« ${NOTIFICATION_EVENTS[0].label} »`);
   });
 
-  it("« Message d’une créatrice » à l'apostrophe typographique désigne le libellé à l'apostrophe droite", () => {
+  it("« Message d’un créateur » à l'apostrophe typographique désigne le libellé à l'apostrophe droite", () => {
     // Le vrai catalogue (depuis #581) : c'est la demande qui a fait naître l'outil.
-    for (const d of ["Message d’une créatrice", "« Message d'une créatrice »", "creator_message"]) {
+    for (const d of ["Message d’un créateur", "« Message d'un créateur »", "creator_message"]) {
       const r = evenementDe(d);
       expect(r.ok && r.evenement.key, d).toBe("creator_message");
     }

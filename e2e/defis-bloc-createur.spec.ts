@@ -324,7 +324,7 @@ test.describe("Bloc défi créatrice — les cinq états", () => {
     await page.reload();
     const over = page.getByTestId("challenge-over");
     await expect(over).toBeVisible({ timeout: 30_000 });
-    await expect(over).toContainText(/1 gagnante/i);
+    await expect(over).toContainText(/1 gagnant\b/i);
     // CONTRÔLE apparié : ce n'est PAS le message « personne n'a franchi ».
     await expect(over).not.toContainText(/rien n'est versé/i);
     await expect(page.getByTestId("challenge-i-won")).toHaveCount(0);

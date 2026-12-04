@@ -839,7 +839,7 @@ const ARG_PROJET = {
 
 const ARG_CREATRICE = {
   type: "string",
-  description: "Filtre sur le nom de la créatrice (sous-chaîne, accents ignorés).",
+  description: "Filtre sur le nom du créateur (sous-chaîne, accents ignorés).",
 } as const;
 
 export const OUTILS: readonly McpTool[] = [
@@ -854,7 +854,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "comptes",
     title: "Comptes du projet",
     description:
-      "Comptes TikTok/Instagram/YouTube du projet, comme l'écran Comptes : plateforme, pays ciblé (code ISO), statut (actif, warmup, shadowban, archived), créatrice, vues cumulées, nombre de posts, date du dernier post. Triés par vues décroissantes.",
+      "Comptes TikTok/Instagram/YouTube du projet, comme l'écran Comptes : plateforme, pays ciblé (code ISO), statut (actif, warmup, shadowban, archived), créateur, vues cumulées, nombre de posts, date du dernier post. Triés par vues décroissantes.",
     inputSchema: {
       type: "object",
       properties: {
@@ -883,9 +883,9 @@ export const OUTILS: readonly McpTool[] = [
   },
   {
     name: "createatrices",
-    title: "Créatrices du projet",
+    title: "Créateurs du projet",
     description:
-      "Créatrices du projet, comme l'écran Créateurs : statut (invited, onboarding, active, paused, churned), type (partner, talent, clipper), langue, fuseau, comptes actifs, publications, dernier post, décision de fin de test (garder / arrêter, cliquée depuis la carte « Recrues à trancher » du Dashboard), publie sans validation (créatrice de confiance : ses vidéos ne passent plus par la Validation — réglé par `publier_sans_validation`). Par défaut, seules les créatrices en activité (ni en pause ni parties).",
+      "Créateurs du projet, comme l'écran Créateurs : statut (invited, onboarding, active, paused, churned), type (partner, talent, clipper), langue, fuseau, comptes actifs, publications, dernier post, décision de fin de test (garder / arrêter, cliquée depuis la carte « Recrues à trancher » du Dashboard), publie sans validation (créateur de confiance : ses vidéos ne passent plus par la Validation — réglé par `publier_sans_validation`). Par défaut, seuls les créateurs en activité (ni en pause ni partis).",
     inputSchema: {
       type: "object",
       properties: {
@@ -893,7 +893,7 @@ export const OUTILS: readonly McpTool[] = [
         createatrice: ARG_CREATRICE,
         inclure_inactives: {
           type: "boolean",
-          description: "Inclure les créatrices en pause ou parties (défaut : non).",
+          description: "Inclure les créateurs en pause ou partis (défaut : non).",
         },
       },
       additionalProperties: false,
@@ -903,7 +903,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "ponctualite",
     title: "Ponctualité des publications",
     description:
-      "Taux de publication à l'heure par créatrice (même calcul que le calendrier et les notifications, dans le fuseau de chaque créatrice) : à l'heure, en retard, manqués, à venir. Par défaut sur tout l'historique du projet, comme l'écran ; avec `du`/`au`, seulement les posts PRÉVUS ces jours-là (« qui était en retard cette semaine »). Une créatrice supprimée garde le nom figé sur ses assignations, suffixé « (supprimée) ». Trié du taux le plus bas au plus haut — pour répondre à « qui est en retard ».",
+      "Taux de publication à l'heure par créateur (même calcul que le calendrier et les notifications, dans le fuseau de chaque créateur) : à l'heure, en retard, manqués, à venir. Par défaut sur tout l'historique du projet, comme l'écran ; avec `du`/`au`, seulement les posts PRÉVUS ces jours-là (« qui était en retard cette semaine »). Un créateur supprimé garde le nom figé sur ses assignations, suffixé « (supprimé) ». Trié du taux le plus bas au plus haut — pour répondre à « qui est en retard ».",
     inputSchema: {
       type: "object",
       properties: {
@@ -919,7 +919,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "rentabilite",
     title: "Rentabilité du projet",
     description:
-      "Rentabilité du projet, exactement comme la carte Rentabilité de l'écran Paiements (même calcul) : revenu Whop NET (après frais, devise du revenu), coût créatrices (fixe + CPM + bonus, devise de la paie), MARGE (revenu − coût converti, devise du revenu) et RPM (revenu net pour 1 000 vues). Cumul + détail mois par mois (mois de Paris), du plus récent au plus ancien. Par défaut le RPM « business » divise par les vues FACTURÉES seules ; inclure_non_facturees donne le RPM dilué (toutes les vues suivies). Avec `du`/`au` : le RPM sur N'IMPORTE QUELLE période — revenu encaissé ces jours-là ÷ vues FACTURÉES GAGNÉES ces jours-là (posts rémunérés, dans leur fenêtre J+30, sous le plafond de 150 $ par vidéo), avec le détail par jour (par mois au-delà de 92 jours). Lire les avertissements avant de conclure.",
+      "Rentabilité du projet, exactement comme la carte Rentabilité de l'écran Paiements (même calcul) : revenu Whop NET (après frais, devise du revenu), coût créateurs (fixe + CPM + bonus, devise de la paie), MARGE (revenu − coût converti, devise du revenu) et RPM (revenu net pour 1 000 vues). Cumul + détail mois par mois (mois de Paris), du plus récent au plus ancien. Par défaut le RPM « business » divise par les vues FACTURÉES seules ; inclure_non_facturees donne le RPM dilué (toutes les vues suivies). Avec `du`/`au` : le RPM sur N'IMPORTE QUELLE période — revenu encaissé ces jours-là ÷ vues FACTURÉES GAGNÉES ces jours-là (posts rémunérés, dans leur fenêtre J+30, sous le plafond de 150 $ par vidéo), avec le détail par jour (par mois au-delà de 92 jours). Lire les avertissements avant de conclure.",
     inputSchema: {
       type: "object",
       properties: {
@@ -951,7 +951,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "vues",
     title: "Vues gagnées sur une période",
     description:
-      "Vues GAGNÉES pendant une période (jours de Paris), par tous les posts du projet quelle que soit leur date de publication — la courbe « Vues gagnées par jour » du Tracker, lue sur ces jours. Répond à « combien de vues Kelly a faites cette semaine ». Une vidéo part de 0 à sa publication : ses premières heures comptent. Total, détail par jour avec la part ESTIMÉE (vues réparties au prorata d'un écart de plus de 30 h entre deux relevés, pas mesurées) et répartition par créatrice, compte, pays ou plateforme. `comparer` ajoute la période précédente de même durée. Par défaut : les 7 derniers jours complets, posts de chauffe exclus (comme le Tracker).",
+      "Vues GAGNÉES pendant une période (jours de Paris), par tous les posts du projet quelle que soit leur date de publication — la courbe « Vues gagnées par jour » du Tracker, lue sur ces jours. Répond à « combien de vues Kelly a faites cette semaine ». Une vidéo part de 0 à sa publication : ses premières heures comptent. Total, détail par jour avec la part ESTIMÉE (vues réparties au prorata d'un écart de plus de 30 h entre deux relevés, pas mesurées) et répartition par créateur, compte, pays ou plateforme. `comparer` ajoute la période précédente de même durée. Par défaut : les 7 derniers jours complets, posts de chauffe exclus (comme le Tracker).",
     inputSchema: {
       type: "object",
       properties: {
@@ -988,7 +988,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "meilleurs_posts",
     title: "Meilleurs posts",
     description:
-      "Posts du projet classés, comme la liste du Tracker : titre, compte, plateforme, pays du compte, créatrice, campagne de script, date de publication, vues, likes, commentaires, saves, lien. Période = date de PUBLICATION (défaut : les 30 derniers jours). Vues = vues CUMULÉES à ce jour (pas celles d'une période : pour ça, l'outil `vues`). Posts de chauffe exclus par défaut, comme le Tracker.",
+      "Posts du projet classés, comme la liste du Tracker : titre, compte, plateforme, pays du compte, créateur, campagne de script, date de publication, vues, likes, commentaires, saves, lien. Période = date de PUBLICATION (défaut : les 30 derniers jours). Vues = vues CUMULÉES à ce jour (pas celles d'une période : pour ça, l'outil `vues`). Posts de chauffe exclus par défaut, comme le Tracker.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1081,7 +1081,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "marches",
     title: "Marchés (Analytics › Pays)",
     description:
-      "Rentabilité par marché, comme l'onglet Pays de l'Analytics (même calcul, même verdict) : pour chaque marché (ou pays), le verdict (accélérer, réparer le paiement, surveiller, couper, trop tôt, sans dépense), créatrices et vidéos, coût promo et total, clients, revenu net, coût par client, panier, retour sur acquisition, jour où la valeur rembourse le coût, coût et valeur pour 1 000 vues promo, évolution vs la période précédente, trafic PostHog (visiteurs, checkouts, conversion) et offres vendues ; plus le total et la série par mois. Période en jours de Paris (défaut : 30 derniers jours complets) ; « maille » par marché composé (défaut) ou par pays ; « pays » filtre (code ISO ou nom de marché).",
+      "Rentabilité par marché, comme l'onglet Pays de l'Analytics (même calcul, même verdict) : pour chaque marché (ou pays), le verdict (accélérer, réparer le paiement, surveiller, couper, trop tôt, sans dépense), créateurs et vidéos, coût promo et total, clients, revenu net, coût par client, panier, retour sur acquisition, jour où la valeur rembourse le coût, coût et valeur pour 1 000 vues promo, évolution vs la période précédente, trafic PostHog (visiteurs, checkouts, conversion) et offres vendues ; plus le total et la série par mois. Période en jours de Paris (défaut : 30 derniers jours complets) ; « maille » par marché composé (défaut) ou par pays ; « pays » filtre (code ISO ou nom de marché).",
     inputSchema: {
       type: "object",
       properties: {
@@ -1101,14 +1101,14 @@ export const OUTILS: readonly McpTool[] = [
   },
   {
     name: "paiements",
-    title: "Paiements des créatrices",
+    title: "Paiements des créateurs",
     description:
-      "Ce qui est dû aux créatrices, comme l'écran Paiements (même regroupement) : le total à verser, le nombre de créatrices et de cycles dus, l'ancienneté du plus vieux cycle dû ; par créatrice, le reste à verser et chaque cycle (début et clôture à la minute, heure de Paris — un cycle court 30 × 24 h depuis l'heure du 1er post, pas jusqu'à minuit —, valeur, acomptes, reste, détail fixe / CPM / paliers / primes de défi, posts pas encore mesurés, missions non payées pour un post fautif) ; celles à zéro ; les derniers cycles réglés (payés, ou dû effacé avec son motif). Montants dans la devise de paie. Le moyen de paiement est donné par son type seulement, jamais ses coordonnées.",
+      "Ce qui est dû aux créateurs, comme l'écran Paiements (même regroupement) : le total à verser, le nombre de créateurs et de cycles dus, l'ancienneté du plus vieux cycle dû ; par créateur, le reste à verser et chaque cycle (début et clôture à la minute, heure de Paris — un cycle court 30 × 24 h depuis l'heure du 1er post, pas jusqu'à minuit —, valeur, acomptes, reste, détail fixe / CPM / paliers / primes de défi, posts pas encore mesurés, missions non payées pour un post fautif) ; celles à zéro ; les derniers cycles réglés (payés, ou dû effacé avec son motif). Montants dans la devise de paie. Le moyen de paiement est donné par son type seulement, jamais ses coordonnées.",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
-        createatrice: { type: "string", description: "Filtre sur le nom de la créatrice (sous-chaîne, accents ignorés)." },
+        createatrice: { type: "string", description: "Filtre sur le nom du créateur (sous-chaîne, accents ignorés)." },
         reglees: { type: "integer", description: "Nombre de derniers cycles réglés à inclure (défaut 10, 0 pour aucun).", minimum: 0, maximum: 50 },
       },
       additionalProperties: false,
@@ -1118,12 +1118,12 @@ export const OUTILS: readonly McpTool[] = [
     name: "planning",
     title: "Planning des publications",
     description:
-      "Le calendrier des publications, comme l'écran Assignments (même statut, même taux) : ce qui doit sortir AUJOURD'HUI et n'est pas encore publié, les posts MANQUÉS (jour passé, rien de publié), ceux publiés hors date, ce qui est prévu dans les prochains jours, et la ponctualité (à l'heure ÷ posts passés). Chaque post : créatrice, compte, plateforme, pays, jour prévu, campagne ou format, et la conversation WhatsApp tirée avec le script (son scénario), les dossiers d'Assets déjà liés (outil `assets`) et les vidéos à reproduire (`videos_exemples_mission`). Statut jugé dans le fuseau de la créatrice. Filtre par créatrice.",
+      "Le calendrier des publications, comme l'écran Assignments (même statut, même taux) : ce qui doit sortir AUJOURD'HUI et n'est pas encore publié, les posts MANQUÉS (jour passé, rien de publié), ceux publiés hors date, ce qui est prévu dans les prochains jours, et la ponctualité (à l'heure ÷ posts passés). Chaque post : créateur, compte, plateforme, pays, jour prévu, campagne ou format, et la conversation WhatsApp tirée avec le script (son scénario), les dossiers d'Assets déjà liés (outil `assets`) et les vidéos à reproduire (`videos_exemples_mission`). Statut jugé dans le fuseau du créateur. Filtre par créateur.",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
-        createatrice: { type: "string", description: "Filtre sur le nom de la créatrice (sous-chaîne, accents ignorés)." },
+        createatrice: { type: "string", description: "Filtre sur le nom du créateur (sous-chaîne, accents ignorés)." },
         jours: { type: "integer", description: "Horizon du « à venir », en jours après aujourd'hui (défaut 7).", minimum: 1, maximum: 60 },
         limite: { type: "integer", description: "Posts listés au plus par rubrique (défaut 30).", minimum: 1, maximum: 200 },
       },
@@ -1134,12 +1134,12 @@ export const OUTILS: readonly McpTool[] = [
     name: "validation",
     title: "Vidéos à relire (Validation)",
     description:
-      "La file de l'écran Validation : les vidéos soumises par les créatrices, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue), avec leur créneau (en retard, aujourd'hui, DEMAIN, plus tard, sans date) — même règle que l'écran, lue à l'heure de Paris — et depuis quand chacune attend ; le TEMPS DE RÉPONSE de l'équipe (de l'envoi d'une vidéo à « Valider » / « Refuser » : moyenne, médiane, part en moins de 12 h, plus long, sur 7 jours, les 7 d'avant et 30 jours, par personne) ; puis les publications récentes avec leurs liens. Filtre par créatrice (la file seulement).",
+      "La file de l'écran Validation : les vidéos soumises par les créateurs, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue), avec leur créneau (en retard, aujourd'hui, DEMAIN, plus tard, sans date) — même règle que l'écran, lue à l'heure de Paris — et depuis quand chacune attend ; le TEMPS DE RÉPONSE de l'équipe (de l'envoi d'une vidéo à « Valider » / « Refuser » : moyenne, médiane, part en moins de 12 h, plus long, sur 7 jours, les 7 d'avant et 30 jours, par personne) ; puis les publications récentes avec leurs liens. Filtre par créateur (la file seulement).",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
-        createatrice: { type: "string", description: "Filtre sur le nom de la créatrice (sous-chaîne, accents ignorés)." },
+        createatrice: { type: "string", description: "Filtre sur le nom du créateur (sous-chaîne, accents ignorés)." },
         limite: { type: "integer", description: "Vidéos listées au plus par rubrique (défaut 30).", minimum: 1, maximum: 200 },
       },
       additionalProperties: false,
@@ -1149,12 +1149,12 @@ export const OUTILS: readonly McpTool[] = [
     name: "regarder_video",
     title: "Regarder une vidéo soumise",
     description:
-      "Les IMAGES CLÉS d'une vidéo soumise par une créatrice (file `validation`) — trois dans les premières secondes (le hook), puis le milieu, les trois quarts et la fin — et ce qui y est DIT (transcription automatique Cloudflare, dans la langue de la créatrice), avec le script attendu, le hook et le CTA attendus, la consigne et le texte à incruster de sa mission, pour comparer. La première fois, la transcription est LANCÉE (gratuite, environ une minute) : rappelle l'outil pour l'avoir. La mission se désigne comme dans `validation` : créatrice + jour prévu (et compte, campagne ou morceau de script si besoin).",
+      "Les IMAGES CLÉS d'une vidéo soumise par un créateur (file `validation`) — trois dans les premières secondes (le hook), puis le milieu, les trois quarts et la fin — et ce qui y est DIT (transcription automatique Cloudflare, dans la langue du créateur), avec le script attendu, le hook et le CTA attendus, la consigne et le texte à incruster de sa mission, pour comparer. La première fois, la transcription est LANCÉE (gratuite, environ une minute) : rappelle l'outil pour l'avoir. La mission se désigne comme dans `validation` : créateur + jour prévu (et compte, campagne ou morceau de script si besoin).",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
-        createatrice: { type: "string", description: "Nom de la créatrice, comme dans `validation`." },
+        createatrice: { type: "string", description: "Nom du créateur, comme dans `validation`." },
         jour: { type: "string", description: "Jour PRÉVU de la mission, AAAA-MM-JJ (Paris), ou « sans date »." },
         compte: { type: "string", description: "Handle du compte visé, pour départager." },
         campagne: { type: "string", description: "Nom de la campagne, pour départager." },
@@ -1168,7 +1168,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "defis",
     title: "Défis",
     description:
-      "Les défis du projet, comme l'écran Défis. Sans « defi » : la liste (statut, objectif de vues, mode cumulé ou meilleure vidéo, échéance, récompense par gagnante, règle de gagnantes, participantes, victoires, terminé ou non). Avec « defi » (nom ou morceau de nom) : son classement (rang, score, vidéos comptées, objectif franchi), ses victoires, qui gagnerait si c'était acté maintenant, et ses vidéos (vues, comptée ou retirée, liens).",
+      "Les défis du projet, comme l'écran Défis. Sans « defi » : la liste (statut, objectif de vues, mode cumulé ou meilleure vidéo, échéance, récompense par gagnant, règle de gagnants, participants, victoires, terminé ou non). Avec « defi » (nom ou morceau de nom) : son classement (rang, score, vidéos comptées, objectif franchi), ses victoires, qui gagnerait si c'était acté maintenant, et ses vidéos (vues, comptée ou retirée, liens).",
     inputSchema: {
       type: "object",
       properties: {
@@ -1223,7 +1223,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "acquisition",
     title: "Acquisition (Analytics)",
     description:
-      "L'onglet Acquisition de l'Analytics, par les mêmes calculs, plus la conversion par créatrice du dashboard : l'efficacité promo par créatrice (vidéos, vues médianes, vidéos au-dessus de 50 000 vues, vues promo) et les jours solo (une seule créatrice a publié : visiteurs, inscrits, clients lui reviennent) sur la période ; les quatre compteurs de vues (totales, payables, promo, paliers — jamais additionnés) ; les récompenses en nature (déjà dû, engagé, coût réel, créatrice la plus proche de chaque palier) ; la conversion par lien de parrainage (visiteurs, inscrits, ventes, revenu net par créatrice ou influenceuse, sans source, total). Période en jours de Paris (défaut : 30 derniers jours complets, jusqu'à hier).",
+      "L'onglet Acquisition de l'Analytics, par les mêmes calculs, plus la conversion par créateur du dashboard : l'efficacité promo par créateur (vidéos, vues médianes, vidéos au-dessus de 50 000 vues, vues promo) et les jours solo (un seul créateur a publié : visiteurs, inscrits, clients lui reviennent) sur la période ; les quatre compteurs de vues (totales, payables, promo, paliers — jamais additionnés) ; les récompenses en nature (déjà dû, engagé, coût réel, créateur le plus proche de chaque palier) ; la conversion par lien de parrainage (visiteurs, inscrits, ventes, revenu net par créateur ou influenceur, sans source, total). Période en jours de Paris (défaut : 30 derniers jours complets, jusqu'à hier).",
     inputSchema: {
       type: "object",
       properties: {
@@ -1238,7 +1238,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "dashboard",
     title: "Dashboard (accueil)",
     description:
-      "Le Dashboard de l'app, par les mêmes calculs : les quatre cartes d'action (vidéos à valider, warmups en retard, warmups terminés à valider, total dû), « À décider » (portes ouvertes à exploiter, recrues à trancher — garder ou arrêter au terme du test des 10 premières vidéos —, hooks à graduer, hooks morts à désactiver, alarmes de compte) et les posts des 48 dernières heures regroupés par créatrice (état du compte, vues, abonnés gagnés, et pour chaque post : vues gagnées sur 24 h, like rate, enregistrements, verdict). Une section dont le rôle n'a pas le bloc est signalée « nonAccessible ».",
+      "Le Dashboard de l'app, par les mêmes calculs : les quatre cartes d'action (vidéos à valider, warmups en retard, warmups terminés à valider, total dû), « À décider » (portes ouvertes à exploiter, recrues à trancher — garder ou arrêter au terme du test des 10 premières vidéos —, hooks à graduer, hooks morts à désactiver, alarmes de compte) et les posts des 48 dernières heures regroupés par créateur (état du compte, vues, abonnés gagnés, et pour chaque post : vues gagnées sur 24 h, like rate, enregistrements, verdict). Une section dont le rôle n'a pas le bloc est signalée « nonAccessible ».",
     inputSchema: {
       type: "object",
       properties: {
@@ -1246,7 +1246,7 @@ export const OUTILS: readonly McpTool[] = [
         tous_les_posts: {
           type: "boolean",
           description:
-            "Posts des 48 h : lister CHAQUE post de chaque créatrice. Défaut : non — les 5 posts déjà relevés les plus vus par créatrice, les autres comptés (« sansReleve », « autresPosts »).",
+            "Posts des 48 h : lister CHAQUE post de chaque créateur. Défaut : non — les 5 posts déjà relevés les plus vus par créateur, les autres comptés (« sansReleve », « autresPosts »).",
         },
       },
       additionalProperties: false,
@@ -1271,7 +1271,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "compta",
     title: "Compta (exercice et mois)",
     description:
-      "L'onglet Compta, par les mêmes calculs. L'exercice : par mois de Paris, le grand livre Whop (CA brut encaissé, remboursements, litiges, frais Whop, net Whop), les charges — créatrices au jour du VERSEMENT (converties), scans (paiements RÉELS au fournisseur s'il y en a ce mois, sinon l'estimation cost_usd), autres charges (saisies, ou comptées depuis la ventilation d'un virement) —, le RÉSULTAT (net Whop − créatrices − scans − autres charges) et les virements Whop → banque reçus ; le CA brut cumulé face aux seuils de 37 500 € et 41 250 € avec la projection ; le solde restant sur Whop ; la TRÉSORERIE d'aujourd'hui (disponible pour dépenser = Whop + comptes bancaires relevés − argent mis de côté pour les impôts − ce qui est dû aux créatrices, le « À verser » de Paiements ; un compte = son dernier relevé + les virements arrivés depuis − leurs parts ventilées comme dépensées, avec l'âge de chaque relevé) ; les ASSOCIÉS (leurs parts, ce que chacun s'est versé en parts « rémunération », ce qu'il manque à chacun pour revenir aux parts, les rémunérations à attribuer) ; l'argent À RÉCUPÉRER (sorti de Whop, jamais arrivé) ; les contrôles (scans réels très sous l'estimation, écart entre la paie marquée versée et l'argent sorti de Whop pour les créatrices) ; les types de lignes non classés. Avec `mois` : le détail de ce mois — lignes du grand livre par type, chaque virement et sa VENTILATION (parts, usage, motif, charge comptée), les charges, les versements aux créatrices, les scans et le rapprochement du solde Whop.",
+      "L'onglet Compta, par les mêmes calculs. L'exercice : par mois de Paris, le grand livre Whop (CA brut encaissé, remboursements, litiges, frais Whop, net Whop), les charges — créateurs au jour du VERSEMENT (converties), scans (paiements RÉELS au fournisseur s'il y en a ce mois, sinon l'estimation cost_usd), autres charges (saisies, ou comptées depuis la ventilation d'un virement) —, le RÉSULTAT (net Whop − créateurs − scans − autres charges) et les virements Whop → banque reçus ; le CA brut cumulé face aux seuils de 37 500 € et 41 250 € avec la projection ; le solde restant sur Whop ; la TRÉSORERIE d'aujourd'hui (disponible pour dépenser = Whop + comptes bancaires relevés − argent mis de côté pour les impôts − ce qui est dû aux créateurs, le « À verser » de Paiements ; un compte = son dernier relevé + les virements arrivés depuis − leurs parts ventilées comme dépensées, avec l'âge de chaque relevé) ; les ASSOCIÉS (leurs parts, ce que chacun s'est versé en parts « rémunération », ce qu'il manque à chacun pour revenir aux parts, les rémunérations à attribuer) ; l'argent À RÉCUPÉRER (sorti de Whop, jamais arrivé) ; les contrôles (scans réels très sous l'estimation, écart entre la paie marquée versée et l'argent sorti de Whop pour les créateurs) ; les types de lignes non classés. Avec `mois` : le détail de ce mois — lignes du grand livre par type, chaque virement et sa VENTILATION (parts, usage, motif, charge comptée), les charges, les versements aux créateurs, les scans et le rapprochement du solde Whop.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1462,13 +1462,13 @@ export function jarviaServer(
   const domaines = DOMAINES_ECRITURE.filter((d) => acces.writeScopes.includes(d.scope));
   const LIBELLE_DOMAINE: Record<string, string> = {
     compta: "la Compta",
-    missions: "les missions (assigner, replanifier, changer de compte, relancer, abandonner, lier des dossiers d'Assets — l'assignation et la relance envoient un email à la créatrice)",
+    missions: "les missions (assigner, replanifier, changer de compte, relancer, abandonner, lier des dossiers d'Assets — l'assignation et la relance envoient un email au créateur)",
     scripts: "les scripts (créer une campagne, ajouter, modifier et activer des briques et des notifs, graduer un hook) les scénarios de conversation WhatsApp (créer, modifier, archiver, supprimer une bible) et le mode tournage BLUSH (préparer les fichiers, coller les liens), le playbook (documenter un format qui sort du lot)",
-    publications: "les publications (valider ou refuser une vidéo soumise — email à la créatrice —, lien collé en secours, chauffe, posts publiés rangés sur un autre compte de la créatrice)",
+    publications: "les publications (valider ou refuser une vidéo soumise — email au créateur —, lien collé en secours, chauffe, posts publiés rangés sur un autre compte du créateur)",
     veille: "la bibliothèque d'inspirations (ajouter une vidéo ou un compte)",
-    messages: "les messages aux créatrices (le coach : chaque message part par EMAIL, un tous les 3 jours au plus)",
+    messages: "les messages aux créateurs (le coach : chaque message part par EMAIL, un tous les 3 jours au plus)",
     conversations: "les conversations Instagram et BLUSH (créer, modifier, supprimer un brouillon de capture ; l'image s'exporte depuis l'écran de l'app)",
-    baremes: "les barèmes des vidéos déjà attribuées (passer les vidéos d'une créatrice sur un autre barème à partir d'un jour — c'est sa paie) et les taux de change du projet (jamais la paie : la marge, les coûts, les barèmes dans une autre devise)",
+    baremes: "les barèmes des vidéos déjà attribuées (passer les vidéos d'un créateur sur un autre barème à partir d'un jour — c'est sa paie) et les taux de change du projet (jamais la paie : la marge, les coûts, les barèmes dans une autre devise)",
     notifications: "les notifications Telegram de l'équipe (allumer ou éteindre un événement — le canal lui-même se branche à l'écran)",
   };
   // Un libellé par INTERRUPTEUR : deux domaines peuvent partager le même
@@ -1770,8 +1770,8 @@ export function jarviaServer(
     info: { name: "jarvia", version: "1.0.0" },
     instructions:
       (domaines.length === 0
-        ? "Données de Jarvia Creator Studio (distribution de vidéos par des créatrices), en LECTURE SEULE, avec les droits de la personne qui a créé la clé."
-        : `Données de Jarvia Creator Studio (distribution de vidéos par des créatrices), avec les droits de la personne qui a créé la clé. Cette connexion peut aussi MODIFIER : ${libellesOuverts.join(", ")} — par les outils annotés écriture, jamais autrement. Avant chacun, dis en clair ce qui va changer et pour qui, et attends l'accord ; ensuite, rapporte ce que la réponse dit avoir fait et où le défaire (\`modifications\` puis \`defaire\`, quand c'est possible). Désigne les choses par les noms que les outils de lecture t'ont montrés.`) +
+        ? "Données de Jarvia Creator Studio (distribution de vidéos par des créateurs), en LECTURE SEULE, avec les droits de la personne qui a créé la clé."
+        : `Données de Jarvia Creator Studio (distribution de vidéos par des créateurs), avec les droits de la personne qui a créé la clé. Cette connexion peut aussi MODIFIER : ${libellesOuverts.join(", ")} — par les outils annotés écriture, jamais autrement. Avant chacun, dis en clair ce qui va changer et pour qui, et attends l'accord ; ensuite, rapporte ce que la réponse dit avoir fait et où le défaire (\`modifications\` puis \`defaire\`, quand c'est possible). Désigne les choses par les noms que les outils de lecture t'ont montrés.`) +
       " Les chiffres sont ceux de l'app au moment de l'appel. Si plusieurs projets sont accessibles, précise `projet` (appelle `projets` pour la liste). Les dates sont des jours de Paris (AAAA-MM-JJ). « clients » ne compte PAS la même population partout : economie_unitaire (clientsAcquis) et les ventes par pays de facturation de parcours comptent des PERSONNES Whop ; retention, marches et revenus comptent des ABONNEMENTS Whop (une personne peut en avoir plusieurs) ; trafic, tunnel et test A/B (parcours, offres, acquisition, clientsPostHog de marches) comptent des personnes PostHog. Ne compare jamais deux « clients » de deux outils sans le dire.",
     // `modifications` / `defaire` : dès qu'un domaine s'écrit — le domaine de
     // CHAQUE modification est revérifié au moment de la défaire.
@@ -2800,10 +2800,10 @@ export function jarviaServer(
               }
             : {}),
           lecture: [
-            "Un cycle = 30 jours glissants propres à chaque créatrice. « valeur » = ce que vaut le cycle ; « resteAVerser » = valeur − acomptes déjà versés (jamais négatif). « aVerser » = ce que « tout payer » verserait (hors créatrices supprimées).",
+            "Un cycle = 30 jours glissants propres à chaque créateur. « valeur » = ce que vaut le cycle ; « resteAVerser » = valeur − acomptes déjà versés (jamais négatif). « aVerser » = ce que « tout payer » verserait (hors créateurs supprimés).",
             "Un cycle en cours peut encore monter : une vidéo est rémunérée jusqu'à J+30 après publication. « postsPayablesSansMesure » = posts qui compteront mais dont les vues ne sont pas encore relevées. « missionsNonPayees » = missions publiées hors du total, parce qu'un de leurs posts est en doublon, d'un autre compte, privé ou supprimé.",
             "Bonus par vidéo : payer un cycle gèle le bonus de ses vidéos tel qu'il est ce jour-là. Un palier franchi APRÈS ce paiement n'est pas perdu : l'écart est reporté sur le premier cycle non payé qui suit (« dontBonusReporte », une ligne par vidéo). « videosAuBonusEncoreOuvert » = vidéos d'un cycle à payer dont le bonus peut encore monter — leur suite se réglera au cycle suivant.",
-            "Chaque montant est dans la devise de SA créatrice (« devise » du cycle) : une créatrice n'est payée que dans une devise, mais un projet peut en mêler plusieurs. Les totaux (« aVerser », « totalSurLHistorique ») sont donc donnés PAR DEVISE, jamais additionnés.",
+            "Chaque montant est dans la devise de SON créateur (« devise » du cycle) : un créateur n'est payé que dans une devise, mais un projet peut en mêler plusieurs. Les totaux (« aVerser », « totalSurLHistorique ») sont donc donnés PAR DEVISE, jamais additionnés.",
             "« dû effacé » = cycle qu'on ne paiera pas, effacé depuis l'écran Paiements avec un motif (rien n'est versé ni marqué payé) : il vaut 0, sort de « aVerser » et figure parmi « derniersReglements », avec « effacement » (date, auteur, motif, valeur au moment de l'effacement, montant non versé). Il se rétablit depuis l'écran ; la rentabilité n'en tient pas compte (coût = ce qui a été gagné).",
           ],
         });
@@ -2911,8 +2911,8 @@ export function jarviaServer(
           },
           sansDateDePublication: { total: nus.length, aFaire: nus.filter((r) => r.postedAt == null).length },
           lecture: [
-            "Statut jugé dans le FUSEAU de la créatrice (une publication du 8 au soir à New York n'est pas en retard parce qu'il est déjà le 9 à Paris) ; le jour prévu est un jour de Paris.",
-            "« manqué » = jour prévu passé chez elle, rien de publié ; « publié en retard » / « publié en avance » = publié après / avant le jour prévu (les deux sont hors date et comptent contre le taux) ; « prévu » compte le jour même (elle a encore la soirée).",
+            "Statut jugé dans le FUSEAU du créateur (une publication du 8 au soir à New York n'est pas en retard parce qu'il est déjà le 9 à Paris) ; le jour prévu est un jour de Paris.",
+            "« manqué » = jour prévu passé chez lui, rien de publié ; « publié en retard » / « publié en avance » = publié après / avant le jour prévu (les deux sont hors date et comptent contre le taux) ; « prévu » compte le jour même (il a encore la soirée).",
             "Taux à l'heure = à l'heure ÷ posts passés (hors « prévu ») — le même chiffre que le calendrier et les notifications de retard. Les posts sans date de publication n'y entrent pas.",
           ],
         });
@@ -2992,10 +2992,10 @@ export function jarviaServer(
             liens: p.targets.map((t) => t.publishedUrl).filter((u): u is string => u !== null),
           })),
           lecture: [
-            "« aRelire » = vidéos soumises par les créatrices, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue).",
+            "« aRelire » = vidéos soumises par les créateurs, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue).",
             "« videoEnPlus » = vidéo postée à l'initiative du créateur, hors de nos missions : pas de script, son hook tapé par lui (« hookDuCreateur »). Toujours validée par l'équipe, même chez un créateur de confiance.",
             "Créneaux lus à l'heure de Paris (l'écran les lit à l'heure de l'admin) : « demain » est ce qui doit être validé en priorité.",
-            "Pour VOIR une vidéo de la file : `regarder_video` avec la créatrice et son jour prévu (images clés + script attendu).",
+            "Pour VOIR une vidéo de la file : `regarder_video` avec le créateur et son jour prévu (images clés + script attendu).",
             "« tempsDeReponse » = de l'entrée de la vidéo dans la file (envoi, renvoi après un refus) jusqu'à « Valider » ou « Refuser », nuits et week-ends compris ; chaque décision compte une fois. Les vidéos envoyées avant « mesureDepuis » n'ont pas d'heure d'envoi : ni comptées, ni « enAttenteDepuis ». Absent ≠ rapide.",
           ],
         });
@@ -3080,7 +3080,7 @@ export function jarviaServer(
               ? "Aucune image n'a pu être lue : ne conclus rien sur cette vidéo, renvoie vers l'écran Validation."
               : "Chaque image est précédée de son instant dans la vidéo.",
             valider
-              ? "Pour trancher : `valider_video` ou `refuser_video` (avec un motif concret) — après mon accord ; chacun envoie un email à la créatrice."
+              ? "Pour trancher : `valider_video` ou `refuser_video` (avec un motif concret) — après mon accord ; chacun envoie un email au créateur."
               : "Cette connexion ne peut pas valider ni refuser : propose ton avis, la décision se prend dans l'écran Validation.",
           ],
         };
@@ -3103,7 +3103,7 @@ export function jarviaServer(
             ? { type: "argent", montantParGagnante: r.amount ?? null }
             : { type: "nature", objet: r.libelle ?? null, coutReel: r.coutReel ?? null };
         const regle = (w: { kind: string; n?: number }) =>
-          w.kind === "first" ? "la première" : w.kind === "topN" ? `les ${w.n} premières` : "toutes celles qui franchissent";
+          w.kind === "first" ? "le premier" : w.kind === "topN" ? `les ${w.n} premiers` : "tous ceux qui franchissent";
         const resume = (c: (typeof liste)[number]) => ({
           defi: c.name,
           statut: statuts[c.status as keyof typeof statuts] ?? c.status,
@@ -3162,8 +3162,8 @@ export function jarviaServer(
           })),
           lecture: [
             "Score = vues cumulées des vidéos du défi (mode cumulé) ou vues de la meilleure (mode unique) ; seules les vidéos publiées et non retirées comptent.",
-            "« gagneraientMaintenant » = qui décrocherait une place si la victoire était actée maintenant (règle de gagnantes, échéance comprise).",
-            "La récompense est PAR gagnante. Le « coutReel » d'une récompense en nature est ce qu'elle coûte au projet, jamais montré aux créatrices.",
+            "« gagneraientMaintenant » = qui décrocherait une place si la victoire était actée maintenant (règle de gagnants, échéance comprise).",
+            "La récompense est PAR gagnant. Le « coutReel » d'une récompense en nature est ce qu'elle coûte au projet, jamais montré aux créateurs.",
           ],
         });
       }
@@ -3824,7 +3824,7 @@ export function jarviaServer(
                         ? { influenceuse: r.name, ref: r.ref, ...mesure(r) }
                         : r.kind === "ref-only"
                           ? { ref: r.ref, revendiquee: false, ...mesure(r) }
-                          : { createatrice: r.creatorName, ref: null, mesure: "aucune ref posée : l'attribution est aveugle sur elle (ce n'est pas un zéro)" },
+                          : { createatrice: r.creatorName, ref: null, mesure: "aucune ref posée : l'attribution est aveugle sur lui (ce n'est pas un zéro)" },
                   ),
                   sansSource: conversion.display.unattributed === null ? null : mesure(conversion.display.unattributed),
                   attribueANommees: mesure(conversion.display.attributed),
@@ -3836,9 +3836,9 @@ export function jarviaServer(
                 },
           lecture: [
             "Efficacité et jours solo suivent la période, comme à l'écran. La médiane prédit la prochaine vidéo ; le nombre de vidéos au-dessus de 50 000 vues prédit le volume. La moyenne ne prédit rien.",
-            "Jour solo = une seule créatrice a publié en promo ce jour-là : les inscriptions lui reviennent sans ambiguïté. Un jour à plusieurs créatrices n'est pas attribuable.",
+            "Jour solo = un seul créateur a publié en promo ce jour-là : les inscriptions lui reviennent sans ambiguïté. Un jour à plusieurs créateurs n'est pas attribuable.",
             "Les quatre compteurs de vues ne s'additionnent jamais : chacun a un seul usage (« sertA »).",
-            "Récompenses en nature : « dejaDu » est une dépense (palier franchi) ; « engage » est une promesse, pas une dépense. Conversion par créatrice : par lien de parrainage (ref), visiteurs PostHog et ventes Whop n'ont pas la même fraîcheur.",
+            "Récompenses en nature : « dejaDu » est une dépense (palier franchi) ; « engage » est une promesse, pas une dépense. Conversion par créateur : par lien de parrainage (ref), visiteurs PostHog et ventes Whop n'ont pas la même fraîcheur.",
           ],
         });
       }
@@ -3998,11 +3998,11 @@ export function jarviaServer(
                 };
               }),
           lecture: [
-            "Le Dashboard de l'app : les quatre cartes d'action, « À décider » (une ligne par DÉCISION, jamais une tâche), les posts des 48 dernières heures par créatrice. La conversion par créatrice (« Ce que ça a rapporté ») est dans l'outil « acquisition ».",
-            `Recrue à trancher = créatrice ni en pause, ni partie, ni déjà tranchée, jugée sur ses ${RECRUIT_TRIAL_VIDEOS} premières vidéos promo (une mission publiée sur TikTok et Instagram = une vidéo) : « garder » dès qu'UNE publication TikTok ou Instagram atteint ${RECRUIT_KEEP_MIN_VIEWS} vues (jamais la somme des deux) ; « arrêter » si aucune n'y est arrivée, dès 3 jours après la ${RECRUIT_TRIAL_VIDEOS}e vidéo quand toutes les publications du test sont sous ${RECRUIT_EARLY_STOP_MAX_VIEWS} vues et que tout est relevé, sinon 7 jours après ; « suspendu » si une publication du test n'a jamais été relevée (elle pourrait être celle qui passe le seuil).`,
+            "Le Dashboard de l'app : les quatre cartes d'action, « À décider » (une ligne par DÉCISION, jamais une tâche), les posts des 48 dernières heures par créateur. La conversion par créateur (« Ce que ça a rapporté ») est dans l'outil « acquisition ».",
+            `Recrue à trancher = créateur ni en pause, ni parti, ni déjà tranché, jugé sur ses ${RECRUIT_TRIAL_VIDEOS} premières vidéos promo (une mission publiée sur TikTok et Instagram = une vidéo) : « garder » dès qu'UNE publication TikTok ou Instagram atteint ${RECRUIT_KEEP_MIN_VIEWS} vues (jamais la somme des deux) ; « arrêter » si aucune n'y est arrivée, dès 3 jours après la ${RECRUIT_TRIAL_VIDEOS}e vidéo quand toutes les publications du test sont sous ${RECRUIT_EARLY_STOP_MAX_VIEWS} vues et que tout est relevé, sinon 7 jours après ; « suspendu » si une publication du test n'a jamais été relevée (elle pourrait être celle qui passe le seuil).`,
             `Porte ouverte = post de moins de 48 h à ${OPEN_DOOR_MIN_VIEWS} vues ou plus, like rate ≥ ${OPEN_DOOR_MIN_LIKE_RATE * 100} %, au moins un enregistrement et des abonnés gagnés. Alarme compte = ${ACCOUNT_ALARM_RUN_LENGTH} posts consécutifs sous les seuils. Hook mort = au moins ${DEAD_HOOK_MIN_RUNS} runs publiés, aucun au-dessus de ${DEAD_HOOK_MAX_VIEWS} vues.`,
             "Décisions recalculées toutes les 30 min (cache de l'écran). Vues, likes et saves d'un post viennent de son relevé LE PLUS RÉCENT, pris entier : « nuit » (23 h 30) ou « rapide » (toutes les 2 h pendant les 36 premières heures), daté par « releveLe ». Un compteur que ce relevé ne fournit pas (likes masqués sur Instagram) vaut null, jamais la valeur d'un autre relevé.",
-            "Posts des 48 h : par défaut les 5 posts DÉJÀ RELEVÉS les plus vus par créatrice ; « sansReleve » = posts sans aucun relevé (trop récents, ou plateforme non relevée), « autresPosts » = relevés non listés. « posts » et « vues » comptent tout. Détail complet : tous_les_posts.",
+            "Posts des 48 h : par défaut les 5 posts DÉJÀ RELEVÉS les plus vus par créateur ; « sansReleve » = posts sans aucun relevé (trop récents, ou plateforme non relevée), « autresPosts » = relevés non listés. « posts » et « vues » comptent tout. Détail complet : tous_les_posts.",
             "« nonAccessible » = le rôle de la clé n'a pas le bloc de cette section (l'écran la masque aussi).",
           ],
         });
@@ -4361,7 +4361,7 @@ export function jarviaServer(
         };
         const USAGES: Record<string, string> = {
           pay: "rémunération",
-          creators: "paiement créatrices",
+          creators: "paiement créateurs",
           provision: "mise de côté (impôts, URSSAF)",
           business: "charges de l'activité",
           recover: "à récupérer (bloqué, en transit)",
@@ -4378,7 +4378,7 @@ export function jarviaServer(
         const RAISONS: Record<string, string> = {
           unclassified: "lignes Whop non classées",
           ledgerCurrency: "montants Whop dans une devise sans taux",
-          creatorsCurrency: "paie créatrices sans taux de conversion",
+          creatorsCurrency: "paie créateurs sans taux de conversion",
           scanUnknown: "scans sans coût mesuré (cost_usd absent)",
           scanMissing: "coût des scans pas encore lu",
           otherCurrency: "autre charge dans une devise sans taux",
@@ -4494,8 +4494,8 @@ export function jarviaServer(
               cloture: d.reconciliation.closing,
             },
             lecture: [
-              "Trésorerie : une recette au jour de l'encaissement Whop, une charge au jour du paiement (créatrices : quand le cycle est marqué payé, acomptes à leur date).",
-              "Un virement Whop → banque ne change jamais le résultat ; seule une part « charges de l'activité » COMPTÉE EN CHARGE y entre (elle figure aussi dans autresCharges ou scans.paiements). Une part « paiement créatrices » n'est jamais comptée : la paie l'est déjà dans createatrices.",
+              "Trésorerie : une recette au jour de l'encaissement Whop, une charge au jour du paiement (créateurs : quand le cycle est marqué payé, acomptes à leur date).",
+              "Un virement Whop → banque ne change jamais le résultat ; seule une part « charges de l'activité » COMPTÉE EN CHARGE y entre (elle figure aussi dans autresCharges ou scans.paiements). Une part « paiement créateurs » n'est jamais comptée : la paie l'est déjà dans createatrices.",
               "Scans : dès qu'un paiement réel existe ce mois, la somme des paiements REMPLACE l'estimation (rendue pour comparer).",
             ],
           });
@@ -4667,10 +4667,10 @@ export function jarviaServer(
                 },
           ...(avertissements.length > 0 ? { avertissements } : {}),
           lecture: [
-            "Résultat = net Whop − créatrices − scans − autres charges, par mois de Paris. Trésorerie : recette au jour de l'encaissement Whop, charge au jour du paiement (créatrices : quand le cycle est marqué payé).",
+            "Résultat = net Whop − créateurs − scans − autres charges, par mois de Paris. Trésorerie : recette au jour de l'encaissement Whop, charge au jour du paiement (créateurs : quand le cycle est marqué payé).",
             "Les virements Whop → banque ne sont pas des charges : seule une part de virement « comptée en charge » entre au résultat (dans scans ou autresCharges). « mois » donne le détail d'un mois, ventilation comprise.",
             "Scans : paiements réels au fournisseur s'il y en a ce mois, sinon l'estimation cost_usd (dollars convertis).",
-            "Trésorerie (aujourd'hui) : disponiblePourDepenser = surWhop + comptes relevés − misDeCote − duAuxCreatrices. Jarvia ne lit aucune banque : un compte vaut son dernier solde RELEVÉ à la main + les virements Whop arrivés depuis − leurs parts ventilées « rémunération », « paiement créatrices » ou « charges de l'activité » (dontDejaDepense) ; « autre », « mise de côté » et le reste sans motif y restent, et toute autre dépense ne se voit qu'au relevé suivant, donc un relevé ancien est à vérifier. Un compte jamais relevé n'est pas compté. misDeCote = parts « Mise de côté » des virements − ce qui en est marqué payé. duAuxCreatrices = le « À verser » de Paiements (cycles en cours compris, ils peuvent encore monter), converti au taux du projet. aRecuperer est hors total.",
+            "Trésorerie (aujourd'hui) : disponiblePourDepenser = surWhop + comptes relevés − misDeCote − duAuxCreatrices. Jarvia ne lit aucune banque : un compte vaut son dernier solde RELEVÉ à la main + les virements Whop arrivés depuis − leurs parts ventilées « rémunération », « paiement créateurs » ou « charges de l'activité » (dontDejaDepense) ; « autre », « mise de côté » et le reste sans motif y restent, et toute autre dépense ne se voit qu'au relevé suivant, donc un relevé ancien est à vérifier. Un compte jamais relevé n'est pas compté. misDeCote = parts « Mise de côté » des virements − ce qui en est marqué payé. duAuxCreatrices = le « À verser » de Paiements (cycles en cours compris, ils peuvent encore monter), converti au taux du projet. aRecuperer est hors total.",
             "Seuils 37 500 € / 41 250 € : franchise en base de TVA (prestations de services) — repère à confirmer avec le comptable. Projection linéaire au rythme des 30 derniers jours, pas une prévision.",
             "Associés (toutes années) : verse = les parts « rémunération » des virements attribuées à l'associé. niveau = le plus grand « versé ÷ part » (celui qui fixe le niveau est le plus en avance sur sa part) ; duASaPart = part × niveau ; ilManque = duASaPart − versé ; pourRevenirAuxParts = la somme des manques — personne ne rend rien, on complète les autres. Une rémunération sans associé (aAttribuer) n'entre pas dans le calcul : ventiler_virement avec `associe` sur la part.",
             "contreValeur = montant converti dans la devise de référence au taux du projet ; null = aucun taux pour cette devise (jamais additionné 1:1).",

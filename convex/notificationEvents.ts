@@ -57,7 +57,7 @@ export const NOTIFICATION_EVENTS: readonly NotificationEventDef[] = [
     key: "video_submitted",
     kind: "immediate",
     label: "Vidéo soumise",
-    hint: "Une créatrice dépose une vidéo à valider.",
+    hint: "Un créateur dépose une vidéo à valider.",
   },
   {
     key: "video_resubmitted",
@@ -75,19 +75,19 @@ export const NOTIFICATION_EVENTS: readonly NotificationEventDef[] = [
     key: "video_rejected",
     kind: "immediate",
     label: "Vidéo refusée",
-    hint: "Une vidéo est renvoyée à sa créatrice, avec le motif complet.",
+    hint: "Une vidéo est renvoyée à son créateur, avec le motif complet.",
   },
   {
     key: "creator_message",
     kind: "immediate",
-    label: "Message d'une créatrice",
-    hint: "Une créatrice écrit sur le fil d'une mission ; le message est en entier, Claude y répond.",
+    label: "Message d'un créateur",
+    hint: "Un créateur écrit sur le fil d'une mission ; le message est en entier, Claude y répond.",
   },
   {
     key: "publication_confirmed",
     kind: "immediate",
     label: "Publication confirmée",
-    hint: "Un lien de publication est saisi — par la créatrice ou par l'admin en secours. Les publications rapprochées sont regroupées.",
+    hint: "Un lien de publication est saisi — par le créateur ou par l'admin en secours. Les publications rapprochées sont regroupées.",
   },
   {
     key: "publication_late",
@@ -147,13 +147,13 @@ export const NOTIFICATION_EVENTS: readonly NotificationEventDef[] = [
     key: "digest_recrues_a_trancher",
     kind: "digest",
     label: "Recrues à trancher",
-    hint: "Section du digest quotidien. Créatrices dont le test des 10 premières vidéos rend un verdict (garder, arrêter, ou suspendu faute de relevé) — la décision se prend sur la carte du Dashboard.",
+    hint: "Section du digest quotidien. Créateurs dont le test des 10 premières vidéos rend un verdict (garder, arrêter, ou suspendu faute de relevé) — la décision se prend sur la carte du Dashboard.",
   },
   {
     key: "evening_unpublished",
     kind: "scheduled",
     label: "Bilan de fin de journée",
-    hint: "Le soir, un message par créatrice ayant encore des posts prévus AUJOURD'HUI non publiés. Rien si tout est sorti. Les manqués des jours précédents n'y figurent pas.",
+    hint: "Le soir, un message par créateur ayant encore des posts prévus AUJOURD'HUI non publiés. Rien si tout est sorti. Les manqués des jours précédents n'y figurent pas.",
   },
   {
     key: "claude_propositions",

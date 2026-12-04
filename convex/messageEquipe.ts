@@ -21,7 +21,7 @@ export function verifierMessage(objet: string, message: string): string | null {
   const m = message.trim();
   if (o.length < 3) return "« objet » : l'objet de l'email, court.";
   if (o.length > OBJET_MAX) return `« objet » : ${OBJET_MAX} caractères au plus.`;
-  if (m.length < 40) return "« message » : quelques phrases, adressées à la créatrice.";
+  if (m.length < 40) return "« message » : quelques phrases, adressées au créateur.";
   if (m.length > MESSAGE_MAX) return `« message » : ${MESSAGE_MAX} caractères au plus — fais plus court.`;
   return null;
 }

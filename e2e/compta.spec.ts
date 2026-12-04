@@ -920,12 +920,12 @@ test.describe("Compta", () => {
       await expect(scans).toHaveText(/−200,00\s*€/);
       await expect(scans).toHaveAttribute("title", /Réel 200,00\s*€ contre 948,60\s*€ estimés/);
       const createurs = page.getByTestId("compta-creators-2025-09");
-      await expect(createurs).toHaveAttribute("title", /Sorti de Whop pour les créatrices : 250,00\s*€/);
+      await expect(createurs).toHaveAttribute("title", /Sorti de Whop pour les créateurs : 250,00\s*€/);
 
       // Le détail du mois : contrôle créatrices et alerte scans.
       await page.getByTestId("compta-row-2025-09").click();
       const controle = page.getByTestId("compta-creators-control");
-      await expect(controle).toContainText(/Sorti de Whop pour elles \(ventilation\)\s*250,00\s*€/);
+      await expect(controle).toContainText(/Sorti de Whop pour eux \(ventilation\)\s*250,00\s*€/);
       await expect(controle).toContainText(/Écart\s*\+\s?250,00\s*€/);
       await expect(controle).toContainText("Plus d'argent sorti que de paie marquée versée");
       await expect(page.getByTestId("compta-detail-scans-low")).toContainText("948,60");
@@ -1141,7 +1141,7 @@ test.describe("Compta", () => {
       await expect(page.getByTestId("compta-treasury-available")).toHaveText(eur(Math.round((whop - 581.37 - du) * 100) / 100), {
         timeout: 20_000,
       });
-      await expect(page.getByTestId("compta-treasury-creators-due")).toContainText("Dû aux créatrices");
+      await expect(page.getByTestId("compta-treasury-creators-due")).toContainText("Dû aux créateurs");
       await expect(page.getByTestId("compta-treasury-creators-due")).toContainText(du === 0 ? "rien à verser" : eur(du));
       await expect(carte).toContainText("Aucun compte : seul Whop est compté");
       await expect(page.getByTestId("compta-treasury-stale")).toHaveCount(0);

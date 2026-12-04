@@ -70,7 +70,7 @@
     "sansSource": "Sans source",
     "traficEtVentesNonAttribues": "trafic et ventes non attribués à une ref",
     "totalAttribue": "Total attribué",
-    "refsRattacheesAQuelquUn": "refs rattachées à quelqu'un — créatrice ou influenceuse",
+    "refsRattacheesAQuelquUn": "refs rattachées à quelqu'un — créateur ou influenceur",
     "total": "Total",
     "orphelinesEtSansSourceComprises": "orphelines et sans source comprises",
     "pasEncoreDeDonneesPremiere": "Pas encore de données — première collecte après le sync de 23h30.",
@@ -81,13 +81,13 @@
   },
   "ConversionRow": {
     "pasDeRefConfiguree": "pas de ref configurée",
-    "influenceuse": "influenceuse",
+    "influenceuse": "influenceur",
     "refRattacheeAPersonne": "ref rattachée à personne",
     "donneesAnterieuresASonArrivee": "données antérieures à son arrivée — attribution à vérifier",
     "lAttributionReposeEntierementSur": "L'attribution repose entièrement sur le chemin court snytch.co/'<ref>' — configurer la ref sur sa fiche.",
     "le": "le {date}",
     "duAu": "du {date} au {date2}",
-    "cetteRefPorteDesConversions": "Cette ref porte des conversions ANTÉRIEURES à l'arrivée de la créatrice : le slug a pu servir à quelqu'un d'autre avant elle. La date de pose d'une ref n'étant pas stockée, l'attribution all-time ne peut pas trancher.",
+    "cetteRefPorteDesConversions": "Cette ref porte des conversions ANTÉRIEURES à l'arrivée du créateur : le slug a pu servir à quelqu'un d'autre avant lui. La date de pose d'une ref n'étant pas stockée, l'attribution all-time ne peut pas trancher.",
     "statutParti": "Parti"
   },
   "ConversionCells": {
@@ -231,8 +231,8 @@
     "audience": {
       "label": "Destinataire",
       "brand": "Une marque",
-      "creator": "Une créatrice",
-      "pickCreator": "Choisir la créatrice"
+      "creator": "Un créateur",
+      "pickCreator": "Choisir le créateur"
     },
     "links": "{count, plural, =0 {Liens partagés} one {# lien actif} other {# liens actifs}}",
     "exit": "Quitter",
@@ -246,7 +246,7 @@
     },
     "campaigns": "Campagnes",
     "platforms": "Plateformes",
-    "creators": "Créatrices",
+    "creators": "Créateurs",
     "all": "Toutes",
     "warmup": {
       "label": "Chauffe",
@@ -270,10 +270,10 @@
     "recap": {
       "title": "Ce lien va montrer",
       "blocks": "{count, plural, =0 {Aucun bloc} one {# bloc} other {# blocs}}, quadrant exclu",
-      "onlyCreator": "Uniquement les posts de {name} : les autres créatrices n'existent pas pour elle",
-      "pickCreator": "Choisis la créatrice qui recevra ce lien.",
-      "namesShown": "Les vrais noms des créatrices",
-      "anonymized": "Créatrices anonymisées (Créatrice A, B, C…)",
+      "onlyCreator": "Uniquement les posts de {name} : les autres créateurs n'existent pas pour lui",
+      "pickCreator": "Choisis le créateur qui recevra ce lien.",
+      "namesShown": "Les vrais noms des créateurs",
+      "anonymized": "Créateurs anonymisés (Créateur A, B, C…)",
       "linksRevealHandles": "Des liens vers les posts : ils révèlent les comptes (@handle)",
       "noHandles": "Aucun @handle de compte",
       "noMoney": "Aucun montant, jamais (ni paie, ni gains)",
@@ -282,7 +282,7 @@
       "videos": "Vidéos TikTok lisibles sur la page, sans @handle"
     },
     "options": {
-      "names": "Montrer les noms des créatrices",
+      "names": "Montrer les noms des créateurs",
       "links": "Liens vers les posts",
       "linksHint": "Le lien TikTok ou Instagram contient le @handle du compte.",
       "videos": "Vidéos lisibles sur la page",
@@ -320,7 +320,7 @@
     "description": "Les liens publics de ce projet. Révoquer coupe l'accès immédiatement.",
     "empty": "Aucun lien pour l'instant.",
     "audienceBrand": "Marque",
-    "audienceCreator": "Créatrice : {name}",
+    "audienceCreator": "Créateur : {name}",
     "createdOn": "créé le {date}",
     "status": {
       "active": "Actif",

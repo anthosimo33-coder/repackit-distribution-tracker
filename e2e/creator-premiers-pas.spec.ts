@@ -136,7 +136,7 @@ test("premiers pas : le compte sur place, la chauffe, les coordonnées, le guide
   await expect(pretes.getByRole("listitem")).toHaveText([
     `Compte TikTok @${pret}`,
     "Coordonnées de paiement",
-    "Comment tu es payée",
+    "Comment tu es payé",
   ]);
   await expect(cpage.getByTestId("welcome-list")).toHaveCount(0);
   const modele = cpage.getByTestId("welcome-model-video");

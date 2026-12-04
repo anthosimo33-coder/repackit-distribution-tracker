@@ -384,7 +384,7 @@ function PricingsPageContenu() {
           ? "Grille de bonus par défaut retirée"
           : `Grille par défaut appliquée${
               res.synced > 0
-                ? ` · ${res.synced} créatrice${res.synced > 1 ? "s" : ""} concernée${res.synced > 1 ? "s" : ""}`
+                ? ` · ${res.synced} créateur${res.synced > 1 ? "s" : ""} concernée${res.synced > 1 ? "s" : ""}`
                 : ""
             }`,
       );
@@ -450,7 +450,7 @@ function PricingsPageContenu() {
             value={defaultPricing?._id ?? "none"}
             onValueChange={handleSetDefaultBonus}
             items={[
-              { value: "none", label: "Aucune (grille par créatrice)" },
+              { value: "none", label: "Aucune (grille par créateur)" },
               ...grillesDispo.map((p) => ({ value: p._id, label: p.name })),
             ]}
           >
@@ -463,7 +463,7 @@ function PricingsPageContenu() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">Aucune (grille par créatrice)</SelectItem>
+              <SelectItem value="none">Aucune (grille par créateur)</SelectItem>
               {grillesDispo.map((p) => (
                 <SelectItem key={p._id} value={p._id}>
                   {p.name}
@@ -473,12 +473,12 @@ function PricingsPageContenu() {
           </Select>
           <span className="text-xs text-slate-400 sm:ml-auto">
             {defaultPricing
-              ? `${defaultPricing.bonusCreatorCount} créatrice${defaultPricing.bonusCreatorCount > 1 ? "s" : ""} en héritent · une grille perso prime${
+              ? `${defaultPricing.bonusCreatorCount} créateur${defaultPricing.bonusCreatorCount > 1 ? "s" : ""} en héritent · une grille perso prime${
                   plusieursDevises && defaultPricing.currency
-                    ? ` · seulement les créatrices payées en ${defaultPricing.currency.toUpperCase()}`
+                    ? ` · seulement les créateurs payés en ${defaultPricing.currency.toUpperCase()}`
                     : ""
                 }`
-              : "Chaque créatrice n'a que sa grille perso, s'il y en a une"}
+              : "Chaque créateur n'a que sa grille perso, s'il y en a une"}
           </span>
         </div>
       )}
@@ -801,7 +801,7 @@ function PricingRow({
           <span>{p.nbVideosCible} vidéos</span>
           {p.bonusCreatorCount > 0 && (
             <span>
-              · {p.bonusCreatorCount} créatrice
+              · {p.bonusCreatorCount} créateur
               {p.bonusCreatorCount > 1 ? "s" : ""} sur cette grille
             </span>
           )}
@@ -862,7 +862,7 @@ function PricingRow({
           <DropdownMenuItem onClick={onDuplicate}>Dupliquer</DropdownMenuItem>
           {onEditCreators && (
             <DropdownMenuItem onClick={onEditCreators}>
-              Créatrices sur cette grille…
+              Créateurs sur cette grille…
             </DropdownMenuItem>
           )}
           {/* Un barème archivé ne s'attribue plus : il ne se ré-applique pas
@@ -1090,7 +1090,7 @@ function TemplatesSection({
             Modèles de bonus
           </h2>
           <p className="text-xs text-slate-500">
-            Cumulatifs (paliers sur le total des vues de la créatrice) ou par
+            Cumulatifs (paliers sur le total des vues du créateur) ou par
             vidéo (seuils sur les vues d&apos;une vidéo), saisis une fois, à
             piquer dans n&apos;importe quel barème. Un modèle ne paie rien :
             l&apos;appliquer recopie sa grille dans le barème.
@@ -1205,7 +1205,7 @@ function TemplatesSection({
           toast.success(
             `Modèle appliqué à ${res.pricings} barème${res.pricings > 1 ? "s" : ""}` +
               (res.creatorsSynced > 0
-                ? ` · ${res.creatorsSynced} créatrice${res.creatorsSynced > 1 ? "s" : ""} resynchronisée${res.creatorsSynced > 1 ? "s" : ""}`
+                ? ` · ${res.creatorsSynced} créateur${res.creatorsSynced > 1 ? "s" : ""} resynchronisée${res.creatorsSynced > 1 ? "s" : ""}`
                 : ""),
           );
         }}
@@ -1391,7 +1391,7 @@ function TemplateKindChooser({
     {
       value: "cumulative" as const,
       title: "Bonus cumulatif",
-      hint: "Paliers sur le total des vues de la créatrice, à vie (ex. 1 M vues cumulées → 200 $).",
+      hint: "Paliers sur le total des vues du créateur, à vie (ex. 1 M vues cumulées → 200 $).",
     },
     {
       value: "per_video" as const,
@@ -1494,8 +1494,8 @@ function ApplyTemplateDialog({
             ) : (
               <>
                 Les paliers du modèle REMPLACENT l&apos;échelle des barèmes
-                cochés. Les paliers sont lus en direct : les créatrices
-                concernées voient la nouvelle échelle immédiatement, et celles
+                cochés. Les paliers sont lus en direct : les créateurs
+                concernés voient la nouvelle échelle immédiatement, et ceux
                 qui ont déjà franchi un palier ajouté le débloquent tout de
                 suite. Les bonus déjà débloqués sont immuables — abaisser un
                 seuil en ajoute, le relever n&apos;en retire aucun.
@@ -1550,7 +1550,7 @@ function ApplyTemplateDialog({
                           ? "déjà identique au modèle"
                           : `${cmp?.differing ?? 0} palier${(cmp?.differing ?? 0) > 1 ? "s" : ""} sera réécrit`}
                         {p.bonusCreatorCount > 0 &&
-                          ` · ${p.bonusCreatorCount} créatrice${p.bonusCreatorCount > 1 ? "s" : ""}`}
+                          ` · ${p.bonusCreatorCount} créateur${p.bonusCreatorCount > 1 ? "s" : ""}`}
                       </>
                     )}
                   </span>
@@ -1574,7 +1574,7 @@ function ApplyTemplateDialog({
         {!perVideo && impacted > 0 && (
           <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
             <b>
-              {impacted} créatrice{impacted > 1 ? "s" : ""}
+              {impacted} créateur{impacted > 1 ? "s" : ""}
             </b>{" "}
             {impacted > 1 ? "verront" : "verra"} cette échelle. Sommet du modèle :{" "}
             {ladderSummary(template?.tiers ?? [], money).topLabel ?? "—"}.
@@ -1761,8 +1761,8 @@ function PricingEditorDialog({
             </p>
           ) : form.currency && form.currency !== (payCurrency ?? "") ? (
             <p className="text-xs leading-relaxed text-slate-500">
-              Une créatrice n&apos;est payée que dans une devise : ce barème ne
-              pourra être attribué qu&apos;à des créatrices payées en{" "}
+              Un créateur n&apos;est payé que dans une devise : ce barème ne
+              pourra être attribué qu&apos;à des créateurs payés en{" "}
               {form.currency.toUpperCase()}{" "}
               (ou qui n&apos;ont encore rien de tarifé).
             </p>
@@ -2311,7 +2311,7 @@ function PayoutPreview({
   return (
     <div className="rounded-xl border border-violet-100 bg-violet-50/40 px-3 py-2.5">
       <p className="text-[10.5px] font-semibold tracking-wider text-violet-800 uppercase">
-        Ce que touche une créatrice
+        Ce que touche un créateur
       </p>
       <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900 tabular-nums">
         {money(cycle + bonus.cashCrossedTotal)}

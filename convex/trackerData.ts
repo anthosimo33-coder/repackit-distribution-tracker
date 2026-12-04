@@ -817,7 +817,7 @@ export async function postsVuesCore(
   const ligne = (p: Doc<"publications">): [string, string] => {
     switch (args.par) {
       case "createatrice": {
-        const nom = refs.get(p._id as string)?.creatorName ?? "(sans créatrice)";
+        const nom = refs.get(p._id as string)?.creatorName ?? "(sans créateur)";
         return [`c:${nom}`, nom];
       }
       case "compte":

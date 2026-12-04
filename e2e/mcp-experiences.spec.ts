@@ -129,7 +129,7 @@ test.describe("MCP — tests A/B de hooks", () => {
     }
     const lu = JSON.parse((await appel("experiences", { experience: nomXp })).texte);
     expect(lu.verdict).toContain("« Hook prix » gagne");
-    expect(lu.verdict).toContain("p = 0,0313 sur 6 créatrices complètes");
+    expect(lu.verdict).toContain("p = 0,0313 sur 6 créateurs complets");
     expect(lu.variantes).toEqual([
       { hook: "Hook prix", mesurees: 6, medianeVuesJ7: 4000 + 2.5 * 137 },
       { hook: "Hook grenier", mesurees: 6, medianeVuesJ7: 2600 + 2.5 * 91 },

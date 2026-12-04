@@ -131,7 +131,7 @@ export const restampPricingSnapshots = internalMutation({
       (await ctx.db.query("creators").collect()).map((c) => [c._id, c] as const),
     );
     const nameOf = (a: Doc<"assignments">): string =>
-      creators.get(a.creatorId)?.name ?? a.creatorNameSnapshot ?? "(supprimée)";
+      creators.get(a.creatorId)?.name ?? a.creatorNameSnapshot ?? "(supprimé)";
 
     type Row = {
       assignmentId: string;

@@ -83,7 +83,7 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
     name: "ajouter_hooks",
     title: "Ajouter des hooks à une campagne",
     description:
-      "MODIFIE les scripts : ajoute des hooks (phrases d'ouverture) à une campagne. Ils sont créés DÉSACTIVÉS par défaut : aucun tirage ne les sert tant qu'une personne ne les a pas relus et activés (écran de la campagne, ou `activer_briques`). Un hook dont le texte existe déjà dans la campagne, actif ou non, n'est pas recréé. Son libellé court est le début du texte (60 caractères), comme à l'import de la bibliothèque. Un hook LIBRE est une direction plutôt qu'une phrase : `texte` devient l'exemple principal, la créatrice tourne sa propre formulation, et les vues restent comptées sur ce hook.",
+      "MODIFIE les scripts : ajoute des hooks (phrases d'ouverture) à une campagne. Ils sont créés DÉSACTIVÉS par défaut : aucun tirage ne les sert tant qu'une personne ne les a pas relus et activés (écran de la campagne, ou `activer_briques`). Un hook dont le texte existe déjà dans la campagne, actif ou non, n'est pas recréé. Son libellé court est le début du texte (60 caractères), comme à l'import de la bibliothèque. Un hook LIBRE est une direction plutôt qu'une phrase : `texte` devient l'exemple principal, le créateur tourne sa propre formulation, et les vues restent comptées sur ce hook.",
     inputSchema: {
       type: "object",
       properties: {
@@ -97,11 +97,11 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
           items: {
             type: "object",
             properties: {
-              texte: { type: "string", description: "Le texte du hook, tel que la créatrice le dira — l'exemple principal si le hook est libre." },
+              texte: { type: "string", description: "Le texte du hook, tel que le créateur le dira — l'exemple principal si le hook est libre." },
               consigne: { type: "string", description: "Consigne de tournage lue sous ce hook (facultatif)." },
               libre: {
                 type: "boolean",
-                description: "true = hook LIBRE : la créatrice reformule avec ses mots. Implicite dès qu'une `direction` ou des `exemples` sont donnés.",
+                description: "true = hook LIBRE : le créateur reformule avec ses mots. Implicite dès qu'une `direction` ou des `exemples` sont donnés.",
               },
               direction: { type: "string", description: "Hook libre : l'idée à garder, lue au-dessus des exemples (facultatif)." },
               exemples: {
@@ -150,7 +150,7 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
           items: {
             type: "object",
             properties: {
-              texte: { type: "string", description: "Le texte, tel que la créatrice le dira." },
+              texte: { type: "string", description: "Le texte, tel que le créateur le dira." },
               consigne: { type: "string", description: "Consigne de tournage (facultatif)." },
             },
             required: ["texte"],
@@ -168,7 +168,7 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
     name: "ajouter_notifs",
     title: "Ajouter des notifs à une campagne",
     description:
-      "MODIFIE les scripts : ajoute des notifs à une campagne — le texte que la créatrice affiche à l'écran comme une notification, une par vidéo, tiré en rotation. Créées DÉSACTIVÉES par défaut, comme les hooks (`activer_briques`, role notif, pour les allumer). Une notif dont le texte existe déjà dans la campagne n'est pas recréée. Elles ne partent que si la campagne a « Notif dans la vidéo » allumée (`allumer_notif`).",
+      "MODIFIE les scripts : ajoute des notifs à une campagne — le texte que le créateur affiche à l'écran comme une notification, une par vidéo, tiré en rotation. Créées DÉSACTIVÉES par défaut, comme les hooks (`activer_briques`, role notif, pour les allumer). Une notif dont le texte existe déjà dans la campagne n'est pas recréée. Elles ne partent que si la campagne a « Notif dans la vidéo » allumée (`allumer_notif`).",
     inputSchema: {
       type: "object",
       properties: {
@@ -347,7 +347,7 @@ export const OUTILS_ECRITURE_SCRIPTS: readonly McpTool[] = [
     name: "classer_campagne",
     title: "Classer une campagne parlé ou muet",
     description:
-      "MODIFIE les scripts : classe une campagne pour le Pilote des missions (`piloter_missions`), comme le sélecteur de l'écran Pilote. « parle » = haut du tunnel, face caméra, le créneau de midi ; « muet » = réaction + démo, bas du tunnel, le créneau du soir ; « aucun » = hors du pilote. Une campagne non classée ne reçoit aucun créneau : ses créatrices restent vides de ce côté-là. Les missions déjà assignées ne bougent pas.",
+      "MODIFIE les scripts : classe une campagne pour le Pilote des missions (`piloter_missions`), comme le sélecteur de l'écran Pilote. « parle » = haut du tunnel, face caméra, le créneau de midi ; « muet » = réaction + démo, bas du tunnel, le créneau du soir ; « aucun » = hors du pilote. Une campagne non classée ne reçoit aucun créneau : ses créateurs restent vides de ce côté-là. Les missions déjà assignées ne bougent pas.",
     inputSchema: {
       type: "object",
       properties: {

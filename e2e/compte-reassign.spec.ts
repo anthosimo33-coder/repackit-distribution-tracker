@@ -201,7 +201,7 @@ test.describe("Comptes — réassignation de créatrice", () => {
         id: target.accountId,
         creatorId: null,
       }),
-    ).rejects.toThrow(/rattaché à une créatrice/i);
+    ).rejects.toThrow(/rattaché à un créateur/i);
     // Lever le mode DANS le même appel est en revanche accepté → compte interne.
     await admin.mutation(api.comptes.updateCompte, {
       id: target.accountId,
@@ -223,7 +223,7 @@ test.describe("Comptes — réassignation de créatrice", () => {
         id: target.accountId,
         managedByAdmin: true,
       }),
-    ).rejects.toThrow(/rattaché à une créatrice/i);
+    ).rejects.toThrow(/rattaché à un créateur/i);
 
     // 5c. CROSS-TENANT : rattacher le compte à une créatrice d'un AUTRE projet
     //     → REJET (sinon fuite d'un compte vers un autre tenant).

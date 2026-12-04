@@ -72,7 +72,7 @@ export function MarketDetailSheet({
               <Paires
                 items={[
                   ["Revenu net", argent(marche.revenueNet)],
-                  ["Coût créatrices", marche.cost === 0 ? "aucun" : cout(marche.cost)],
+                  ["Coût créateurs", marche.cost === 0 ? "aucun" : cout(marche.cost)],
                   ["Retour", marche.retour === null ? "—" : ratioFr(marche.retour)],
                   [
                     "Remboursé",
@@ -173,7 +173,7 @@ export function MarketDetailSheet({
             <Section titre="Ce qu'on y met" dernier>
               <Paires
                 items={[
-                  ["Créatrices qui le visent", marche.creators === 0 ? "aucune" : formatNumber(marche.creators)],
+                  ["Créateurs qui le visent", marche.creators === 0 ? "aucune" : formatNumber(marche.creators)],
                   ["Vidéos publiées", formatNumber(marche.videos)],
                   ["Visiteurs", formatNumber(marche.visitors)],
                   [
