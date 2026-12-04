@@ -165,9 +165,10 @@ test("grille par vidéo : rétroactive sur le non-payé, promo seule, gelée au 
     },
   ]);
 
-  // ÉCRAN « Mes paiements » (vue admin de l'espace, même écran) : sous la
-  // ligne de bonus, le nom de la vidéo et un lien vers SON post.
-  await page.goto(`/admin/voir/e2e-test/${creator.creatorId}/paiements`);
+  // ÉCRAN Gains (vue admin de l'espace, même écran), relevé du cycle ouvert :
+  // sous la ligne de bonus, le nom de la vidéo et un lien vers SON post.
+  await page.goto(`/admin/voir/e2e-test/${creator.creatorId}/gains`);
+  await page.getByTestId("gains-how").click();
   const refs = page.getByTestId("bonus-video-ref");
   await expect(refs).toHaveCount(1);
   await expect(refs).toContainText(`[E2E_TEST] Format bonus vidéo ${ts}`);

@@ -289,21 +289,11 @@
     },
     "progression": {
       "nextTier": "Próximo nível",
-      "allUnlocked": "Todos os níveis desbloqueados 🎉",
-      "ladder": "Escada de recompensas",
-      "noTiers": "Ainda não há níveis de recompensa neste projeto.",
       "unlocked": "Desbloqueado",
-      "inProgress": "Em andamento",
       "victories": "Suas conquistas",
-      "back": "Voltar",
-      "title": "Meu progresso",
-      "empty": "Seu progresso vai aparecer aqui assim que você tiver as primeiras visualizações.",
       "cumulViews": "Visualizações acumuladas",
       "viewsToGo": "{count, plural, one {Falta só {views} visualização.} other {Faltam só {views} visualizações.}}",
-      "subtitle": "Suas visualizações acumuladas desbloqueiam as recompensas de {project}.",
-      "thresholdViews": "{views} visualizações",
-      "unlockedOn": " · desbloqueado em {date}",
-      "cashUnlocked": "+ {amount} desbloqueados"
+      "thresholdViews": "{views} visualizações"
     },
     "script": {
       "copyDescription": "Copiar a descrição",
@@ -565,18 +555,9 @@
       "bonusTiers": "Bônus por níveis (visualizações acumuladas)",
       "subtotal": "Subtotal da tabela",
       "total": "Total",
-      "dueThisCycle": "A receber neste ciclo",
-      "dueForCycle": "A receber pelo ciclo atual ({range})",
-      "seeProgress": "Ver meus níveis",
       "liveDetail": "Detalhe (em tempo real)",
       "pending": "Pendente",
-      "title": "Meus pagamentos",
       "firstPayHint": "Seu primeiro pagamento começa depois da sua primeira publicação.",
-      "currentCycle": "Detalhe do ciclo atual",
-      "noVideoCycle": "Nenhum vídeo publicado neste ciclo por enquanto.",
-      "history": "Histórico",
-      "paidIn": "{days, plural, one {Pago em # dia (em {date})} other {Pago em # dias (em {date})}}",
-      "nextPayout": "Próximo pagamento em {date}",
       "line": {
         "fixed": "{count, plural, one {Fixo — # vídeo publicado} other {Fixo — # vídeos publicados}}",
         "cpm": "CPM — {views} visualizações contabilizadas",
@@ -590,21 +571,13 @@
         "videoBonus": "Bônus por vídeo — {views} visualizações",
         "videoBonusCarried": "Bônus por vídeo transferido — {views} visualizações"
       },
-      "tiersTitle": "🏆 Níveis de recompensa",
-      "cumulViews": "{views} visualizações acumuladas",
-      "viewsBefore": "{count, plural, one {Falta só {views} visualização para {reward}.} other {Faltam só {views} visualizações para {reward}.}}",
-      "paidLabel": "Pago",
-      "paidOn": "Pago em {date}",
       "cancelledLabel": "Cancelado",
-      "cancelledCycle": "Este ciclo foi cancelado.",
-      "rewardFallback": "Recompensa",
       "preCapNotice": "Remuneração calculada em {paid}, antes de o limite de 30 dias entrar em vigor (em {effective}). As visualizações obtidas depois de 30 dias ainda contam.",
       "fixeSeuil": {
         "gauge": "{done} / {target} visualizações",
         "locked": "O fixo do mês é liberado com {target} visualizações acumuladas nos seus vídeos do mês.",
         "unlocked": "Meta atingida: o fixo do mês está garantido."
       },
-      "seeGrid": "Ver minha tabela",
       "videoBonusCarriedHint": "Vídeo de um ciclo já pago: este nível foi atingido depois do pagamento, por isso é pago neste ciclo.",
       "fixeMin": {
         "title": "{count, plural, one {# vídeo com menos de {views} visualizações — sem fixo} other {# vídeos com menos de {views} visualizações — sem fixo}}",
@@ -882,28 +855,72 @@
     },
     "gains": {
       "title": "Ganhos",
-      "subtitle": "O que você ganhou e o que está por vir.",
-      "cycle": "Ciclo de {range}",
       "split": {
         "fixed": "Fixo",
         "views": "Visualizações",
         "bonus": "Bônus"
       },
-      "detail": "Ver o detalhe e o histórico",
       "tiersTitle": "Níveis de bônus",
       "toGo": "Faltam {views} visualizações",
       "rankingTitle": "Ranking do ciclo",
-      "videosTitle": "Seus vídeos",
-      "videosAll": "Todos os meus vídeos",
-      "views": "{views} visualizações",
       "contract": {
         "title": "Meu contrato",
-        "fixe": "{amount} / {count, plural, one {# vídeo} other {# vídeos}}",
-        "cpm": "{amount} / 1.000 visualizações",
-        "bonus": "Bônus de até {amount} / vídeo"
+        "perVideo": "{amount} por vídeo",
+        "perThousand": "{amount} a cada 1.000 visualizações",
+        "tiers": "{count, plural, one {nível a {list} visualizações} other {níveis a {list} visualizações}}",
+        "fixed": "Por vídeo publicado",
+        "fixedMin": "Por vídeo publicado, a partir de {views} visualizações",
+        "cap": "Máximo por vídeo (fixo + visualizações)",
+        "tier": "Um vídeo passa de {views} visualizações",
+        "target": "Meta do ciclo",
+        "targetValue": "{count, plural, one {# vídeo} other {# vídeos}}",
+        "seuil": "O fixo é liberado com",
+        "seuilValue": "{views} visualizações no ciclo",
+        "payout": "Pagamento",
+        "payoutValue": "no fim de cada ciclo",
+        "signed": "Meu contrato assinado",
+        "otherTerms": "Uma parte dos vídeos deste ciclo continua paga com as suas condições anteriores.",
+        "rule": {
+          "platformsAdd": "As visualizações de todas as plataformas de um mesmo vídeo se somam (TikTok + Instagram…).",
+          "window30": "Só contam as visualizações dos primeiros 30 dias após a publicação.",
+          "warmupNoBonus": "Os posts de aquecimento não contam para os bônus.",
+          "highestTierOnly": "Um vídeo recebe o nível mais alto que atinge: os níveis não se somam.",
+          "tiersAdd": "Os níveis atingidos por um vídeo se somam.",
+          "capPerVideo": "Fixo + visualizações: no máximo {amount} por vídeo. Os bônus vêm por fora."
+        },
+        "cpm": "A cada 1.000 visualizações"
       },
       "victoriesAll": "Ver tudo",
-      "victoriesLess": "Ver menos"
+      "victoriesLess": "Ver menos",
+      "current": "Ciclo atual",
+      "paidOn": "Pago em {date}",
+      "nextPayout": "Próximo pagamento em {date}",
+      "fixeVideos": "{done, plural, one {# vídeo publicado} other {# vídeos publicados}} de {target}",
+      "fixeLocked": "O fixo é liberado com {target} visualizações no ciclo: {done} até agora.",
+      "underMin": "{count, plural, one {# vídeo abaixo de {views} visualizações não conta para o fixo.} other {# vídeos abaixo de {views} visualizações não contam para o fixo.}}",
+      "cpmRate": "{amount} a cada 1.000 visualizações",
+      "bonusVideos": "{count, plural, one {# vídeo passou de {views} visualizações} other {# vídeos passaram de {views} visualizações}}",
+      "bonusVideosAny": "{count, plural, one {# vídeo atingiu um nível} other {# vídeos atingiram um nível}}",
+      "bonusNone": "Um vídeo com {views} visualizações: +{amount}",
+      "how": "Como é calculado",
+      "next": {
+        "label": "Próximo nível",
+        "title": "Seu vídeo de {date} a {views} visualizações",
+        "progress": "{done} visualizações de {target}"
+      },
+      "videos": {
+        "title": "Meus vídeos",
+        "all": "Os {count}",
+        "less": "Menos",
+        "empty": "Seus vídeos publicados vão aparecer aqui, com o que cada um rende.",
+        "line": "{date} · {views} visualizações",
+        "linePending": "{date} · visualizações em cálculo"
+      },
+      "payouts": {
+        "title": "Pagamentos",
+        "videos": "{count, plural, one {# vídeo} other {# vídeos}}",
+        "tiers": "{count, plural, one {# nível} other {# níveis}}"
+      }
     },
     "moi": {
       "title": "Eu",
@@ -973,50 +990,6 @@
     "install": {
       "title": "Instalar o app",
       "iosHint": "Toque em Compartilhar e depois em “Adicionar à Tela de Início”."
-    },
-    "contrat": {
-      "title": "Meu contrato",
-      "subtitle": "O que você ganha e como é calculado.",
-      "noTerms": "Sua tabela ainda não está vinculada ao seu perfil. A equipe está cuidando disso: ela vai aparecer aqui.",
-      "otherTerms": "Parte dos vídeos deste ciclo continua sendo paga pelas suas condições anteriores. O detalhe está em «Meus pagamentos».",
-      "fixe": {
-        "label": "Fixo por ciclo de 30 dias",
-        "forVideos": "{count, plural, one {por # vídeo} other {por # vídeos}}",
-        "perVideo": "ou seja, {amount} por vídeo publicado",
-        "seuil": "Liberado a partir de {views} visualizações acumuladas nos seus vídeos do ciclo.",
-        "progress": "{done} / {target} neste ciclo",
-        "earned": "{amount} garantidos",
-        "locked": "{done} / {target} visualizações para liberar",
-        "minPerVideo": "Cada vídeo precisa de pelo menos {views} visualizações para receber o fixo.",
-        "underMin": "{count, plural, one {# vídeo abaixo do mínimo de visualizações, sem fixo} other {# vídeos abaixo do mínimo de visualizações, sem fixo}}"
-      },
-      "cpm": {
-        "label": "Suas visualizações",
-        "rate": "{amount} a cada 1.000 visualizações",
-        "cap": "Um vídeo rende no máximo {amount} (fixo + visualizações)."
-      },
-      "bonus": {
-        "label": "Bônus por vídeo",
-        "tier": "{views} visualizações",
-        "toNext": "faltam {views}",
-        "best": "Seu melhor vídeo neste ciclo: {title}, {views} visualizações",
-        "bestNoTitle": "Seu melhor vídeo neste ciclo: {views} visualizações",
-        "none": "Nenhum vídeo atingiu ainda o primeiro nível neste ciclo."
-      },
-      "cumul": {
-        "label": "Níveis sobre suas visualizações acumuladas",
-        "link": "Ver meus níveis"
-      },
-      "rules": {
-        "title": "As regras",
-        "platformsAdd": "As visualizações de todas as plataformas de um mesmo vídeo se somam (TikTok + Instagram…).",
-        "window30": "Só contam as visualizações dos primeiros 30 dias após a publicação.",
-        "warmupNoBonus": "Os posts de aquecimento não contam para os bônus.",
-        "highestTierOnly": "Um vídeo recebe o nível mais alto que atinge: os níveis não se somam.",
-        "tiersAdd": "Os níveis atingidos por um vídeo se somam.",
-        "capPerVideo": "Fixo + visualizações: no máximo {amount} por vídeo. Os bônus vêm por fora.",
-        "paidEvery30": "Pagamento no fim de cada ciclo de 30 dias."
-      }
     },
     "publish": {
       "title": "{count, plural, one {Publique na sua conta} =2 {Publique nas suas duas contas} other {Publique nas suas # contas}}",

@@ -267,7 +267,6 @@
     "components/portal/ViewAsLocale.tsx",
     "components/portal/ViewAsProvider.tsx",
     "components/portal/ViewAsShell.tsx",
-    "components/portal/screens/ContratScreen.tsx",
     "components/pricing/ApplyPricingDialog.tsx",
     "components/pricing/FxRatesPanel.tsx",
     "components/pricing/PricingCreatorsDialog.tsx",

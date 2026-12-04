@@ -110,7 +110,7 @@ test.describe("View-as — la preview parle la langue de la personne observée",
 
     // ── L'ADMIN (session FR) ouvre la preview ────────────────────────────────
     const base = viewAsBase(E2E_PROJECT_SLUG, creatorId);
-    await page.goto(`${base}/paiements`);
+    await page.goto(`${base}/gains`);
 
     // Le BANDEAU reste en français : il s'adresse à l'admin, pas à l'observée.
     await expect(page.getByTestId("view-as-banner")).toContainText(
@@ -120,8 +120,9 @@ test.describe("View-as — la preview parle la langue de la personne observée",
 
     // Le CONTENU est en anglais — titre d'écran et nav.
     await expect(
-      page.getByRole("heading", { name: "My payments" }),
-    ).toBeVisible({ timeout: 20_000 });
+      page.getByRole("heading", { level: 1, name: "Earnings" }),
+    ).toBeAttached({ timeout: 20_000 });
+    await expect(page.getByTestId("gains-cycle")).toContainText("Current cycle");
     // Nav à quatre onglets : « Me » en anglais…
     await expect(
       page.getByRole("link", { name: "Me", exact: true }).first(),
@@ -129,10 +130,10 @@ test.describe("View-as — la preview parle la langue de la personne observée",
     // …et le libellé français du même onglet n'est nulle part.
     await expect(page.getByText("Moi", { exact: true })).toHaveCount(0);
 
-    // Le FORMAT suit aussi : séparateur décimal anglais, jamais la virgule.
-    const due = page.getByTestId("due-now");
-    await expect(due).toContainText("15.00", { timeout: 20_000 });
-    await expect(due).not.toContainText("15,00");
+    // Le FORMAT suit aussi : la date du versement s'écrit à l'anglaise
+    // (« Paid on January 3 »), jamais « 3 janvier ».
+    await expect(page.getByTestId("gains-due")).toHaveText("15", { timeout: 20_000 });
+    await expect(page.getByTestId("gains-payout-date")).toHaveText(/^Paid on [A-Z][a-z]+ \d{1,2}$/);
 
     // ── Le sélecteur de langue de l'ADMIN n'est PAS rendu en observation ─────
     // Il vit dans `Sidebar`, montée par `SidebarLayout`, lui-même monté par le

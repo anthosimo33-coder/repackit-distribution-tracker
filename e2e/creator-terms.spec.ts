@@ -23,7 +23,7 @@ const DAY = 86_400_000;
  *     sur un CPM à 0) et rappelle les règles qui s'y appliquent ;
  *   - la position du cycle vient du moteur de paie : la meilleure vidéo, le
  *     palier franchi, ce qu'il manque pour le suivant ;
- *   - on y arrive depuis Gains (carte) et depuis Mes paiements (lien).
+ *   - il vit replié dans Gains ; /contrat et Mon profil y mènent, ouvert.
  *
  * Forme de la prod : le barème de Juliette (fixe 700 / 60 vidéos, CPM 0, grille
  * par vidéo non cumulable), une vidéo relevée à un nombre de vues non rond.
@@ -148,54 +148,60 @@ test("Mon contrat : le barème de la fiche, sa position, et les portes d'entrée
     likes: 3_982,
   });
 
-  // ── ÉCRAN « Mon contrat » (vue admin de l'espace, même écran) ─────────────
+  // ── « Mon contrat », dans Gains (vue admin de l'espace, même écran) ──────
+  // /contrat renvoie sur Gains, contrat ouvert (axe 5 : une seule page argent).
   const base = `/admin/voir/e2e-test/${a.creatorId}`;
   await page.goto(`${base}/contrat`);
-  await expect(page.getByRole("heading", { level: 1, name: "Mon contrat" })).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(page).toHaveURL(new RegExp(`${base}/gains#contrat$`));
+  const contrat = page.getByTestId("gains-contract-open");
+  await expect(contrat).toBeVisible({ timeout: 20_000 });
 
-  const fixe = page.getByTestId("terms-fixe");
-  await expect(fixe).toContainText("700");
-  await expect(fixe).toContainText("pour 60 vidéos");
-  await expect(fixe).toContainText("11,67");
-  await expect(fixe).toContainText("1 / 60 ce cycle");
-  // CPM à 0 : pas de bloc « vues », pas de règle de plafond.
-  await expect(page.getByTestId("terms-cpm")).toHaveCount(0);
-
-  const grille = page.getByTestId("terms-video-bonus");
-  await expect(grille.locator('li[data-state="done"]')).toHaveCount(3);
-  const prochain = grille.locator('li[data-state="next"]');
-  await expect(prochain).toHaveCount(1);
-  await expect(prochain).toContainText("250 000 vues");
-  await expect(prochain).toContainText("encore 126 543");
-  await expect(page.getByTestId("terms-best-video")).toContainText(
-    `[E2E_TEST] Format contrat ${ts}, 123 457 vues`,
-  );
-
-  const regles = await page
-    .getByTestId("terms-rules")
-    .locator("li[data-rule]")
-    .evaluateAll((els) => els.map((e) => e.getAttribute("data-rule")));
-  expect(regles).toEqual([
-    "platformsAdd",
-    "window30",
-    "warmupNoBonus",
-    "highestTierOnly",
-    "paidEvery30",
+  const lignes = contrat.getByTestId("gains-contract-row");
+  expect(await lignes.evaluateAll((els) => els.map((e) => e.getAttribute("data-row")))).toEqual([
+    "fixed",
+    "tier",
+    "tier",
+    "tier",
+    "tier",
+    "tier",
+    "tier",
+    "target",
+    "payout",
   ]);
+  // 700 pour 60 vidéos = 11,67 par vidéo publiée ; CPM à 0 : pas de ligne « vues ».
+  await expect(lignes.nth(0)).toContainText("Par vidéo publiée");
+  await expect(lignes.nth(0)).toContainText("11,67");
+  await expect(lignes.nth(1)).toContainText("Une vidéo passe 10 k vues");
+  await expect(lignes.nth(6)).toContainText("Une vidéo passe 1 M vues");
+  await expect(lignes.nth(6)).toContainText("+400");
+  await expect(lignes.nth(7)).toContainText("60 vidéos");
+
+  const regles = await contrat
+    .getByTestId("gains-contract-rule")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("data-rule")));
+  expect(regles).toEqual(["platformsAdd", "window30", "warmupNoBonus", "highestTierOnly"]);
   await expect(page.getByText(nomInterne)).toHaveCount(0);
 
-  // ── PORTES D'ENTRÉE : la carte de Gains, le lien de Mes paiements ─────────
-  await page.goto(`${base}/gains`);
-  const carte = page.getByTestId("gains-contract");
-  await expect(carte).toContainText("700 / 60 vidéos");
-  await expect(carte).toContainText("Bonus jusqu'à 400 / vidéo");
-  await carte.click();
-  await expect(page).toHaveURL(new RegExp(`${base}/contrat$`));
+  // Replié, le contrat se résume en une ligne.
+  await page.getByTestId("gains-contract").click();
+  const resume = page.getByTestId("gains-contract");
+  await expect(resume).toHaveAttribute("aria-expanded", "false");
+  await expect(resume).toContainText("11,67");
+  await expect(resume).toContainText("par vidéo");
+  await expect(resume).toContainText("paliers à 10 k, 50 k, 100 k, 250 k, 500 k et 1 M vues");
 
-  await page.goto(`${base}/paiements`);
-  await expect(page.getByTestId("see-grid")).toHaveAttribute("href", `${base}/contrat`);
+  // ── SA POSITION : le fixe du cycle et la vidéo la plus proche d'un palier ──
+  await expect(page.getByTestId("gains-fixe")).toContainText("1 vidéo publiée sur 60");
+  await expect(page.getByTestId("gains-bonus")).toContainText("1 vidéo a passé 10 k vues");
+  // Paliers non cumulables : à 250 k, la vidéo passe de 80 à 150, soit +70.
+  const prochain = page.getByTestId("gains-next-tier");
+  await expect(prochain).toContainText("à 250 k vues");
+  await expect(prochain).toContainText("+70");
+  await expect(prochain).toContainText(/123\s457 vues sur 250\s000/);
+
+  // ── PORTE D'ENTRÉE : Mon profil mène au contrat ouvert ────────────────────
+  await page.goto(`${base}/profil`);
+  await expect(page.getByTestId("profil-see-terms")).toHaveAttribute("href", `${base}/gains#contrat`);
 
   await admin.mutation(api.assignments.cleanupTestAssignments, { secret: E2E_SECRET });
 });
