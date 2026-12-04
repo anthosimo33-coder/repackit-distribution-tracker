@@ -55,10 +55,14 @@ function currentStep(
 export function MissionStepper({
   status,
   noReview = false,
+  linked,
 }: {
   status: string;
   /** Mission publiée sans validation (`reviewSkippedFrom` posé). */
   noReview?: boolean;
+  /** Liens collés / plateformes visées : « 1/2 Publiée » pendant la publication
+   *  une plateforme à la fois. */
+  linked?: { done: number; total: number };
 }) {
   const t = useTranslations("portal.mission.step");
   const cur = currentStep(status, noReview);
@@ -73,7 +77,12 @@ export function MissionStepper({
     >
       {steps.map((key, i) => {
         const state = cur.done || i < cur.index ? "done" : i === cur.index ? "now" : "todo";
-        const label = cur.done && i === steps.length - 1 ? t("done") : t(key);
+        // À moitié publiée : l'étape dit « 1/2 Publiée » plutôt que « 3 Publier ».
+        const part =
+          state === "now" && key === "publish" && linked && linked.done > 0 && linked.total > 1
+            ? `${linked.done}/${linked.total}`
+            : null;
+        const label = (cur.done && i === steps.length - 1) || part ? t("done") : t(key);
         return (
           <li key={key} className={cn("flex items-center gap-2", i < steps.length - 1 && "flex-1")}>
             <span
@@ -87,13 +96,14 @@ export function MissionStepper({
             >
               <span
                 className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                  "flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                  part && "px-1.5",
                   state === "done" && "bg-emerald-500 text-white",
                   state === "now" && "bg-primary text-primary-foreground ring-4 ring-primary/15",
                   state === "todo" && "border-2 border-slate-200 text-slate-400",
                 )}
               >
-                {state === "done" ? <CheckIcon className="size-3.5" strokeWidth={3} /> : i + 1}
+                {state === "done" ? <CheckIcon className="size-3.5" strokeWidth={3} /> : (part ?? i + 1)}
               </span>
               <span className="whitespace-nowrap">{label}</span>
             </span>

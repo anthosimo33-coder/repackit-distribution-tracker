@@ -31,14 +31,13 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { winnerSlots, type WinnerRule } from "@/convex/challengeScore";
 
 /**
- * LE BLOC DÉFI — la première chose qu'une participante voit en haut de son
- * espace.
+ * LE BLOC DÉFI — sur l'accueil d'une participante.
  *
  * ── Placement ────────────────────────────────────────────────────────────────
- * Sous `TodayPostBanner`, au-dessus du reste. Un retard caché sous un défi reste
- * un retard : `CatchUpBanner` et le post du jour gardent la priorité, parce
- * qu'ils demandent une action qui n'attend pas. Le défi, lui, est une
- * opportunité — il mérite d'être VU, pas de couvrir une échéance.
+ * Sous la carte et la journée (cf DashboardScreen). Un retard caché sous un défi
+ * reste un retard : la mission à faire garde la priorité, parce qu'elle demande
+ * une action qui n'attend pas. Le défi, lui, est une opportunité — il mérite
+ * d'être VU, pas de couvrir une échéance.
  *
  * ── Ce que ce bloc dit, et dans cet ordre ────────────────────────────────────
  * 1. ce qu'il y a à gagner et pour qui ;

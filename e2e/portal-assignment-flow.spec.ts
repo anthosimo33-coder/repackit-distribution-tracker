@@ -74,11 +74,11 @@ test.describe("Portail créateur — boucle assignment", () => {
       dueDate: ts - 2 * 86_400_000,
     });
 
-    // Dashboard : l'assignment ressort dans « À produire » + badge En retard.
+    // Accueil (axe 3) : l'assignment est LA carte, à tourner, avec son échéance.
     await expect(page.getByText(`${formatName}`)).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByText("En retard").first()).toBeVisible();
+    await expect(page.getByTestId("home-next-pill")).toContainText("À tourner");
 
     // Ouvre la fiche brief.
     await page.getByText(`${formatName}`).first().click();

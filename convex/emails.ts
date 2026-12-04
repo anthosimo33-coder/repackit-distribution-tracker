@@ -27,6 +27,7 @@ import {
   nudgeEmailCopy,
   cancelledEmailCopy,
   reminderEmailCopy,
+  publishDayEmailCopy,
   emailDate,
   emailAmount,
   teamMessageCopy,
@@ -36,6 +37,18 @@ import {
   buildReminderEmail,
   groupRemindersByRecipient,
 } from "./reminderGrouping";
+import {
+  buildPublishReminderEmail,
+  FALLBACK_ZONE,
+  groupPublishReminders,
+  localHour,
+  reminderKindAt,
+  type PublishReminderKind,
+} from "./publishReminders";
+import { creatorZoneOnly } from "./creatorTimezone";
+import { isPlannedToday } from "./calendarStatus";
+import { missionLabelFor } from "./missionLabel";
+import { resolveCreatorKind } from "./roles";
 
 /**
  * Notifications EMAIL (Resend) — 5 événements : invitation créateur, vidéo
@@ -729,5 +742,153 @@ export const runDeadlineReminders = internalAction({
       skipped,
       failed,
     };
+  },
+});
+
+// ─── 6. Jour de publication : 9 h, puis 20 h s'il manque un lien (cron) ─────
+
+/**
+ * Missions À PUBLIER prévues aujourd'hui dont la créatrice est, À CET INSTANT,
+ * à 9 h ou à 20 h dans SON fuseau — et pas encore relancées pour ce moment-là.
+ * Cf convex/publishReminders.ts. Requête par projet sur `to_publish` seul
+ * (index by_project_status) : une poignée de lignes, lue une fois par heure.
+ *
+ * Écartées : les comptes gérés par l'équipe (elle ne publie pas), les talents
+ * et clippeurs (autre espace, autre geste), les missions sans jour prévu.
+ */
+export const listPublishReminderTargets = internalQuery({
+  args: { now: v.number() },
+  handler: async (ctx, { now }) => {
+    const projects = await ctx.db.query("projects").collect();
+    const out: {
+      assignmentId: Id<"assignments">;
+      email: string;
+      name: string;
+      locale: string | null;
+      missionLabel: string | null;
+      missing: string[];
+      kind: PublishReminderKind;
+    }[] = [];
+    const creators = new Map<string, { c: Doc<"creators">; zone: string } | null>();
+    for (const project of projects) {
+      const rows = await ctx.db
+        .query("assignments")
+        .withIndex("by_project_status", (q) =>
+          q.eq("projectId", project._id).eq("status", "to_publish"),
+        )
+        .collect();
+      for (const a of rows) {
+        if (a.managedByAdmin === true || a.postDate === undefined) continue;
+        const missing = (a.targets ?? [])
+          .filter((t) => t.publishedUrl === undefined && t.publicationId === undefined)
+          .map((t) => t.platform);
+        if (missing.length === 0) continue;
+        const key = a.creatorId as string;
+        if (!creators.has(key)) {
+          const c = await ctx.db.get(a.creatorId);
+          creators.set(
+            key,
+            c && resolveCreatorKind(c.kind) === "partner"
+              ? { c, zone: (await creatorZoneOnly(ctx, a.creatorId)) ?? FALLBACK_ZONE }
+              : null,
+          );
+        }
+        const entry = creators.get(key);
+        if (!entry) continue;
+        const kind = reminderKindAt(localHour(now, entry.zone));
+        if (kind === null) continue;
+        if (!isPlannedToday(a.postDate, now, entry.zone)) continue;
+        const sent =
+          kind === "morning" ? a.publishDayReminderSentAt : a.publishEveningReminderSentAt;
+        if (sent !== undefined) continue;
+        const label = await missionLabelFor(ctx, a);
+        // Le HOOK d'abord, comme dans ses listes : « tu publies « Il like ses
+        // photos à 2 h » » se reconnaît, le nom de campagne non.
+        const titre = label.hook ?? label.formatName;
+        out.push({
+          assignmentId: a._id,
+          email: entry.c.email,
+          name: entry.c.name,
+          locale: entry.c.locale ?? null,
+          // « — » = format introuvable : le repli « ta vidéo » se lit mieux.
+          missionLabel: titre === "—" ? null : titre,
+          missing,
+          kind,
+        });
+      }
+    }
+    return out;
+  },
+});
+
+/** Marqueur anti-spam du rappel de publication. Posé APRÈS l'envoi. */
+export const markPublishReminderSent = internalMutation({
+  args: {
+    assignmentId: v.id("assignments"),
+    kind: v.union(v.literal("morning"), v.literal("evening")),
+    at: v.number(),
+  },
+  handler: async (ctx, { assignmentId, kind, at }) => {
+    const a = await ctx.db.get(assignmentId);
+    if (!a) return;
+    await ctx.db.patch(
+      assignmentId,
+      kind === "morning" ? { publishDayReminderSentAt: at } : { publishEveningReminderSentAt: at },
+    );
+  },
+});
+
+/**
+ * Cron HORAIRE : chaque créatrice reçoit ses rappels à SON 9 h et à SON 20 h.
+ * Un message par créatrice et par moment, qui liste ses missions du jour. Un
+ * envoi échoué ne pose pas le marqueur — mais l'heure suivante ne correspond
+ * plus : le rappel est perdu, pas doublé (préférable à un « 20 h » reçu à 23 h).
+ */
+export const runPublishReminders = internalAction({
+  args: {},
+  handler: async (ctx): Promise<ReminderSummary> => {
+    const cfg = emailConfig();
+    if (!cfg) {
+      warnDisabled("rappel du jour de publication");
+      return { ok: false, candidates: 0, sent: 0, skipped: 0, failed: 0 };
+    }
+    const now = Date.now();
+    const targets = await ctx.runQuery(internal.emails.listPublishReminderTargets, { now });
+    let sent = 0;
+    let skipped = 0;
+    let failed = 0;
+    const groups = groupPublishReminders(targets).slice(0, REMINDER_MAX_PER_RUN);
+    for (const g of groups) {
+      if (isNonNotifiableRecipient(g.email, g.name)) {
+        skipped += g.items.length;
+        continue;
+      }
+      const mail = buildPublishReminderEmail(g, publishDayEmailCopy(g.locale), cfg.appBaseUrl);
+      const html = renderEmail({
+        title: mail.subject,
+        bodyHtml: mail.bodyHtml,
+        cta: { label: mail.ctaLabel, url: mail.ctaUrl },
+      });
+      const res = await deliver(cfg, "rappel du jour de publication", g.email, mail.subject, html);
+      if (res.ok) {
+        for (const t of g.items) {
+          await ctx.runMutation(internal.emails.markPublishReminderSent, {
+            assignmentId: t.assignmentId,
+            kind: t.kind,
+            at: now,
+          });
+        }
+        sent += g.items.length;
+      } else {
+        failed += g.items.length;
+      }
+    }
+    if (targets.length > 0) {
+      console.info(
+        `[emails] rappels du jour de publication : ${groups.length} message(s), ` +
+          `${sent} mission(s), ${skipped} ignorée(s), ${failed} en échec.`,
+      );
+    }
+    return { ok: true, candidates: targets.length, sent, skipped, failed };
   },
 });

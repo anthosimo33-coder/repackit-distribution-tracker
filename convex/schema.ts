@@ -2577,6 +2577,19 @@ export default defineSchema({
      * différence.
      */
     freeScript: v.optional(v.string()),
+    /**
+     * HOOK — le premier paragraphe du texte FIGÉ du combo, ramené sur une ligne
+     * (cf `hookDuTexte`). C'est le TITRE de la mission dans les listes de la
+     * créatrice : toutes ses missions d'une campagne portaient le même nom.
+     *
+     * Une copie dérivée, posée par `convex/assignmentScriptText` à CHAQUE
+     * écriture du texte (le seul module qui l'écrit) : lire le texte entier par
+     * mission pour en tirer une ligne coûterait la lecture que la sortie des
+     * textes (#361) a supprimée. Absent = mission d'avant le champ
+     * (`migrations:poserLesHooks`) ou sans combo : la liste retombe sur le nom
+     * de campagne. Un défi le tire de `freeScript`, déjà dans le document.
+     */
+    scriptHook: v.optional(v.string()),
     // S2 — signature top-level du combo. Refonte : "hook:flux:cta" (3 segments)
     // pour les nouveaux ; "hook:corps:flux:cta" (4 segments) pour l'historique.
     // Espaces de clés DISJOINTS → index by_creator_combo pour l'anti-coordination
@@ -2735,6 +2748,11 @@ export default defineSchema({
     // 1er rappel ENVOYÉ, jamais réécrit → une mission ne génère qu'un rappel.
     // Optional : aucune migration, les assignments existants valent "jamais relancé".
     deadlineReminderSentAt: v.optional(v.number()),
+    // Rappels du JOUR DE PUBLICATION (e-mail, cf convex/publishReminders.ts) :
+    // le matin (9 h, heure de la créatrice) et à 20 h s'il manque un lien. Posés
+    // au 1er envoi réussi, jamais réécrits → un rappel de chaque, par mission.
+    publishDayReminderSentAt: v.optional(v.number()),
+    publishEveningReminderSentAt: v.optional(v.number()),
     // Horodatage du REFUS vidéo (posé par reviewVideoReject). Sert à repérer les
     // refus qui STAGNENT (créateur qui n'a pas re-soumis depuis X jours) dans la
     // file « à traiter ». Optional : les refus antérieurs n'en ont pas et ne

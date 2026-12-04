@@ -9,6 +9,7 @@ import {
   parisDayIndex,
   parisHour,
   representativePostedAt,
+  completedPostedAt,
   CALENDAR_STATUS_LABEL,
   type CalendarStatus,
 } from "./calendar-status";
@@ -359,6 +360,26 @@ describe("representativePostedAt", () => {
     expect(
       representativePostedAt({ targets: [{ publishedAt: null }] }),
     ).toBeNull();
+  });
+});
+
+describe("completedPostedAt — « faite » seulement quand TOUT est en ligne", () => {
+  const partial = { targets: [{ publishedAt: 100 }, { publishedAt: null }] };
+  it("une plateforme collée sur deux : pas encore faite", () => {
+    expect(completedPostedAt({ status: "to_publish", ...partial })).toBeNull();
+    // Le verrou, lui, voit déjà le premier post.
+    expect(representativePostedAt(partial)).toBe(100);
+  });
+  it("publiée ou payée : la date du premier lien", () => {
+    expect(
+      completedPostedAt({ status: "published", targets: [{ publishedAt: 300 }, { publishedAt: 100 }] }),
+    ).toBe(100);
+    expect(completedPostedAt({ status: "paid", targets: [], publishedAt: 42 })).toBe(42);
+  });
+  it("abandonnée après publication : garde la date (la liste admin l'affiche)", () => {
+    expect(completedPostedAt({ status: "cancelled", targets: [{ publishedAt: 100 }] })).toBe(100);
+    expect(completedPostedAt({ status: "cancelled", ...partial })).toBe(100);
+    expect(completedPostedAt({ status: "todo", targets: [{ publishedAt: null }] })).toBeNull();
   });
 });
 

@@ -129,6 +129,32 @@ export function representativePostedAt(a: {
 }
 
 /**
+ * La vidéo est-elle SORTIE PARTOUT ? `representativePostedAt`, sauf tant que la
+ * mission attend encore des liens (`to_publish`) : `null` alors. Tout autre
+ * statut garde la date du premier lien, comme avant l'axe 1 — une mission
+ * ABANDONNÉE après publication reste « publiée le … » dans la liste admin, et
+ * c'est ce qui y explique qu'elle ne se supprime pas (cf assignment-delete).
+ *
+ * POURQUOI DEUX NOTIONS. Depuis l'axe 1 (04/12/2026), la créatrice colle un lien
+ * PAR plateforme (convex/assignments `publishOneTarget`) : TikTok peut être en
+ * ligne pendant qu'Instagram attend son lien. La mission reste alors `to_publish`
+ * — elle ne compte pour la paie qu'au dernier lien — et doit rester « à publier »
+ * partout où l'on juge si c'est fait : prochaine action, retards, calendrier,
+ * bilan du soir de l'équipe. Ceux-là lisent CETTE fonction.
+ *
+ * Les VERROUS (réécrire le script, changer l'échéance, purger, libérer un
+ * combo) lisent `representativePostedAt` : un seul post en ligne suffit à figer
+ * la mission.
+ */
+export function completedPostedAt(a: {
+  status: string;
+  targets?: { publishedAt?: number | null }[] | null;
+  publishedAt?: number | null;
+}): number | null {
+  return a.status === "to_publish" ? null : representativePostedAt(a);
+}
+
+/**
  * ─── LE JOUR PRÉVU EST UNE ÉTIQUETTE ────────────────────────────────────────
  *
  * `postDate` est un INSTANT (minuit Paris) qui représente un JOUR (« le 5 »).

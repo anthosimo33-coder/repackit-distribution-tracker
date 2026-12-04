@@ -105,6 +105,32 @@ describe("nextCreatorAction — l'ordre", () => {
   });
 });
 
+describe("nextCreatorAction — publication une plateforme à la fois", () => {
+  it("TikTok collé, Instagram attend : la mission reste à publier aujourd'hui", () => {
+    const partial = row({
+      status: "to_publish",
+      postDate: parisMidnight(18),
+      targets: [
+        { platform: "TikTok", publishedAt: NOW - 3_600_000 },
+        { platform: "Instagram", publishedAt: null },
+      ],
+    });
+    expect(nextCreatorAction({ ...base, rows: [partial] }).kind).toBe("publishToday");
+  });
+
+  it("en retard avec un seul lien : toujours un rattrapage", () => {
+    const partial = row({
+      status: "to_publish",
+      postDate: parisMidnight(15),
+      targets: [
+        { platform: "TikTok", publishedAt: parisMidnight(15) + 3_600_000 },
+        { platform: "Instagram", publishedAt: null },
+      ],
+    });
+    expect(nextCreatorAction({ ...base, rows: [partial] }).kind).toBe("catchup");
+  });
+});
+
 describe("nextCreatorAction — ce qui n'est jamais une action", () => {
   it("un compte géré par l'équipe, même en retard", () => {
     const managed = row({ status: "to_publish", postDate: parisMidnight(10), managedByAdmin: true });

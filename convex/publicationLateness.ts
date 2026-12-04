@@ -10,7 +10,7 @@ import {
   isOnPublicationCalendar,
   onTimeTally,
   parisDayIndex,
-  representativePostedAt,
+  completedPostedAt,
   type OnTimeTally,
 } from "./calendarStatus";
 
@@ -34,7 +34,7 @@ type Planifie = { postDate: number | null; postedAt: number | null };
 
 const planifieDe = (a: Doc<"assignments">): Planifie => ({
   postDate: a.postDate ?? null,
-  postedAt: representativePostedAt(a),
+  postedAt: completedPostedAt(a),
 });
 
 export interface CreatorPublicationStats {
@@ -182,7 +182,7 @@ export async function eveningUnpublishedReports(
     return (
       calendarStatus({
         postDate: a.postDate,
-        postedAt: representativePostedAt(a),
+        postedAt: completedPostedAt(a),
         now,
       }) === "scheduled"
     );

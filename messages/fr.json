@@ -344,14 +344,6 @@
       "change": "Changer de projet",
       "mine": "Mes projets"
     },
-    "todayPost": {
-      "empty": "Aucun post planifié à venir.",
-      "seeNext": "Voir le prochain post",
-      "title": "Aujourd'hui tu postes",
-      "nothing": "Rien à poster aujourd'hui.",
-      "next": "Prochain post {date} : {format}.",
-      "nextWindow": "Prochain post {date} entre {start} et {end} : {format}."
-    },
     "comptes": {
       "emptyReadOnly": "Ce créateur n'a pas encore déclaré de compte.",
       "emptyCreator": "Déclare ton premier compte pour démarrer son warmup.",
@@ -441,8 +433,6 @@
         "paidIn": "{days, plural, one {Payé dans # jour (le {date})} other {Payé dans # jours (le {date})}}",
         "nextPayout": "Prochaine paie le {date}"
       },
-      "managedTitle": "Gérées par l'équipe",
-      "managedBody": "L'équipe publie ces vidéos — ouvre-les pour voir le script. Le post et les perfs arrivent dans « Mes vidéos ».",
       "onboardTitle": "Pour commencer à recevoir tes missions",
       "onboardBody": "Termine ces étapes pour activer ton compte.",
       "pendingTitle": "Ton compte est en cours de validation",
@@ -451,14 +441,11 @@
       "teamManagesBody": "Tu n'as rien à configurer. Retrouve tes vidéos et leurs performances dans « Mes vidéos ».",
       "allClearTitle": "Tout est à jour",
       "allClearBody": "Rien à faire pour le moment. Repasse de temps en temps : tes nouvelles missions et tes warmups apparaîtront ici.",
-      "warmupDoneToday": "Warmup en cours — c'est bon pour aujourd'hui ✓",
-      "warmupDailyHint": "Reviens le cocher chaque jour jusqu'au bout : c'est ce qui rend ton compte prêt à publier.",
       "nextTier": "Prochain palier",
       "seeDetail": "Voir le détail",
       "greeting": "Bonjour",
       "greetingNamed": "Bonjour {name}",
-      "subtitle": "Ce que tu as à faire pour {project}.",
-      "dueOn": "Échéance {date}"
+      "subtitle": "Ce que tu as à faire pour {project}."
     },
     "profil": {
       "method": {
@@ -502,7 +489,6 @@
       "videoSent": "Vidéo envoyée — en attente de validation",
       "videoSendFailed": "Échec de l'envoi de la vidéo",
       "published": "Publication confirmée — paiement en route 🎉",
-      "publishFailed": "Échec de la confirmation de publication",
       "myVideo": "Ta vidéo soumise",
       "ro": {
         "todo": "Mission pas encore démarrée par le créateur.",
@@ -513,28 +499,22 @@
         "toPublishNoReview": "Publie sans validation — le créateur doit publier le jour prévu puis coller les URLs."
       },
       "redoTitle": "Vidéo à refaire",
-      "publishedPaid": "Publié et payé ✓",
-      "publishedOnly": "Publié ✓",
       "uploadTitle": "Soumettre ta vidéo",
       "uploadHint": "{count, plural, one {Envoie ton MP4 (non publié). L'admin la valide avant que tu la publies sur ton compte.} other {Envoie ton MP4 (non publié). L'admin la valide avant que tu la publies sur tes comptes.}}",
       "dropHere": "Glisse ta vidéo ici",
-      "validatedPublish": "{count, plural, one {Ta vidéo est validée — publie-la sur ton compte, puis colle l'URL ci-dessous.} other {Ta vidéo est validée — publie-la sur chaque plateforme, puis colle les URLs ci-dessous.}}",
-      "noReviewPublish": "{count, plural, one {Pas de validation pour toi : tourne ta vidéo, publie-la le jour prévu sur ton compte, puis colle l'URL ci-dessous.} other {Pas de validation pour toi : tourne ta vidéo, publie-la le jour prévu sur chaque plateforme, puis colle les URLs ci-dessous.}}",
-      "publishOn": "Publie sur {platform}",
       "wrongLink": "Ce lien n'est pas un lien {platform}.",
       "managedBadge2": "Géré par l'équipe",
       "shootHint": "Tourne ta vidéo selon le brief, puis envoie-la pour validation.",
       "submitMine": "Soumettre ma vidéo",
       "sentAwaiting": "Vidéo envoyée — en attente de validation par l'admin.",
       "resubmit": "Re-soumettre une vidéo",
-      "urlWrongPlatform": "L'URL pour {platform} ne correspond pas à cette plateforme.",
-      "urlIsAccount": "Le lien {platform} est un lien de profil, pas un lien de publication.",
       "profileLink": "C'est un lien de profil, pas le lien de la publication.",
       "unknownLink": "Lien non reconnu. Si c'est bien celui de ta publication, envoie-le : il sera vérifié.",
-      "confirmPublish": "Confirmer la publication",
       "managedNotice": "— l'équipe publie ce contenu. Tu n'as rien à soumettre ni à publier ; le post et ses performances apparaîtront dans « Mes vidéos ».",
       "seePostOn": "Voir le post {platform}",
-      "start": "Je commence"
+      "start": "Je commence",
+      "publishedOnly": "Publié ✓",
+      "publishedPaid": "Publié et payé ✓"
     },
     "sidebar": {
       "dashboard": "Tableau de bord",
@@ -750,11 +730,6 @@
         }
       }
     },
-    "calendar": {
-      "title": "Mon calendrier de publication",
-      "prevMonth": "Mois précédent",
-      "nextMonth": "Mois suivant"
-    },
     "bio": {
       "confirmed": "Bio confirmée ✓",
       "error": "Une erreur est survenue.",
@@ -773,15 +748,9 @@
       "body": "Ton compte n'est rattaché à aucun projet. Contacte un administrateur.",
       "notLinked": "Aucun projet rattaché à ton compte. Contacte un administrateur."
     },
-    "catchUp": {
-      "title": "À rattraper",
-      "plannedOn": "Prévu le {date} — à publier dès que possible",
-      "plannedOnWindow": "Prévu le {date} ({window}) — à publier dès que possible"
-    },
     "missions": {
       "title": "Mes missions",
       "subtitle": "Tout ce qu'il te reste à faire, jour par jour.",
-      "seeAll": "+{count} de plus — voir toutes mes missions",
       "count": "{count, plural, =1 {# mission} other {# missions}}",
       "empty": "Aucune mission en cours. Tu es à jour.",
       "emptyManaged": "Rien à produire pour l'instant — l'équipe publie sur tes comptes.",
@@ -868,25 +837,9 @@
     "home": {
       "nextAction": "Ta prochaine action",
       "kind": {
-        "catchupTitle": "Publier « {name} »",
-        "catchupHint": "Prévue le {date}, pas encore publiée.",
-        "catchupOthers": "{count, plural, one {+ # autre à rattraper} other {+ # autres à rattraper}}",
-        "publishTodayTitle": "Publier « {name} »",
-        "publishTodayHint": "À publier aujourd'hui.",
-        "redoTitle": "Refaire « {name} »",
-        "redoHint": "Ta vidéo a été refusée : corrige-la et renvoie-la.",
         "warmupTitle": "{count, plural, one {Faire le check de chauffe du jour} other {Faire les # checks de chauffe du jour}}",
-        "publishTitle": "Publier « {name} »",
-        "publishHint": "Validée, à publier le {date}.",
-        "publishHintNoDate": "Validée : tu peux la publier.",
-        "publishHintNoReview": "À tourner et publier le {date}.",
-        "publishHintNoReviewNoDate": "À tourner puis publier — pas de validation pour toi.",
-        "produceTitle": "Tourner « {name} »",
-        "produceHint": "À envoyer avant le {date}",
         "waitingTitle": "{count, plural, one {Ta vidéo est en validation} other {Tes # vidéos sont en validation}}",
-        "waitingHint": "Rien à faire pour l'instant : l'équipe les regarde.",
-        "others": "{count, plural, one {+ # autre mission du même type} other {+ # autres missions du même type}}",
-        "publishTodayBefore": "À publier aujourd'hui, avant {time}."
+        "waitingHint": "Rien à faire pour l'instant : l'équipe les regarde."
       },
       "cta": {
         "open": "Ouvrir la mission",
@@ -896,11 +849,6 @@
         "warmup": "Cocher ma chauffe",
         "missions": "Voir mes missions"
       },
-      "counters": {
-        "toShoot": "à tourner",
-        "toPublish": "à publier",
-        "toRedo": "à refaire"
-      },
       "gainsTitle": "Ce cycle",
       "rank": {
         "title": "Classement du cycle",
@@ -909,15 +857,24 @@
         "first": "Tu es en tête du cycle.",
         "seeAll": "Voir le classement"
       },
-      "upcoming": "Ensuite",
-      "upcomingAll": "Toutes mes missions",
-      "dayPart": {
-        "morning": "ce matin",
-        "afternoon": "cet après-midi",
-        "evening": "ce soir"
+      "nowLabel": "À faire maintenant",
+      "when": {
+        "yesterday": "hier",
+        "today": "aujourd'hui",
+        "tomorrow": "demain"
       },
-      "chips": {
-        "streak": "{count} à l'heure"
+      "pill": {
+        "late": "{step} · prévue {day}",
+        "before": "{step} · avant {time}",
+        "planned": "{step} · {day}",
+        "due": "{step} · avant le {date}",
+        "shootAndPublish": "À tourner et publier"
+      },
+      "done": {
+        "title": "Journée bouclée",
+        "published": "{count, plural, =1 {Une vidéo publiée} =2 {Deux vidéos publiées} =3 {Trois vidéos publiées} other {# vidéos publiées}}",
+        "sentAfter": "{count, plural, =1 {une envoyée à l'équipe} =2 {deux envoyées à l'équipe} =3 {trois envoyées à l'équipe} other {# envoyées à l'équipe}}",
+        "sentOnly": "{count, plural, =1 {Une vidéo envoyée à l'équipe} =2 {Deux vidéos envoyées à l'équipe} =3 {Trois vidéos envoyées à l'équipe} other {# vidéos envoyées à l'équipe}}"
       }
     },
     "gains": {
@@ -980,6 +937,11 @@
         "upTo": "Jusqu'à",
         "pillRange": "{min} à {max}",
         "pillWithViews": "{amount} + vues"
+      },
+      "quoted": "« {hook} »",
+      "speech": {
+        "spoken": "Parlé",
+        "silent": "Muet"
       }
     },
     "celebrate": {
@@ -1007,7 +969,6 @@
       "perVideo": "+{views} hier"
     },
     "publishFlow": {
-      "paste": "Coller",
       "suggestion": "C'est ce lien ?",
       "use": "Utiliser",
       "copyOpen": "Copier et ouvrir {platform}"
@@ -1058,6 +1019,35 @@
         "tiersAdd": "Les paliers atteints par une vidéo s'additionnent.",
         "capPerVideo": "Fixe + vues : {amount} au plus par vidéo. Les bonus s'ajoutent en plus.",
         "paidEvery30": "Paiement à la fin de chaque cycle de 30 jours."
+      }
+    },
+    "publish": {
+      "title": "{count, plural, one {Publie sur ton compte} =2 {Publie sur tes deux comptes} other {Publie sur tes # comptes}}",
+      "body": "{count, plural, one {Colle le lien dès que la vidéo est en ligne.} =2 {Colle chaque lien dès que la vidéo est en ligne. L'une maintenant, l'autre plus tard : c'est toi qui vois.} other {Colle chaque lien dès que la vidéo est en ligne. Une maintenant, les autres plus tard : c'est toi qui vois.}}",
+      "leftOne": "{platform, select, Instagram {Plus qu'Instagram} other {Plus que {platform}}}",
+      "leftMany": "Plus que {count} plateformes",
+      "partialTonight": "{doneCount, plural, one {{done} est en ligne.} other {{done} sont en ligne.}} {leftCount, plural, one {{left} peut attendre ce soir : on te le rappelle à 20:00 si le lien n'est pas là.} other {{left} peuvent attendre ce soir : on te les rappelle à 20:00 si les liens ne sont pas là.}}",
+      "partial": "{doneCount, plural, one {{done} est en ligne.} other {{done} sont en ligne.}} {leftCount, plural, one {Colle le lien {left} dès que la vidéo y est.} other {Colle les liens {left} dès que la vidéo y est.}}",
+      "noReview": "Pas de validation pour toi : publie-la le jour prévu.",
+      "paste": "Coller le lien",
+      "later": "Plus tard",
+      "save": "Envoyer le lien",
+      "cancel": "Annuler",
+      "linkLabel": "Lien de ta vidéo {platform}",
+      "placeholder": "Colle le lien ici",
+      "linkedAt": "Publiée à {time}",
+      "linkedOn": "Publiée le {date} à {time}",
+      "recognized": "Lien reconnu",
+      "failed": "Le lien n'a pas été enregistré.",
+      "done": {
+        "title": "{count, plural, one {Publiée} other {Publiée partout}}",
+        "at": "{platform} à {time}",
+        "on": "{platform} le {date} à {time}",
+        "paid": "Payée",
+        "gain": "+{added} · ton cycle passe à {total}",
+        "nextToday": "Ensuite, aujourd'hui",
+        "next": "Ensuite",
+        "seeMission": "Voir la mission"
       }
     }
   },

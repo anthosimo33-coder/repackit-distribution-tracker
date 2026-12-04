@@ -136,7 +136,9 @@ test.describe("Script en deux zones — réglage du projet", () => {
     await admin.mutation(api.projects.setScriptZonesEnabled, { enabled: false });
     await page.reload();
     await expect(page.getByText("Vidéo à tourner", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(HOOK)).toBeVisible();
+    // Le hook est le titre de la fiche (axe 2) ET la première phrase du script.
+    await expect(page.getByTestId("mission-title")).toContainText(HOOK);
+    await expect(page.getByText(HOOK, { exact: true }).last()).toBeVisible();
     await expect(page.getByText(ZONE_VIDEO)).toHaveCount(0);
     await ctx.close();
   });
