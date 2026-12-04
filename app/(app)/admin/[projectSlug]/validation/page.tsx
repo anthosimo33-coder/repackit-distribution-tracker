@@ -473,7 +473,18 @@ function VideoReviewCard({
           <div className="space-y-0.5">
             <div className="font-medium text-slate-900">{a.creatorName}</div>
             <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-              {a.label}
+              {a.extraHook === null && a.label}
+              {/* VIDÉO EN PLUS — postée à l'initiative du créateur, sans
+                  script : rien à comparer, on la juge sur elle-même. */}
+              {a.extraHook !== null && (
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-semibold"
+                  data-testid="validation-extra-badge"
+                >
+                  {tr("videoEnPlus")}
+                </Badge>
+              )}
               {a.origin === "script" && (
                 <Badge variant="secondary" className="text-[10px]">
                   {tr("script")}
@@ -584,6 +595,14 @@ function VideoReviewCard({
           </div>
         )}
 
+        {a.extraHook !== null && (
+          <p
+            className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+            data-testid={`extra-hook-${a._id}`}
+          >
+            {tr("pasDeScriptHook", { hook: a.extraHook })}
+          </p>
+        )}
         {hasScript && (
           <div className="overflow-hidden rounded-md border border-slate-200 bg-slate-50">
             <button

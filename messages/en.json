@@ -868,7 +868,8 @@
           "warmupNoBonus": "Warm-up posts don't count toward bonuses.",
           "highestTierOnly": "A video earns the highest tier it reaches — tiers don't add up.",
           "tiersAdd": "The tiers a video reaches add up.",
-          "capPerVideo": "Fixed + views: at most {amount} per video. Bonuses come on top."
+          "capPerVideo": "Fixed + views: at most {amount} per video. Bonuses come on top.",
+          "extraVideos": "You can post extra videos, as many as you like: the team reviews them like your missions."
         },
         "cpm": "Per 1,000 views"
       },
@@ -902,7 +903,8 @@
         "title": "Payouts",
         "videos": "{count, plural, one {# video} other {# videos}}",
         "tiers": "{count, plural, one {# tier} other {# tiers}}"
-      }
+      },
+      "extrasCounted": "{count, plural, one {# extra video took the place of a video under the minimum.} other {# extra videos took the place of videos under the minimum.}}"
     },
     "moi": {
       "title": "Me",
@@ -1069,6 +1071,72 @@
         "account": "{platform} account {handle}",
         "payment": "Payment details",
         "model": "Watch a sample video"
+      }
+    },
+    "extra": {
+      "button": "Extra video",
+      "title": "An extra video",
+      "close": "Close",
+      "rule": {
+        "free": "Film whatever you want, no script.",
+        "review": "The team reviews it, then you post it like a mission."
+      },
+      "pay": {
+        "same": "An extra video is paid like your missions.",
+        "kept": "Fixed pay stays with your missions.",
+        "replace": "One of your missions stays under {views} views? An extra video takes its place in your fixed pay.",
+        "else": {
+          "cpmBonus": "Otherwise, it's paid on its views and earns your bonuses.",
+          "cpm": "Otherwise, it's paid on its views.",
+          "bonus": "Otherwise, it earns your bonuses.",
+          "none": "Otherwise, it earns nothing: your contract pays neither views nor bonuses."
+        },
+        "then": {
+          "cpmBonus": "An extra video is paid on its views and earns your bonuses.",
+          "cpm": "An extra video is paid on its views.",
+          "bonus": "An extra video earns your bonuses.",
+          "none": "An extra video earns nothing: your contract pays neither views nor bonuses."
+        }
+      },
+      "choose": "Choose my video",
+      "change": "Change video",
+      "hook": "Your hook",
+      "hookPlaceholder": "The first line of your video",
+      "where": "Where you post it",
+      "noAccount": "None of your accounts is ready to post yet.",
+      "send": "Send to the team",
+      "sending": {
+        "title": "Sending your video",
+        "keepOpen": "Keep the app open",
+        "cancel": "Cancel",
+        "cancelled": "Upload cancelled",
+        "failed": "Sending failed. Try again."
+      },
+      "done": {
+        "title": "Sent",
+        "body": "The team is looking at it. You post it as soon as it's approved.",
+        "ok": "OK"
+      },
+      "pill": "Extra",
+      "group": "Your extra videos",
+      "withdraw": {
+        "button": "Withdraw this video",
+        "confirmTitle": "Withdraw this video?",
+        "confirmBody": "It won't be posted or paid.",
+        "yes": "Withdraw",
+        "keep": "Keep",
+        "done": "Video withdrawn"
+      },
+      "line": {
+        "replaces": "Extra · replaces your video from {date}",
+        "replacesAny": "Extra · replaces a video under the minimum",
+        "outside": {
+          "cpmBonus": "Extra · outside fixed pay, views and bonuses",
+          "cpm": "Extra · outside fixed pay, views only",
+          "bonus": "Extra · outside fixed pay, bonuses only",
+          "none": "Extra · outside fixed pay"
+        },
+        "underMin": "Under {views} views"
       }
     }
   },
@@ -1720,7 +1788,13 @@
     "ERR_PRICING_REASSIGN_STALE": "The list changed since the preview: {found} video(s) to move to this pay grid instead of {expected}. Nothing was changed: check the preview again.",
     "ERR_VIDEO_REVIEW_SKIP_PARTNER_ONLY": "{name} isn't a partner creator: publishing without review is for them only.",
     "ERR_MISSION_MESSAGE_INVALID": "A message of 1 to {max} characters.",
-    "ERR_MISSION_MESSAGE_TOO_MANY": "No more than {max} messages in 10 minutes on one assignment. Try again a bit later."
+    "ERR_MISSION_MESSAGE_TOO_MANY": "No more than {max} messages in 10 minutes on one assignment. Try again a bit later.",
+    "ERR_EXTRA_VIDEO_PARTNER_ONLY": "Extra videos are for creators under contract.",
+    "ERR_EXTRA_VIDEO_HOOK_REQUIRED": "Write your video's hook.",
+    "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Your hook is over {max} characters.",
+    "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "The account {handle} is managed by the team: pick one of your own accounts.",
+    "ERR_EXTRA_VIDEO_NO_CONTRACT": "You don't have a contract yet: the team has to set one up first.",
+    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "This video can no longer be withdrawn."
   },
   "calendar": {
     "weekday": {

@@ -105,6 +105,13 @@ export type CreatorVideo = {
    * `gain` (fixe + vues), comme dans la paie.
    */
   bonus: VideoBonusNow;
+  /**
+   * VIDÉO EN PLUS (à l'initiative du créateur). Son `gain` est celui d'une
+   * vidéo hors forfait (vues et bonus) : la place dans le fixe qu'elle peut
+   * prendre à une mission sous le minimum se joue sur le cycle entier, et se
+   * lit dans Mes paiements (`perAssignment[].remplace`).
+   */
+  extra: boolean;
 };
 
 /** Plateformes de la vidéo (cibles matérialisées ; fallback legacy submittedPlatform). */
@@ -166,6 +173,7 @@ export async function toCreatorVideo(
               // Même règle que la paie : une vidéo non mesurée n'est pas jugée
               // par le minimum de vues par vidéo.
               ...(unmeasuredPayablePosts > 0 ? { viewsUnmeasured: true } : {}),
+              ...(a.initiative === "creator" ? { extra: true } : {}),
             },
           ]).total
         : computeEarnings(a.rateSnapshot, payableViews).total;
@@ -213,6 +221,7 @@ export async function toCreatorVideo(
     formatType: label.formatType,
     hook: label.hook,
     bonus,
+    extra: a.initiative === "creator",
   };
 }
 

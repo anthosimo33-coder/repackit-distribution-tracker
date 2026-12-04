@@ -868,7 +868,8 @@
           "warmupNoBonus": "Las publicaciones de calentamiento no cuentan para los bonos.",
           "highestTierOnly": "Un vídeo cobra el nivel más alto que alcanza: los niveles no se suman.",
           "tiersAdd": "Los niveles que alcanza un vídeo se suman.",
-          "capPerVideo": "Fijo + visualizaciones: como máximo {amount} por vídeo. Los bonos se suman aparte."
+          "capPerVideo": "Fijo + visualizaciones: como máximo {amount} por vídeo. Los bonos se suman aparte.",
+          "extraVideos": "Puedes publicar vídeos extra, tantos como quieras: el equipo los valida como tus misiones."
         },
         "cpm": "Por 1000 visualizaciones"
       },
@@ -902,7 +903,8 @@
         "title": "Pagos",
         "videos": "{count, plural, one {# vídeo} other {# vídeos}}",
         "tiers": "{count, plural, one {# nivel} other {# niveles}}"
-      }
+      },
+      "extrasCounted": "{count, plural, one {# vídeo extra ha ocupado el lugar de un vídeo por debajo del mínimo.} other {# vídeos extra han ocupado el lugar de vídeos por debajo del mínimo.}}"
     },
     "moi": {
       "title": "Yo",
@@ -1069,6 +1071,72 @@
         "account": "Cuenta de {platform} {handle}",
         "payment": "Datos de pago",
         "model": "Ver un vídeo de ejemplo"
+      }
+    },
+    "extra": {
+      "button": "Vídeo extra",
+      "title": "Un vídeo extra",
+      "close": "Cerrar",
+      "rule": {
+        "free": "Grabas lo que quieras, sin guion.",
+        "review": "El equipo lo valida y luego lo publicas como una misión."
+      },
+      "pay": {
+        "same": "Un vídeo extra se paga como tus misiones.",
+        "kept": "El fijo es para tus misiones.",
+        "replace": "¿Una de tus misiones se queda por debajo de {views} visualizaciones? Un vídeo extra ocupa su lugar en tu fijo.",
+        "else": {
+          "cpmBonus": "Si no, se paga por sus visualizaciones y cobra tus bonus.",
+          "cpm": "Si no, se paga por sus visualizaciones.",
+          "bonus": "Si no, cobra tus bonus.",
+          "none": "Si no, no genera nada: tu contrato no paga ni visualizaciones ni bonus."
+        },
+        "then": {
+          "cpmBonus": "Un vídeo extra se paga por sus visualizaciones y cobra tus bonus.",
+          "cpm": "Un vídeo extra se paga por sus visualizaciones.",
+          "bonus": "Un vídeo extra cobra tus bonus.",
+          "none": "Un vídeo extra no genera nada: tu contrato no paga ni visualizaciones ni bonus."
+        }
+      },
+      "choose": "Elegir mi vídeo",
+      "change": "Cambiar de vídeo",
+      "hook": "Tu hook",
+      "hookPlaceholder": "La primera frase de tu vídeo",
+      "where": "Dónde lo publicas",
+      "noAccount": "Ninguna de tus cuentas está lista para publicar por ahora.",
+      "send": "Enviar al equipo",
+      "sending": {
+        "title": "Enviando tu vídeo",
+        "keepOpen": "Mantén la app abierta",
+        "cancel": "Cancelar",
+        "cancelled": "Envío cancelado",
+        "failed": "El envío ha fallado. Inténtalo de nuevo."
+      },
+      "done": {
+        "title": "Enviado",
+        "body": "El equipo lo está revisando. Lo publicas en cuanto esté validado.",
+        "ok": "OK"
+      },
+      "pill": "Extra",
+      "group": "Tus vídeos extra",
+      "withdraw": {
+        "button": "Retirar este vídeo",
+        "confirmTitle": "¿Retirar este vídeo?",
+        "confirmBody": "No se publicará ni se pagará.",
+        "yes": "Retirar",
+        "keep": "Conservar",
+        "done": "Vídeo retirado"
+      },
+      "line": {
+        "replaces": "Extra · sustituye a tu vídeo del {date}",
+        "replacesAny": "Extra · sustituye a un vídeo por debajo del mínimo",
+        "outside": {
+          "cpmBonus": "Extra · fuera del fijo, visualizaciones y bonus",
+          "cpm": "Extra · fuera del fijo, solo visualizaciones",
+          "bonus": "Extra · fuera del fijo, solo bonus",
+          "none": "Extra · fuera del fijo"
+        },
+        "underMin": "Menos de {views} visualizaciones"
       }
     }
   },
@@ -1720,7 +1788,13 @@
     "ERR_PRICING_REASSIGN_STALE": "La lista cambió desde la vista previa: {found} vídeo(s) para pasar a esta tarifa en lugar de {expected}. No se modificó nada: revisa la vista previa.",
     "ERR_VIDEO_REVIEW_SKIP_PARTNER_ONLY": "{name} no es un creador partner: publicar sin validación es solo para ellos.",
     "ERR_MISSION_MESSAGE_INVALID": "Un mensaje de 1 a {max} caracteres.",
-    "ERR_MISSION_MESSAGE_TOO_MANY": "No más de {max} mensajes en 10 minutos en una misión. Inténtalo un poco más tarde."
+    "ERR_MISSION_MESSAGE_TOO_MANY": "No más de {max} mensajes en 10 minutos en una misión. Inténtalo un poco más tarde.",
+    "ERR_EXTRA_VIDEO_PARTNER_ONLY": "Los vídeos extra son para creadores con contrato.",
+    "ERR_EXTRA_VIDEO_HOOK_REQUIRED": "Escribe el hook de tu vídeo.",
+    "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Tu hook supera los {max} caracteres.",
+    "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "La cuenta {handle} la gestiona el equipo: elige una de tus cuentas.",
+    "ERR_EXTRA_VIDEO_NO_CONTRACT": "Todavía no tienes contrato: el equipo tiene que ponerte uno primero.",
+    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Este vídeo ya no se puede retirar."
   },
   "calendar": {
     "weekday": {

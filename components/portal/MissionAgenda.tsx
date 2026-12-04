@@ -13,6 +13,7 @@ import {
 import type { AssignmentStatus } from "@/lib/assignment-status";
 import { useMissionTitle } from "@/components/portal/MissionTitle";
 import { PlatformIcon } from "@/components/portal/PlatformGlyph";
+import { PlusIcon } from "lucide-react";
 
 /**
  * LISTE DES MISSIONS EN AGENDA — le jour prévu dans la marge, la mission et son
@@ -210,6 +211,15 @@ function AgendaLine({
                 {t(`missions.step.${step}`)}
               </span>
             )
+          )}
+          {a.initiative === "creator" && (
+            <span
+              data-testid="mission-extra-pill"
+              className="inline-flex h-[26px] items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[13px] font-semibold whitespace-nowrap text-slate-700"
+            >
+              <PlusIcon className="size-3.5 text-primary" strokeWidth={2.6} aria-hidden />
+              {t("extra.pill")}
+            </span>
           )}
           {isLate && (
             <span className="text-[13px] font-semibold text-red-700">

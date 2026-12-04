@@ -24,6 +24,8 @@ type FixeGroup = {
   fixeBloque: boolean;
   minVuesParVideo?: number;
   videosSousMinimum?: number;
+  /** Vidéos en plus qui ont pris la place d'une mission sous le minimum. */
+  extrasRemplacantes?: number;
 };
 
 export type FixeProgress = {
@@ -38,6 +40,8 @@ export type FixeProgress = {
   /** Vidéos sous le minimum de vues par vidéo (fixe non dû), et ce minimum. */
   sousMinimum: number;
   minVues: number;
+  /** Vidéos en plus entrées dans le fixe à la place d'une mission sous le minimum. */
+  extrasRemplacantes: number;
 };
 
 /**
@@ -68,6 +72,7 @@ export function fixeProgress(
       fixeBloque: terms.seuilVuesFixe > 0,
       sousMinimum: 0,
       minVues: terms.minVuesParVideo,
+      extrasRemplacantes: 0,
     };
   }
   const sum = (f: (g: FixeGroup) => number) => withFixe.reduce((s, g) => s + f(g), 0);
@@ -79,6 +84,7 @@ export function fixeProgress(
     fixeBloque: withFixe.some((g) => g.fixeBloque),
     sousMinimum: sum((g) => g.videosSousMinimum ?? 0),
     minVues: Math.max(...withFixe.map((g) => g.minVuesParVideo ?? 0)),
+    extrasRemplacantes: sum((g) => g.extrasRemplacantes ?? 0),
   };
 }
 
@@ -160,4 +166,52 @@ export function cycleCounts(p: {
           .filter((li) => li.kind === "fixed")
           .reduce((s, li) => s + (li.detail?.videoCount ?? 0), 0);
   return { videos, tiers: p.pricingBreakdown.videoBonuses.length };
+}
+
+/**
+ * Ce que la paie du cycle dit d'UNE vidéo, pour sa ligne dans « Mes vidéos ».
+ *
+ * - `replaces` : vidéo en plus entrée dans le fixe à la place d'une mission
+ *   restée sous le minimum (`fixed` = la part qu'elle y touche).
+ * - `outside` : vidéo en plus hors forfait (le fixe est resté aux missions).
+ * - `underMin` : mission sous le minimum de vues, sans fixe.
+ *
+ * Lu sur les lignes `perAssignment` des cycles. Un cycle payé est gelé sans
+ * elles : ses vidéos n'ont pas de note, l'écran dit seulement « En plus ».
+ */
+export type VideoPayNote =
+  | { kind: "replaces"; replacedId: string; fixed: number }
+  | { kind: "outside" }
+  | { kind: "underMin" };
+
+export function videoPayNotes(
+  payments: readonly {
+    pricingBreakdown: {
+      perAssignment: readonly {
+        assignmentId: string;
+        fixed: number;
+        sousMinimum: boolean;
+        extra?: true;
+        remplace?: string;
+      }[];
+    };
+  }[],
+): Map<string, VideoPayNote> {
+  const out = new Map<string, VideoPayNote>();
+  for (const p of payments) {
+    for (const e of p.pricingBreakdown.perAssignment) {
+      if (out.has(e.assignmentId)) continue;
+      if (e.extra) {
+        out.set(
+          e.assignmentId,
+          e.remplace !== undefined
+            ? { kind: "replaces", replacedId: e.remplace, fixed: e.fixed }
+            : { kind: "outside" },
+        );
+      } else if (e.sousMinimum) {
+        out.set(e.assignmentId, { kind: "underMin" });
+      }
+    }
+  }
+  return out;
 }

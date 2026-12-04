@@ -1704,6 +1704,9 @@ function lignePilotage(a: LigneAssignments) {
     formatId: a.formatId,
     formatName: a.formatName,
     origin: a.origin,
+    // Vidéo en plus : badge, filtre d'origine et hook en titre.
+    initiative: a.initiative,
+    scriptHook: a.scriptHook,
     scriptCampaignId: a.scriptCampaignId,
     scriptCampaignName: a.scriptCampaignName,
     scriptCampaignStatus: a.scriptCampaignStatus,
@@ -1960,6 +1963,10 @@ export async function listAssignmentsCore(
           formatName: a.formatId ? (formatMap.get(a.formatId) ?? "—") : null,
           targets,
           origin: (a.scriptCombo ? "script" : "format") as "script" | "format",
+          // VIDÉO EN PLUS (à l'initiative du créateur) : badge et filtre, son
+          // hook en titre — elle n'a ni script ni format.
+          initiative: a.initiative ?? null,
+          scriptHook: a.initiative === "creator" ? (a.scriptHook ?? null) : null,
           scriptCampaignName,
           scriptCampaignId,
           scriptCampaignStatus,
@@ -2153,7 +2160,9 @@ async function materializeTargetPublication(
   // sans elle une vidéo de défi publiée ne compterait NI au score NI à la paie.
   // Elle n'a simplement pas de `scriptCombo` — il n'y a pas de briques à
   // attribuer, et en inventer une fausserait les analytics par combinaison.
-  if (a.freeScript !== undefined && a.formatId === undefined) {
+  // VIDÉO EN PLUS — même cas : pas de script, pas de format, et c'est sa
+  // publication qui porte les vues qui la paient.
+  if ((a.freeScript !== undefined || a.initiative === "creator") && a.formatId === undefined) {
     return await ctx.runMutation(internal.publications.createFromAssignment, {
       projectId,
       mediaType: "short",
@@ -2424,6 +2433,10 @@ export async function listVideoSubmittedCore(ctx: ProjectQueryCtx) {
                 ? (formatMap.get(a.formatId) ?? "—")
                 : "—",
             origin: (combo ? "script" : "format") as "script" | "format",
+            // VIDÉO EN PLUS : pas de script à comparer, le hook tapé par le
+            // créateur à la place. Sans ce champ, la carte la présenterait comme
+            // une mission dont le brief a disparu.
+            extraHook: a.initiative === "creator" ? (a.scriptHook ?? "") : null,
             // DÉFI — sans ce champ, une soumission de défi arriverait dans la
             // file exactement comme une vidéo ordinaire, sous le nom de la
             // campagne dont son script est tiré. L'admin ne saurait pas que ce

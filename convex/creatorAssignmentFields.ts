@@ -55,6 +55,9 @@ export const CREATOR_ASSIGNMENT_FIELDS = [
   // qui distingue « une vidéo de plus » de « une vidéo qui compte dans le
   // classement ». Un id seul ne dit rien de plus que l'appartenance.
   "challengeId",
+  // VIDÉO EN PLUS — c'est lui qui l'a postée, à son initiative : son espace la
+  // marque « En plus » et ne lui promet pas le fixe d'une mission.
+  "initiative",
 ] as const;
 
 /** Champs DÉLIBÉRÉMENT retirés de la sortie créatrice (admin-only / interne /

@@ -151,7 +151,10 @@ export default function AssignmentDetailScreen({
             !readOnly &&
             a.managedByAdmin !== true &&
             (a.status === "todo" || a.status === "in_progress" || a.status === "video_rejected");
-          const script = data.assembledScript ? (
+          // VIDÉO EN PLUS : ni script ni format, son hook est le titre. Rien à
+          // montrer ici — surtout pas « le brief n'existe plus ».
+          const isExtra = a.initiative === "creator";
+          const script = isExtra ? null : data.assembledScript ? (
             data.scriptZones ? (
               <ScriptDestinationZones
                 variant="sheet"
@@ -404,14 +407,16 @@ export default function AssignmentDetailScreen({
 
                 {redo ? (
                   <section aria-label={tt("redoAria")} className="order-5" data-testid="redo-rows">
-                    <RedoRow testId="redo-script" icon={<ScriptGlyph />} label={tt("yourScript")}>
-                      {script}
-                      {overlay}
-                      {notif}
-                      {consigne}
-                      {models}
-                      {assets}
-                    </RedoRow>
+                    {!isExtra && (
+                      <RedoRow testId="redo-script" icon={<ScriptGlyph />} label={tt("yourScript")}>
+                        {script}
+                        {overlay}
+                        {notif}
+                        {consigne}
+                        {models}
+                        {assets}
+                      </RedoRow>
+                    )}
                     {hasRefusedVideo && (
                       <RedoRow testId="redo-video" icon={<VideoGlyph />} label={tt("refusedVideo")}>
                         <MyVideoPreview
@@ -422,7 +427,7 @@ export default function AssignmentDetailScreen({
                       </RedoRow>
                     )}
                   </section>
-                ) : online ? (
+                ) : isExtra ? null : online ? (
                   <details className="group order-5 max-md:-mt-6 lg:!mt-2">
                     <summary className="flex h-12 cursor-pointer list-none items-center justify-between text-base font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
                       {tsc("review")}

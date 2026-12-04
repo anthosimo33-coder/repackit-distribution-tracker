@@ -2974,7 +2974,8 @@ export function jarviaServer(
             // Dans l'ordre de la file de l'écran : par date de publication prévue.
             videos: file.slice(0, limite).map((v) => ({
               createatrice: v.creatorName,
-              quoi: v.label,
+              quoi: v.extraHook !== null ? "Vidéo en plus" : v.label,
+              ...(v.extraHook !== null ? { videoEnPlus: true, hookDuCreateur: v.extraHook } : {}),
               ...(v.challengeName ? { defi: v.challengeName } : {}),
               comptes: v.targets.map((t) => `${t.accountHandle ?? "?"} (${t.platform})`),
               jourPrevu: v.postDate == null ? null : plannedDayKey(v.postDate),
@@ -2992,6 +2993,7 @@ export function jarviaServer(
           })),
           lecture: [
             "« aRelire » = vidéos soumises par les créateurs, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue).",
+            "« videoEnPlus » = vidéo postée à l'initiative du créateur, hors de nos missions : pas de script, son hook tapé par lui (« hookDuCreateur »). Toujours validée par l'équipe, même chez un créateur de confiance.",
             "Créneaux lus à l'heure de Paris (l'écran les lit à l'heure de l'admin) : « demain » est ce qui doit être validé en priorité.",
             "Pour VOIR une vidéo de la file : `regarder_video` avec le créateur et son jour prévu (images clés + script attendu).",
             "« tempsDeReponse » = de l'entrée de la vidéo dans la file (envoi, renvoi après un refus) jusqu'à « Valider » ou « Refuser », nuits et week-ends compris ; chaque décision compte une fois. Les vidéos envoyées avant « mesureDepuis » n'ont pas d'heure d'envoi : ni comptées, ni « enAttenteDepuis ». Absent ≠ rapide.",

@@ -70,7 +70,9 @@
     "echecDuRefusDeLa": "Couldn't reject the video",
     "hookLibre": "✍️ free hook",
     "hookLibreAValider": "Free hook: the creator says the opening in their own words. Check the idea, not the example's wording.",
-    "envoyeeIlYa": "Sent {duree} ago"
+    "envoyeeIlYa": "Sent {duree} ago",
+    "videoEnPlus": "Extra video",
+    "pasDeScriptHook": "No script · Creator's hook: “{hook}”"
   },
   "BonusRow": {
     "post": "{postCount} {postCount, plural, one {post} other {posts}}",

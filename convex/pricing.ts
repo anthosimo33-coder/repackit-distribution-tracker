@@ -114,6 +114,12 @@ type PayoutItem = {
    * pas (réplique A6, cf lib/pricing-engine.PayoutItem.viewsUnmeasured).
    */
   viewsUnmeasured?: boolean;
+  /**
+   * Vidéo EN PLUS, à l'initiative du créateur (réplique A6, cf
+   * lib/pricing-engine.PayoutItem.extra) : une place du fixe seulement en
+   * remplacement d'une mission du groupe restée sous le minimum.
+   */
+  extra?: boolean;
 };
 
 export type PerPricing = {
@@ -138,8 +144,12 @@ export type PerPricing = {
   fixeBloque: boolean;
   /** Minimum de vues par vidéo (0 = aucun). */
   minVuesParVideo: number;
-  /** Vidéos du groupe sous le minimum (comptées dans `videoCount`). */
+  /** Missions du groupe sous le minimum (comptées dans `videoCount`). */
   videosSousMinimum: number;
+  /** Vidéos en plus du groupe (absent s'il n'y en a aucune ; hors `videoCount`). */
+  extras?: number;
+  /** Parmi elles, celles qui ont pris la place d'une mission sous le minimum. */
+  extrasRemplacantes?: number;
 };
 
 export interface MonthlyPayout {
@@ -159,6 +169,10 @@ export interface MonthlyPayout {
     billedViews: number;
     /** Sous le minimum de vues par vidéo : fixe non dû. */
     sousMinimum: boolean;
+    /** Vidéo en plus (absent pour une mission). */
+    extra?: true;
+    /** Mission sous le minimum dont cette vidéo en plus a pris la place. */
+    remplace?: string;
   }[];
 }
 
@@ -277,8 +291,12 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
     // Seul le BUDGET fixe reste lu au niveau du groupe, et il est identique pour
     // tous ses membres par construction (cf payoutGroupKey) → indépendant de
     // l'ordre. Le reste se lit par ITEM, sur SON snapshot, comme le CPM.
-    const groupSnapshot = groupItems[0].snapshot;
-    const videoCount = groupItems.length;
+    // Vidéos en plus APRÈS les missions, tri stable (réplique A6).
+    const missions = groupItems.filter((it) => !it.extra);
+    const extras = groupItems.filter((it) => it.extra);
+    const ordered = extras.length === 0 ? groupItems : [...missions, ...extras];
+    const groupSnapshot = ordered[0].snapshot;
+    const videoCount = missions.length;
 
     // ─── CONDITION DE VUES SUR LE FIXE ─────────────────────────────────────
     // L'assiette est la somme des vues du groupe — LES MÊMES vues que celles qui
@@ -296,7 +314,8 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
     // plus bas aurait dû répéter chacune de ces conséquences.
     const seuilVuesFixe = Math.max(0, groupSnapshot.seuilVuesFixe ?? 0);
     // Les vues DE LA PÉRIODE (cf PayoutItem.periodViews), pas l'assiette du CPM.
-    const groupViews = groupItems.reduce(
+    // Celles des MISSIONS seulement (réplique A6).
+    const groupViews = missions.reduce(
       (s, it) => s + Math.max(0, it.periodViews ?? it.totalViews),
       0,
     );
@@ -311,12 +330,27 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
     let groupCpm = 0;
     let fixedOverflow = 0;
     let videosSousMinimum = 0;
-    for (const it of groupItems) {
+    let extrasRemplacantes = 0;
+    const placesARemplacer: string[] = [];
+    for (const it of ordered) {
       // Minimum de vues par vidéo (RÉPLIQUE lib/pricing-engine) : sous la barre,
       // part fixe nulle AVANT le budget — la vidéo ne prend pas de place.
       const sousMinimum = isUnderVideoMinimum(it.snapshot, it.totalViews, it.viewsUnmeasured);
-      if (sousMinimum) videosSousMinimum += 1;
-      const perVideo = sousMinimum ? 0 : fixePerVideo(it.snapshot);
+      if (sousMinimum && !it.extra) {
+        videosSousMinimum += 1;
+        placesARemplacer.push(it.assignmentId);
+      }
+      let perVideo = sousMinimum ? 0 : fixePerVideo(it.snapshot);
+      // Vidéo en plus : place du fixe SEULEMENT en remplacement (réplique A6).
+      let remplace: string | undefined;
+      if (it.extra) {
+        if (perVideo > 0 && placesARemplacer.length > 0 && remainingFixe >= 0.005) {
+          remplace = placesARemplacer.shift();
+          extrasRemplacantes += 1;
+        } else {
+          perVideo = 0;
+        }
+      }
       const fixedShare = Math.min(perVideo, Math.max(0, remainingFixe));
       remainingFixe -= fixedShare;
       fixedRaw += fixedShare;
@@ -347,6 +381,8 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
         fixed: fixedShare - (excess - cpmOverflow),
         billedViews: Math.round(Math.min(views, billableViews)),
         sousMinimum,
+        ...(it.extra ? { extra: true as const } : {}),
+        ...(remplace !== undefined ? { remplace } : {}),
       });
     }
     const fixed = round2(round2(fixedRaw) - fixedOverflow);
@@ -356,7 +392,7 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
       // peuvent partager un pricingId, chercher un représentant par pricingId
       // seul renverrait le même assignment pour les deux groupes (ligne « Fixe »
       // gelée attribuée à la mauvaise vidéo).
-      firstAssignmentId: groupItems[0].assignmentId,
+      firstAssignmentId: ordered[0].assignmentId,
       videoCount,
       nbVideosCible: groupSnapshot.nbVideosCible,
       // Le CONTRAT, pas le budget effectif : bloqué, l'écran doit lire
@@ -370,6 +406,7 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
       fixeBloque,
       minVuesParVideo: Math.max(0, groupSnapshot.minVuesParVideo ?? 0),
       videosSousMinimum,
+      ...(extras.length > 0 ? { extras: extras.length, extrasRemplacantes } : {}),
     });
     fixedTotal = round2(fixedTotal + fixed);
     cpmTotal = round2(cpmTotal + groupCpm);
@@ -2253,6 +2290,8 @@ export async function computeLivePricingBreakdown(
       snapshot: a.pricingSnapshot!,
       totalViews: settledViews ?? payableViews,
       ...(nonMesures > 0 ? { viewsUnmeasured: true } : {}),
+      // Vidéo en plus : le fixe seulement en remplacement (option B, A6).
+      ...(a.initiative === "creator" ? { extra: true } : {}),
       ...(seuilPresent
         ? {
             periodViews: await payableViewsAsOf(ctx, a, periodEndMs!, viewsCache),
@@ -2416,6 +2455,8 @@ export async function computeCyclePricingBreakdown(
       snapshot: a.pricingSnapshot!,
       totalViews: payableViews,
       ...(nonMesures > 0 ? { viewsUnmeasured: true } : {}),
+      // Vidéo en plus : le fixe seulement en remplacement (option B, A6).
+      ...(a.initiative === "creator" ? { extra: true } : {}),
       ...(seuilPresent
         ? { periodViews: await payableViewsAsOf(ctx, a, cycleEnd, viewsCache) }
         : {}),

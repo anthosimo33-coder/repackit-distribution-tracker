@@ -70,6 +70,8 @@ export const NON_CLIPPER_ASSIGNMENT_FIELDS = [
   // d'exhaustivité les voie classés.
   "challengeId",
   "challengeRemovedAt",
+  // VIDÉO EN PLUS — réservée aux créateurs partenaires, comme les défis.
+  "initiative",
 
   // ─── QUALIFICATION STRATÉGIQUE — TAXONOMIE INTERNE, JAMAIS EXPOSÉE ────────
   // Savoir qu'une vidéo est du « warmup » ou qu'elle n'est pas rémunérée est une
