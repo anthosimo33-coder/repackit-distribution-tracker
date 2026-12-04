@@ -376,6 +376,11 @@ describe("completedPostedAt — « faite » seulement quand TOUT est en ligne", 
     ).toBe(100);
     expect(completedPostedAt({ status: "paid", targets: [], publishedAt: 42 })).toBe(42);
   });
+  it("abandonnée après publication : garde la date (la liste admin l'affiche)", () => {
+    expect(completedPostedAt({ status: "cancelled", targets: [{ publishedAt: 100 }] })).toBe(100);
+    expect(completedPostedAt({ status: "cancelled", ...partial })).toBe(100);
+    expect(completedPostedAt({ status: "todo", targets: [{ publishedAt: null }] })).toBeNull();
+  });
 });
 
 // ─── Épingle Europe/Paris ────────────────────────────────────────────────────

@@ -129,8 +129,11 @@ export function representativePostedAt(a: {
 }
 
 /**
- * La vidéo est-elle SORTIE PARTOUT ? `representativePostedAt`, mais seulement
- * une fois la mission publiée (statut `published`/`paid`) ; `null` sinon.
+ * La vidéo est-elle SORTIE PARTOUT ? `representativePostedAt`, sauf tant que la
+ * mission attend encore des liens (`to_publish`) : `null` alors. Tout autre
+ * statut garde la date du premier lien, comme avant l'axe 1 — une mission
+ * ABANDONNÉE après publication reste « publiée le … » dans la liste admin, et
+ * c'est ce qui y explique qu'elle ne se supprime pas (cf assignment-delete).
  *
  * POURQUOI DEUX NOTIONS. Depuis l'axe 1 (04/12/2026), la créatrice colle un lien
  * PAR plateforme (convex/assignments `publishOneTarget`) : TikTok peut être en
@@ -148,9 +151,7 @@ export function completedPostedAt(a: {
   targets?: { publishedAt?: number | null }[] | null;
   publishedAt?: number | null;
 }): number | null {
-  return a.status === "published" || a.status === "paid"
-    ? representativePostedAt(a)
-    : null;
+  return a.status === "to_publish" ? null : representativePostedAt(a);
 }
 
 /**
