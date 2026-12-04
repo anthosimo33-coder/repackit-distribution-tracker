@@ -41,24 +41,39 @@ const plexMono = IBM_Plex_Mono({
  * chiffres n'est pas rendu (jamais de zéros affichés). Ces valeurs sont celles
  * du prérendu : `ShowcaseFigures` les rafraîchit après hydratation.
  *
- * Les vues des vidéos du mur sont FIGÉES : elles viennent des fichiers fournis
- * le 19/09/2026 (nom du fichier = vues du post à cette date), ces posts
- * n'étant pas reliés à une publication suivie.
+ * Les vues des vidéos du mur sont FIGÉES (nom du fichier = vues affichées).
+ * Kelly : fichiers fournis le 19/09/2026, vues du post à cette date. Les
+ * autres : reels de la bibliothèque Instagram locale, coupés à 8 s, avec les
+ * vues relevées dans Jarvia le 04/12/2026 — celles du jumeau TikTok (même
+ * créatrice, même jour, même campagne, même légende) quand il a fait plus.
+ *
+ * L'ordre alterne Kelly et les autres : jamais deux vidéos de la même
+ * créatrice côte à côte, y compris au raccord de la boucle.
  */
 
 export type { ShowcaseStats } from "./ShowcaseFigures";
 
+// i18n-exempt: prénoms des créatrices des vidéos du mur (données, pas interface)
 const WALL = [
-  { file: "kelly-750k", views: 750_000 },
-  { file: "kelly-136k", views: 136_000 },
-  { file: "kelly-582k", views: 582_000 },
-  { file: "kelly-70k", views: 70_000 },
-  { file: "kelly-470k", views: 470_000 },
-  { file: "kelly-67k", views: 67_000 },
-  { file: "kelly-286k", views: 286_000 },
+  { file: "elisa-400k", views: 399_600, creator: "Elisa" },
+  { file: "kelly-750k", views: 750_000, creator: "Kelly" },
+  { file: "juliette-379k", views: 378_600, creator: "Juliette" },
+  { file: "kelly-582k", views: 582_000, creator: "Kelly" },
+  { file: "lorena-295k", views: 294_600, creator: "Lorena" },
+  { file: "kelly-470k", views: 470_000, creator: "Kelly" },
+  { file: "sarah-121k", views: 121_400, creator: "Sarah" },
+  { file: "kelly-286k", views: 286_000, creator: "Kelly" },
+  { file: "lorena-168k", views: 167_800, creator: "Lorena" },
+  { file: "kelly-136k", views: 136_000, creator: "Kelly" },
+  { file: "juliette-78k", views: 78_007, creator: "Juliette" },
+  { file: "kelly-70k", views: 70_000, creator: "Kelly" },
+  { file: "sarah-91k", views: 91_100, creator: "Sarah" },
+  { file: "kelly-67k", views: 67_000, creator: "Kelly" },
+  { file: "lorena-160k", views: 159_900, creator: "Lorena" },
 ];
-// i18n-exempt: prénom de la créatrice des vidéos du mur (donnée, pas interface)
-const WALL_CREATOR = "Kelly";
+/** Durée d'un tour de mur par carte : la vitesse de défilement ne dépend pas
+ *  du nombre de vidéos (55 s pour les 7 d'origine ≈ 8 s par carte). */
+const WALL_SECONDS_PER_CARD = 8;
 const PLATFORMS = ["TikTok", "Instagram", "YouTube"];
 
 const INK = "text-[#0a0a0b]";
@@ -69,10 +84,11 @@ const CONTAINER = "mx-auto w-full max-w-[1248px]";
 export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
   const t = await getTranslations("home");
   // Les vues du mur seulement : les chiffres de la vitrine sont formatés dans
-  // `ShowcaseFigures`, qui les rafraîchit côté client.
+  // `ShowcaseFigures`, qui les rafraîchit côté client. Arrondi au millier :
+  // « 400K » à côté de « 750K », pas « 399.6K ».
   const compact = new Intl.NumberFormat(await getLocale(), {
     notation: "compact",
-    maximumFractionDigits: 1,
+    maximumFractionDigits: 0,
   });
   return (
     <div
@@ -134,7 +150,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             {/* Chaque ligne monte derrière son propre masque, l'une après l'autre. */}
             <span className={styles.entMask}>
               <span
-                className={cn(styles.chrome, styles.entLine, "block")}
+                className={cn(styles.entLine, "block")}
                 style={{ "--d": "0.75s" } as React.CSSProperties}
               >
                 {t("hero.line1")}
@@ -142,7 +158,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             </span>
             <span className={styles.entMask}>
               <span
-                className={cn(styles.chrome, styles.entLine, "block")}
+                className={cn(styles.entLine, "block")}
                 style={{ "--d": "0.88s" } as React.CSSProperties}
               >
                 {t("hero.line2")}
@@ -166,7 +182,10 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
 
         <section aria-label={t("wall.label")} className="relative z-10 mt-14 w-screen md:mt-20">
           <div className={cn(styles.wall, "relative overflow-hidden pt-2.5 pb-7")}>
-            <div className={styles.track}>
+            <div
+              className={styles.track}
+              style={{ "--marquee": `${WALL.length * WALL_SECONDS_PER_CARD}s` } as React.CSSProperties}
+            >
               {[false, true].map((duplicate) =>
                 WALL.map((v, i) => (
                   <WallCard
@@ -175,9 +194,9 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
                     index={i}
                     views={compact.format(v.views)}
                     viewsLabel={t("wall.views")}
-                    creator={WALL_CREATOR}
+                    creator={v.creator}
                     label={t("wall.videoLabel", {
-                      name: WALL_CREATOR,
+                      name: v.creator,
                       views: compact.format(v.views),
                     })}
                     duplicate={duplicate}
@@ -226,8 +245,8 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             <Reveal className="flex flex-col gap-4 md:gap-5">
               <span className={cn(styles.mono, "text-[#b39bef]")}>{t("apps.label")}</span>
               <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.95]")}>
-                <span className={cn(styles.chrome, "block pb-[.02em]")}>{t("apps.title1")}</span>
-                <span className={cn(styles.chrome, "block pb-[.08em]")}>{t("apps.title2")}</span>
+                <span className="block pb-[.02em]">{t("apps.title1")}</span>
+                <span className="block pb-[.08em]">{t("apps.title2")}</span>
               </h2>
             </Reveal>
             <Reveal delay={80}>
@@ -397,8 +416,8 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
             <Reveal className="flex flex-col gap-5">
               <span className={cn(styles.mono, "text-[#b39bef]")}>{t("how.label")}</span>
               <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.95]")}>
-                <span className={cn(styles.chrome, "block")}>{t("how.title1")}</span>
-                <span className={cn(styles.chrome, "block pb-[.08em]")}>{t("how.title2")}</span>
+                <span className="block">{t("how.title1")}</span>
+                <span className="block pb-[.08em]">{t("how.title2")}</span>
               </h2>
             </Reveal>
             <Reveal delay={80} className="hidden md:block">
@@ -502,7 +521,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         <Reveal className="relative flex flex-col items-center gap-6 md:gap-8">
           <span className={cn(styles.mono, "text-[#f4f4f5]/60")}>{t("cta.label")}</span>
           <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.95] md:text-[96px]")}>
-            <span className={cn(styles.chrome, "block pb-[.08em]")}>{t("cta.title")}</span>
+            <span className="block pb-[.08em]">{t("cta.title")}</span>
           </h2>
           <PrimaryLink href="/login">{t("nav.signIn")}</PrimaryLink>
         </Reveal>
@@ -533,7 +552,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         </div>
         <div
           aria-hidden
-          className={cn(styles.display, styles.chrome, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em] md:-mx-5 md:text-[330px]")}
+          className={cn(styles.display, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em] md:-mx-5 md:text-[330px]")}
         >
           {/* i18n-exempt: mot-marque décoratif, ne se traduit pas. */}
           Jarvia

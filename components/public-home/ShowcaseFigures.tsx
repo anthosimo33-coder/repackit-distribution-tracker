@@ -97,7 +97,7 @@ export function ShowcaseFigures({ initial }: { initial: ShowcaseStats | null }) 
             )}
           >
             <dt className="text-[13px] text-[#f4f4f5]/65 md:text-sm">{t(`apps.stats.${key}`)}</dt>
-            <dd className={cn(styles.display, styles.chrome, "m-0 text-4xl leading-none md:text-[56px]")}>
+            <dd className={cn(styles.display, "m-0 text-4xl leading-none md:text-[56px]")}>
               <CountUp value={value} locale={locale} compact={isCompact}>
                 {(isCompact ? compact : whole).format(value)}
               </CountUp>
