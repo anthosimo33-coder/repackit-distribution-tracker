@@ -10,35 +10,32 @@ import type { QueryCtx } from "./_generated/server";
 /**
  * P7 — guide « Comment ça marche » du projet (markdown, éditable admin, lu par
  * les créateurs). Un seul row par projet (upsert). Si aucun row, on renvoie un
- * placeholder de départ (seed implicite) — le créateur voit toujours un guide.
+ * placeholder de départ (seed implicite, `isDefault`) : c'est le texte de départ
+ * de l'éditeur admin. Côté créatrice, `isDefault` affiche le guide par défaut
+ * TRADUIT et chiffré sur son barème (components/portal/DefaultGuide) — ce texte
+ * en est la version markdown, à garder alignée.
  */
 
 export const DEFAULT_GUIDE = `# Comment ça marche
 
-Bienvenue dans ton espace créateur 👋
+Quatre étapes, toujours les mêmes.
 
-## Tes missions
-Tu retrouves sur ton **tableau de bord** les briefs à produire (« À produire »),
-triés par échéance. Ouvre un brief pour voir les consignes, les exemples vidéo,
-les hooks à utiliser et ce que ça rapporte.
+## 1. Tu reçois un script
+Il arrive dans **Missions**, avec le jour où le publier.
 
-## Comment je suis payé
-Chaque post validé est payé à l'unité selon la grille du brief : un **tarif de
-base**, parfois un **bonus aux vues** et des **primes par paliers**. Le
-calculateur du brief te donne une estimation selon les vues.
+## 2. Tu tournes et tu envoies
+Suis le script, puis envoie ta vidéo depuis la mission.
 
-## Quand
-Les paiements sont regroupés et versés une fois par mois (détails à venir dans
-« Mes paiements »).
+## 3. L'équipe valide
+En général en 20 minutes. Si elle te demande de refaire, le motif est dans la
+mission.
 
-## Le warmup
-Avant de publier sur un nouveau compte, suis le **protocole de warmup** indiqué
-dans « Mes comptes » : recherches quotidiennes avec TES mots-clés, check du jour
-à cocher chaque jour. Deux comptes ne doivent jamais taper les mêmes recherches.
+## 4. Tu publies et tu colles le lien
+Le jour prévu, sur chaque réseau. Lien collé, la vidéo compte pour ta paie.
 
-## Si une vidéo est rejetée
-Tu verras le motif du rejet sur la fiche du brief, et tu pourras **resoumettre**
-une nouvelle URL. Tant qu'un post n'est pas validé, il n'est pas payé.
+## Comment tu es payée
+Ton barème est dans **Gains → Mon contrat** : le montant par vidéo, et les
+bonus selon les vues.
 `;
 
 async function readGuide(ctx: QueryCtx, projectId: Id<"projects">) {

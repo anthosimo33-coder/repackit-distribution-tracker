@@ -22,6 +22,7 @@ import { PaymentInfoNudge } from "@/components/portal/PaymentInfoNudge";
 import { RankCard } from "@/components/portal/RankCard";
 import { AnimatedNumber } from "@/components/portal/AnimatedNumber";
 import { ViewsPulseCard } from "@/components/portal/ViewsPulseCard";
+import { VictoriesRow } from "@/components/portal/VictoriesRow";
 import { useMyViewsPulse } from "@/components/portal/creator-data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buildProgression, type ProgressionReward } from "@/lib/progression";
@@ -29,7 +30,6 @@ import { formatMoney, formatMoneyWhole, formatViews } from "@/lib/format-rate";
 import { maxVideoBonus } from "@/lib/creator-terms";
 import { formatMoneyDate } from "@/lib/format";
 import { formatCycleRange } from "@/lib/pay-cycle";
-import { isSnytchProject } from "@/lib/snytch-drive";
 import { portalHref } from "@/lib/view-as";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useLabel } from "@/lib/use-label";
@@ -39,11 +39,12 @@ import { useTranslations } from "next-intl";
 /**
  * « GAINS » — l'onglet de ce que la créatrice a gagné et de ce qui arrive.
  *
- * Réunit trois écrans qu'il fallait ouvrir un par un : le cycle en cours (qui
- * était « Mes paiements »), les paliers (« Ma progression ») et le classement
- * (au fond de l'accueil). Les écrans détaillés restent, et se rejoignent d'ici :
- * `/paiements` pour le relevé ligne à ligne et l'historique, `/progression` pour
- * les victoires, `/videos` pour chaque vidéo.
+ * Réunit ce qu'il fallait ouvrir un par un : le cycle en cours (qui était
+ * « Mes paiements »), les victoires et les paliers (l'ancien écran « Ma
+ * progression », supprimé : /progression renvoie ici) et le classement (au fond
+ * de l'accueil). Les écrans détaillés restent, et se rejoignent d'ici :
+ * `/paiements` pour le relevé ligne à ligne et l'historique, `/videos` pour
+ * chaque vidéo — sur TOUS les projets.
  *
  * Aucun chiffre n'est calculé ici : montants, répartition et paliers viennent
  * des mêmes queries que les écrans détaillés (moteur de paie, progression).
@@ -168,6 +169,7 @@ export default function GainsScreen() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-6">
+          <VictoriesCard />
           <TiersCard />
           <VideosCard />
         </div>
@@ -248,7 +250,6 @@ function TiersCard() {
   const t = useTranslations("portal");
   const loc = useIntlLocale();
   const { current } = useCreatorProject();
-  const base = usePortalBase();
   const raw = useMyProgression(current.projectId);
   if (raw === undefined) return <Skeleton className="h-64 w-full rounded-xl" />;
   if (raw === null) return null;
@@ -337,18 +338,20 @@ function TiersCard() {
           );
         })}
       </ol>
-      <Link
-        href={portalHref(base, "/progression")}
-        className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-primary hover:underline"
-      >
-        {t("paiements.seeProgress")}
-        <ArrowRightIcon className="size-3.5" />
-      </Link>
     </section>
   );
 }
 
-/** Les dernières vidéos en ligne (Snytch) : vues et gain de chacune. */
+/** Les victoires en badges (cf VictoriesRow) — l'ancien écran « Ma progression ». */
+function VictoriesCard() {
+  const { current } = useCreatorProject();
+  const raw = useMyProgression(current.projectId);
+  if (raw === undefined) return <Skeleton className="h-32 w-full rounded-xl" />;
+  if (raw === null) return null;
+  return <VictoriesRow victories={buildProgression(raw).victories} />;
+}
+
+/** Les dernières vidéos en ligne : vues et gain de chacune (tous projets). */
 function VideosCard() {
   const t = useTranslations("portal");
   const loc = useIntlLocale();
@@ -358,7 +361,6 @@ function VideosCard() {
   const pulse = useMyViewsPulse(current.projectId);
   const yesterdayOf = (assignmentId: string) =>
     pulse?.perAssignment.find((p) => p.assignmentId === assignmentId)?.views ?? 0;
-  if (!isSnytchProject(current.slug)) return null;
   if (videos === undefined) return <Skeleton className="h-48 w-full rounded-xl" />;
   const online = videos
     .filter((v) => v.publishedAt !== null && (v.status === "published" || v.status === "paid"))

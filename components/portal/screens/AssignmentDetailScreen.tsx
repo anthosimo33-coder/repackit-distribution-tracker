@@ -34,8 +34,7 @@ import {
 } from "@/components/scripts/ScriptDestinationZones";
 import { formatPlannedDay } from "@/lib/calendar-status";
 import { formatMissionDate } from "@/components/portal/MissionListItem";
-import { missionFixedPrice } from "@/lib/pricing-engine";
-import { formatMoney } from "@/lib/format-rate";
+import { MissionPayFold, MissionPayPill } from "@/components/portal/MissionPay";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useTranslations } from "next-intl";
 
@@ -94,10 +93,9 @@ export default function AssignmentDetailScreen({
       ) : (
         (() => {
           const a = data.assignment;
-          const perVideo =
-            argent && a.pricingSnapshot
-              ? missionFixedPrice(a.pricingSnapshot)
-              : 0;
+          // Ce que paie la mission : pastille en tête + pli détaillé. Masqué à
+          // l'observateur sans le droit « Paiements ».
+          const pay = argent && a.pricingSnapshot ? a.pricingSnapshot : null;
           return (
             <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
               {/* ── Colonne gauche : ce qu'il faut produire. ── */}
@@ -137,11 +135,22 @@ export default function AssignmentDetailScreen({
                       <ClockIcon className="size-3.5" />
                       {tm("dueBefore", { date: formatMissionDate(a.dueDate, loc) })}
                     </span>
+                    {pay && (
+                      <span className="ml-auto">
+                        <MissionPayPill
+                          snapshot={pay}
+                          videoBonus={data.videoBonus}
+                          currency={pay.currency ?? payCurrency}
+                        />
+                      </span>
+                    )}
                   </div>
-                  {perVideo > 0 && (
-                    <p className="text-sm text-slate-600">
-                      {tm("earn", { amount: formatMoney(perVideo, payCurrency, loc) })}
-                    </p>
+                  {pay && (
+                    <MissionPayFold
+                      snapshot={pay}
+                      videoBonus={data.videoBonus}
+                      currency={pay.currency ?? payCurrency}
+                    />
                   )}
                 </header>
 

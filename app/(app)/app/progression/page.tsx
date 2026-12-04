@@ -1,5 +1,7 @@
-// « Ma progression » (route poussée) — écran extrait dans ProgressionScreen pour
-// réutilisation par le mode admin « voir l'espace d'un créateur » (lecture
-// seule). Atteint depuis la carte Accueil et le lien « voir ma progression » des
-// gains ; PAS un onglet de la bottom bar.
-export { default } from "@/components/portal/screens/ProgressionScreen";
+import { redirect } from "next/navigation";
+
+// « Ma progression » n'existe plus : ses victoires (badges) et ses paliers sont
+// dans Gains. L'adresse reste — favoris, anciens liens — et renvoie là-bas.
+export default function ProgressionPage() {
+  redirect("/app/gains");
+}

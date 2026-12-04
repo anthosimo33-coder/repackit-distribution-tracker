@@ -281,7 +281,7 @@ export default function ContratScreen() {
           )}
           {pricing.hasCumulTiers && (
             <Link
-              href={portalHref(base, "/progression")}
+              href={portalHref(base, "/gains")}
               data-testid="terms-cumul-tiers"
               className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm hover:bg-slate-50"
             >

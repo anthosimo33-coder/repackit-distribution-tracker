@@ -124,7 +124,7 @@ function BonusTierPanel({
           </div>
         )}
         <Link
-          href={portalHref(base, "/progression")}
+          href={portalHref(base, "/gains")}
           className="inline-flex items-center gap-1 pt-1 text-sm font-medium text-amber-900 underline underline-offset-4 hover:text-amber-700"
         >{t("paiements.seeProgress")}<ArrowRightIcon className="size-3.5" />
         </Link>

@@ -581,7 +581,7 @@
       "total": "Total",
       "dueThisCycle": "Dû ce cycle",
       "dueForCycle": "Dû pour le cycle en cours ({range})",
-      "seeProgress": "Voir ma progression",
+      "seeProgress": "Voir mes paliers",
       "liveDetail": "Détail (temps réel)",
       "pending": "En attente",
       "title": "Mes paiements",
@@ -648,7 +648,6 @@
       "emptyTitle": "Aucune vidéo pour l'instant",
       "emptyBody": "Dès que tu soumets une vidéo, elle apparaît ici avec son statut, puis son suivi (vues + gain) une fois en ligne.",
       "emptyFilter": "Aucune vidéo dans ce filtre.",
-      "unavailable": "Le suivi des vidéos n'est pas disponible pour ce projet.",
       "publishedAgo": "{unit, select, today {Publié aujourd'hui} yesterday {Publié hier} days {{count, plural, one {Publié il y a # jour} other {Publié il y a # jours}}} weeks {{count, plural, one {Publié il y a # semaine} other {Publié il y a # semaines}}} months {{count, plural, one {Publié il y a # mois} other {Publié il y a # mois}}} other {{count, plural, one {Publié il y a # an} other {Publié il y a # ans}}}}",
       "submittedWaiting": "Vidéo soumise — en attente de la validation de l'équipe.",
       "payWindowClosed": "fenêtre de gain close",
@@ -720,7 +719,36 @@
       "subtitle": "Le guide de ton espace créateur.",
       "soonTitle": "Le guide arrive bientôt",
       "soonBody": "Le contenu de ton espace est en cours de préparation.",
-      "fallbackNotice": "Ce guide n’est disponible qu’en français pour le moment."
+      "fallbackNotice": "Ce guide n’est disponible qu’en français pour le moment.",
+      "default": {
+        "subtitle": "Quatre étapes, toujours les mêmes.",
+        "steps": {
+          "receive": {
+            "title": "Tu reçois un script",
+            "body": "Il arrive dans Missions, avec le jour où le publier."
+          },
+          "shoot": {
+            "title": "Tu tournes et tu envoies",
+            "body": "Suis le script, puis envoie ta vidéo depuis la mission."
+          },
+          "review": {
+            "title": "L'équipe valide",
+            "body": "En général en 20 minutes. Si elle te demande de refaire, le motif est dans la mission."
+          },
+          "publish": {
+            "title": "Tu publies et tu colles le lien",
+            "body": "Le jour prévu, sur chaque réseau. Lien collé, la vidéo compte pour ta paie."
+          }
+        },
+        "pay": {
+          "title": "Comment tu es payée",
+          "perVideo": "par vidéo",
+          "perVideoMin": "par vidéo, dès {views} vues",
+          "cpm": "pour 1 000 vues",
+          "tier": "à {views} vues",
+          "contract": "Voir mon contrat"
+        }
+      }
     },
     "calendar": {
       "title": "Mon calendrier de publication",
@@ -774,7 +802,16 @@
         "todo": "À faire",
         "done": "Terminées"
       },
-      "doneEmpty": "Aucune mission publiée pour l'instant."
+      "doneEmpty": "Aucune mission publiée pour l'instant.",
+      "late": "En retard",
+      "step": {
+        "shoot": "À tourner",
+        "review": "En validation",
+        "redo": "À refaire",
+        "publish": "À publier",
+        "published": "Publiée",
+        "paid": "Payée"
+      }
     },
     "nudge": {
       "addPaymentInfo": "Ajoute tes coordonnées de paiement",
@@ -904,7 +941,9 @@
         "fixe": "{amount} / {count, plural, one {# vidéo} other {# vidéos}}",
         "cpm": "{amount} / 1 000 vues",
         "bonus": "Bonus jusqu'à {amount} / vidéo"
-      }
+      },
+      "victoriesAll": "Tout voir",
+      "victoriesLess": "Voir moins"
     },
     "moi": {
       "title": "Moi",
@@ -919,11 +958,8 @@
       "space": "Mon espace",
       "payment": "Coordonnées de paiement",
       "paymentTodo": "À compléter",
-      "paymentDone": "Renseignées",
-      "guideHint": "Le guide du projet, étape par étape",
-      "filesHint": "Dépose tes fichiers",
-      "toolsHint": "Les outils du projet",
-      "profileHint": "Identité, langue et contrat"
+      "roleIn": "Créatrice {project}",
+      "profile": "Mon profil"
     },
     "mission": {
       "step": {
@@ -934,8 +970,17 @@
       },
       "dueBefore": "À envoyer avant le {date}",
       "plannedOn": "À publier le {date}",
-      "earn": "Tu gagnes {amount} par vidéo, plus un bonus selon les vues.",
-      "back": "Mes missions"
+      "back": "Mes missions",
+      "pay": {
+        "how": "Comment c'est calculé",
+        "fixed": "Vidéo publiée",
+        "fixedMin": "Vidéo publiée, dès {views} vues",
+        "cpm": "Pour 1 000 vues",
+        "tier": "À {views} vues",
+        "upTo": "Jusqu'à",
+        "pillRange": "{min} à {max}",
+        "pillWithViews": "{amount} + vues"
+      }
     },
     "celebrate": {
       "publishedTitle": "Publiée !",
@@ -969,7 +1014,6 @@
     },
     "install": {
       "title": "Installer l'app",
-      "hint": "Ton espace en un tap depuis l'écran d'accueil",
       "iosHint": "Touche Partager, puis « Sur l'écran d'accueil »."
     },
     "contrat": {
@@ -1003,7 +1047,7 @@
       },
       "cumul": {
         "label": "Paliers sur ton cumul de vues",
-        "link": "Voir ma progression"
+        "link": "Voir mes paliers"
       },
       "rules": {
         "title": "Les règles",
