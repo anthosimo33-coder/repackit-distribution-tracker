@@ -106,64 +106,65 @@ describe("getEffectiveStatus", () => {
   });
 });
 
-describe("getStatusBadge (décompte par CHECKS réels)", () => {
+describe("getStatusBadge (décompte par CHECKS réels, durée du SERVEUR)", () => {
   it("warmup en cours → 'Warmup J+<checks>/N' ambre", () => {
     const b = getStatusBadge({
       status: "warmup",
-      plateforme: "Instagram",
       warmupStartedAt: 1,
-      warmupProtocol: { targetDays: 14, dailyChecks: checks(2) },
+      warmupProtocol: { dailyChecks: checks(2) },
+      targetDays: 14,
     });
     expect(b.labelKey).toBe("status.compte.warmupProgress");
     expect(b.params).toEqual({ done: 2, target: 14 });
     expect(b.className).toContain("amber");
   });
-  it("aucun check → 'Warmup J+0/N'", () => {
-    const b = getStatusBadge({
-      status: "warmup",
-      plateforme: "TikTok",
+  it("compte passé en warmup SANS durée figée → la durée du serveur, pas le repli de l'app", () => {
+    // Un compte actif remis en warmup par la fenêtre n'a pas de durée figée :
+    // le serveur compte avec le barème du projet (7 ici), le repli de l'app
+    // vaut 3 sur TikTok. Forme réelle d'une ligne de listComptes, plateforme
+    // comprise : c'est elle qui faisait retomber le badge sur le repli.
+    const ligne = {
+      status: "warmup" as const,
+      plateforme: "TikTok" as const,
       warmupStartedAt: 1,
+      targetDays: 7,
+    };
+    expect(getStatusBadge(ligne).params).toEqual({ done: 0, target: 7 });
+    // Et pas « À valider » au 3e jour coché.
+    const auJour3 = getStatusBadge({
+      ...ligne,
+      warmupProtocol: { dailyChecks: checks(3) },
     });
-    expect(b.labelKey).toBe("status.compte.warmupProgress");
-    expect(b.params).toEqual({ done: 0, target: 3 });
+    expect(auJour3.labelKey).toBe("status.compte.warmupProgress");
+    expect(auJour3.params).toEqual({ done: 3, target: 7 });
   });
-  it("respecte targetDays surchargé (override admin)", () => {
+  it("warmup terminé (checks ≥ durée du serveur) → 'À valider' bleu", () => {
     const b = getStatusBadge({
       status: "warmup",
-      plateforme: "TikTok",
-      warmupStartedAt: 1,
-      warmupProtocol: { targetDays: 5, dailyChecks: checks(2) },
-    });
-    expect(b.labelKey).toBe("status.compte.warmupProgress");
-    expect(b.params).toEqual({ done: 2, target: 5 });
-  });
-  it("warmup terminé (assez de checks) → 'À valider' bleu", () => {
-    const b = getStatusBadge({
-      status: "warmup",
-      plateforme: "YouTube",
       warmupStartedAt: 1,
       warmupProtocol: { dailyChecks: checks(7) },
+      targetDays: 7,
     });
     expect(b.labelKey).toBe("status.compte.aValider");
     expect(b.className).toContain("blue");
   });
   it("statuts simples", () => {
     expect(
-      getStatusBadge({ status: "actif", plateforme: "TikTok" }).labelKey,
+      getStatusBadge({ status: "actif", targetDays: 3 }).labelKey,
     ).toBe("status.compte.actif");
     expect(
-      getStatusBadge({ status: "shadowban", plateforme: "TikTok" }).className,
+      getStatusBadge({ status: "shadowban", targetDays: 3 }).className,
     ).toContain("rose");
     expect(
-      getStatusBadge({ status: "archived", plateforme: "TikTok" }).className,
+      getStatusBadge({ status: "archived", targetDays: 3 }).className,
     ).toContain("slate");
   });
   it("rows legacy sans status → dérivé de actif", () => {
     expect(
-      getStatusBadge({ actif: true, plateforme: "TikTok" }).labelKey,
+      getStatusBadge({ actif: true, targetDays: 3 }).labelKey,
     ).toBe("status.compte.actif");
     expect(
-      getStatusBadge({ actif: false, plateforme: "TikTok" }).labelKey,
+      getStatusBadge({ actif: false, targetDays: 3 }).labelKey,
     ).toBe("status.compte.archive");
   });
 });

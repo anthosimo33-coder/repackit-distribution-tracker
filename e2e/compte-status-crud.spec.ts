@@ -16,14 +16,9 @@ test.describe("Compte status CRUD", () => {
     const ts = Date.now();
     const handle = `@e2e_status_${ts}`;
     // Créé sans status → défaut "actif".
-    // YouTube, pas TikTok : ce compte passe en warmup par la fenêtre, donc sans
-    // durée figée, et le badge du tableau retombe alors sur le REPLI de l'app
-    // (3 sur TikTok depuis le 2026-12-04) quand le serveur compte avec le barème
-    // du projet e2e (7). Sur YouTube les deux valent 7, et la spec reste sur son
-    // sujet (le statut). La durée annoncée par la fenêtre a sa spec, plus bas.
     await convex.mutation(api.comptes.createCompte, {
       handle,
-      plateforme: "YouTube",
+      plateforme: "TikTok",
       notes: "[E2E_TEST] status crud",
     });
 
@@ -41,7 +36,7 @@ test.describe("Compte status CRUD", () => {
     await dialog.getByRole("combobox", { name: "Statut" }).click();
     await page.getByRole("option", { name: "Warmup", exact: true }).click();
     await expect(
-      dialog.getByText("Durée warmup pour YouTube : 7 jours"),
+      dialog.getByText("Durée warmup pour TikTok : 7 jours"),
     ).toBeVisible();
 
     // Save (date par défaut = aujourd'hui).
@@ -59,7 +54,7 @@ test.describe("Compte status CRUD", () => {
       "Warmup",
     );
     await expect(
-      dialog.getByText("Durée warmup pour YouTube : 7 jours"),
+      dialog.getByText("Durée warmup pour TikTok : 7 jours"),
     ).toBeVisible();
 
     // Statut → Shadowban : le date picker disparaît.
@@ -74,8 +69,9 @@ test.describe("Compte status CRUD", () => {
   });
 
   /**
-   * La fenêtre annonce la durée que le SERVEUR appliquera, jamais le repli de
-   * l'app. Les trois sources, chacune avec une valeur qui la trahit :
+   * La fenêtre (et le badge du tableau) annoncent la durée que le SERVEUR
+   * applique, jamais le repli de l'app. Les trois sources, chacune avec une
+   * valeur qui la trahit :
    *   - le barème du projet e2e (7 TikTok, 14 Instagram, posé par
    *     ensureE2eProject) quand le warmup n'a pas encore de durée figée ;
    *   - celui de la NOUVELLE plateforme quand on la change (compte vierge) :
@@ -121,9 +117,10 @@ test.describe("Compte status CRUD", () => {
     await page.getByRole("option", { name: "TikTok", exact: true }).click();
     await dialog.getByRole("button", { name: /^enregistrer$/i }).click();
     await expect(dialog).toBeHidden();
-    // Le passage en warmup est enregistré. Pas de chiffre ici : sans durée figée,
-    // le badge du tableau lit encore le repli de l'app (cf spec ci-dessus).
-    await expect(row.getByText(/^Warmup J\+0\//)).toBeVisible();
+    // Le badge du tableau compte avec la même durée que le serveur. Ce compte est
+    // passé en warmup par la fenêtre, donc SANS durée figée : c'est le cas où le
+    // badge retombait sur le repli de l'app (« J+0/3 »).
+    await expect(row.getByText("Warmup J+0/7")).toBeVisible();
 
     // Durée propre au compte : c'est elle qui compte désormais, pas le barème.
     await convex.mutation(api.comptes.updateWarmupProtocol, {
