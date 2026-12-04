@@ -147,7 +147,9 @@ test.describe("Hook libre", () => {
     await page.reload();
     await expect(page.getByText(CTA)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("hook-libre")).toHaveCount(0);
-    await expect(page.getByText(HOOK)).toBeVisible();
+    // Le hook est le titre de la fiche (axe 2) ET la première phrase du script.
+    await expect(page.getByTestId("mission-title")).toContainText(HOOK);
+    await expect(page.getByText(HOOK, { exact: true }).last()).toBeVisible();
     await ctx.close();
   });
 
