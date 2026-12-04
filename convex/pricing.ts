@@ -3778,7 +3778,7 @@ export const setPricingCreators = permissionMutation("creators.pay_terms")({
       if (pricing.status === "archived" && c.bonusPricingId !== pricingId) {
         throw err(
           ERR.PRICING_ARCHIVED,
-          "Barème archivé : réactive-le avant d'y mettre des créatrices.",
+          "Barème archivé : réactive-le avant d'y mettre des créateurs.",
         );
       }
     }

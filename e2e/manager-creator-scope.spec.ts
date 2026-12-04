@@ -160,7 +160,7 @@ test.describe("Manager — périmètre de créatrices", () => {
     // ── 3. Le journal raconte le geste, par le NOM.
     const journal = await admin.query(api.team.listChanges, { userId: m.userId });
     const lignes = journal.map((l) => `${l.granted ? "+" : "-"} ${l.permission}`);
-    expect(lignes).toContain("- Périmètre : toutes les créatrices");
+    expect(lignes).toContain("- Périmètre : tous les créateurs");
     expect(lignes).toContain(`+ Périmètre : [E2E_TEST] Kelly Moreau ${ts}`);
 
     // ── 4. Retour à « toutes » : Inès revient.

@@ -147,7 +147,7 @@ test.describe("Pays ciblé + créatrices actives dans les filtres", () => {
       options.getByRole("option", { name: nomActive }),
     ).toBeVisible();
     await expect(options.getByRole("option", { name: nomPartie })).toHaveCount(0);
-    await options.getByRole("button", { name: /Afficher les inactives/ }).click();
+    await options.getByRole("button", { name: /Afficher les inactifs/ }).click();
     await expect(options.getByRole("option", { name: nomPartie })).toBeVisible();
 
     // Recherche : on vise un prénom, la liste se réduit à lui.

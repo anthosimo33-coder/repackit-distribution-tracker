@@ -256,7 +256,7 @@ test.describe("Outil MCP compta", () => {
       expect(v2000.parts).toEqual([
         // Une rémunération dit à quel associé elle est allée (aucun déclaré ici).
         { montant: 1500, usage: "rémunération", motif: "Ma paie de septembre", compteeEnCharge: null, associe: null },
-        { montant: 250, usage: "paiement créatrices", motif: "Reversé à Kevin pour les créatrices", compteeEnCharge: null },
+        { montant: 250, usage: "paiement créateurs", motif: "Reversé à Kevin pour les créatrices", compteeEnCharge: null },
         { montant: 200, usage: "charges de l'activité", motif: "API HIKER", compteeEnCharge: "scans" },
       ]);
       expect(d.virements.find((x) => x.devise === "usd")!.parts).toEqual([

@@ -32,7 +32,7 @@ export const OUTILS_ASSETS_LECTURE: readonly McpTool[] = [
     name: "assets",
     title: "Dossiers d'Assets",
     description:
-      "Les dossiers d'ASSETS du projet (écran Assets) : les fichiers — images et vidéos — que la créatrice télécharge depuis sa mission quand un dossier y est lié. Sans « dossier » : chaque dossier avec son nombre de fichiers, son statut « À publier » (ses images sont nettoyées de leurs métadonnées à l'envoi : du contenu final, pas du matériel à retravailler), le nombre de missions qui le lient, et pour chaque vidéo sa durée et sa taille. Avec « dossier » : ses fichiers, et les missions qui y sont déjà liées (créatrice, compte, jour prévu, campagne, statut). Pour lier ou délier : `lier_assets`.",
+      "Les dossiers d'ASSETS du projet (écran Assets) : les fichiers — images et vidéos — que le créateur télécharge depuis sa mission quand un dossier y est lié. Sans « dossier » : chaque dossier avec son nombre de fichiers, son statut « À publier » (ses images sont nettoyées de leurs métadonnées à l'envoi : du contenu final, pas du matériel à retravailler), le nombre de missions qui le lient, et pour chaque vidéo sa durée et sa taille. Avec « dossier » : ses fichiers, et les missions qui y sont déjà liées (créateur, compte, jour prévu, campagne, statut). Pour lier ou délier : `lier_assets`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -223,7 +223,7 @@ export async function appelerAssets(
             dossiers.length === 0
               ? "Aucun dossier d'Assets : l'équipe les crée et y dépose les fichiers dans Jarvia › Assets."
               : "Appelle `assets` avec « dossier » pour ses fichiers et les missions qui y sont liées ; `lier_assets` pour lier ou délier.",
-            "aPublier : « Contenu à publier » — les images déposées dans ce dossier sont nettoyées de leurs métadonnées (C2PA, EXIF) : du contenu final. Sinon : du matériel que la créatrice retravaille.",
+            "aPublier : « Contenu à publier » — les images déposées dans ce dossier sont nettoyées de leurs métadonnées (C2PA, EXIF) : du contenu final. Sinon : du matériel que le créateur retravaille.",
             lectureDuree,
             "missionsLiees : missions non abandonnées qui lient ce dossier, publiées comprises.",
           ],
@@ -272,7 +272,7 @@ export async function appelerAssets(
         lien: lienAssets(projet, d.id),
         lecture: [
           lectureDuree,
-          "missionsLiees : la créatrice y télécharge ces fichiers depuis sa mission. Une mission se désigne dans `lier_assets` par créatrice + jourPrevu (et compte ou campagne pour départager).",
+          "missionsLiees : le créateur y télécharge ces fichiers depuis sa mission. Une mission se désigne dans `lier_assets` par créateur + jourPrevu (et compte ou campagne pour départager).",
         ],
       },
       null,

@@ -121,7 +121,7 @@ test.describe("MCP — le coach", () => {
     expect(b.aVenir).toEqual({ nombre: 1, jours: [jourParis(2)] });
     expect(b.dernierMessage).toBeNull();
     expect(b.prochainMessagePossibleLe).toBeUndefined();
-    expect(b.lecture.join(" ")).toContain("Ne cite jamais une autre créatrice");
+    expect(b.lecture.join(" ")).toContain("Ne cite jamais un autre créateur");
     // Période par défaut : les 7 derniers jours (ni la publication de J-10, ni sa mission).
     const d7 = await bilan({});
     expect(d7.periode).toEqual({ du: jourParis(-6), au: jourParis(0) });
@@ -146,7 +146,7 @@ test.describe("MCP — le coach", () => {
     expect(p.erreur, p.texte).toBe(false);
     await page.goto(adminPath("/dashboard"));
     const ligne = page.getByTestId("propositions-claude").getByTestId("proposition").filter({ hasText: resume });
-    await expect(ligne).toContainText("Écrire à une créatrice");
+    await expect(ligne).toContainText("Écrire à un créateur");
     const apercu = ligne.getByTestId("proposition-apercu");
     await expect(apercu).toContainText("Le message qui partira par email");
     await expect(apercu).toContainText(objet);

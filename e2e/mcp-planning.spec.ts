@@ -289,7 +289,7 @@ test.describe("Outil MCP planning", () => {
       expect(avant.createatrices.map((c) => c.createatrice)).toContain(nomLea);
       await admin.mutation(api.creators.deleteCreator, { projectId, id: lea });
       const apres = await appel<Ponctualite>(url, token, "ponctualite", { projet: slug });
-      expect(apres.createatrices.find((c) => c.createatrice === `${nomLea} (supprimée)`)).toMatchObject({
+      expect(apres.createatrices.find((c) => c.createatrice === `${nomLea} (supprimé)`)).toMatchObject({
         aLHeure: 1,
         postsPasses: 1,
       });

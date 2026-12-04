@@ -189,7 +189,7 @@ export const convertPricingsCurrency = internalMutation({
     }
     if (project.defaultBonusPricingId && targetIds.has(project.defaultBonusPricingId)) {
       avertissements.push(
-        `La grille par DÉFAUT du projet passe en ${target.toUpperCase()} : elle ne s'appliquera plus qu'aux créatrices payées en ${target.toUpperCase()}.`,
+        `La grille par DÉFAUT du projet passe en ${target.toUpperCase()} : elle ne s'appliquera plus qu'aux créateurs payés en ${target.toUpperCase()}.`,
       );
     }
 
@@ -362,7 +362,7 @@ export const convertPricingsCurrency = internalMutation({
       );
       if (perdent.length > 0) {
         avertissements.push(
-          `Sans grille perso, ces créatrices n'auront plus de grille par défaut (devise ≠ ${target.toUpperCase()}) : ${perdent.map((c) => c.name).join(", ")}.`,
+          `Sans grille perso, ces créateurs n'auront plus de grille par défaut (devise ≠ ${target.toUpperCase()}) : ${perdent.map((c) => c.name).join(", ")}.`,
         );
       }
     }
@@ -423,6 +423,6 @@ async function writeAll(
   for (const id of w.creatorPatches) await ctx.db.patch(id, { payCurrency: w.target });
   console.log(
     `[payCurrency] ${w.targets.length} barème(s), ${w.restamps.length} vidéo(s), ` +
-      `${w.unlockPatches.length} palier(s), ${w.creatorPatches.length} créatrice(s) → ${w.target}.`,
+      `${w.unlockPatches.length} palier(s), ${w.creatorPatches.length} créateur(s) → ${w.target}.`,
   );
 }

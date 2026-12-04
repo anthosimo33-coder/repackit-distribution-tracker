@@ -1039,7 +1039,7 @@ export const runDailySync = internalAction({
     } finally {
       const b = await syncBonusAfterReleves(ctx, tentees);
       console.info(
-        `[apify-sync] Paliers — ${b.creatrices} créatrice(s) synchronisée(s), ` +
+        `[apify-sync] Paliers — ${b.creatrices} créateur(s) synchronisé(s), ` +
           `${b.unlocked} débloqué(s), ${b.revoked} révoqué(s)` +
           (b.echecs > 0 ? `, ${b.echecs} échec(s)` : "") +
           ".",

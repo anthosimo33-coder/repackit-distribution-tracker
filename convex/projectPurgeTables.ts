@@ -107,9 +107,9 @@ export const HORS_PURGE: Record<string, string> = {
     "effacés dans la MÊME transaction que le projet : l'accès doit tomber d'un coup",
   passwordResetTokens:
     "sans index projet ; effacés avec les membres du projet (par utilisateur)",
-  invitations: "sans index projet ; effacées avec chaque créatrice (by_creator)",
+  invitations: "sans index projet ; effacées avec chaque créateur (by_creator)",
   snytchDriveFiles:
-    "sans index projet ; effacés avec chaque créatrice (by_creator) — les fichiers Drive eux-mêmes restent chez Google",
+    "sans index projet ; effacés avec chaque créateur (by_creator) — les fichiers Drive eux-mêmes restent chez Google",
   challengeParticipants:
     "sans index projet ; effacés avec chaque défi (by_challenge)",
 };

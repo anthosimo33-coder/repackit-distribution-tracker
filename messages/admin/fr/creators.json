@@ -8,7 +8,7 @@
   },
   "ManagedCompteDialog": {
     "creerUnCompteGerePar": "Créer un compte géré par l'équipe",
-    "compteTenuParLEquipe": "Compte tenu par l'équipe (warmup, publication, lien) et rattaché à cette créatrice : elle voit les scripts, les posts publiés et leurs performances, sans rien publier elle-même.",
+    "compteTenuParLEquipe": "Compte tenu par l'équipe (warmup, publication, lien) et rattaché à ce créateur : il voit les scripts, les posts publiés et leurs performances, sans rien publier lui-même.",
     "plateforme": "Plateforme",
     "handle": "Handle",
     "leEstAjouteAutomatiquementSi": "Le @ est ajouté automatiquement si tu l'oublies.",
@@ -50,7 +50,7 @@
   },
   "CreatorContractsSection": {
     "contrat": "Contrat",
-    "leContratSignePourCe": "Le contrat signé pour ce projet, en PDF (20 Mo max). La créatrice le retrouve dans son espace, onglet Profil. Un avenant s'ajoute à la liste — il ne remplace pas le précédent.",
+    "leContratSignePourCe": "Le contrat signé pour ce projet, en PDF (20 Mo max). Le créateur le retrouve dans son espace, onglet Profil. Un avenant s'ajoute à la liste — il ne remplace pas le précédent.",
     "glisseLePdfIciOu": "Glisse le PDF ici, ou choisis-le.",
     "aucunContratDeposePourCe": "Aucun contrat déposé pour ce projet.",
     "fichierIntrouvable": "{fileName} — fichier introuvable",
@@ -100,7 +100,7 @@
     "snapchatACreer": "@ Snapchat à créer",
     "attributionSnytchCo": "Attribution snytch.co",
     "refDuCheminCourt": "Ref du chemin court",
-    "laCleDAttributionDes": "La clé d'attribution des visiteurs et des ventes. Sans elle, la créatrice apparaît « pas de ref configurée » dans la section conversion — le trafic in-app TikTok ne transmet pas de referrer, tout repose sur ce chemin.",
+    "laCleDAttributionDes": "La clé d'attribution des visiteurs et des ventes. Sans elle, le créateur apparaît « pas de ref configurée » dans la section conversion — le trafic in-app TikTok ne transmet pas de referrer, tout repose sur ce chemin.",
     "notesAdmin": "Notes admin",
     "enregistrer": "Enregistrer",
     "zoneDeDanger": "Zone de danger",
@@ -129,7 +129,7 @@
     "dernierPost": "Dernier post",
     "jamaisPublie": "jamais publié",
     "cycleEnCours": "Cycle en cours",
-    "confirmeParElle": "confirmé par elle",
+    "confirmeParElle": "confirmé par lui",
     "saisiAConfirmer": "saisi — à confirmer",
     "deduitPuisFigeAConfirmer": "déduit puis FIGÉ — à confirmer",
     "deduitDuPaysAConfirmer": "déduit du pays — à confirmer",
@@ -150,10 +150,10 @@
     "nouveauLienGenereLAncien": "Nouveau lien généré — l'ancien est désactivé",
     "echecDeLaGenerationDu": "Échec de la génération du lien",
     "echecDeLaGenerationDu2": "Échec de la génération du lien de réinitialisation",
-    "confirmeParElle2": "— confirmé par elle",
+    "confirmeParElle2": "— confirmé par lui",
     "aConfirmer": "— à confirmer",
     "refPlaceholder": "kelly (pour snytch.co/kelly)",
-    "heureChezElle": " · {heure} chez elle",
+    "heureChezElle": " · {heure} chez lui",
     "aucunCycle": "aucun cycle"
   },
   "BonusGridSection": {
@@ -233,7 +233,7 @@
   },
   "HeureLocale": {
     "nonRenseigne": "Non renseigné",
-    "confirmeParElle": "{zone} — confirmé par elle",
+    "confirmeParElle": "{zone} — confirmé par lui",
     "aConfirmer": "{zone} — {source, select, inferred {déduit du pays de ses comptes} other {saisi à la main}}, à confirmer"
   },
   "CarteCreatrice": {
@@ -360,7 +360,7 @@
   "anciennete": "{n, plural, =0 {aujourd’hui} =1 {hier} other {il y a # j}}",
   "VideoReviewSkipCard": {
     "titre": "Publier sans validation",
-    "description": "Créatrice de confiance : ses vidéos ne passent plus par la Validation. Ses missions sont directement « à publier » ; elle publie le jour prévu et colle ses liens. Les contrôles du lien (son compte, la bonne plateforme) restent. Le retirer remet ses missions encore à publier là où elles étaient.",
+    "description": "Créateur de confiance : ses vidéos ne passent plus par la Validation. Ses missions sont directement « à publier » ; il publie le jour prévu et colle ses liens. Les contrôles du lien (son compte, la bonne plateforme) restent. Le retirer remet ses missions encore à publier là où elles étaient.",
     "libelle": "Ses vidéos sont publiées sans validation",
     "activee": "{count, plural, =0 {Activé.} one {Activé — # mission passée à publier.} other {Activé — # missions passées à publier.}}",
     "desactivee": "{count, plural, =0 {Désactivé.} one {Désactivé — # mission remise dans son état d'avant.} other {Désactivé — # missions remises dans leur état d'avant.}}",

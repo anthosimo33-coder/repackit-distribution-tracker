@@ -146,7 +146,7 @@ export async function syncBonusAfterReleves(
       out.revoked += r.revoked;
     } catch (e) {
       out.echecs += 1;
-      console.error(`[bonus-sync] créatrice ${o.creatorId} en échec :`, e);
+      console.error(`[bonus-sync] créateur ${o.creatorId} en échec :`, e);
     }
   }
   return out;

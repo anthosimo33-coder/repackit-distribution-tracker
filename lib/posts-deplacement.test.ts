@@ -28,10 +28,10 @@ describe("refusDeplacement", () => {
     expect(refusDeplacement(ancien, insta)).toMatch(/plateforme/);
   });
   it("refusé vers le compte d'une autre créatrice (la paie en dépend)", () => {
-    expect(refusDeplacement(ancien, compte("jd7x", "@ailleurs", { creatorId: autre }))).toMatch(/même créatrice/);
+    expect(refusDeplacement(ancien, compte("jd7x", "@ailleurs", { creatorId: autre }))).toMatch(/même créateur/);
   });
   it("refusé vers un compte interne (sans créatrice)", () => {
-    expect(refusDeplacement(ancien, compte("jd7y", "@interne", { creatorId: undefined }))).toMatch(/même créatrice/);
+    expect(refusDeplacement(ancien, compte("jd7y", "@interne", { creatorId: undefined }))).toMatch(/même créateur/);
   });
   it("refusé sur place", () => {
     expect(refusDeplacement(ancien, ancien)).toMatch(/déjà/);

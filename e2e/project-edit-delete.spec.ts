@@ -156,7 +156,7 @@ test.describe("Projets — modifier et supprimer (superadmin)", () => {
       await page.getByRole("menuitem", { name: "Modifier ce projet" }).click();
       await page.getByRole("button", { name: "Supprimer…" }).click();
       const impact = page.getByTestId("impact-suppression");
-      await expect(impact).toContainText("1 créatrice(s)");
+      await expect(impact).toContainText("1 créateur(s)");
       await expect(impact).toContainText("1 compte(s)");
 
       const bouton = page.getByRole("button", { name: "Supprimer définitivement" });

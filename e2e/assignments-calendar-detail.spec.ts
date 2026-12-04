@@ -117,7 +117,7 @@ test.describe("Admin — panneau de détail du calendrier", () => {
     ).toBeVisible();
     await expect(
       sheet.getByRole("button", {
-        name: /Publier à la place de la créatrice/,
+        name: /Publier à la place du créateur/,
       }),
     ).toBeVisible();
   });

@@ -98,7 +98,7 @@ export const OUTILS_SCENARIOS_LECTURE: readonly McpTool[] = [
     name: "scenarios",
     title: "Scénarios de conversation",
     description:
-      "Les scénarios du projet : les « recettes » des fausses conversations WhatsApp que les créatrices téléchargent à leur prénom et importent à l'écran (BLUSH), rangées par THÈME. Pour chacun : code, titre, type, thème, statut (actif = tiré quand une assignation choisit son thème ; archivé = plus tiré, les missions qui l'ont reçu gardent leur conv) et sa performance à J+7 (posts, vues médianes, verdict) quand la connexion a accès aux analytics.",
+      "Les scénarios du projet : les « recettes » des fausses conversations WhatsApp que les créateurs téléchargent à leur prénom et importent à l'écran (BLUSH), rangées par THÈME. Pour chacun : code, titre, type, thème, statut (actif = tiré quand une assignation choisit son thème ; archivé = plus tiré, les missions qui l'ont reçu gardent leur conv) et sa performance à J+7 (posts, vues médianes, verdict) quand la connexion a accès aux analytics.",
     inputSchema: { type: "object", properties: { projet: ARG_PROJET }, additionalProperties: false },
   },
   {
@@ -123,7 +123,7 @@ export const OUTILS_SCENARIOS_LECTURE: readonly McpTool[] = [
       properties: {
         projet: ARG_PROJET,
         scenario: ARG_SCENARIO,
-        prenom: { type: "string", description: "Le prénom de la créatrice (« elle » dans la conv)." },
+        prenom: { type: "string", description: "Le prénom du créateur (« elle » dans la conv)." },
         graine: { type: "integer", minimum: 0, description: "Variante de la conv (défaut 7). Une autre graine = un autre remplissage, même fin." },
         dates: {
           type: "string",
@@ -351,7 +351,7 @@ export async function appelerScenariosLecture(
           },
           lecture: [
             "Donne les liens à la personne : l'ouvrir (connectée à Jarvia) génère CETTE conversation dans son navigateur et télécharge le fichier aussitôt.",
-            "La conv d'une MISSION utilise le prénom de la créatrice et une graine propre à la mission : elle diffère de ce test, avec la même fin.",
+            "La conv d'une MISSION utilise le prénom du créateur et une graine propre à la mission : elle diffère de ce test, avec la même fin.",
           ],
         },
         null,

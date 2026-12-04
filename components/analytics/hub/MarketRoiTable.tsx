@@ -55,7 +55,7 @@ export function MarketRoiTable({
         <TableHeader>
           <TableRow>
             <TableHead className="sticky left-0 z-10 bg-white">Marché</TableHead>
-            <TableHead className="text-right">Créatrices</TableHead>
+            <TableHead className="text-right">Créateurs</TableHead>
             <TableHead className="text-right">
               <ColLabel label="Vues promo" info={EXPLAIN.marcheVuesPromo} />
             </TableHead>
@@ -232,7 +232,7 @@ function MarketRowDetail({
     <div className="grid gap-6 px-4 py-4 sm:pl-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-2">
         <h4 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-          Créatrices · {m.creatorsDetail.length}
+          Créateurs · {m.creatorsDetail.length}
         </h4>
         {m.creatorsDetail.length === 0 ? (
           <p className="text-xs text-slate-400">Aucune vidéo promo sur la période.</p>
@@ -240,7 +240,7 @@ function MarketRowDetail({
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-wide text-slate-400">
-                <th className="py-1 font-medium">Créatrice</th>
+                <th className="py-1 font-medium">Créateur</th>
                 <th className="py-1 text-right font-medium">Vidéos</th>
                 <th className="py-1 text-right font-medium">Vues promo</th>
                 <th className="py-1 text-right font-medium">Part</th>
@@ -288,7 +288,7 @@ function MarketRowDetail({
         )}
         <p className="text-[11px] text-slate-400">
           Coût = toute sa paie promo : fixe, CPM, bonus par vidéo, paliers et
-          primes de défi. Pas de revenu par créatrice : un client n&apos;est pas
+          primes de défi. Pas de revenu par créateur : un client n&apos;est pas
           rattaché à la vidéo qui l&apos;a amené. « cher » = plus du double du
           coût / 1 000 vues du marché.
         </p>

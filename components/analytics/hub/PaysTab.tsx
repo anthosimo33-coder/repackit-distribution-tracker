@@ -285,7 +285,7 @@ export function PaysTab({
           <CardContent className="space-y-3 p-4">
             <HubCardHeader
               title="Marché par marché"
-              subtitle="Clique un marché : ses créatrices, son entonnoir et les plans vendus."
+              subtitle="Clique un marché : ses créateurs, son entonnoir et les plans vendus."
             />
             <MarketComposer
               groups={groups ?? []}
@@ -304,7 +304,7 @@ export function PaysTab({
             <p className="text-xs text-slate-400">
               Vues et coûts sur les posts <strong>promo</strong> uniquement, montants
               convertis en euros au taux du projet. Le <strong>coût</strong> suit le
-              marché visé par le compte de la créatrice, le <strong>revenu</strong>{" "}
+              marché visé par le compte du créateur, le <strong>revenu</strong>{" "}
               le pays de facturation du client : les marchés composés rapprochent les
               deux. La valeur à 30 jours porte sur tous les clients du marché, pas
               seulement ceux de la période.
@@ -373,7 +373,7 @@ export function PaysTab({
         <Card>
           <CardContent className="flex flex-col gap-1 p-4">
             <span className="text-xs font-medium text-slate-500">
-              Coût créatrices
+              Coût créateurs
             </span>
             <span className="text-2xl font-bold tabular-nums text-slate-900">
               {argent(totalCost)}

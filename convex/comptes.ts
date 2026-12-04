@@ -551,7 +551,7 @@ export const createCompte = permissionMutation("accounts.manage")({
     if ((await creatorScopeFor(ctx, ctx.userId, ctx.projectId)) !== null) {
       throw err(
         ERR.CREATOR_OUT_OF_SCOPE,
-        "Un compte interne n'appartient à aucune créatrice de ton périmètre. Déclare-le sur une de tes créatrices.",
+        "Un compte interne n'appartient à aucun créateur de ton périmètre. Déclare-le sur une de tes créateurs.",
       );
     }
     // Barème de warmup DU PROJET — `defaultTargetDays` l'exige.
@@ -798,7 +798,7 @@ export const updateCompte = permissionMutation("accounts.manage")({
     const nextManagedByAdmin =
       args.managedByAdmin ?? compte.managedByAdmin ?? false;
     if (nextManagedByAdmin && nextCreatorId === undefined) {
-      throw err(ERR.MANAGED_ACCOUNT_NEEDS_CREATOR, "Un compte géré par l'équipe doit être rattaché à une créatrice.");
+      throw err(ERR.MANAGED_ACCOUNT_NEEDS_CREATOR, "Un compte géré par l'équipe doit être rattaché à un créateur.");
     }
 
     // RENOMMAGE — le handle est réécrit SUR LES PUBLICATIONS, pas refusé.

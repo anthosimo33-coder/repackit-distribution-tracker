@@ -117,7 +117,7 @@ export const OUTIL_REGLER_NOTIFICATIONS: McpTool = {
   description:
     "MODIFIE les notifications Telegram de l'équipe du projet, comme les bascules de l'écran Notifications : allume ou éteint des événements (" +
     NOTIFICATION_EVENTS.map((e) => `« ${e.label} »`).join(", ") +
-    "). Un événement se désigne par ce libellé (un morceau suffit s'il est seul à le porter) ou par sa clé (ex. creator_message). Sans « evenements » : l'état de chaque événement, sans rien écrire. Seule la liste des événements change : le canal (groupe Telegram, jeton, heure du bilan du soir) se règle à l'écran, et un projet sans canal branché est refusé. Rien ne part vers les créatrices. Journalisé ; `defaire` remet les événements basculés dans leur état d'avant.",
+    "). Un événement se désigne par ce libellé (un morceau suffit s'il est seul à le porter) ou par sa clé (ex. creator_message). Sans « evenements » : l'état de chaque événement, sans rien écrire. Seule la liste des événements change : le canal (groupe Telegram, jeton, heure du bilan du soir) se règle à l'écran, et un projet sans canal branché est refusé. Rien ne part vers les créateurs. Journalisé ; `defaire` remet les événements basculés dans leur état d'avant.",
   inputSchema: {
     type: "object",
     properties: {
@@ -217,7 +217,7 @@ async function appelerReglerNotifications(
   }
   const evenements = args.evenements;
   if (!Array.isArray(evenements) || evenements.length === 0 || evenements.some((e) => typeof e !== "string" || e.trim() === "")) {
-    throw new ToolError("« evenements » : une liste non vide de libellés ou de clés (ex. [\"Message d'une créatrice\"]).");
+    throw new ToolError("« evenements » : une liste non vide de libellés ou de clés (ex. [\"Message d'un créateur\"]).");
   }
   if (typeof args.allumees !== "boolean") throw new ToolError("« allumees » : true pour allumer, false pour éteindre.");
   const r = await ecrire(() =>

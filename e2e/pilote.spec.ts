@@ -132,7 +132,7 @@ test.describe("Pilote des missions", () => {
     await page.goto(adminPath("/pilote"));
     await expect(page.getByRole("heading", { name: "Pilote des missions" })).toBeVisible();
     // FilterMultiSelect : la <label> est sœur du bouton role=combobox.
-    await page.getByText("Créatrices", { exact: true }).locator("xpath=..").getByRole("combobox").click();
+    await page.getByText("Créateurs", { exact: true }).locator("xpath=..").getByRole("combobox").click();
     await page.getByRole("option", { name: new RegExp(nom) }).click();
     await page.keyboard.press("Escape");
 

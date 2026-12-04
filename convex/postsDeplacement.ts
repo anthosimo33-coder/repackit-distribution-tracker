@@ -42,7 +42,7 @@ export function refusDeplacement(source: CompteMin, dest: CompteMin): string | n
     return `${source.handle} est un compte ${source.plateforme}, ${dest.handle} un compte ${dest.plateforme} : un post ne change pas de plateforme.`;
   }
   if (source.creatorId === undefined || source.creatorId !== dest.creatorId) {
-    return `${source.handle} et ${dest.handle} ne sont pas à la même créatrice : la paie de ces posts en dépend.`;
+    return `${source.handle} et ${dest.handle} ne sont pas au même créateur : la paie de ces posts en dépend.`;
   }
   if (effectiveStatus(dest) === "archived") {
     return `${dest.handle} est archivé : réactive-le dans Comptes avant d'y ranger des posts.`;

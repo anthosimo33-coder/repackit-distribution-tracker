@@ -125,7 +125,7 @@
   "CompteDetailHeader": {
     "comptes": "Comptes",
     "passerEnActif": "Passer en actif",
-    "creatrice": "Créatrice",
+    "creatrice": "Créateur",
     "gerePar": "Géré par",
     "modifierLeCompte": "Modifier le compte",
     "retourAuxComptes": "Retour aux comptes",
@@ -157,7 +157,7 @@
   },
   "ManagedAccountAdminPanel": {
     "compteGereParLEquipe": "Compte géré par l'équipe",
-    "lEquipeTientCeCompte": "L'équipe tient ce compte : coche le warmup ici, puis active-le. La créatrice le suit en lecture (scripts + posts + perfs) sans jamais publier.",
+    "lEquipeTientCeCompte": "L'équipe tient ce compte : coche le warmup ici, puis active-le. Le créateur le suit en lecture (scripts + posts + perfs) sans jamais publier.",
     "jour": "Jour {day} / {targetDays}",
     "warmupTermineActiveLeCompte": "Warmup terminé — active le compte",
     "faitAujourdHui": "Fait aujourd'hui ✓",

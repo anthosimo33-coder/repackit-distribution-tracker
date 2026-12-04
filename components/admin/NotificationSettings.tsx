@@ -58,7 +58,7 @@ const SECTIONS: { kind: NotificationEventKind; title: string; blurb: string }[] 
       kind: "scheduled",
       title: "Bilan de fin de journée",
       blurb:
-        "Envoyé à l'heure choisie ci-dessous, en heure de Paris. Un message par créatrice concernée, et rien du tout si tout est publié.",
+        "Envoyé à l'heure choisie ci-dessous, en heure de Paris. Un message par créateur concerné, et rien du tout si tout est publié.",
     },
   ];
 

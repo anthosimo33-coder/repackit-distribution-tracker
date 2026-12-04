@@ -202,7 +202,7 @@ export function MarketQuadrant({
         La diagonale est le seuil : <strong>au-dessus, un client rapporte plus
         qu&apos;il n&apos;a coûté</strong>. La taille d&apos;une bulle est son
         nombre de clients. Les marchés collés à l&apos;axe gauche ne coûtent rien,
-        aucune créatrice ne les vise.
+        aucun créateur ne les vise.
         {absents > 0 ? (
           <>
             {" "}

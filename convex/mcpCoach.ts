@@ -50,14 +50,14 @@ const LANGUES: Record<string, string> = { fr: "français", en: "anglais", es: "e
 
 export const OUTIL_BILAN: McpTool = {
   name: "bilan_createatrice",
-  title: "Bilan d'une créatrice",
+  title: "Bilan d'un créateur",
   description:
-    "La période d'UNE créatrice en chiffres, pour lui écrire un retour juste (outil `envoyer_message_createatrice`) : missions prévues et ponctualité (jugée dans SON fuseau), posts publiés avec leurs vues (à J+7 quand elles sont mesurées), son meilleur post et son hook, sa médiane de vues face à celle du projet (30 jours, chauffe exclue), ses vidéos refusées et les motifs, ce qui l'attend dans les 7 jours, SA LANGUE (écris-lui dans cette langue), et quand on lui a écrit pour la dernière fois.",
+    "La période d'UN créateur en chiffres, pour lui écrire un retour juste (outil `envoyer_message_createatrice`) : missions prévues et ponctualité (jugée dans SON fuseau), posts publiés avec leurs vues (à J+7 quand elles sont mesurées), son meilleur post et son hook, sa médiane de vues face à celle du projet (30 jours, chauffe exclue), ses vidéos refusées et les motifs, ce qui l'attend dans les 7 jours, SA LANGUE (écris-lui dans cette langue), et quand on lui a écrit pour la dernière fois.",
   inputSchema: {
     type: "object",
     properties: {
       projet: ARG_PROJET,
-      createatrice: { type: "string", description: "Nom de la créatrice (outil `createatrices`)." },
+      createatrice: { type: "string", description: "Nom du créateur (outil `createatrices`)." },
       du: { type: "string", description: "Premier jour, AAAA-MM-JJ (défaut : il y a 6 jours)." },
       au: { type: "string", description: "Dernier jour, AAAA-MM-JJ (défaut : aujourd'hui)." },
     },
@@ -68,13 +68,13 @@ export const OUTIL_BILAN: McpTool = {
 
 export const OUTIL_MESSAGE: McpTool = {
   name: "envoyer_message_createatrice",
-  title: "Écrire à une créatrice",
-  description: `ENVOIE UN EMAIL à une créatrice, au nom de l'équipe (le gabarit ajoute la signature et un bouton vers son espace) : un retour personnel — le coach. Écris dans SA langue (\`bilan_createatrice\` la donne), en la tutoyant, sans signature, sans chiffre qui ne vienne pas de ses données, sans parler d'une autre créatrice ni promettre de l'argent. Paragraphes séparés par une ligne vide. Objet : ${OBJET_MAX} caractères au plus ; message : ${MESSAGE_MAX}. Un message ne se reprend pas — montre-le et attends l'accord avant d'appeler. Une créatrice n'en reçoit pas plus d'un tous les 3 jours.`,
+  title: "Écrire à un créateur",
+  description: `ENVOIE UN EMAIL à un créateur, au nom de l'équipe (le gabarit ajoute la signature et un bouton vers son espace) : un retour personnel — le coach. Écris dans SA langue (\`bilan_createatrice\` la donne), en le tutoyant, sans signature, sans chiffre qui ne vienne pas de ses données, sans parler d'un autre créateur ni promettre de l'argent. Paragraphes séparés par une ligne vide. Objet : ${OBJET_MAX} caractères au plus ; message : ${MESSAGE_MAX}. Un message ne se reprend pas — montre-le et attends l'accord avant d'appeler. Un créateur n'en reçoit pas plus d'un tous les 3 jours.`,
   inputSchema: {
     type: "object",
     properties: {
       projet: ARG_PROJET,
-      createatrice: { type: "string", description: "Nom de la créatrice." },
+      createatrice: { type: "string", description: "Nom du créateur." },
       objet: { type: "string", description: "Objet de l'email." },
       message: { type: "string", description: "Le message, dans sa langue ; paragraphes séparés par une ligne vide." },
     },
@@ -105,7 +105,7 @@ export const lireBilan = mcpPermissionQuery("creators.read")({
       (c) => c._id,
       await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
     );
-    const c = designerOuRefuser(creatrices, (x) => x.name, a.createatrice, "créatrices");
+    const c = designerOuRefuser(creatrices, (x) => x.name, a.createatrice, "créateurs");
     const fuseau = c.timezone ?? "Europe/Paris";
     const missions = (
       await ctx.db
@@ -251,7 +251,7 @@ export async function appelerBilan(
         ...b,
         lecture: [
           `Écris-lui en ${b.langue}, en la tutoyant (« Salut ${b.prenom}, »). Une réussite précise (un post, un chiffre), un point à travailler concret, ce qui l'attend. Court.`,
-          "Ne cite jamais une autre créatrice ; la médiane du projet est un repère pour toi, pas une comparaison à lui servir telle quelle.",
+          "Ne cite jamais un autre créateur ; la médiane du projet est un repère pour toi, pas une comparaison à lui servir telle quelle.",
           "Les vues « vuesJ7 » sont comparables entre posts ; « vues » est le dernier relevé (un post récent n'a pas fini de monter).",
         ],
       },
@@ -274,7 +274,7 @@ export const ecrireMessage = mcpWriteMutation("creators.manage", "messages")({
       (c) => c._id,
       await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
     );
-    const c: Doc<"creators"> = designerOuRefuser(creatrices, (x) => x.name, a.createatrice, "créatrices");
+    const c: Doc<"creators"> = designerOuRefuser(creatrices, (x) => x.name, a.createatrice, "créateurs");
     if (c.status !== "active" && c.status !== "onboarding") {
       throw err(ERR.MCP_DESIGNATION, `${c.name} n'est pas active (${c.status}) : pas de message.`);
     }
@@ -336,7 +336,7 @@ async function appelerMessage(
     }),
   );
   return resultatEcriture(projet, r.summary, "Un email envoyé ne se reprend pas. Pour corriger, écris-lui un nouveau message dans 3 jours, ou réponds-lui directement.", {
-    email: "Parti à la créatrice (sauf destinataire de test, ou email non configuré sur ce déploiement).",
+    email: "Parti au créateur (sauf destinataire de test, ou email non configuré sur ce déploiement).",
   });
 }
 

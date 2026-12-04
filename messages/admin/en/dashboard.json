@@ -270,7 +270,7 @@
     "recap": {
       "title": "This link will show",
       "blocks": "{count, plural, =0 {No blocks} one {# block} other {# blocks}}, quadrant excluded",
-      "onlyCreator": "Only {name}'s posts: other creators don't exist for her",
+      "onlyCreator": "Only {name}'s posts: other creators don't exist for them",
       "pickCreator": "Pick the creator who will receive this link.",
       "namesShown": "Creators' real names",
       "anonymized": "Anonymized creators (Creator A, B, C…)",

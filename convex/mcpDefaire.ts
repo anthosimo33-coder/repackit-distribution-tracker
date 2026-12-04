@@ -206,8 +206,8 @@ export const NON_DEFAISABLE: Record<string, string> = {
   relancer: "l'email de relance est parti.",
   confirmer_publication: "une publication confirmée ne se dé-publie pas : un mauvais lien se corrige dans Assignments › la mission › « Corriger le lien ».",
   marquer_doublons: "une mission marquée « lien à corriger » se répare dans Assignments › la mission › « Corriger le lien » ; les relevés effacés restent lisibles dans cette ligne du journal.",
-  valider_video: "la créatrice a reçu la validation et peut publier.",
-  refuser_video: "la créatrice a reçu le motif ; elle renverra une vidéo, à valider à son retour.",
+  valider_video: "le créateur a reçu la validation et peut publier.",
+  refuser_video: "le créateur a reçu le motif ; il renverra une vidéo, à valider à son retour.",
   graduer_hook: "à défaire à l'écran : supprimer la copie dans les ouvertures prouvées, puis réactiver l'original.",
   envoyer_message_createatrice: "un message envoyé ne se reprend pas : écris-lui un nouveau message dans 3 jours.",
   repondre_mission: "un message envoyé ne se reprend pas : écris-lui un nouveau message sur le même fil.",
@@ -479,7 +479,7 @@ async function annuler(
           .collect()
       ).some((c) => c.bonusPricingId === p._id);
       if ((await pricingUsedByAssignments(ctx, ctx.projectId, p._id)) || grille || project?.defaultBonusPricingId === p._id) {
-        throw refus("Il sert déjà (vidéos attribuées ou grille de créatrice) : rien n'a été supprimé — archive-le à l'écran Barèmes.");
+        throw refus("Il sert déjà (vidéos attribuées ou grille de créateur) : rien n'a été supprimé — archive-le à l'écran Barèmes.");
       }
       await deletePricingCore(ctx, p._id);
       return `Barème « ${p.name} » supprimé.`;
@@ -713,7 +713,7 @@ async function annuler(
     }
     case "confianceVideo": {
       const c = await ctx.db.get(a.creatorId);
-      if (!c) throw refus("Cette créatrice n'existe plus.");
+      if (!c) throw refus("Ce créateur n'existe plus.");
       if ((c.skipVideoReview === true) !== a.apres) throw refus("La fiche a été rebasculée depuis : rien n'a été écrasé.");
       const { moved } = await setSkipVideoReviewCore(ctx, c._id, a.avant);
       const missions = moved > 0 ? ` (${moved} mission(s) remise(s) en place)` : "";

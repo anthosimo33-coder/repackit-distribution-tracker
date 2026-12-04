@@ -75,12 +75,12 @@ export const OUTILS_ECRITURE_PUBLICATIONS: readonly McpTool[] = [
     name: "confirmer_publication",
     title: "Coller le lien d'un post publié",
     description:
-      "MODIFIE les publications : colle le lien d'un post à la place de la créatrice (elle a oublié, ou t'a envoyé le lien), comme le formulaire « Publier » de l'admin. La mission passe publiée, le suivi des vues démarre et la créatrice est créditée exactement comme si elle l'avait fait. Un lien par plateforme visée. La mission se désigne comme dans `planning` : créatrice + jour prévu (et compte, campagne ou morceau de script si besoin).",
+      "MODIFIE les publications : colle le lien d'un post à la place du créateur (il a oublié, ou t'a envoyé le lien), comme le formulaire « Publier » de l'admin. La mission passe publiée, le suivi des vues démarre et le créateur est crédité exactement comme s'il l'avait fait. Un lien par plateforme visée. La mission se désigne comme dans `planning` : créateur + jour prévu (et compte, campagne ou morceau de script si besoin).",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
-        createatrice: { type: "string", description: "Nom de la créatrice, comme dans l'outil `planning`." },
+        createatrice: { type: "string", description: "Nom du créateur, comme dans l'outil `planning`." },
         jour: { type: "string", description: "Jour PRÉVU de la mission, AAAA-MM-JJ (Paris), ou « sans date »." },
         compte: { type: "string", description: "Handle du compte visé, pour départager." },
         campagne: { type: "string", description: "Nom de la campagne, pour départager." },
@@ -127,13 +127,13 @@ export const OUTILS_ECRITURE_PUBLICATIONS: readonly McpTool[] = [
     name: "deplacer_posts",
     title: "Déplacer des posts publiés vers un autre compte",
     description:
-      "MODIFIE les publications : range des posts DÉJÀ PUBLIÉS sur un autre compte de la même créatrice, sur la même plateforme — le cas d'un compte renommé, dont l'ancien @ archivé garde les posts sortis (`changer_compte_cible` ne bouge plus un post publié). Le relevé des vues, la fiche Comptes et le pays du post suivent le nouveau compte ; la paie ne bouge pas. Tous les posts du compte de départ, ou seulement ceux de `liens` ; 50 au plus par appel, tout ou rien. Aucun email.",
+      "MODIFIE les publications : range des posts DÉJÀ PUBLIÉS sur un autre compte du même créateur, sur la même plateforme — le cas d'un compte renommé, dont l'ancien @ archivé garde les posts sortis (`changer_compte_cible` ne bouge plus un post publié). Le relevé des vues, la fiche Comptes et le pays du post suivent le nouveau compte ; la paie ne bouge pas. Tous les posts du compte de départ, ou seulement ceux de `liens` ; 50 au plus par appel, tout ou rien. Aucun email.",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
         compte: { type: "string", description: "Handle du compte qui porte les posts aujourd'hui (outil `comptes`, même archivé)." },
-        nouveau_compte: { type: "string", description: "Handle du compte où les ranger : même créatrice, même plateforme, pas archivé." },
+        nouveau_compte: { type: "string", description: "Handle du compte où les ranger : même créateur, même plateforme, pas archivé." },
         plateforme: {
           type: "string",
           enum: ["TikTok", "Instagram", "YouTube", "Facebook", "Snapchat"],
@@ -174,7 +174,7 @@ export const OUTILS_ECRITURE_PUBLICATIONS: readonly McpTool[] = [
 ];
 
 const ARGS_DESIGNATION = {
-  createatrice: { type: "string", description: "Nom de la créatrice, comme dans `validation`." },
+  createatrice: { type: "string", description: "Nom du créateur, comme dans `validation`." },
   jour: { type: "string", description: "Jour PRÉVU de la mission, AAAA-MM-JJ (Paris), ou « sans date »." },
   compte: { type: "string", description: "Handle du compte visé, pour départager." },
   campagne: { type: "string", description: "Nom de la campagne, pour départager." },
@@ -186,7 +186,7 @@ export const OUTILS_REVUE_VIDEO: readonly McpTool[] = [
     name: "valider_video",
     title: "Valider une vidéo soumise",
     description:
-      "MODIFIE les publications : valide la vidéo soumise d'une mission (file `validation`), comme le bouton « Valider » — elle passe « à publier ». ENVOIE l'email « vidéo validée » à la créatrice : dis-le avant. Ne valide qu'une vidéo que tu as regardée (`regarder_video`) et sur mon accord.",
+      "MODIFIE les publications : valide la vidéo soumise d'une mission (file `validation`), comme le bouton « Valider » — elle passe « à publier ». ENVOIE l'email « vidéo validée » au créateur : dis-le avant. Ne valide qu'une vidéo que tu as regardée (`regarder_video`) et sur mon accord.",
     inputSchema: {
       type: "object",
       properties: { projet: ARG_PROJET, ...ARGS_DESIGNATION },
@@ -199,13 +199,13 @@ export const OUTILS_REVUE_VIDEO: readonly McpTool[] = [
     name: "refuser_video",
     title: "Refuser une vidéo soumise",
     description:
-      "MODIFIE les publications : refuse la vidéo soumise d'une mission, avec un MOTIF que la créatrice lit tel quel (email + sa mission) — concret, poli, actionnable : ce qui ne va pas et quoi refaire. Elle renvoie ensuite une nouvelle vidéo. Ne refuse qu'une vidéo que tu as regardée (`regarder_video`) et sur mon accord, motif relu.",
+      "MODIFIE les publications : refuse la vidéo soumise d'une mission, avec un MOTIF que le créateur lit tel quel (email + sa mission) — concret, poli, actionnable : ce qui ne va pas et quoi refaire. Il renvoie ensuite une nouvelle vidéo. Ne refuse qu'une vidéo que tu as regardée (`regarder_video`) et sur mon accord, motif relu.",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
         ...ARGS_DESIGNATION,
-        motif: { type: "string", description: "Le motif, adressé à la créatrice (tutoiement, 2 à 4 phrases)." },
+        motif: { type: "string", description: "Le motif, adressé au créateur (tutoiement, 2 à 4 phrases)." },
       },
       required: ["createatrice", "jour", "motif"],
       additionalProperties: false,
@@ -214,14 +214,14 @@ export const OUTILS_REVUE_VIDEO: readonly McpTool[] = [
   },
   {
     name: "publier_sans_validation",
-    title: "Publier sans validation (créatrice de confiance)",
+    title: "Publier sans validation (créateur de confiance)",
     description:
-      "MODIFIE les publications : une créatrice de confiance ne fait plus valider ses vidéos — ses missions passent directement « à publier », elle publie le jour prévu et colle ses liens (contrôles du lien inchangés : son compte, la bonne plateforme). « active: false » remet chaque mission encore à publier là où elle était (une vidéo soumise retourne dans `validation`). Personne ne voit plus la vidéo avant sa mise en ligne : dis-le avant, et attends mon accord. Partenaires seulement.",
+      "MODIFIE les publications : un créateur de confiance ne fait plus valider ses vidéos — ses missions passent directement « à publier », il publie le jour prévu et colle ses liens (contrôles du lien inchangés : son compte, la bonne plateforme). « active: false » remet chaque mission encore à publier là où elle était (une vidéo soumise retourne dans `validation`). Personne ne voit plus la vidéo avant sa mise en ligne : dis-le avant, et attends mon accord. Partenaires seulement.",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
-        createatrice: { type: "string", description: "Nom de la créatrice, comme dans `createatrices`." },
+        createatrice: { type: "string", description: "Nom du créateur, comme dans `createatrices`." },
         active: { type: "boolean", description: "true = publie sans validation ; false = repasse par la Validation." },
       },
       required: ["createatrice", "active"],
@@ -272,7 +272,7 @@ export const ecrireConfianceVideo = mcpWriteMutation("review.manage", "publicati
       (c) => c._id,
       await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
     ).filter((c) => resolveCreatorKind(c.kind) === "partner");
-    const c = designerOuRefuser(creatrices, (x) => x.name, a.createatrice, "créatrices");
+    const c = designerOuRefuser(creatrices, (x) => x.name, a.createatrice, "créateurs");
     const avant = c.skipVideoReview === true;
     // Les missions qui vont bouger, photographiées AVANT : le journal garde de
     // quoi reconstruire chacune (cf journaliser).
@@ -559,7 +559,7 @@ export const ecrireDeplacementPosts = mcpWriteMutation("accounts.manage", "publi
         ERR.MCP_DESIGNATION,
         sources.length === 1 && dests.length === 1
           ? (refusDeplacement(sources[0], dests[0]) ?? "Déplacement impossible.")
-          : `Aucun compte « ${a.nouveauCompte} » de la même créatrice, sur la même plateforme que « ${a.compte} »${surLa}.`,
+          : `Aucun compte « ${a.nouveauCompte} » du même créateur, sur la même plateforme que « ${a.compte} »${surLa}.`,
       );
     }
     if (p.length > 1) {
@@ -635,9 +635,9 @@ const OU_DEFAIRE: Record<string, string> = {
   deplacer_posts: "`defaire`, ou rappelle deplacer_posts dans l'autre sens.",
   marquer_doublons:
     "Ne se défait pas : une mission marquée se répare dans Assignments › la mission › « Corriger le lien » (le lien du post de SA vidéo), ce qui relance le relevé et la paie.",
-  publier_sans_validation: "`defaire`, ou rappelle publier_sans_validation avec l'état inverse, ou la fiche de la créatrice › Publier sans validation.",
-  valider_video: "Une validation ne se reprend pas : la créatrice a reçu l'email et peut publier.",
-  refuser_video: "Un refus ne se reprend pas : la créatrice a reçu le motif et renverra une vidéo, à valider à son retour.",
+  publier_sans_validation: "`defaire`, ou rappelle publier_sans_validation avec l'état inverse, ou la fiche du créateur › Publier sans validation.",
+  valider_video: "Une validation ne se reprend pas : le créateur a reçu l'email et peut publier.",
+  refuser_video: "Un refus ne se reprend pas : le créateur a reçu le motif et renverra une vidéo, à valider à son retour.",
 };
 
 async function appelerEcriturePublications(
@@ -708,7 +708,7 @@ async function appelerEcriturePublications(
       return resultatEcriture(projet, r.summary, OU_DEFAIRE[name]);
     }
     const motif = texteArg(args, "motif");
-    if (motif.length < 10) throw new ToolError("« motif » : ce qui ne va pas et quoi refaire, adressé à la créatrice.");
+    if (motif.length < 10) throw new ToolError("« motif » : ce qui ne va pas et quoi refaire, adressé au créateur.");
     const r = await ecrire(() =>
       ctx.runMutation(internal.mcpWritesPublications.ecrireRefusVideo, { ...cible, ...d, motif }),
     );

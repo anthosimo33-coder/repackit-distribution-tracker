@@ -236,7 +236,7 @@ test.describe("Barèmes — changer le barème de vidéos déjà attribuées", (
     await expect(dialog.getByText(`Appliquer « [E2E_TEST] ${d.nouveauNom} » à des vidéos déjà attribuées`)).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Appliquer", exact: true })).toBeDisabled();
 
-    await dialog.getByLabel("Créatrice").click();
+    await dialog.getByLabel("Créateur").click();
     await page.getByRole("option", { name: `[E2E_TEST] ${d.nom}` }).click();
     // « À partir du » vaut aujourd'hui : la mission sans date y tombe.
     const lignes = dialog.getByTestId("apply-pricing-videos").getByRole("listitem");

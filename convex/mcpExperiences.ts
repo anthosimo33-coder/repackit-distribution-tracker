@@ -56,7 +56,7 @@ export const OUTIL_LANCER_EXPERIENCE: McpTool = {
   name: "lancer_experience",
   title: "Lancer un test A/B de hooks",
   description:
-    "MODIFIE les missions : monte un test A/B de 2 à 4 hooks d'une campagne, avec le MÊME flux et le MÊME cta, chez 2 à 10 créatrices. Chaque créatrice tourne TOUTES les variantes, une par jour (un jour par hook, dans « jours »), en carré latin : chaque jour voit chaque variante. Les hooks doivent être ACTIFS (sinon `activer_briques` d'abord — ils entrent alors aussi au tirage normal). Tout est créé en une fois ou rien ; ENVOIE un email « nouvelle mission » par créatrice (dis-le avant). Utilise « simuler » pour montrer le plan. Le verdict se lit avec `experiences`, à J+7 de la dernière publication. Pour conclure, il faut au moins 3 créatrices qui publient TOUTES leurs variantes ; 6 ou plus pour espérer un verdict net avec 2 hooks.",
+    "MODIFIE les missions : monte un test A/B de 2 à 4 hooks d'une campagne, avec le MÊME flux et le MÊME cta, chez 2 à 10 créateurs. Chaque créateur tourne TOUTES les variantes, une par jour (un jour par hook, dans « jours »), en carré latin : chaque jour voit chaque variante. Les hooks doivent être ACTIFS (sinon `activer_briques` d'abord — ils entrent alors aussi au tirage normal). Tout est créé en une fois ou rien ; ENVOIE un email « nouvelle mission » par créateur (dis-le avant). Utilise « simuler » pour montrer le plan. Le verdict se lit avec `experiences`, à J+7 de la dernière publication. Pour conclure, il faut au moins 3 créateurs qui publient TOUTES leurs variantes ; 6 ou plus pour espérer un verdict net avec 2 hooks.",
   inputSchema: {
     type: "object",
     properties: {
@@ -66,17 +66,17 @@ export const OUTIL_LANCER_EXPERIENCE: McpTool = {
       hooks: { type: "array", description: "Les 2 à 4 hooks testés : libellés (outil `scripts`) ou morceaux de texte.", items: { type: "string" }, minItems: 2, maxItems: 4 },
       flux: { type: "string", description: "Le flux commun (libellé). Facultatif si la campagne n'en a qu'un actif." },
       cta: { type: "string", description: "Le cta commun (libellé). Facultatif si la campagne n'en a qu'un actif." },
-      createatrices: { type: "array", description: "Les créatrices (2 à 10), par leur nom.", items: { type: "string" }, minItems: 2, maxItems: 10 },
+      createatrices: { type: "array", description: "Les créateurs (2 à 10), par leur nom.", items: { type: "string" }, minItems: 2, maxItems: 10 },
       jours: { type: "array", description: "Un jour de publication par hook, AAAA-MM-JJ (Paris), pas de jour passé.", items: { type: "string" }, minItems: 2, maxItems: 4 },
-      plateformes: { type: "array", description: "Plateformes visées (défaut : TikTok) — premier compte disponible de chaque créatrice.", items: { type: "string" } },
-      bareme: { type: "string", description: "Nom du barème. Défaut : celui de chaque créatrice." },
+      plateformes: { type: "array", description: "Plateformes visées (défaut : TikTok) — premier compte disponible de chaque créateur.", items: { type: "string" } },
+      bareme: { type: "string", description: "Nom du barème. Défaut : celui de chaque créateur." },
       plage: { type: "string", description: "Plage horaire commune : « 21h-23h », midi, après-midi, soir." },
       consigne: { type: "string", description: "Consigne de tournage commune." },
       notif: { type: "string", description: "La notif commune à TOUTES les missions (libellé, outil `scripts`), une notif active de la campagne. Sans elle, si la campagne a la notif, chaque mission en tire une en rotation — elles diffèrent alors d'une mission à l'autre." },
       type: { type: "string", description: "Contenu « promo » ou « warmup ». Défaut : celui de la campagne." },
       remuneree: { type: "boolean", description: "Vidéos rémunérées ? Défaut : celui de la campagne." },
       echeance: { type: "string", description: "Échéance de production : « publication » (le jour de publication de CHAQUE mission) ou AAAA-MM-JJ. Défaut : le dernier jour de l'expérience, au plus tôt dans 7 jours." },
-      simuler: { type: "boolean", description: "true = n'écrit rien : montre le plan créatrice × jour × hook, les scripts et la notif." },
+      simuler: { type: "boolean", description: "true = n'écrit rien : montre le plan créateur × jour × hook, les scripts et la notif." },
     },
     required: ["nom", "campagne", "hooks", "createatrices", "jours"],
     additionalProperties: false,
@@ -88,7 +88,7 @@ export const OUTIL_EXPERIENCES: McpTool = {
   name: "experiences",
   title: "Tests A/B de hooks",
   description:
-    "Les tests A/B de hooks du projet. Sans « experience » : la liste (statut, variantes, missions publiées et mesurées). Avec : par hook, les vues à J+7 de chaque créatrice (le même calcul que l'outil `scripts`), et le VERDICT — une gagnante seulement si le hasard l'explique mal (p < 0,05, test de permutation apparié par créatrice, sur le logarithme des vues) avec au moins 3 créatrices dont TOUTES les variantes sont mesurées. Sinon : « pas de gagnant démontré » ou « trop tôt ».",
+    "Les tests A/B de hooks du projet. Sans « experience » : la liste (statut, variantes, missions publiées et mesurées). Avec : par hook, les vues à J+7 de chaque créateur (le même calcul que l'outil `scripts`), et le VERDICT — une gagnante seulement si le hasard l'explique mal (p < 0,05, test de permutation apparié par créateur, sur le logarithme des vues) avec au moins 3 créateurs dont TOUTES les variantes sont mesurées. Sinon : « pas de gagnant démontré » ou « trop tôt ».",
   inputSchema: {
     type: "object",
     properties: {
@@ -276,7 +276,7 @@ export const ecrireExperience = mcpWriteMutation("assignments.manage", "missions
       statut: "en_cours",
     });
     const summary =
-      `Expérience « ${a.nom.trim()} » (${campagne.name}) : ${k} hooks × ${a.createatrices.length} créatrices = ${cellules.length} missions, ` +
+      `Expérience « ${a.nom.trim()} » (${campagne.name}) : ${k} hooks × ${a.createatrices.length} créateurs = ${cellules.length} missions, ` +
       `du ${jourTexte(a.jours[0])} au ${jourTexte(a.jours[k - 1])}` +
       (notif ? `, notif « ${notif.content.trim()} »` : "");
     await journaliser(ctx, {
@@ -357,7 +357,7 @@ async function appelerLancement(
       plan: r.plan,
       scripts: r.scripts,
       communs: r.communs,
-      suite: "Pour lancer : rappelle lancer_experience sans « simuler » — un email « nouvelle mission » partira à chaque créatrice.",
+      suite: "Pour lancer : rappelle lancer_experience sans « simuler » — un email « nouvelle mission » partira à chaque créateur.",
     });
   }
   return resultatEcriture(
@@ -388,7 +388,7 @@ export const lireExperiences = mcpPermissionQuery("content.analytics")({
         .collect()
     ).sort((x, y) => y.creeLe - x.creeLe);
     const campagne = async (id: Id<"scriptCampaigns">) => (await ctx.db.get(id))?.name ?? "campagne supprimée";
-    const createatrice = async (id: Id<"creators">) => (await ctx.db.get(id))?.name ?? "créatrice supprimée";
+    const createatrice = async (id: Id<"creators">) => (await ctx.db.get(id))?.name ?? "créateur supprimé";
 
     /** Vues à J+7 de la mission (null tant que pas publiée ou pas mesurée), et sa date de publication. */
     const mesure = async (assignmentId: Id<"assignments">) => {
@@ -473,10 +473,10 @@ export async function appelerExperiences(
     r.statut === "annulee"
       ? "Expérience annulée."
       : res.verdict === "gagnante"
-        ? `« ${label(res.meilleure)} » gagne : +${String(res.ecartPct).replace(".", ",")} % de vues à J+7 (moyenne géométrique des rapports par créatrice), p = ${pTexte(res.p!)} sur ${res.blocsComplets} créatrices complètes.`
+        ? `« ${label(res.meilleure)} » gagne : +${String(res.ecartPct).replace(".", ",")} % de vues à J+7 (moyenne géométrique des rapports par créateur), p = ${pTexte(res.p!)} sur ${res.blocsComplets} créateurs complets.`
         : res.verdict === "pas_de_difference"
-          ? `Pas de gagnant démontré : la meilleure, « ${label(res.meilleure)} », fait +${String(res.ecartPct).replace(".", ",")} %, mais p = ${pTexte(res.p!)} (≥ 0,05) — l'écart peut venir du hasard. Plus de créatrices le trancheraient.`
-          : `Trop tôt : ${res.blocsComplets} créatrice(s) sur ${r.lignes.length} ont toutes leurs variantes mesurées à J+7 (il en faut ${BLOCS_MIN}).`;
+          ? `Pas de gagnant démontré : la meilleure, « ${label(res.meilleure)} », fait +${String(res.ecartPct).replace(".", ",")} %, mais p = ${pTexte(res.p!)} (≥ 0,05) — l'écart peut venir du hasard. Plus de créateurs le trancheraient.`
+          : `Trop tôt : ${res.blocsComplets} créateur(s) sur ${r.lignes.length} ont toutes leurs variantes mesurées à J+7 (il en faut ${BLOCS_MIN}).`;
   return textResult(
     JSON.stringify(
       {
@@ -496,8 +496,8 @@ export async function appelerExperiences(
           ...(l.publieeLe.some((x) => x === null) ? { enAttente: "pas encore publiée partout" } : {}),
         })),
         lecture: [
-          "Vues à J+7 après publication, comme l'outil `scripts` (fenêtre j7). Chaque créatrice est comparée à elle-même : seul l'effet du hook reste.",
-          "Une gagnante n'est annoncée que si p < 0,05 (permutation appariée sur le logarithme des vues) avec au moins 3 créatrices complètes ; une vidéo virale ne décide pas seule.",
+          "Vues à J+7 après publication, comme l'outil `scripts` (fenêtre j7). Chaque créateur est comparé à lui-même : seul l'effet du hook reste.",
+          "Une gagnante n'est annoncée que si p < 0,05 (permutation appariée sur le logarithme des vues) avec au moins 3 créateurs complets ; une vidéo virale ne décide pas seule.",
           "Après un verdict : couper le perdant (`activer_briques`), graduer le gagnant (`graduer_hook`) — sur accord.",
         ],
       },

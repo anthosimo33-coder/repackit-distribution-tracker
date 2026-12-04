@@ -112,7 +112,7 @@ export async function creatorPublicationStats(
       creatorId,
       creatorName:
         nomDe.get(creatorId) ??
-        (nomFige.has(creatorId) ? `${nomFige.get(creatorId)} (supprimée)` : "Créatrice supprimée"),
+        (nomFige.has(creatorId) ? `${nomFige.get(creatorId)} (supprimé)` : "Créateur supprimé"),
       tally: onTimeTally(
         posts.map((p) => ({ ...p, timeZone })),
         now,

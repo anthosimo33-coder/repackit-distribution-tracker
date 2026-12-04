@@ -386,7 +386,7 @@ export function buildCoherenceChecks(i: CoherenceInputs): CoherenceCheck[] {
   if (i.payDue) {
     const { displayedTotal, recomputedTotal, cycles, creators } = i.payDue;
     const diff = Math.round((displayedTotal - recomputedTotal) * 100) / 100;
-    const perimetre = `${cycles} cycle${cycles > 1 ? "s" : ""} ouvert${cycles > 1 ? "s" : ""} · ${creators} créatrice${creators > 1 ? "s" : ""}`;
+    const perimetre = `${cycles} cycle${cycles > 1 ? "s" : ""} ouvert${cycles > 1 ? "s" : ""} · ${creators} créateur${creators > 1 ? "s" : ""}`;
     checks.push({
       key: "pay_due_matches_parts",
       label: "Montant dû = somme des cycles calculés",

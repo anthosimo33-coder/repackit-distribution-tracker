@@ -168,7 +168,7 @@ test.describe("Partage public du Tracker", () => {
     await expect(
       vpage.getByRole("heading", { name: `[E2E_TEST] Rapport marque ${ts}` }),
     ).toBeVisible();
-    await expect(vpage.getByText("Créatrice A").first()).toBeVisible();
+    await expect(vpage.getByText("Créateur A").first()).toBeVisible();
     await expect(vpage.getByText("Propulsé par Jarvia")).toBeVisible();
     await expect(vpage.getByText("Kelly")).toHaveCount(0);
     // Le lecteur intégré : l'id de la vidéo, le nom du son masqué, pas de handle.

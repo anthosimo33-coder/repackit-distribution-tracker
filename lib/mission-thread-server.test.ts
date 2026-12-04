@@ -37,7 +37,7 @@ describe("buildCreatorMessageMessage", () => {
   };
   it("le message EN ENTIER, la mission, et comment répondre", () => {
     const msg = buildCreatorMessageMessage(base);
-    expect(msg).toContain("💬 <b>Message d'une créatrice</b>");
+    expect(msg).toContain("💬 <b>Message d'un créateur</b>");
     expect(msg).toContain("<b>Kelly &lt;Martin&gt;</b> — Snytch FR");
     expect(msg).toContain("Mission du 05/12 · « Il dort à 23 h ? »");
     expect(msg).toContain("Je garde le même texte ?\nEt la même lumière ?");
