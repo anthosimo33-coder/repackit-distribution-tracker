@@ -898,3 +898,46 @@ const TEAM_MESSAGE: Record<Locale, TeamMessageCopy> = {
 };
 
 export const teamMessageCopy = (l: unknown): TeamMessageCopy => TEAM_MESSAGE[localeOrDefault(l)];
+
+// ─── Réponse de l'équipe sur le fil d'une mission (axe 6) ────────────────────
+// Le message est écrit pour la créatrice, dans SA langue ; d'ici viennent
+// l'objet, la phrase d'amorce et le bouton, qui ouvre le fil de la mission.
+
+export interface MissionReplyCopy {
+  /** `who` = prénom de qui a répondu ; `null` = « l'équipe ». */
+  subject: (who: string | null) => string;
+  greeting: (name: string) => string;
+  /** `hook` = le hook de la mission, déjà échappé et cité ; `null` = sans hook. */
+  intro: (hook: string | null) => string;
+  ctaLabel: string;
+}
+
+const MISSION_REPLY: Record<Locale, MissionReplyCopy> = {
+  fr: {
+    subject: (who) => (who ? `${who} t'a répondu` : "L'équipe t'a répondu"),
+    greeting: (name) => `Salut ${name},`,
+    intro: (hook) => (hook === null ? "Sur ta mission :" : `Sur ta mission ${hook} :`),
+    ctaLabel: "Répondre",
+  },
+  en: {
+    subject: (who) => (who ? `${who} replied to you` : "The team replied to you"),
+    greeting: (name) => `Hi ${name},`,
+    intro: (hook) => (hook === null ? "On your assignment:" : `On your assignment ${hook}:`),
+    ctaLabel: "Reply",
+  },
+  es: {
+    subject: (who) => (who ? `${who} te ha respondido` : "El equipo te ha respondido"),
+    greeting: (name) => `Hola ${name}:`,
+    intro: (hook) => (hook === null ? "Sobre tu misión:" : `Sobre tu misión ${hook}:`),
+    ctaLabel: "Responder",
+  },
+  pt: {
+    subject: (who) => (who ? `${who} te respondeu` : "A equipe te respondeu"),
+    greeting: (name) => `Oi ${name},`,
+    intro: (hook) => (hook === null ? "Sobre a sua missão:" : `Sobre a sua missão ${hook}:`),
+    ctaLabel: "Responder",
+  },
+};
+
+export const missionReplyEmailCopy = (l: unknown): MissionReplyCopy =>
+  MISSION_REPLY[localeOrDefault(l)];

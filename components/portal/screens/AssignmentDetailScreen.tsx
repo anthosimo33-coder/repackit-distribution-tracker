@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useCreatorProjectId } from "@/components/portal/use-creator-project";
@@ -8,18 +9,20 @@ import {
   useArgentObservable,
   useMyAssignment,
   useMyMissionResult,
+  useMyMissionThread,
 } from "@/components/portal/creator-data";
 import { useReadOnly, usePortalBase } from "@/components/portal/ViewAsContext";
 import { MissionDetailSkeleton } from "@/components/portal/skeletons";
 import type { OpenPlatform } from "@/components/portal/CopyAndOpenButton";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChevronDownIcon, ChevronLeftIcon, ClipboardListIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClipboardListIcon } from "lucide-react";
 import { AssetDownloadButton } from "@/components/portal/AssetDownloadButton";
 import { ModelVideoEmbed } from "@/components/portal/ModelVideoEmbed";
 import { FormatBriefPreview } from "@/components/formats/FormatBriefPreview";
 import { EarningsCalculator } from "@/components/portal/EarningsCalculator";
 import { PricingEstimator } from "@/components/portal/PricingEstimator";
-import { AssignmentActions } from "@/components/portal/AssignmentActions";
+import { AssignmentActions, MyVideoPreview } from "@/components/portal/AssignmentActions";
+import { MissionThreadBlock } from "@/components/portal/MissionThread";
 import { MissionResult } from "@/components/portal/MissionResult";
 import { useMissionTitle } from "@/components/portal/MissionTitle";
 import { HookLibreBlock, ScriptText } from "@/components/scripts/HookLibreBlock";
@@ -53,6 +56,11 @@ import { useTranslations } from "next-intl";
  * s'ouvre sur les vues et les gains de la vidéo (MissionResult) et le script se
  * replie sous « Revoir le script ».
  *
+ * À REFAIRE (axe 6, maquette A1), la fiche s'ouvre sur le fil avec l'équipe —
+ * le motif du refus en premier message, les réponses rapides, le champ — puis
+ * deux lignes, « Ton script » et « Ta vidéo refusée », qui se déplient. Aux
+ * autres étapes, le fil (ou le seul champ « Écrire à l'équipe ») ferme la fiche.
+ *
  * Sur ordinateur, les actions, la vidéo modèle et la paie restent dans une
  * colonne de droite (la vraie mise en page ordinateur est l'axe 7).
  *
@@ -85,6 +93,8 @@ export default function AssignmentDetailScreen({
   const status = data?.assignment.status;
   const online = status === "published" || status === "paid";
   const result = useMyMissionResult(projectId, assignmentId, online);
+  const thread = useMyMissionThread(projectId, assignmentId);
+  const tt = useTranslations("portal.thread");
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -310,6 +320,19 @@ export default function AssignmentDetailScreen({
               </section>
             ) : null;
           const hasAround = !!(overlay || notif || consigne || models);
+          // À REFAIRE : le fil d'abord, le script et la vidéo refusée repliés.
+          const redo = step === "redo";
+          const threadBlock = thread ? (
+            <MissionThreadBlock
+              thread={thread}
+              projectId={projectId}
+              assignmentId={assignmentId}
+              redo={redo}
+              readOnly={readOnly}
+              threadHref={portalHref(base, `/assignments/${assignmentId}/fil`)}
+            />
+          ) : null;
+          const hasRefusedVideo = !!(a.submittedVideoStreamUid || a.submittedVideoStorageId);
 
           return (
             <div className="mt-4 flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
@@ -377,7 +400,29 @@ export default function AssignmentDetailScreen({
                   />
                 )}
 
-                {online ? (
+                {redo && threadBlock && <div className="order-2">{threadBlock}</div>}
+
+                {redo ? (
+                  <section aria-label={tt("redoAria")} className="order-5" data-testid="redo-rows">
+                    <RedoRow testId="redo-script" icon={<ScriptGlyph />} label={tt("yourScript")}>
+                      {script}
+                      {overlay}
+                      {notif}
+                      {consigne}
+                      {models}
+                      {assets}
+                    </RedoRow>
+                    {hasRefusedVideo && (
+                      <RedoRow testId="redo-video" icon={<VideoGlyph />} label={tt("refusedVideo")}>
+                        <MyVideoPreview
+                          assignment={a}
+                          submittedVideoUrl={data.submittedVideoUrl}
+                          submittedVideoMimeType={data.submittedVideoMimeType}
+                        />
+                      </RedoRow>
+                    )}
+                  </section>
+                ) : online ? (
                   <details className="group order-5 max-md:-mt-6 lg:!mt-2">
                     <summary className="flex h-12 cursor-pointer list-none items-center justify-between text-base font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
                       {tsc("review")}
@@ -402,6 +447,9 @@ export default function AssignmentDetailScreen({
                     {assets && <div className="order-10">{assets}</div>}
                   </>
                 )}
+
+                {/* Aux autres étapes, le fil (ou le champ seul) ferme la fiche. */}
+                {!redo && threadBlock && <div className="order-11">{threadBlock}</div>}
               </div>
 
               {/* ── Colonne droite : quoi faire, l'exemple, la paie. ── */}
@@ -420,13 +468,13 @@ export default function AssignmentDetailScreen({
                   />
                 </div>
 
-                {!online && models && <div className="order-9">{models}</div>}
+                {!online && !redo && models && <div className="order-9">{models}</div>}
 
                 {/* Ce que paie la mission, en détail : le pli « Comment c'est
                     calculé » et le calculateur. Masqués à l'observateur sans le
                     droit « Paiements » (une seule frontière argent). */}
                 {argent && !earned && (
-                  <section className="order-11 space-y-4">
+                  <section className="order-12 space-y-4">
                     <h2 className="text-[17px] font-bold text-slate-900">{ta("pay")}</h2>
                     {pay && (
                       <MissionPayFold
@@ -444,11 +492,54 @@ export default function AssignmentDetailScreen({
                 )}
               </div>
 
-              {sending && <div aria-hidden className="order-12 h-16 md:hidden" />}
+              {sending && <div aria-hidden className="order-13 h-16 md:hidden" />}
             </div>
           );
         })()
       )}
     </div>
+  );
+}
+
+/** Une ligne de la fiche à refaire (A1) : icône, libellé, chevron ; se déplie. */
+function RedoRow({
+  testId,
+  icon,
+  label,
+  children,
+}: {
+  testId: string;
+  icon: ReactNode;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group border-t border-[#e7e7ea] last:border-b" data-testid={testId}>
+      <summary className="flex h-[52px] cursor-pointer list-none items-center gap-3 text-base font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+        {icon}
+        <span className="flex-1">{label}</span>
+        <ChevronRightIcon className="size-5 text-[#a1a1aa] transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="space-y-8 pt-2 pb-6">{children}</div>
+    </details>
+  );
+}
+
+/** Les icônes des deux lignes, telles que dessinées sur la maquette A1. */
+function ScriptGlyph() {
+  return (
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F3F46" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M7 9h10M7 13h6" />
+    </svg>
+  );
+}
+
+function VideoGlyph() {
+  return (
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F3F46" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="6" y="3" width="12" height="18" rx="2" />
+      <path d="m11 10 3 2-3 2z" />
+    </svg>
   );
 }

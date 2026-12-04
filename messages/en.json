@@ -389,32 +389,6 @@
         "title": "{count, plural, one {video to redo} other {videos to redo}}",
         "description": "Rejected by the admin — fix it and resubmit."
       },
-      "step": {
-        "declare": {
-          "title": "Declare your account",
-          "done": "Account declared",
-          "todo": "Add your TikTok / Instagram / YouTube / Facebook / Snapchat @.",
-          "cta": "Declare my account"
-        },
-        "warmup": {
-          "title": "Do your warm-up",
-          "done": "Warm-up complete",
-          "progress": "Day {done}/{target}",
-          "locked": "Available once you've declared your account.",
-          "cta": "Check off today's task"
-        },
-        "bio": {
-          "title": "Apply your bio",
-          "todo": "A bio has been written for you — copy it to your profile.",
-          "done": "Bio applied",
-          "cta": "View the bio"
-        },
-        "validation": {
-          "title": "Account approval",
-          "done": "Account approved — you can now receive assignments.",
-          "todo": "The team approves your account once the warm-up is complete."
-        }
-      },
       "managedBadge": "Managed by the team",
       "videos": {
         "title": "My published videos",
@@ -424,22 +398,12 @@
         "gains": "Earnings",
         "detailLink": "See the breakdown by video"
       },
-      "earnings": {
-        "title": "My earnings",
-        "subtitle": "Earned this month + next payout.",
-        "paidIn": "{days, plural, one {Paid in # day (on {date})} other {Paid in # days (on {date})}}",
-        "nextPayout": "Next payout on {date}"
-      },
       "onboardTitle": "To start receiving assignments",
-      "onboardBody": "Finish these steps to activate your account.",
-      "pendingTitle": "Your account is being reviewed",
-      "pendingBody": "Your scripts are coming: the team is approving your account, and your first assignments follow right after.",
       "teamManagesTitle": "Your team manages your accounts",
       "teamManagesBody": "There's nothing for you to set up. Find your videos and their performance in “My videos”.",
       "allClearTitle": "All caught up",
       "allClearBody": "Nothing to do right now. Check back from time to time: your new assignments and warm-ups will show up here.",
       "nextTier": "Next tier",
-      "seeDetail": "See details",
       "greeting": "Hi there",
       "greetingNamed": "Hi {name}",
       "subtitle": "What you need to do for {project}."
@@ -493,7 +457,6 @@
         "toPublish": "Video approved — the creator has to publish it, then paste the URLs.",
         "toPublishNoReview": "Publishes without review — the creator has to publish on the planned day, then paste the URLs."
       },
-      "redoTitle": "Video to redo",
       "wrongLink": "This isn't a {platform} link.",
       "managedBadge2": "Managed by the team",
       "sentAwaiting": "Video sent — waiting for the admin to approve it.",
@@ -811,7 +774,6 @@
       "moi": "Me"
     },
     "home": {
-      "nextAction": "Your next step",
       "kind": {
         "warmupTitle": "{count, plural, one {Do today's warm-up check} other {Do today's # warm-up checks}}",
         "waitingTitle": "{count, plural, one {Your video is being reviewed} other {Your # videos are being reviewed}}",
@@ -851,6 +813,29 @@
         "published": "{count, plural, =1 {One video posted} =2 {Two videos posted} =3 {Three videos posted} other {# videos posted}}",
         "sentAfter": "{count, plural, =1 {one sent to the team} =2 {two sent to the team} =3 {three sent to the team} other {# sent to the team}}",
         "sentOnly": "{count, plural, =1 {One video sent to the team} =2 {Two videos sent to the team} =3 {Three videos sent to the team} other {# videos sent to the team}}"
+      },
+      "desk": {
+        "day": "Your day",
+        "next": "Next up",
+        "seeMission": "See the mission",
+        "catchUp": "To catch up",
+        "plannedOn": "Planned {day}",
+        "week": "Your week",
+        "weekState": {
+          "done": "all posted",
+          "missed": "not all posted",
+          "today": "today",
+          "planned": "mission planned",
+          "none": "nothing planned"
+        },
+        "rank": "Ranking",
+        "rankOrdinal": "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+        "rankOf": "of {total}",
+        "viewsYesterday": "Yesterday's views",
+        "streak": "Streak",
+        "streakValue": "{count} on time",
+        "paidOn": "paid on {date}",
+        "nextPayout": "next payout on {date}"
       }
     },
     "gains": {
@@ -970,12 +955,6 @@
       "warmupDoneBody": "@{handle} has finished warming up.",
       "close": "Close"
     },
-    "streak": {
-      "label": "Your streak",
-      "inARow": "{count, plural, one {on-time post} other {on-time posts in a row}}",
-      "best": "Best: {count}",
-      "restart": "Your best: {count}. Post on time to start again."
-    },
     "pulse": {
       "yesterday": "Yesterday",
       "views": "+{views} views on your videos",
@@ -1036,6 +1015,68 @@
       "windowClosed": "Past 30 days: {views} more views tracked, not paid.",
       "viewsWord": "views",
       "earned": "{gain} earned"
+    },
+    "thread": {
+      "aria": "With the team",
+      "team": "{name} · the {project} team",
+      "teamOnly": "The {project} team",
+      "yesterday": "yesterday",
+      "yesterdayCap": "Yesterday",
+      "today": "Today",
+      "quickAria": "Quick replies",
+      "quick": {
+        "redo": "OK, I'll redo it",
+        "sameText": "Same script?",
+        "thanks": "Thanks!",
+        "sent": "It's sent"
+      },
+      "placeholder": "Write to the team",
+      "send": "Send",
+      "sendFailed": "Message not sent. Try again.",
+      "back": "Back to the assignment",
+      "messagesAria": "Messages",
+      "empty": "Write to the team about this assignment.",
+      "redoAria": "To redo it",
+      "yourScript": "Your script",
+      "refusedVideo": "Your rejected video"
+    },
+    "welcome": {
+      "progress": "{done} of 3",
+      "title": "Welcome {name}",
+      "titleNoName": "Welcome",
+      "subtitle": "Three things and you're ready to get your missions.",
+      "account": {
+        "title": "Your {platform} account",
+        "managedTitle": "Your accounts, run by the team",
+        "body": "That's where you'll post your videos. It's where we count your views.",
+        "label": "Your TikTok username",
+        "placeholder": "@your.username",
+        "cta": "Add my account",
+        "warmup": "warm-up: {done} of {target} days",
+        "warmupCta": "Tick today's warm-up",
+        "warmupTomorrow": "Today's check is done. Next one tomorrow.",
+        "validation": "warm-up done. The team is checking your account.",
+        "bio": "a bio was written for you: copy it to your profile.",
+        "bioCta": "See the bio"
+      },
+      "payment": {
+        "title": "Your payment details",
+        "body": "So you get paid at the end of each cycle.",
+        "cta": "Add my details"
+      },
+      "guide": {
+        "title": "How you get paid",
+        "hint": "1-minute read",
+        "body": "What counts toward your pay, in one minute.",
+        "cta": "Read the guide"
+      },
+      "ready": {
+        "title": "You're all set",
+        "body": "Your first mission is coming soon. We'll email you as soon as it's here.",
+        "account": "{platform} account {handle}",
+        "payment": "Payment details",
+        "model": "Watch a sample video"
+      }
     }
   },
   "status": {
@@ -1693,7 +1734,9 @@
     "ERR_RADAR_APP_ALREADY_FOLLOWED": "The app “{name}” is already tracked.",
     "ERR_RADAR_APP_PATTERN_TAKEN": "The pattern “{pattern}” is already part of “{name}”, a tracked app: pick a more specific one, or add the account to that app.",
     "ERR_RADAR_APP_NOT_FOUND": "App not found.",
-    "ERR_RADAR_TRACKED_FULL": "Already {max} tracked accounts: pause some first."
+    "ERR_RADAR_TRACKED_FULL": "Already {max} tracked accounts: pause some first.",
+    "ERR_MISSION_MESSAGE_INVALID": "A message of 1 to {max} characters.",
+    "ERR_MISSION_MESSAGE_TOO_MANY": "No more than {max} messages in 10 minutes on one assignment. Try again a bit later."
   },
   "calendar": {
     "weekday": {

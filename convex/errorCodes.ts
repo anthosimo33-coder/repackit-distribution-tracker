@@ -427,6 +427,10 @@ export const ERR = {
   RADAR_APP_NOT_FOUND: "ERR_RADAR_APP_NOT_FOUND",
   /** Radar : le plafond de comptes suivis est atteint (paramètre `max`). */
   RADAR_TRACKED_FULL: "ERR_RADAR_TRACKED_FULL",
+  /** Fil d'une mission : message vide ou trop long (paramètre `max`). */
+  MISSION_MESSAGE_INVALID: "ERR_MISSION_MESSAGE_INVALID",
+  /** Fil d'une mission : trop de messages d'affilée (paramètre `max`). */
+  MISSION_MESSAGE_TOO_MANY: "ERR_MISSION_MESSAGE_TOO_MANY",
 } as const;
 
 export type ErrCode = (typeof ERR)[keyof typeof ERR];

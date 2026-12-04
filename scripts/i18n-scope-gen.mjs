@@ -76,6 +76,7 @@ const ENTRIES = [
   "app/(app)/app/guide/page.tsx",
   "app/(app)/app/progression/page.tsx",
   "app/(app)/app/assignments/[id]/page.tsx",
+  "app/(app)/app/assignments/[id]/fil/page.tsx",
   "app/(app)/app/videos/page.tsx",
   "app/(app)/app/fichiers/page.tsx",
   "app/(app)/app/outils/page.tsx",

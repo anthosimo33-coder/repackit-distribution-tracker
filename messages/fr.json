@@ -389,32 +389,6 @@
         "title": "{count, plural, one {vidéo à refaire} other {vidéos à refaire}}",
         "description": "Refusée(s) par l'admin — corrige et re-soumets."
       },
-      "step": {
-        "declare": {
-          "title": "Déclare ton compte",
-          "done": "Compte déclaré",
-          "todo": "Ajoute ton @ TikTok / Instagram / YouTube / Facebook / Snapchat.",
-          "cta": "Déclarer mon compte"
-        },
-        "warmup": {
-          "title": "Fais ton warmup",
-          "done": "Warmup terminé",
-          "progress": "Jour {done}/{target}",
-          "locked": "Disponible après la déclaration de ton compte.",
-          "cta": "Cocher le check du jour"
-        },
-        "bio": {
-          "title": "Applique ta bio",
-          "todo": "Une bio t'a été fournie — copie-la sur ton profil.",
-          "done": "Bio appliquée",
-          "cta": "Voir la bio"
-        },
-        "validation": {
-          "title": "Validation de ton compte",
-          "done": "Compte validé — tu peux recevoir des missions.",
-          "todo": "L'équipe valide ton compte une fois le warmup terminé."
-        }
-      },
       "managedBadge": "Géré par l'équipe",
       "videos": {
         "title": "Mes vidéos publiées",
@@ -424,22 +398,12 @@
         "gains": "Gains",
         "detailLink": "Voir le détail par vidéo"
       },
-      "earnings": {
-        "title": "Mes gains",
-        "subtitle": "Gagné ce mois + prochaine paie.",
-        "paidIn": "{days, plural, one {Payé dans # jour (le {date})} other {Payé dans # jours (le {date})}}",
-        "nextPayout": "Prochaine paie le {date}"
-      },
       "onboardTitle": "Pour commencer à recevoir tes missions",
-      "onboardBody": "Termine ces étapes pour activer ton compte.",
-      "pendingTitle": "Ton compte est en cours de validation",
-      "pendingBody": "Tes scripts arrivent bientôt : l'équipe valide ton compte, tu recevras tes premières missions juste après.",
       "teamManagesTitle": "Ton équipe gère tes comptes",
       "teamManagesBody": "Tu n'as rien à configurer. Retrouve tes vidéos et leurs performances dans « Mes vidéos ».",
       "allClearTitle": "Tout est à jour",
       "allClearBody": "Rien à faire pour le moment. Repasse de temps en temps : tes nouvelles missions et tes warmups apparaîtront ici.",
       "nextTier": "Prochain palier",
-      "seeDetail": "Voir le détail",
       "greeting": "Bonjour",
       "greetingNamed": "Bonjour {name}",
       "subtitle": "Ce que tu as à faire pour {project}."
@@ -493,7 +457,6 @@
         "toPublish": "Vidéo validée — le créateur doit publier puis coller les URLs.",
         "toPublishNoReview": "Publie sans validation — le créateur doit publier le jour prévu puis coller les URLs."
       },
-      "redoTitle": "Vidéo à refaire",
       "wrongLink": "Ce lien n'est pas un lien {platform}.",
       "managedBadge2": "Géré par l'équipe",
       "sentAwaiting": "Vidéo envoyée — en attente de validation par l'admin.",
@@ -811,7 +774,6 @@
       "moi": "Moi"
     },
     "home": {
-      "nextAction": "Ta prochaine action",
       "kind": {
         "warmupTitle": "{count, plural, one {Faire le check de chauffe du jour} other {Faire les # checks de chauffe du jour}}",
         "waitingTitle": "{count, plural, one {Ta vidéo est en validation} other {Tes # vidéos sont en validation}}",
@@ -851,6 +813,29 @@
         "published": "{count, plural, =1 {Une vidéo publiée} =2 {Deux vidéos publiées} =3 {Trois vidéos publiées} other {# vidéos publiées}}",
         "sentAfter": "{count, plural, =1 {une envoyée à l'équipe} =2 {deux envoyées à l'équipe} =3 {trois envoyées à l'équipe} other {# envoyées à l'équipe}}",
         "sentOnly": "{count, plural, =1 {Une vidéo envoyée à l'équipe} =2 {Deux vidéos envoyées à l'équipe} =3 {Trois vidéos envoyées à l'équipe} other {# vidéos envoyées à l'équipe}}"
+      },
+      "desk": {
+        "day": "Ta journée",
+        "next": "Ensuite",
+        "seeMission": "Voir la fiche",
+        "catchUp": "À rattraper",
+        "plannedOn": "Prévue {day}",
+        "week": "Ta semaine",
+        "weekState": {
+          "done": "tout publié",
+          "missed": "pas tout publié",
+          "today": "aujourd'hui",
+          "planned": "mission prévue",
+          "none": "rien de prévu"
+        },
+        "rank": "Classement",
+        "rankOrdinal": "{rank, selectordinal, one {#re} other {#e}}",
+        "rankOf": "sur {total}",
+        "viewsYesterday": "Vues d'hier",
+        "streak": "Série",
+        "streakValue": "{count} à l'heure",
+        "paidOn": "versé le {date}",
+        "nextPayout": "prochain versement le {date}"
       }
     },
     "gains": {
@@ -970,12 +955,6 @@
       "warmupDoneBody": "@{handle} a fini sa chauffe.",
       "close": "Fermer"
     },
-    "streak": {
-      "label": "Ta série",
-      "inARow": "{count, plural, one {publication à l'heure} other {publications à l'heure d'affilée}}",
-      "best": "Record : {count}",
-      "restart": "Ton record : {count}. Publie à l'heure pour repartir."
-    },
     "pulse": {
       "yesterday": "Hier",
       "views": "+{views} vues sur tes vidéos",
@@ -1036,6 +1015,68 @@
       "windowClosed": "Plus de 30 jours : {views} vues suivies en plus, sans gain.",
       "viewsWord": "vues",
       "earned": "{gain} gagnés"
+    },
+    "thread": {
+      "aria": "Avec l'équipe",
+      "team": "{name} · l'équipe {project}",
+      "teamOnly": "L'équipe {project}",
+      "yesterday": "hier",
+      "yesterdayCap": "Hier",
+      "today": "Aujourd'hui",
+      "quickAria": "Réponses rapides",
+      "quick": {
+        "redo": "Ok, je la refais",
+        "sameText": "Même texte ?",
+        "thanks": "Merci !",
+        "sent": "C'est envoyé"
+      },
+      "placeholder": "Écrire à l'équipe",
+      "send": "Envoyer",
+      "sendFailed": "Message non envoyé. Réessaie.",
+      "back": "Retour à la mission",
+      "messagesAria": "Messages",
+      "empty": "Écris à l'équipe à propos de cette mission.",
+      "redoAria": "Pour refaire",
+      "yourScript": "Ton script",
+      "refusedVideo": "Ta vidéo refusée"
+    },
+    "welcome": {
+      "progress": "{done} sur 3",
+      "title": "Bienvenue {name}",
+      "titleNoName": "Bienvenue",
+      "subtitle": "Trois choses et tu es prête à recevoir tes missions.",
+      "account": {
+        "title": "Ton compte {platform}",
+        "managedTitle": "Tes comptes, tenus par l'équipe",
+        "body": "C'est là que tu publieras tes vidéos. On y compte tes vues.",
+        "label": "Ton pseudo TikTok",
+        "placeholder": "@ton.pseudo",
+        "cta": "Ajouter mon compte",
+        "warmup": "chauffe : {done} sur {target} jours",
+        "warmupCta": "Cocher la chauffe du jour",
+        "warmupTomorrow": "Check du jour fait. Le prochain, demain.",
+        "validation": "chauffe finie. L'équipe valide ton compte.",
+        "bio": "une bio t'a été préparée : copie-la sur ton profil.",
+        "bioCta": "Voir la bio"
+      },
+      "payment": {
+        "title": "Tes coordonnées de paiement",
+        "body": "Pour recevoir tes virements à la fin de chaque cycle.",
+        "cta": "Ajouter mes coordonnées"
+      },
+      "guide": {
+        "title": "Comment tu es payée",
+        "hint": "1 minute de lecture",
+        "body": "Ce qui compte pour ta paie, en une minute.",
+        "cta": "Lire le guide"
+      },
+      "ready": {
+        "title": "Tout est prêt",
+        "body": "Ta première mission arrive bientôt. On te prévient par mail dès qu'elle est là.",
+        "account": "Compte {platform} {handle}",
+        "payment": "Coordonnées de paiement",
+        "model": "Regarder une vidéo modèle"
+      }
     }
   },
   "status": {
@@ -1693,7 +1734,9 @@
     "ERR_RADAR_APP_ALREADY_FOLLOWED": "L'app « {name} » est déjà suivie.",
     "ERR_RADAR_APP_PATTERN_TAKEN": "Le motif « {pattern} » est déjà dans ceux de « {name} », une app suivie : choisis-en un plus précis, ou ajoute le compte à cette app.",
     "ERR_RADAR_APP_NOT_FOUND": "App introuvable.",
-    "ERR_RADAR_TRACKED_FULL": "Déjà {max} comptes suivis : mets-en en pause d'abord."
+    "ERR_RADAR_TRACKED_FULL": "Déjà {max} comptes suivis : mets-en en pause d'abord.",
+    "ERR_MISSION_MESSAGE_INVALID": "Un message de 1 à {max} caractères.",
+    "ERR_MISSION_MESSAGE_TOO_MANY": "Pas plus de {max} messages en 10 minutes sur une mission. Réessaie un peu plus tard."
   },
   "calendar": {
     "weekday": {

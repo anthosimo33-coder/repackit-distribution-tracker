@@ -92,8 +92,9 @@ test("une créatrice anglophone lit son espace en anglais, heures comprises", as
   const pill = page.getByTestId("home-next-pill");
   await expect(pill).toHaveText("To publish · before 11pm", { timeout: 30_000 });
   await expect(pill).not.toHaveText(/avant|23h/);
+  // Ordinateur (axe 7) : « Your day », les lignes du jour dedans.
+  await expect(page.getByTestId("home-day").getByRole("heading", { name: "Your day" })).toBeVisible();
   const day = page.getByTestId("home-today");
-  await expect(day.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(day).toContainText("To shoot");
   await expect(page.getByText("Aujourd'hui", { exact: true })).toHaveCount(0);
   await expect(page.getByText("À tourner")).toHaveCount(0);

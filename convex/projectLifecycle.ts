@@ -237,6 +237,11 @@ const ETAPES: Record<TablePurgee, Etape> = {
   videoReviews: etape((ctx, pid, n) =>
     ctx.db.query("videoReviews").withIndex("by_project_decidedAt", (q) => q.eq("projectId", pid)).take(n),
   ),
+  // Fil des missions : part avec elles (`purgeAndDeleteAssignment` le retire
+  // déjà mission par mission ; cette étape ramasse ce qui resterait).
+  missionMessages: etape((ctx, pid, n) =>
+    ctx.db.query("missionMessages").withIndex("by_project_at", (q) => q.eq("projectId", pid)).take(n),
+  ),
   // Archive des vidéos de missions supprimées : supprimer le PROJET est un
   // effacement total et voulu — les fichiers partent avec, sans délai de 30 j.
   deletedSubmittedVideos: etape(

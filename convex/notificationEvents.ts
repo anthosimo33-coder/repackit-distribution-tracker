@@ -19,6 +19,7 @@ export type NotificationEventKey =
   | "video_resubmitted"
   | "video_approved"
   | "video_rejected"
+  | "creator_message"
   | "publication_confirmed"
   | "publication_late"
   | "evening_unpublished"
@@ -75,6 +76,12 @@ export const NOTIFICATION_EVENTS: readonly NotificationEventDef[] = [
     kind: "immediate",
     label: "Vidéo refusée",
     hint: "Une vidéo est renvoyée à sa créatrice, avec le motif complet.",
+  },
+  {
+    key: "creator_message",
+    kind: "immediate",
+    label: "Message d'une créatrice",
+    hint: "Une créatrice écrit sur le fil d'une mission ; le message est en entier, Claude y répond.",
   },
   {
     key: "publication_confirmed",
