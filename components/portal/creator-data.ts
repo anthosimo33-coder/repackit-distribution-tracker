@@ -1,8 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { boardForCreator } from "@/convex/leaderboardView";
 import { useLocale } from "next-intl";
 import { useViewAs } from "./ViewAsContext";
 
@@ -238,11 +240,11 @@ export function useMyPayments(projectId: Id<"projects">) {
 }
 
 /**
- * Classement du projet (portail créateur). Créateur normal → creatorQuery
- * `projectLeaderboard` (vérifie l'appartenance au projet côté serveur, injecte
- * isMe). View-as admin → adminQuery `leaderboard` EXISTANTE (l'admin y a accès) +
- * isMe recalculé pour le créateur ciblé — pas de query view-as dédiée (un seul
- * nouveau query backend). Shapes identiques → aucun branchement de type côté écran.
+ * Classement du projet (portail créateur), tel qu'ELLE le voit : le top 5, sa
+ * ligne, sa place (`boardForCreator`, jamais la liste entière). Créateur normal
+ * → creatorQuery `projectLeaderboard`, qui ne lui envoie que ça. View-as admin →
+ * adminQuery `leaderboard` EXISTANTE (l'admin y a accès), isMe recalculé pour le
+ * créateur ciblé et le MÊME découpage : l'admin voit exactement ce qu'elle voit.
  */
 export function useProjectLeaderboard(projectId: Id<"projects">) {
   const va = useViewAs();
@@ -258,10 +260,14 @@ export function useProjectLeaderboard(projectId: Id<"projects">) {
     api.payments.leaderboard,
     va && argent ? { projectId } : "skip",
   );
-  if (va) {
-    return asAdmin?.map((e) => ({ ...e, isMe: e.creatorId === va.creatorId }));
-  }
-  return mine;
+  const vuParElle = useMemo(
+    () =>
+      va && asAdmin
+        ? boardForCreator(asAdmin.map((e) => ({ ...e, isMe: e.creatorId === va.creatorId })))
+        : undefined,
+    [va, asAdmin],
+  );
+  return va ? vuParElle : mine;
 }
 
 export function useMyProfile(projectId: Id<"projects">) {

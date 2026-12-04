@@ -790,8 +790,7 @@
         "title": "Cycle ranking",
         "place": "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {total}",
         "gap": "{amount} to catch the spot above.",
-        "first": "You're leading this cycle.",
-        "seeAll": "See the ranking"
+        "first": "You're leading this cycle."
       },
       "nowLabel": "To do now",
       "when": {

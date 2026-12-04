@@ -790,8 +790,7 @@
         "title": "Ranking do ciclo",
         "place": "{rank, selectordinal, other {#º}} de {total}",
         "gap": "Faltam {amount} para alcançar a posição de cima.",
-        "first": "Você está na liderança do ciclo.",
-        "seeAll": "Ver o ranking"
+        "first": "Você está na liderança do ciclo."
       },
       "nowLabel": "Para fazer agora",
       "when": {

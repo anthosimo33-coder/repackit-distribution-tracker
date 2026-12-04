@@ -16,7 +16,6 @@ import { AnimatedNumber } from "@/components/portal/AnimatedNumber";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fixeProgress } from "@/lib/creator-gains";
 import { weekStrip, type WeekDayState } from "@/lib/creator-week";
-import { leaderboardWindow } from "@/lib/leaderboard-window";
 import { onTimeStreak } from "@/lib/on-time-streak";
 import { formatMoney, formatViews } from "@/lib/format-rate";
 import { portalHref } from "@/lib/view-as";
@@ -192,7 +191,8 @@ function RankCard({ argent }: { argent: boolean }) {
     () => (assignments ? onTimeStreak(assignments, now) : null),
     [assignments, now],
   );
-  const w = argent && board && board.length > 0 ? leaderboardWindow(board, 1) : null;
+  // Sa place seule : la liste (top 5) se lit dans Gains.
+  const w = argent && board?.me ? { me: board.me, total: board.total } : null;
   const rows: { key: string; testId: string; label: string; value: string }[] = [];
   if (pulse) {
     rows.push({

@@ -186,11 +186,11 @@ function RankUpWatcher() {
   const board = useProjectLeaderboard(current.projectId);
 
   useEffect(() => {
-    const me = board?.find((e) => e.isMe);
+    const me = board?.me;
     if (!board || !me) return;
     const prev = swapStored(`creator-rank:${current.projectId}`, me.rank);
     if (prev !== null && me.rank < prev) {
-      celebrate({ kind: "rankUp", rank: me.rank, total: board.length });
+      celebrate({ kind: "rankUp", rank: me.rank, total: board.total });
     }
   }, [board, current.projectId]);
 

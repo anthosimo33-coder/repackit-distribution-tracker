@@ -131,6 +131,7 @@ import type * as instaConvModel from "../instaConvModel.js";
 import type * as instaConversations from "../instaConversations.js";
 import type * as internalAccounts from "../internalAccounts.js";
 import type * as leaderboardCache from "../leaderboardCache.js";
+import type * as leaderboardView from "../leaderboardView.js";
 import type * as likesNegativeMigration from "../likesNegativeMigration.js";
 import type * as locales from "../locales.js";
 import type * as maintenance from "../maintenance.js";
@@ -465,6 +466,7 @@ declare const fullApi: ApiFromModules<{
   instaConversations: typeof instaConversations;
   internalAccounts: typeof internalAccounts;
   leaderboardCache: typeof leaderboardCache;
+  leaderboardView: typeof leaderboardView;
   likesNegativeMigration: typeof likesNegativeMigration;
   locales: typeof locales;
   maintenance: typeof maintenance;

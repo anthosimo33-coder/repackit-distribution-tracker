@@ -790,8 +790,7 @@
         "title": "Classement du cycle",
         "place": "{rank, selectordinal, one {#re} other {#e}} sur {total}",
         "gap": "{amount} te séparent de la place du dessus.",
-        "first": "Tu es en tête du cycle.",
-        "seeAll": "Voir le classement"
+        "first": "Tu es en tête du cycle."
       },
       "nowLabel": "À faire maintenant",
       "when": {
