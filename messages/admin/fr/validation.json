@@ -70,7 +70,9 @@
     "echecDuRefusDeLa": "Échec du refus de la vidéo",
     "hookLibre": "✍️ hook libre",
     "hookLibreAValider": "Hook libre : la créatrice dit l'accroche avec ses mots. Vérifie l'idée, pas la phrase de l'exemple.",
-    "envoyeeIlYa": "Envoyée il y a {duree}"
+    "envoyeeIlYa": "Envoyée il y a {duree}",
+    "videoEnPlus": "Vidéo en plus",
+    "pasDeScriptHook": "Pas de script · Hook du créateur : « {hook} »"
   },
   "BonusRow": {
     "post": "{postCount} {postCount, plural, one {post} other {posts}}",

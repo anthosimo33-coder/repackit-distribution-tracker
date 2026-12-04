@@ -868,7 +868,8 @@
           "warmupNoBonus": "Les posts de chauffe ne comptent pas pour les bonus.",
           "highestTierOnly": "Une vidéo touche le palier le plus haut qu'elle atteint : les paliers ne s'additionnent pas.",
           "tiersAdd": "Les paliers atteints par une vidéo s'additionnent.",
-          "capPerVideo": "Fixe + vues : {amount} au plus par vidéo. Les bonus s'ajoutent en plus."
+          "capPerVideo": "Fixe + vues : {amount} au plus par vidéo. Les bonus s'ajoutent en plus.",
+          "extraVideos": "Tu peux poster des vidéos en plus, autant que tu veux : l'équipe les valide comme tes missions."
         },
         "cpm": "Les 1 000 vues"
       },
@@ -902,7 +903,8 @@
         "title": "Versements",
         "videos": "{count, plural, one {# vidéo} other {# vidéos}}",
         "tiers": "{count, plural, one {# palier} other {# paliers}}"
-      }
+      },
+      "extrasCounted": "{count, plural, one {# vidéo en plus a pris la place d'une vidéo sous le minimum.} other {# vidéos en plus ont pris la place de vidéos sous le minimum.}}"
     },
     "moi": {
       "title": "Moi",
@@ -1069,6 +1071,72 @@
         "account": "Compte {platform} {handle}",
         "payment": "Coordonnées de paiement",
         "model": "Regarder une vidéo modèle"
+      }
+    },
+    "extra": {
+      "button": "Vidéo en plus",
+      "title": "Une vidéo en plus",
+      "close": "Fermer",
+      "rule": {
+        "free": "Tu tournes ce que tu veux, sans script.",
+        "review": "L'équipe la valide, puis tu la publies comme une mission."
+      },
+      "pay": {
+        "same": "Une vidéo en plus est payée comme tes missions.",
+        "kept": "Le fixe reste pour tes missions.",
+        "replace": "Une de tes missions reste sous {views} vues ? Une vidéo en plus prend sa place dans ton fixe.",
+        "else": {
+          "cpmBonus": "Sinon, elle est payée à ses vues et touche tes bonus.",
+          "cpm": "Sinon, elle est payée à ses vues.",
+          "bonus": "Sinon, elle touche tes bonus.",
+          "none": "Sinon, elle ne rapporte rien : ton contrat ne paie ni les vues ni de bonus."
+        },
+        "then": {
+          "cpmBonus": "Une vidéo en plus est payée à ses vues et touche tes bonus.",
+          "cpm": "Une vidéo en plus est payée à ses vues.",
+          "bonus": "Une vidéo en plus touche tes bonus.",
+          "none": "Une vidéo en plus ne rapporte rien : ton contrat ne paie ni les vues ni de bonus."
+        }
+      },
+      "choose": "Choisir ma vidéo",
+      "change": "Changer de vidéo",
+      "hook": "Ton hook",
+      "hookPlaceholder": "La première phrase de ta vidéo",
+      "where": "Où tu la postes",
+      "noAccount": "Aucun de tes comptes n'est prêt à publier pour l'instant.",
+      "send": "Envoyer à l'équipe",
+      "sending": {
+        "title": "Envoi de ta vidéo",
+        "keepOpen": "Garde l'app ouverte",
+        "cancel": "Annuler",
+        "cancelled": "Envoi annulé",
+        "failed": "L'envoi a échoué. Réessaie."
+      },
+      "done": {
+        "title": "C'est envoyé",
+        "body": "L'équipe la regarde. Tu la publies dès qu'elle est validée.",
+        "ok": "OK"
+      },
+      "pill": "En plus",
+      "group": "Tes vidéos en plus",
+      "withdraw": {
+        "button": "Retirer cette vidéo",
+        "confirmTitle": "Retirer cette vidéo ?",
+        "confirmBody": "Elle ne sera ni publiée ni payée.",
+        "yes": "Retirer",
+        "keep": "Garder",
+        "done": "Vidéo retirée"
+      },
+      "line": {
+        "replaces": "En plus · remplace ta vidéo du {date}",
+        "replacesAny": "En plus · remplace une vidéo sous le minimum",
+        "outside": {
+          "cpmBonus": "En plus · hors forfait, vues et bonus",
+          "cpm": "En plus · hors forfait, vues seulement",
+          "bonus": "En plus · hors forfait, bonus seulement",
+          "none": "En plus · hors forfait"
+        },
+        "underMin": "Sous {views} vues"
       }
     }
   },
@@ -1720,7 +1788,13 @@
     "ERR_PRICING_REASSIGN_STALE": "La liste a changé depuis l'aperçu : {found} vidéo(s) à passer sur ce barème au lieu de {expected}. Rien n'a été modifié : relis l'aperçu.",
     "ERR_VIDEO_REVIEW_SKIP_PARTNER_ONLY": "{name} n'est pas une créatrice partenaire : la publication sans validation ne s'adresse qu'à elles.",
     "ERR_MISSION_MESSAGE_INVALID": "Un message de 1 à {max} caractères.",
-    "ERR_MISSION_MESSAGE_TOO_MANY": "Pas plus de {max} messages en 10 minutes sur une mission. Réessaie un peu plus tard."
+    "ERR_MISSION_MESSAGE_TOO_MANY": "Pas plus de {max} messages en 10 minutes sur une mission. Réessaie un peu plus tard.",
+    "ERR_EXTRA_VIDEO_PARTNER_ONLY": "Les vidéos en plus sont réservées aux créateurs sous contrat.",
+    "ERR_EXTRA_VIDEO_HOOK_REQUIRED": "Écris le hook de ta vidéo.",
+    "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Ton hook dépasse {max} caractères.",
+    "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "Le compte {handle} est géré par l'équipe : choisis un de tes comptes.",
+    "ERR_EXTRA_VIDEO_NO_CONTRACT": "Tu n'as pas encore de contrat : l'équipe doit d'abord t'en poser un.",
+    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Cette vidéo ne peut plus être retirée."
   },
   "calendar": {
     "weekday": {

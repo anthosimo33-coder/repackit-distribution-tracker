@@ -63,6 +63,7 @@ import {
   XIcon,
   Trash2Icon,
   TypeIcon,
+  PlusIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -80,7 +81,10 @@ import {
 } from "@/components/admin/AssignmentsCalendar";
 import { AssignmentAttachments } from "@/components/admin/AssignmentAttachments";
 import { AssignmentDetailSheet } from "@/components/admin/AssignmentDetailSheet";
-import { AssignmentsFilters } from "@/components/admin/AssignmentsFilters";
+import {
+  AssignmentsFilters,
+  type AssignmentKindFilter,
+} from "@/components/admin/AssignmentsFilters";
 import {
   AssignmentMobileList,
   AssignmentRowMenu,
@@ -237,6 +241,8 @@ function AssignmentsPageInner() {
   const [calStatusFilter, setCalStatusFilter] =
     useState<CalendarStatusFilter>("all");
   const [overdueOnly, setOverdueOnly] = useState(false);
+  // Origine : nos missions, ou les vidéos en plus des créateurs. Non persisté.
+  const [kindFilter, setKindFilter] = useState<AssignmentKindFilter>("all");
   // Recherche TEXTE — le seul filtre qui ne demande pas de savoir d'avance ce
   // qu'on cherche. Volontairement NON persistée : un filtre catégoriel oublié
   // se remarque au libellé du déclencheur, une recherche oubliée ne se remarque
@@ -484,6 +490,7 @@ function AssignmentsPageInner() {
     (statusFilter !== "all" && viewMode === "list" ? 1 : 0) +
     (calStatusFilter !== "all" && viewMode === "calendar" ? 1 : 0) +
     (overdueOnly ? 1 : 0) +
+    (kindFilter !== "all" ? 1 : 0) +
     (terms.length > 0 ? 1 : 0);
 
   function resetFilters() {
@@ -493,6 +500,7 @@ function AssignmentsPageInner() {
     setStatusFilter("all");
     setCalStatusFilter("all");
     setOverdueOnly(false);
+    setKindFilter("all");
     setSearch("");
   }
 
@@ -514,6 +522,8 @@ function AssignmentsPageInner() {
       // Recherche texte — appliquée AVANT la bascule de vue, donc active en
       // liste ET en calendrier (cf lib/assignment-search).
       if (!matchesSearch(a, terms)) return false;
+      if (kindFilter === "extra" && a.initiative !== "creator") return false;
+      if (kindFilter === "missions" && a.initiative === "creator") return false;
       // Statut de PRODUCTION : filtre la LISTE. En vue calendrier, c'est le statut
       // CALENDRIER (calStatusFilter, appliqué dans AssignmentsCalendar) qui filtre.
       if (
@@ -559,6 +569,7 @@ function AssignmentsPageInner() {
     countryCodes,
     statusFilter,
     overdueOnly,
+    kindFilter,
     terms,
     nowMs,
     viewMode,
@@ -576,6 +587,7 @@ function AssignmentsPageInner() {
     [...countryCodes].sort().join(","),
     statusFilter,
     overdueOnly ? "retard" : "",
+    kindFilter,
     terms.join(" "),
   ].join("|");
   const [pageAt, setPageAt] = useState({ key: pageKey, page: 0 });
@@ -759,6 +771,8 @@ function AssignmentsPageInner() {
               onCalStatusFilterChange={setCalStatusFilter}
               overdueOnly={overdueOnly}
               onOverdueOnlyChange={setOverdueOnly}
+              kindFilter={kindFilter}
+              onKindFilterChange={setKindFilter}
               activeFilterCount={activeFilterCount}
               onReset={resetFilters}
             />
@@ -825,6 +839,8 @@ function AssignmentsPageInner() {
               onCalStatusFilterChange={setCalStatusFilter}
               overdueOnly={overdueOnly}
               onOverdueOnlyChange={setOverdueOnly}
+              kindFilter={kindFilter}
+              onKindFilterChange={setKindFilter}
               activeFilterCount={activeFilterCount}
               onReset={resetFilters}
             />
@@ -1140,7 +1156,18 @@ const AssignmentTableRow = memo(function AssignmentTableRow({
             actions) ne se voyaient plus qu'au défilement
             horizontal. */}
         <div className="space-y-1.5">
-          {a.origin === "script" ? (
+          {a.initiative === "creator" ? (
+            // VIDÉO EN PLUS : ni script ni format — le badge et son hook.
+            <div className="max-w-72 space-y-1" data-testid="assignment-extra">
+              <span className="inline-flex h-6 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700">
+                <PlusIcon className="size-3 text-primary" strokeWidth={2.6} />
+                {tr("videoEnPlus")}
+              </span>
+              {a.scriptHook && (
+                <div className="truncate text-sm text-slate-900">« {a.scriptHook} »</div>
+              )}
+            </div>
+          ) : a.origin === "script" ? (
             <div className="max-w-72 space-y-1">
               <div className="truncate font-medium text-slate-900">
                 {a.scriptCampaignName}

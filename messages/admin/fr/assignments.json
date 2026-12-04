@@ -56,7 +56,8 @@
     "videoJointeConservee": "Une vidéo envoyée est jointe à cette mission : elle sera conservée {jours} jours après la suppression, puis effacée.",
     "abandonnerPlutot": "Abandonner plutôt",
     "abandonnerCetteMission": "Abandonner cette mission",
-    "retablirCetteMission": "Rétablir cette mission"
+    "retablirCetteMission": "Rétablir cette mission",
+    "videoEnPlus": "Vidéo en plus"
   },
   "AccountCheckLine": {
     "compteCoherent": "✓ Compte cohérent (@{detected})",
@@ -339,7 +340,14 @@
     "archivees": "Archivées",
     "inactives": "Inactives",
     "pays": "Pays ciblé",
-    "tousPays": "Tous pays"
+    "tousPays": "Tous pays",
+    "origine": "Origine",
+    "filtrerParOrigine": "Filtrer par origine",
+    "kind": {
+      "all": "Toutes",
+      "missions": "Missions",
+      "extra": "Vidéos en plus"
+    }
   },
   "EditBrickTextDialog": {
     "editerLeTexte": "Éditer le texte — {creatorName}",

@@ -35,7 +35,9 @@ import {
   fixeProgress,
   onlineVideos,
   videoEarned,
+  videoPayNotes,
 } from "@/lib/creator-gains";
+import { extraOutsidePay, extraPayKeys, extraPayRule } from "@/lib/extra-video-rule";
 import { formatMoneyDate } from "@/lib/format";
 import { formatCycleRange } from "@/lib/pay-cycle";
 import { PAY_WINDOW_EFFECTIVE_AT } from "@/convex/payWindow";
@@ -107,7 +109,7 @@ export default function GainsScreen() {
             <CycleBlock cycle={cycle} />
           )}
           <NextTierCard />
-          <VideosBlock />
+          <VideosBlock payments={payments} />
         </div>
         <div className="space-y-8">
           <ContractBlock cycle={cycle} />
@@ -239,6 +241,11 @@ function CycleBlock({ cycle }: { cycle: Payment | null }) {
                   })}
                 </p>
               )}
+              {fixe.extrasRemplacantes > 0 && (
+                <p className="text-[15px] text-slate-700" data-testid="gains-extras-counted">
+                  {t("gains.extrasCounted", { count: fixe.extrasRemplacantes })}
+                </p>
+              )}
             </div>
           )}
           {showCpm && (
@@ -362,7 +369,7 @@ function NextTierCard() {
 const VIDEOS_FOLDED = 3;
 
 /** Les vidéos en ligne : le hook, le jour, les vues, ce qu'elle a rapporté. */
-function VideosBlock() {
+function VideosBlock({ payments }: { payments: readonly Payment[] | undefined }) {
   const t = useTranslations("portal");
   const loc = useIntlLocale();
   const money = useMoney();
@@ -370,9 +377,39 @@ function VideosBlock() {
   const { current } = useCreatorProject();
   const base = usePortalBase();
   const videos = useMyPublishedVideos(current.projectId);
+  const terms = useMyTerms(current.projectId)?.pricing ?? null;
   const [all, setAll] = useState(false);
   if (videos === undefined) return <Skeleton className="h-48 w-full rounded-2xl" />;
   const online = onlineVideos(videos);
+  // Ce que la paie du cycle dit de chaque vidéo : la vidéo en plus qui a pris
+  // une place dans le fixe, celle restée hors forfait, la mission sous le minimum.
+  const notes = videoPayNotes(payments ?? []);
+  const publishedAtOf = new Map(online.map((v) => [v.id as string, v.publishedAt]));
+  const outsideKey = terms
+    ? extraOutsidePay({
+        tauxCPM: terms.tauxCPM,
+        hasBonus: terms.videoBonus !== null || terms.hasCumulTiers,
+      })
+    : null;
+  const noteText = (v: (typeof online)[number]): string | null => {
+    const n = notes.get(v.id);
+    if (v.extra) {
+      if (n?.kind === "replaces") {
+        const at = publishedAtOf.get(n.replacedId);
+        return at != null
+          ? t("extra.line.replaces", { date: dates.short(at) })
+          : t("extra.line.replacesAny");
+      }
+      if (n?.kind === "outside" && outsideKey !== null && terms !== null && terms.montantFixe > 0) {
+        return t(`extra.line.outside.${outsideKey}`);
+      }
+      return t("extra.pill");
+    }
+    if (n?.kind === "underMin" && terms !== null && terms.minVuesParVideo > 0) {
+      return t("extra.line.underMin", { views: count(terms.minVuesParVideo) });
+    }
+    return null;
+  };
   const shown = all ? online : online.slice(0, VIDEOS_FOLDED);
   const count = (x: number) => new Intl.NumberFormat(loc).format(x);
 
@@ -399,7 +436,15 @@ function VideosBlock() {
       ) : (
         <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {shown.map((v) => {
-            const earned = videoEarned(v);
+            const note = notes.get(v.id);
+            const base0 = videoEarned(v);
+            // La part de fixe qu'elle a prise à une mission sous le minimum :
+            // son gain seul (vues, bonus) ne la porte pas.
+            const earned =
+              note?.kind === "replaces"
+                ? Math.round(((base0 ?? 0) + note.fixed) * 100) / 100
+                : base0;
+            const noteLine = noteText(v);
             return (
               <li key={v.id}>
                 <Link
@@ -417,6 +462,14 @@ function VideosBlock() {
                         ? t("gains.videos.linePending", { date: dates.row(v.publishedAt) })
                         : t("gains.videos.line", { date: dates.row(v.publishedAt), views: count(v.views) })}
                     </span>
+                    {noteLine && (
+                      <span
+                        data-testid={v.extra ? "gains-video-extra" : "gains-video-undermin"}
+                        className="block text-sm text-slate-700"
+                      >
+                        {noteLine}
+                      </span>
+                    )}
                   </span>
                   <span
                     className="shrink-0 text-base font-bold tabular-nums text-slate-900"
@@ -488,6 +541,20 @@ function ContractBlock({ cycle }: { cycle: Payment | null }) {
   const rules = p ? termsRules(p).filter((r) => r !== "paidEvery30") : [];
   const capText = p ? money(p.plafondParVideo, cur) : "";
   const count = (x: number) => new Intl.NumberFormat(loc).format(x);
+  // VIDÉOS EN PLUS : la règle, et ce qu'elles touchent sous CE contrat.
+  const extraRule = p
+    ? [
+        t("gains.contract.rule.extraVideos"),
+        ...extraPayKeys(
+          extraPayRule({
+            montantFixe: p.montantFixe,
+            minVuesParVideo: p.minVuesParVideo,
+            tauxCPM: p.tauxCPM,
+            hasBonus: p.videoBonus !== null || p.hasCumulTiers,
+          }),
+        ).map((k) => t(`extra.pay.${k.key}`, k.values ? { views: count(k.values.views) } : undefined)),
+      ].join(" ")
+    : null;
 
   if (!open) {
     return (
@@ -568,7 +635,7 @@ function ContractBlock({ cycle }: { cycle: Payment | null }) {
           <ContractRow kind="payout" label={t("gains.contract.payout")} value={t("gains.contract.payoutValue")} />
         </dl>
       )}
-      {rules.length > 0 && (
+      {(rules.length > 0 || extraRule) && (
         <ul className="space-y-2 border-t border-slate-200 pt-3 text-[15px] text-slate-600">
           {rules.map((r) => (
             <li key={r} data-testid="gains-contract-rule" data-rule={r}>
@@ -577,6 +644,11 @@ function ContractBlock({ cycle }: { cycle: Payment | null }) {
                 : t(`gains.contract.rule.${r}`)}
             </li>
           ))}
+          {extraRule && (
+            <li data-testid="gains-contract-rule" data-rule="extraVideos">
+              {extraRule}
+            </li>
+          )}
         </ul>
       )}
       {otherTerms && (

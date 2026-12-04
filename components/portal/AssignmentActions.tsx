@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { PublishTargets, type PublishTarget } from "@/components/portal/PublishTargets";
 import { PublishDone } from "@/components/portal/PublishDone";
 import { SendVideo } from "@/components/portal/SendVideo";
+import { WithdrawExtraVideo } from "@/components/portal/ExtraVideoFlow";
 
 /**
  * Workflow EN DEUX TEMPS côté créateur :
@@ -232,13 +233,21 @@ export function AssignmentActions({
   // Le motif est le premier message du fil et la vidéo refusée a sa ligne sur
   // la fiche (axe 6, A1) : reste le bouton fixe.
   if (s === "video_rejected") {
-    return (
+    const resend = (
       <SendVideo
         projectId={projectId}
         assignmentId={assignment._id}
         label={t("assignment.resendShot")}
         startFirst={false}
       />
+    );
+    // Une vidéo EN PLUS refusée : il peut aussi y renoncer.
+    if (assignment.initiative !== "creator") return resend;
+    return (
+      <div className="space-y-3">
+        {resend}
+        <WithdrawExtraVideo projectId={projectId} assignmentId={assignment._id} />
+      </div>
     );
   }
 

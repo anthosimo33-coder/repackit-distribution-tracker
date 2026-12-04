@@ -2947,6 +2947,13 @@ export default defineSchema({
     // `isWarmup`/`remunere` (paie) : trois retraits de natures différentes, qu'on
     // ne fait jamais jouer l'un pour l'autre.
     challengeRemovedAt: v.optional(v.number()),
+    // VIDÉO EN PLUS (04/12/2026) — postée à l'INITIATIVE du créateur, hors de
+    // nos missions : sans script, son hook tapé par lui dans `scriptHook`, sa
+    // vidéo envoyée à la création. Validée par l'équipe dans TOUS les cas, même
+    // chez un créateur de confiance (`skipVideoReview`). Paie (option B, cf
+    // lib/pricing-engine PayoutItem.extra) : le fixe lui est fermé, sauf pour
+    // remplacer une mission du même groupe restée sous le minimum de vues.
+    initiative: v.optional(v.literal("creator")),
     createdAt: v.number(),
   })
     .index("by_project", ["projectId"])

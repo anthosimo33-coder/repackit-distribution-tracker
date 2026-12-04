@@ -53,7 +53,8 @@ export async function missionLabelFor(
     formatName: format?.name ?? "—",
     formatType: format?.type ?? "custom",
     origin: "format",
-    // DÉFI : son script libre est déjà dans le document.
-    hook: hookDuTexte(a.freeScript) ?? null,
+    // DÉFI : son script libre est déjà dans le document. VIDÉO EN PLUS : le hook
+    // tapé par le créateur, dans `scriptHook` (elle n'a pas de script).
+    hook: (a.initiative === "creator" ? a.scriptHook : hookDuTexte(a.freeScript)) ?? null,
   };
 }

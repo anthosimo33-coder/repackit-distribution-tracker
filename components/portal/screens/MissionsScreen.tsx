@@ -5,6 +5,7 @@ import { useCreatorProjectId } from "@/components/portal/use-creator-project";
 import { useMyAssignments } from "@/components/portal/creator-data";
 import { usePortalBase } from "@/components/portal/ViewAsContext";
 import { MissionAgenda, type AgendaGroup } from "@/components/portal/MissionAgenda";
+import { ExtraVideoFlow } from "@/components/portal/ExtraVideoFlow";
 import {
   startOfDayUtcFromLocal,
   groupBySchedule,
@@ -63,6 +64,12 @@ export default function MissionsScreen() {
       ),
     [list],
   );
+  // Ses VIDÉOS EN PLUS en cours (envoyées, à refaire, à publier) : un groupe à
+  // part, en tête. Sans jour prévu, elles tomberaient sinon dans « Sans date ».
+  const extras = useMemo(
+    () => mine.filter((a) => a.initiative === "creator").sort((x, y) => y.createdAt - x.createdAt),
+    [mine],
+  );
   const managed = useMemo(() => list.filter((a) => a.managedByAdmin), [list]);
   // « Terminées » : publiées ou payées, la plus récente en tête. C'est l'autre
   // moitié de la question « où en suis-je ? » — sans elle, une mission publiée
@@ -97,7 +104,7 @@ export default function MissionsScreen() {
 
   const todoGroups = useMemo((): AgendaGroup[] => {
     const g = groupBySchedule(
-      mine.map((a) => ({
+      mine.filter((a) => a.initiative !== "creator").map((a) => ({
         row: a,
         postDate: a.postDate,
         postWindow: a.postWindow,
@@ -108,6 +115,12 @@ export default function MissionsScreen() {
     const dayOf = (postDate: number | null | undefined) =>
       postDate == null ? null : plannedDayStart(postDate);
     return [
+      {
+        testId: "missions-group-extra",
+        label: t("extra.group"),
+        // Le jour où il l'a envoyée, lu à SON heure (un instant réel).
+        rows: extras.map((a) => ({ a, day: startOfDayUtcFromLocal(a.createdAt) })),
+      },
       {
         testId: "missions-group-catchup",
         label: t("missions.group.catchup"),
@@ -130,7 +143,7 @@ export default function MissionsScreen() {
         rows: g.undated.map((x) => ({ a: x.row, day: null })),
       },
     ];
-  }, [mine, nowMs, t, dayLabel]);
+  }, [mine, extras, nowMs, t, dayLabel]);
 
   const managedGroups = useMemo(
     (): AgendaGroup[] => [
@@ -173,9 +186,12 @@ export default function MissionsScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-[34px] leading-tight font-bold tracking-tight text-slate-900">
-        {t("missions.title")}
-      </h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[34px] leading-tight font-bold tracking-tight text-slate-900">
+          {t("missions.title")}
+        </h1>
+        <ExtraVideoFlow projectId={projectId} />
+      </div>
 
       <div
         role="group"

@@ -116,7 +116,10 @@ export async function appliquerConfianceVideo(
   let moved = 0;
   for (const a of missions) {
     if (enabled) {
-      if (a.managedByAdmin || !isReviewSkippable(a.status)) continue;
+      // Une VIDÉO EN PLUS est validée par l'équipe dans tous les cas, même chez
+      // un créateur de confiance (décision du 04/12/2026) : la confiance porte
+      // sur nos missions, pas sur ce qu'il tourne de lui-même.
+      if (a.managedByAdmin || a.initiative === "creator" || !isReviewSkippable(a.status)) continue;
       await ctx.db.patch(a._id, {
         status: "to_publish",
         reviewSkippedFrom: a.status,

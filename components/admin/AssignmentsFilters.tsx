@@ -32,6 +32,10 @@ export const CAL_STATUS_OPTIONS = [
   "scheduled",
 ] as const satisfies readonly CalendarStatusFilter[];
 
+/** Filtre d'ORIGINE : nos missions, ou les vidéos en plus des créateurs. */
+export const KIND_OPTIONS = ["all", "missions", "extra"] as const;
+export type AssignmentKindFilter = (typeof KIND_OPTIONS)[number];
+
 export type AssignmentsFiltersProps = {
   viewMode: "list" | "calendar";
   creatorIds: Set<string>;
@@ -52,6 +56,8 @@ export type AssignmentsFiltersProps = {
   onCalStatusFilterChange: (next: CalendarStatusFilter) => void;
   overdueOnly: boolean;
   onOverdueOnlyChange: (next: boolean) => void;
+  kindFilter: AssignmentKindFilter;
+  onKindFilterChange: (next: AssignmentKindFilter) => void;
   activeFilterCount: number;
   onReset: () => void;
   /**
@@ -89,6 +95,8 @@ export function AssignmentsFilters({
   onCalStatusFilterChange,
   overdueOnly,
   onOverdueOnlyChange,
+  kindFilter,
+  onKindFilterChange,
   activeFilterCount,
   onReset,
   layout,
@@ -146,6 +154,30 @@ export function AssignmentsFilters({
         triggerLabel={campaignTriggerLabel}
         width={fieldWidth("w-56")}
       />
+
+      {/* ORIGINE : missions de l'équipe ou vidéos en plus des créateurs. */}
+      {stacked && (
+        <span className="-mb-3 text-sm font-medium text-slate-600">{tr("origine")}</span>
+      )}
+      <Select
+        value={kindFilter}
+        onValueChange={(v) => v && onKindFilterChange(v as AssignmentKindFilter)}
+      >
+        <SelectTrigger
+          className={fieldWidth("w-40")}
+          aria-label={tr("filtrerParOrigine")}
+          data-testid="assignments-kind-filter"
+        >
+          <SelectValue>{tr(`kind.${kindFilter}`)}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {KIND_OPTIONS.map((o) => (
+            <SelectItem key={o} value={o}>
+              {tr(`kind.${o}`)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
       {/* Filtre STATUT — MÊME emplacement, axe selon la vue : production en
           liste, calendrier (à l'heure/en retard/manqué/prévu) en calendrier. */}

@@ -7,6 +7,7 @@ import {
   fixeProgress,
   onlineVideos,
   videoEarned,
+  videoPayNotes,
 } from "./creator-gains";
 
 const group = (o: Partial<Parameters<typeof fixeProgress>[0][number]> = {}) => ({
@@ -48,7 +49,23 @@ describe("fixeProgress", () => {
   it("sans vidéo encore, part du contrat à zéro", () => {
     expect(
       fixeProgress([], { montantFixe: 150, nbVideosCible: 30, seuilVuesFixe: 5000, minVuesParVideo: 200 }),
-    ).toEqual({ done: 0, target: 30, seuil: 5000, groupViews: 0, fixeBloque: true, sousMinimum: 0, minVues: 200 });
+    ).toEqual({
+      done: 0,
+      target: 30,
+      seuil: 5000,
+      groupViews: 0,
+      fixeBloque: true,
+      sousMinimum: 0,
+      minVues: 200,
+      extrasRemplacantes: 0,
+    });
+  });
+  it("compte les vidéos en plus entrées dans le fixe, groupes additionnés", () => {
+    const p = fixeProgress(
+      [group({ videosSousMinimum: 2, extrasRemplacantes: 1 }), group({ extrasRemplacantes: 1 }), group()],
+      null,
+    );
+    expect(p).toMatchObject({ sousMinimum: 2, extrasRemplacantes: 2 });
   });
   it("sans fixe au contrat, rien", () => {
     expect(fixeProgress([], { montantFixe: 0, nbVideosCible: 0, seuilVuesFixe: 0, minVuesParVideo: 0 })).toBeNull();
@@ -126,5 +143,34 @@ describe("cycleCounts", () => {
         ],
       }),
     ).toEqual({ videos: 28, tiers: 4 });
+  });
+});
+
+describe("videoPayNotes", () => {
+  const pa = (o: { assignmentId: string; fixed?: number; sousMinimum?: boolean; extra?: true; remplace?: string }) => ({
+    fixed: 0,
+    sousMinimum: false,
+    ...o,
+  });
+  it("dit quelle vidéo en plus a pris la place de quelle mission, et ce qu'elle touche du fixe", () => {
+    const notes = videoPayNotes([
+      {
+        pricingBreakdown: {
+          perAssignment: [
+            pa({ assignmentId: "m1", sousMinimum: true }),
+            pa({ assignmentId: "m2", fixed: 8 }),
+            pa({ assignmentId: "x1", fixed: 8, extra: true, remplace: "m1" }),
+            pa({ assignmentId: "x2", extra: true }),
+          ],
+        },
+      },
+    ]);
+    expect(notes.get("x1")).toEqual({ kind: "replaces", replacedId: "m1", fixed: 8 });
+    expect(notes.get("x2")).toEqual({ kind: "outside" });
+    expect(notes.get("m1")).toEqual({ kind: "underMin" });
+    expect(notes.has("m2")).toBe(false);
+  });
+  it("un cycle payé gelé (sans lignes) ne note rien", () => {
+    expect(videoPayNotes([{ pricingBreakdown: { perAssignment: [] } }]).size).toBe(0);
   });
 });

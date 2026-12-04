@@ -944,6 +944,153 @@ describe("engageOf — le coût d'un mois en cours", () => {
   });
 });
 
+/**
+ * VIDÉOS EN PLUS — option B, tranchée le 04/12/2026 : le fixe reste réservé à
+ * nos missions. Une vidéo postée à l'initiative du créateur ne prend une place
+ * du fixe QUE pour remplacer une mission du même groupe restée sous le minimum ;
+ * jamais la place d'une mission qui n'a pas été faite. Sinon : CPM et bonus.
+ * Contrat de référence : 240 € pour 30 vidéos (8 €/vidéo), minimum 200 vues.
+ */
+describe("vidéos en plus (option B)", () => {
+  const FR: PricingSnapshot = {
+    pricingId: "p-fr-8",
+    currency: "eur",
+    montantFixe: 240,
+    nbVideosCible: 30,
+    tauxCPM: 0,
+    minVuesParVideo: 200,
+    seuilBonusVues: 0,
+    montantBonus: 0,
+  };
+  const MIXTE: PricingSnapshot = { ...FR, pricingId: "p-mixte", tauxCPM: 1.1 };
+  const mission = (id: string, v: number, s: PricingSnapshot = FR): PayoutItem => ({
+    assignmentId: id, snapshot: s, totalViews: v,
+  });
+  const enPlus = (id: string, v: number, s: PricingSnapshot = FR): PayoutItem => ({
+    assignmentId: id, snapshot: s, totalViews: v, extra: true,
+  });
+  const par = (r: ReturnType<typeof computeMonthlyPayout>) =>
+    new Map(r.perAssignment.map((a) => [a.assignmentId, a]));
+
+  it("remplace une mission restée sous le minimum : elle prend sa place dans le fixe", () => {
+    const r = computeMonthlyPayout([
+      mission("m-ok", 12_300),
+      mission("m-sous", 140),
+      enPlus("plus", 3_100),
+    ]);
+    const p = par(r);
+    expect(p.get("plus")!.fixed).toBe(8);
+    expect(p.get("plus")!.remplace).toBe("m-sous");
+    expect(p.get("plus")!.extra).toBe(true);
+    expect(p.get("m-sous")!.fixed).toBe(0);
+    expect(r.fixedTotal).toBe(16);
+    expect(r.perPricing[0]).toMatchObject({
+      videoCount: 2, // les missions seulement
+      videosSousMinimum: 1,
+      extras: 1,
+      extrasRemplacantes: 1,
+    });
+  });
+
+  it("aucune mission sous le minimum : 0 de fixe, mais le CPM reste dû", () => {
+    const r = computeMonthlyPayout([
+      mission("m-1", 5_000, MIXTE),
+      enPlus("plus", 4_000, MIXTE),
+    ]);
+    const p = par(r);
+    expect(p.get("plus")!.fixed).toBe(0);
+    expect(p.get("plus")!.remplace).toBeUndefined();
+    expect(p.get("plus")!.cpm).toBe(4.4); // 4 000 × 1,1 / 1 000
+    expect(r.perPricing[0].extrasRemplacantes).toBe(0);
+  });
+
+  it("ne prend JAMAIS la place d'une mission non faite, même avec du budget libre", () => {
+    // 20 missions sur 30, toutes au-dessus du minimum : 80 € de budget restent,
+    // mais aucune mission n'a perdu sa place — les vidéos en plus n'ont rien.
+    const r = computeMonthlyPayout([
+      ...Array.from({ length: 20 }, (_, i) => mission(`m-${i}`, 1_000 + i)),
+      enPlus("plus-1", 9_000),
+      enPlus("plus-2", 9_000),
+    ]);
+    expect(r.fixedTotal).toBe(160);
+    expect(par(r).get("plus-1")!.fixed).toBe(0);
+    expect(par(r).get("plus-2")!.fixed).toBe(0);
+  });
+
+  it("une place par mission sous le minimum, dans l'ordre des vidéos en plus", () => {
+    const r = computeMonthlyPayout([
+      ...Array.from({ length: 18 }, (_, i) => mission(`m-${i}`, 1_000)),
+      mission("sous-a", 143),
+      mission("sous-b", 87),
+      enPlus("plus-1", 2_000),
+      enPlus("plus-2", 2_000),
+      enPlus("plus-3", 2_000),
+    ]);
+    const p = par(r);
+    expect(p.get("plus-1")!.remplace).toBe("sous-a");
+    expect(p.get("plus-2")!.remplace).toBe("sous-b");
+    expect(p.get("plus-3")!.fixed).toBe(0);
+    expect(p.get("plus-3")!.remplace).toBeUndefined();
+    expect(r.fixedTotal).toBe(160); // 18 + 2 remplaçantes = 20 × 8 €
+  });
+
+  it("budget épuisé par les missions : la vidéo en plus n'a rien, même avec une mission sous le minimum", () => {
+    // 31 missions pour un contrat de 30, dont 1 sous le minimum : les 30 autres
+    // prennent tout le budget. La place libérée a déjà été reprise.
+    const r = computeMonthlyPayout([
+      mission("sous", 50),
+      ...Array.from({ length: 30 }, (_, i) => mission(`m-${i}`, 1_000)),
+      enPlus("plus", 50_000),
+    ]);
+    expect(r.fixedTotal).toBe(240);
+    expect(par(r).get("plus")!.fixed).toBe(0);
+    expect(par(r).get("plus")!.remplace).toBeUndefined();
+  });
+
+  it("une vidéo en plus elle-même sous le minimum ne remplace rien ; la suivante, si", () => {
+    const r = computeMonthlyPayout([
+      mission("sous", 143),
+      enPlus("plus-faible", 150),
+      enPlus("plus-forte", 3_000),
+    ]);
+    const p = par(r);
+    expect(p.get("plus-faible")!.fixed).toBe(0);
+    expect(p.get("plus-faible")!.sousMinimum).toBe(true);
+    expect(p.get("plus-forte")!.remplace).toBe("sous");
+    // Le compte « sous le minimum » reste celui des MISSIONS.
+    expect(r.perPricing[0].videosSousMinimum).toBe(1);
+  });
+
+  it("l'ordre d'arrivée ne compte pas : les missions passent toujours avant", () => {
+    const avant = computeMonthlyPayout([
+      enPlus("plus", 3_000),
+      ...Array.from({ length: 30 }, (_, i) => mission(`m-${i}`, 1_000)),
+    ]);
+    expect(avant.fixedTotal).toBe(240);
+    expect(par(avant).get("plus")!.fixed).toBe(0);
+    expect(par(avant).get("m-29")!.fixed).toBe(8);
+    // Représentant de la ligne « Fixe » : une mission, pas la vidéo en plus.
+    expect(avant.perPricing[0].firstAssignmentId).toBe("m-0");
+  });
+
+  it("les vues d'une vidéo en plus ne débloquent pas le seuil du fixe des missions", () => {
+    const SEUIL: PricingSnapshot = { ...FR, pricingId: "p-seuil", minVuesParVideo: 0, seuilVuesFixe: 10_000 };
+    const r = computeMonthlyPayout([
+      mission("m-1", 4_000, SEUIL),
+      enPlus("plus", 50_000, SEUIL),
+    ]);
+    expect(r.perPricing[0].groupViews).toBe(4_000);
+    expect(r.perPricing[0].fixeBloque).toBe(true);
+    expect(r.fixedTotal).toBe(0);
+  });
+
+  it("sans vidéo en plus, la sortie reste exactement celle d'avant (aucun champ ajouté)", () => {
+    const r = computeMonthlyPayout([mission("m-ok", 1_000), mission("m-sous", 10)]);
+    expect("extras" in r.perPricing[0]).toBe(false);
+    expect(r.perAssignment.some((a) => "extra" in a || "remplace" in a)).toBe(false);
+  });
+});
+
 describe("parité lib/ ↔ convex/ du moteur de paie (règle A6)", () => {
   const JEUX: { nom: string; items: PayoutItem[] }[] = [
     { nom: "vide", items: [] },
@@ -977,6 +1124,24 @@ describe("parité lib/ ↔ convex/ du moteur de paie (règle A6)", () => {
         pricingId: "p-min", montantFixe: 240, nbVideosCible: 30, tauxCPM: 1.1,
         minVuesParVideo: 200, seuilBonusVues: 0, montantBonus: 0,
       } },
+    ] },
+    { nom: "vidéos en plus (remplacement, hors forfait, ordre mélangé)", items: [
+      { assignmentId: "plus-avant", totalViews: 2_500, extra: true, snapshot: {
+        pricingId: "p-min", montantFixe: 240, nbVideosCible: 30, tauxCPM: 1.1,
+        minVuesParVideo: 200, seuilBonusVues: 0, montantBonus: 0,
+      } },
+      ...items(2, 143, {
+        pricingId: "p-min", montantFixe: 240, nbVideosCible: 30, tauxCPM: 1.1,
+        minVuesParVideo: 200, seuilBonusVues: 0, montantBonus: 0,
+      }, "sous"),
+      ...items(20, 4_210, {
+        pricingId: "p-min", montantFixe: 240, nbVideosCible: 30, tauxCPM: 1.1,
+        minVuesParVideo: 200, seuilBonusVues: 0, montantBonus: 0,
+      }, "ok"),
+      ...items(3, 9_000, {
+        pricingId: "p-min", montantFixe: 240, nbVideosCible: 30, tauxCPM: 1.1,
+        minVuesParVideo: 200, seuilBonusVues: 0, montantBonus: 0,
+      }, "plus").map((it) => ({ ...it, extra: true })),
     ] },
     { nom: "cycle mixte inversé", items: [
       ...items(12, 2_000, NOUVEAU, "neuf"),

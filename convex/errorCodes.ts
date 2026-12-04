@@ -418,6 +418,18 @@ export const ERR = {
   MISSION_MESSAGE_INVALID: "ERR_MISSION_MESSAGE_INVALID",
   /** Fil d'une mission : trop de messages d'affilée (paramètre `max`). */
   MISSION_MESSAGE_TOO_MANY: "ERR_MISSION_MESSAGE_TOO_MANY",
+  /** Vidéo en plus : réservée aux créateurs partenaires. */
+  EXTRA_VIDEO_PARTNER_ONLY: "ERR_EXTRA_VIDEO_PARTNER_ONLY",
+  /** Vidéo en plus : hook vide. */
+  EXTRA_VIDEO_HOOK_REQUIRED: "ERR_EXTRA_VIDEO_HOOK_REQUIRED",
+  /** Vidéo en plus : hook trop long (paramètre `max`). */
+  EXTRA_VIDEO_HOOK_TOO_LONG: "ERR_EXTRA_VIDEO_HOOK_TOO_LONG",
+  /** Vidéo en plus : compte géré par l'équipe (paramètre `handle`). */
+  EXTRA_VIDEO_MANAGED_ACCOUNT: "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT",
+  /** Vidéo en plus : aucun barème pour la payer. */
+  EXTRA_VIDEO_NO_CONTRACT: "ERR_EXTRA_VIDEO_NO_CONTRACT",
+  /** Vidéo en plus : déjà publiée (ou retirée), plus rien à retirer. */
+  EXTRA_VIDEO_NOT_WITHDRAWABLE: "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE",
 } as const;
 
 export type ErrCode = (typeof ERR)[keyof typeof ERR];

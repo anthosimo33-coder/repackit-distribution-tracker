@@ -132,6 +132,9 @@ describe("clipperAssignmentFields — allowlist anti-fuite clippeur", () => {
       // les rushes d'un talent, il n'a jamais de vidéo à lui dans un défi. Le
       // champ est donc exposé d'un côté et classé NON_CLIPPER de l'autre.
       "challengeId",
+      // VIDÉOS EN PLUS : réservées aux créateurs partenaires (convex/extraVideos),
+      // jamais une mission de clippeur.
+      "initiative",
     ]);
     expect(onlyClipper).toEqual([]);
   });

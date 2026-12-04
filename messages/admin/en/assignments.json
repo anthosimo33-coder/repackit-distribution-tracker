@@ -56,7 +56,8 @@
     "videoJointeConservee": "A sent video is attached to this mission: it will be kept {jours} days after deletion, then erased.",
     "abandonnerPlutot": "Drop instead",
     "abandonnerCetteMission": "Drop this mission",
-    "retablirCetteMission": "Restore this mission"
+    "retablirCetteMission": "Restore this mission",
+    "videoEnPlus": "Extra video"
   },
   "AccountCheckLine": {
     "compteCoherent": "✓ Account matches (@{detected})",
@@ -339,7 +340,14 @@
     "archivees": "Archived",
     "inactives": "Inactive",
     "pays": "Target country",
-    "tousPays": "All countries"
+    "tousPays": "All countries",
+    "origine": "Origin",
+    "filtrerParOrigine": "Filter by origin",
+    "kind": {
+      "all": "All",
+      "missions": "Missions",
+      "extra": "Extra videos"
+    }
   },
   "EditBrickTextDialog": {
     "editerLeTexte": "Edit the text — {creatorName}",

@@ -98,6 +98,7 @@ import type * as emailMessages from "../emailMessages.js";
 import type * as emails from "../emails.js";
 import type * as errorCodes from "../errorCodes.js";
 import type * as experienceStats from "../experienceStats.js";
+import type * as extraVideos from "../extraVideos.js";
 import type * as facebookApify from "../facebookApify.js";
 import type * as fileDrop from "../fileDrop.js";
 import type * as filterPresets from "../filterPresets.js";
@@ -433,6 +434,7 @@ declare const fullApi: ApiFromModules<{
   emails: typeof emails;
   errorCodes: typeof errorCodes;
   experienceStats: typeof experienceStats;
+  extraVideos: typeof extraVideos;
   facebookApify: typeof facebookApify;
   fileDrop: typeof fileDrop;
   filterPresets: typeof filterPresets;
