@@ -8,6 +8,7 @@
     "estimator.base",
     "home.apps.platforms",
     "home.mock.notifSender",
+    "home.nav.menu",
     "layout.metadata.title",
     "nav.item.playbook",
     "nav.item.radar",

@@ -111,6 +111,7 @@
     "components/public-home/Cursor.tsx",
     "components/public-home/EntranceGate.tsx",
     "components/public-home/HeroDiamond.tsx",
+    "components/public-home/HomeNav.tsx",
     "components/public-home/PublicHome.tsx",
     "components/public-home/Reveal.tsx",
     "components/public-home/ShowcaseFigures.tsx",

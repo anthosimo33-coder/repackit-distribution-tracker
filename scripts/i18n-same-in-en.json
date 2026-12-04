@@ -286,6 +286,7 @@
     "home.mock.bonus",
     "home.mock.notifSender",
     "home.nav.faq",
+    "home.nav.menu",
     "layout.metadata.title",
     "nav.espace.role.manager",
     "nav.item.analytics",

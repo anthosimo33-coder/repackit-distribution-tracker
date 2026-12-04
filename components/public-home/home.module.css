@@ -368,6 +368,31 @@
   margin-bottom: -0.06em;
 }
 
+/* ─── Barre du haut : menu de langue et feuille du téléphone ─────────────── */
+@keyframes navPop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@keyframes navFade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* L'animation joue sur `transform` ; le centrage du menu de langue
+   (-translate-x-1/2) passe par la propriété `translate` : les deux s'ajoutent. */
+.navPop {
+  animation: navPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top center;
+}
+
+.navFade {
+  animation: navFade 0.22s ease-out;
+}
+
 /* ─── Mouvement réduit : tout se fige, rien ne disparaît ─────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .reveal {
@@ -377,7 +402,9 @@
   }
 
   .track,
-  .breathe {
+  .breathe,
+  .navPop,
+  .navFade {
     animation: none;
   }
 
