@@ -157,6 +157,7 @@
     "convex/errorCodes.ts",
     "convex/facebookApify.ts",
     "convex/hookLibre.ts",
+    "convex/instagramShareLink.ts",
     "convex/leaderboardView.ts",
     "convex/locales.ts",
     "convex/moneyFormat.ts",

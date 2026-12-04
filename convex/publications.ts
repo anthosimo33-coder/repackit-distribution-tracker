@@ -14,7 +14,7 @@ import { coerceSnapshotAge } from "./snapshotMatching";
 import { recomputeLatestMetrics } from "./metricSnapshots";
 import { resolveDisplayMetrics } from "./metricsDisplay";
 import { formatDateFr } from "./dateFr";
-import { isTikTokShortlink } from "./modelVideoEmbeds";
+import { needsLinkResolution } from "./postUrlShape";
 import { cycleIndexOf, cycleWindow, cyclePeriodKey } from "./payCycle";
 import { assignmentPublishedAt, syncBonusForPublication } from "./pricing";
 import { adCutsPayWindow, payWindowEndsAt } from "./payWindow";
@@ -481,7 +481,7 @@ export const createFromAssignment = internalMutation({
     });
     // Résolution shortlink TikTok → canonique (async, action), pour que la sync
     // métriques rapproche le post. No-op si non-TikTok / non-shortlink.
-    if (args.plateforme === "TikTok" && isTikTokShortlink(args.postUrl)) {
+    if (needsLinkResolution(args.plateforme, args.postUrl)) {
       await ctx.scheduler.runAfter(
         0,
         internal.postUrlResolution.resolvePublicationShortlink,
@@ -727,13 +727,13 @@ export const updateMetrics = permissionMutation("tracker.manage")({
     }
 
     await ctx.db.patch(id, update);
-    // Si l'admin pose/édite un postUrl TikTok shortlink → résolution canonique
-    // (async) pour que la sync métriques rapproche le post.
+    // Si l'admin pose/édite un lien court TikTok ou un lien de partage
+    // Instagram → résolution canonique (async) pour que la sync métriques
+    // rapproche le post.
     if (
       typeof args.postUrl === "string" &&
       args.postUrl.length > 0 &&
-      existing.plateforme === "TikTok" &&
-      isTikTokShortlink(args.postUrl)
+      needsLinkResolution(existing.plateforme, args.postUrl)
     ) {
       await ctx.scheduler.runAfter(
         0,
@@ -1082,7 +1082,7 @@ export async function retrackPublication(
   // Shortlink TikTok (vm./vt./tiktok.com/t/) : résolution canonique async, sans
   // quoi la synchro des métriques ne rapproche jamais le post. Même traitement
   // qu'à la saisie initiale (updateMetrics).
-  if (pub.plateforme === "TikTok" && isTikTokShortlink(url)) {
+  if (needsLinkResolution(pub.plateforme, url)) {
     await ctx.scheduler.runAfter(
       0,
       internal.postUrlResolution.resolvePublicationShortlink,

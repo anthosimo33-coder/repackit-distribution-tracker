@@ -26,6 +26,7 @@
  */
 
 import { isTikTokShortlink, tiktokVideoIdFromUrl } from "./postUrlDate";
+import { isInstagramShareLink } from "./instagramShareLink";
 import type { Plateforme } from "./platforms";
 
 /** Plateformes d'un lien de post. */
@@ -256,14 +257,33 @@ export function unmatchableUrlReason(
   // i18n-exempt: motif de collecte PERSISTÉ, lu dans le tracker ADMIN — jamais rendu dans un portail créateur.
   const illisible = `Lien de post non rapprochable pour ${platform} — ni identifiant de vidéo ni code de publication dans l'URL`;
   // i18n-exempt: motif de collecte PERSISTÉ, lu dans le tracker ADMIN — jamais rendu dans un portail créateur.
+  const partageInstagram = "Lien de partage Instagram non résolu — le code du post n'est pas dans l'URL, nouvelle tentative de résolution programmée";
+  // i18n-exempt: motif de collecte PERSISTÉ, lu dans le tracker ADMIN — jamais rendu dans un portail créateur.
   const pasSpotlight = "Lien Snapchat sans Spotlight — seuls les Spotlight ont des vues publiques (une Story n'est pas mesurable)";
   const reason =
     platform === "TikTok" && isTikTokShortlink(url)
       ? raccourci
-      : platform === "Snapchat"
-        ? pasSpotlight
-        : illisible;
+      : platform === "Instagram" && isInstagramShareLink(url)
+        ? partageInstagram
+        : platform === "Snapchat"
+          ? pasSpotlight
+          : illisible;
   return reason.slice(0, 200);
+}
+
+/**
+ * Le lien doit-il être RÉSOLU (suivi de redirection) pour que le relevé
+ * rapproche le post ? Un lien court TikTok (`vm.`, `vt.`, `tiktok.com/t/`) ou
+ * un lien de partage Instagram (`instagram.com/share/…`) : ni l'un ni l'autre
+ * ne porte l'identifiant de la vidéo. POINT DE DÉCISION UNIQUE des endroits qui
+ * planifient `postUrlResolution.resolvePublicationShortlink` (saisie, relevé de
+ * nuit, relevé Apify).
+ */
+export function needsLinkResolution(platform: string, url: string): boolean {
+  return (
+    (platform === "TikTok" && isTikTokShortlink(url)) ||
+    (platform === "Instagram" && isInstagramShareLink(url))
+  );
 }
 
 // ─── Identité du post : la VIDÉO derrière le lien ────────────────────────────
