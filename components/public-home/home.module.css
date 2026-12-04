@@ -1,5 +1,5 @@
 /* Page d'accueil publique — effets que Tailwind n'exprime pas proprement :
-   texte chromé, mur de vidéos, apparitions, curseur, coutures de sections.
+   mur de vidéos, apparitions, curseur, coutures de sections.
    Tout ce qui bouge est neutralisé par `prefers-reduced-motion` en bas. */
 
 /* ─── Échelle typographique et rythme vertical ───────────────────────────── */
@@ -28,24 +28,6 @@
   text-transform: uppercase;
 }
 
-.chrome {
-  background: linear-gradient(
-    100deg,
-    #f8fafb,
-    #c9cdd6 20%,
-    #eaf2f5 38%,
-    #9d7fe8 52%,
-    #c9cdd6 68%,
-    #f8fafb 85%
-  );
-  background-size: 250% 100%;
-  background-position: 50% 50%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-
 /* ─── Apparitions au défilement ──────────────────────────────────────────── */
 .reveal {
   opacity: 0;
@@ -71,7 +53,7 @@
 .track {
   display: flex;
   width: max-content;
-  animation: marquee 55s linear infinite;
+  animation: marquee var(--marquee, 55s) linear infinite;
 }
 
 .trackFast {
