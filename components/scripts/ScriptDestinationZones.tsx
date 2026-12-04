@@ -50,7 +50,7 @@ export function ScriptDestinationZones({
   variant = "cards",
 }: {
   /**
-   * `sheet` : la fiche « Ton script » (axe 4, maquette A1) — hook en très gros,
+   * `sheet` : la fiche « Ton script » (axe 4, maquette A1) — hook à étiquette orange,
    * corps, puis la description à copier. `cards` : les deux cartes « Dans la
    * vidéo » / « En description » (fiche clippeur).
    */

@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * « TON SCRIPT » (axe 4, maquette A1) — le script tel qu'on le lit avant de
- * tourner : un titre et « Copier », puis chaque partie sous son étiquette, le
- * hook en très gros, le reste en texte de lecture. Pas de carte autour : sur la
- * fiche, le script EST la page.
+ * tourner : un titre et « Copier », puis chaque partie sous son étiquette, toutes
+ * en texte de lecture — le hook compris, qui ne se distingue que par son
+ * étiquette orange (pas en très gros : demandé le 04/12/2026). Pas de carte
+ * autour : sur la fiche, le script EST la page.
  *
  * Partagé par la fiche créatrice (hook / corps / fin, ou les zones Snytch) et
  * l'aperçu admin « ce que verra la créatrice ».
@@ -64,7 +65,7 @@ export function ScriptSection({
 }: {
   /** Absente : un script d'un seul tenant, sans parties à nommer. */
   label?: string;
-  /** Le hook : étiquette orange et texte en très gros. */
+  /** Le hook : étiquette orange ; le texte reste à la taille des autres parties. */
   hook?: boolean;
   mode?: BrickMode;
   /** Texte markdown du bloc ; `children` le remplace (hook libre). */
@@ -104,12 +105,7 @@ export function ScriptSection({
         (text !== undefined && (
           <SimpleMarkdown
             content={text}
-            className={cn(
-              "space-y-3 text-slate-900 [&_li]:text-slate-900 [&_p]:text-slate-900",
-              hook
-                ? "text-[26px] leading-[1.25] font-bold tracking-[-0.01em]"
-                : "text-lg leading-[1.5]",
-            )}
+            className="space-y-3 text-lg leading-[1.5] text-slate-900 [&_li]:text-slate-900 [&_p]:text-slate-900"
           />
         ))}
       {after}
