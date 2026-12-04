@@ -20,6 +20,9 @@
 
 import { parisDayIndex, plannedDayStart } from "../convex/calendarStatus";
 
+/** Minuit UTC de l'ÉTIQUETTE d'un jour prévu (ré-export pour les écrans). */
+export { plannedDayStart };
+
 /**
  * Minuit local du jour d'un instant — le repère de comparaison est le JOUR.
  *

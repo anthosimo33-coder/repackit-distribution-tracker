@@ -69,7 +69,8 @@ test.describe("Espace observé — toutes les pages montent", () => {
       { chemin: "/videos", nom: "videos", titre: /^Mes vidéos$/ },
       { chemin: "/paiements", nom: "paiements", titre: /^Mes paiements$/ },
       { chemin: "/contrat", nom: "contrat", titre: /^Mon contrat$/ },
-      { chemin: "/progression", nom: "progression", titre: /^Ma progression$/ },
+      // « Ma progression » a disparu : son adresse renvoie au Gains observé.
+      { chemin: "/progression", nom: "progression → gains", titre: /^Gains$/ },
       { chemin: "/profil", nom: "profil", titre: /^Mon profil$|^Profil$/ },
     ];
 

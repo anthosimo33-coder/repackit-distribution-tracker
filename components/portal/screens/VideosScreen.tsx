@@ -15,7 +15,6 @@ import {
   PLATFORM_STYLE,
   PLATFORM_STYLE_FALLBACK,
 } from "@/components/portal/platform-style";
-import { isSnytchProject } from "@/lib/snytch-drive";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useLabel } from "@/lib/use-label";
 import { useTranslations } from "next-intl";
@@ -38,13 +37,13 @@ import {
 } from "lucide-react";
 
 /**
- * « Mes vidéos » — suivi créatrice SNYTCH de TOUT le cycle de vie depuis la
+ * « Mes vidéos » — suivi créatrice de TOUT le cycle de vie depuis la
  * soumission : en attente de validation, rejet (+ feedback), approuvé-à-publier,
  * en ligne (vues + gain plafonné 150 $, source unique = moteur paie). Filtre par
  * statut en tête (Toutes / En attente / Approuvé et en ligne / Rejeté), défaut
  * Toutes. PUREMENT en lecture → réutilisé tel quel en mode admin « voir l'espace
- * d'un créateur » (données scopées serveur via useMyPublishedVideos). Gate Snytch
- * par slug (défense en profondeur ; la nav ne pointe ici que pour Snytch).
+ * d'un créateur » (données scopées serveur via useMyPublishedVideos). Sous-page
+ * de Gains sur TOUS les projets (plus de réservation Snytch, cf convex/creatorVideos).
  */
 
 type Video = FunctionReturnType<
@@ -286,20 +285,6 @@ function VideoRow({
   );
 }
 
-function Notice({ body }: { body: string }) {
-  const tv = useTranslations("portal.videos");
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{tv("title")}</h1>
-      <Card>
-        <CardContent className="py-8 text-center text-sm text-slate-500">
-          {body}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
 function FilterChips({
   active,
   counts,
@@ -370,11 +355,6 @@ export default function VideosScreen() {
     () => (videos ?? []).filter((v) => matchesCreatorVideoFilter(v.status, filter)),
     [videos, filter],
   );
-
-  // Défense en profondeur : la nav ne pointe ici que pour Snytch.
-  if (!isSnytchProject(current.slug)) {
-    return <Notice body={tv("unavailable")} />;
-  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">

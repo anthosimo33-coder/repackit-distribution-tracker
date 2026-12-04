@@ -6,6 +6,7 @@ import { useMyGuide, useMyGuideModules } from "@/components/portal/creator-data"
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GuideMarkdown } from "@/components/ui/GuideMarkdown";
+import { DefaultGuide } from "@/components/portal/DefaultGuide";
 import { BookOpenIcon, ChevronDownIcon, LanguagesIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -21,7 +22,8 @@ import { useTranslations } from "next-intl";
  *
  * Transition : tant qu'aucun module n'est publié, on retombe sur l'ancien guide
  * mono-bloc (projectGuide, via useMyGuide) → le contenu existant n'est jamais
- * perdu et la page n'est jamais vide. Les deux hooks gèrent l'indirection
+ * perdu et la page n'est jamais vide. Sans guide rédigé non plus, c'est le
+ * guide PAR DÉFAUT (DefaultGuide : quatre étapes et la paie de son barème). Les deux hooks gèrent l'indirection
  * view-as (creator-data) : même rendu en mode « voir l'espace d'un créateur ».
  *
  * BILINGUE — le serveur sert le jeu de modules de la langue du lecteur et se
@@ -43,9 +45,13 @@ export default function GuideScreen() {
   // n'existe pas. Le legacy mono-bloc, lui, EST du français : il compte.
   const fellBack =
     guide !== undefined && guide.servedLocale !== guide.requestedLocale;
+  // Le guide PAR DÉFAUT est traduit (DefaultGuide) : il ne compte pas comme
+  // contenu français.
+  const showDefault =
+    modules !== undefined && modules.length === 0 && legacy?.isDefault === true;
   const hasFrenchContent =
     (modules !== undefined && modules.length > 0) ||
-    (legacy !== undefined && legacy.content.trim().length > 0);
+    (legacy !== undefined && !legacy.isDefault && legacy.content.trim().length > 0);
 
   // État d'ouverture LOCAL (session d'affichage), tous repliés au départ.
   // Set = ouverture indépendante (déplier un module n'en referme aucun autre).
@@ -62,7 +68,9 @@ export default function GuideScreen() {
     <div className="mx-auto max-w-2xl space-y-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{tg("title")}</h1>
-        <p className="text-sm text-slate-500">{tg("subtitle")}</p>
+        <p className="text-[15px] text-slate-600">
+          {showDefault ? tg("default.subtitle") : tg("subtitle")}
+        </p>
       </header>
 
       {fellBack && hasFrenchContent && (
@@ -125,6 +133,10 @@ export default function GuideScreen() {
         </div>
       ) : legacy === undefined ? (
         <Skeleton className="h-64 w-full" />
+      ) : legacy.isDefault ? (
+        // Rien de rédigé par l'équipe : les quatre étapes du parcours actuel,
+        // et la paie lue sur SON barème.
+        <DefaultGuide projectId={projectId} />
       ) : legacy.content.trim().length > 0 ? (
         // Fallback : ancien guide mono-bloc tant qu'aucun module n'est publié.
         <Card>

@@ -1,5 +1,4 @@
 import { creatorQuery, adminViewAsMoneyQuery } from "./functions";
-import { isSnytchProject } from "./projects";
 import {
   computeMonthlyPayout,
   assignmentPublishedAt,
@@ -21,8 +20,9 @@ import { creatorVideoStatus, type CreatorVideoStatus } from "./creatorVideoStatu
  * revue admin (attente / rejet + feedback), l'approbation, la publication et le
  * paiement. EXPOSE des données déjà existantes (assignments + publications +
  * métriques Apify/YouTube + pricing) ; ne recrée AUCUN tracking, n'ajoute AUCUN
- * champ au schéma. SNYTCH UNIQUEMENT (gate slug) : hors Snytch → listes/stats
- * vides, la nav et la carte dashboard ne pointent pas ici (RepackIt intact).
+ * champ au schéma. TOUS LES PROJETS depuis le 04/12/2026 : la page était
+ * réservée à Snytch (gate slug), mais Gains y menait partout — les autres
+ * projets tombaient sur « indisponible ». Une sous-page de Gains, pour toutes.
  *
  * PÉRIMÈTRE : les statuts `video_submitted` et AU-DELÀ (video_submitted,
  * video_rejected, to_publish, published, paid). `todo`/`in_progress` sont exclus
@@ -192,7 +192,7 @@ async function toCreatorVideo(
 }
 
 /**
- * Vidéos d'UNE créatrice depuis la soumission (Snytch only), triées par activité
+ * Vidéos d'UNE créatrice depuis la soumission, triées par activité
  * décroissante (publishedAt pour les vidéos en ligne, fallback createdAt sinon —
  * cf assignmentPublishedAt) : les vidéos fraîchement soumises et les publiées
  * récentes remontent en tête.
@@ -202,7 +202,6 @@ async function videosForCreator(
   projectId: Id<"projects">,
   creatorId: Id<"creators">,
 ): Promise<CreatorVideo[]> {
-  if (!(await isSnytchProject(ctx, projectId))) return [];
   const assignments = await ctx.db
     .query("assignments")
     .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
@@ -268,7 +267,7 @@ async function videoStatsForCreator(
 
 // ─── Queries (créatrice + view-as admin) ─────────────────────────────────────
 
-/** Mes vidéos depuis la soumission (Snytch). Filtré serveur par ctx.creatorId. */
+/** Mes vidéos depuis la soumission. Filtré serveur par ctx.creatorId. */
 export const listMyPublishedVideos = creatorQuery({
   args: {},
   handler: async (ctx) => videosForCreator(ctx, ctx.projectId, ctx.creatorId),
@@ -286,7 +285,7 @@ export const listPublishedVideosAsAdmin = adminViewAsMoneyQuery({
   handler: async (ctx) => videosForCreator(ctx, ctx.projectId, ctx.creatorId),
 });
 
-/** Récap dashboard — mes 3 chiffres vidéos du mois (Snytch). */
+/** Récap dashboard — mes 3 chiffres vidéos du mois. */
 export const getMyVideoStats = creatorQuery({
   args: {},
   handler: async (ctx) =>

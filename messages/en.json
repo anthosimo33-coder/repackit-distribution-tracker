@@ -581,7 +581,7 @@
       "total": "Total",
       "dueThisCycle": "Due this cycle",
       "dueForCycle": "Due for the current cycle ({range})",
-      "seeProgress": "See my progress",
+      "seeProgress": "See my tiers",
       "liveDetail": "Breakdown (live)",
       "pending": "Pending",
       "title": "My payments",
@@ -648,7 +648,6 @@
       "emptyTitle": "No videos yet",
       "emptyBody": "As soon as you submit a video, it shows up here with its status, then its tracking (views + earnings) once it's live.",
       "emptyFilter": "No videos in this filter.",
-      "unavailable": "Video tracking isn't available for this project.",
       "publishedAgo": "{unit, select, today {Published today} yesterday {Published yesterday} days {{count, plural, one {Published # day ago} other {Published # days ago}}} weeks {{count, plural, one {Published # week ago} other {Published # weeks ago}}} months {{count, plural, one {Published # month ago} other {Published # months ago}}} other {{count, plural, one {Published # year ago} other {Published # years ago}}}}",
       "submittedWaiting": "Video submitted — waiting for the team to approve it.",
       "payWindowClosed": "earning window closed",
@@ -720,7 +719,36 @@
       "subtitle": "The guide to your creator space.",
       "soonTitle": "The guide is coming soon",
       "soonBody": "The content for your space is being prepared.",
-      "fallbackNotice": "This guide is only available in French for now."
+      "fallbackNotice": "This guide is only available in French for now.",
+      "default": {
+        "subtitle": "Four steps, always the same.",
+        "steps": {
+          "receive": {
+            "title": "You get a script",
+            "body": "It shows up in Missions, with the day to post it."
+          },
+          "shoot": {
+            "title": "You film and send it",
+            "body": "Follow the script, then send your video from the mission."
+          },
+          "review": {
+            "title": "The team approves it",
+            "body": "Usually within 20 minutes. If they ask you to redo it, the reason is in the mission."
+          },
+          "publish": {
+            "title": "You post and paste the link",
+            "body": "On the planned day, on each network. Once the link is pasted, the video counts toward your pay."
+          }
+        },
+        "pay": {
+          "title": "How you get paid",
+          "perVideo": "per video",
+          "perVideoMin": "per video, from {views} views",
+          "cpm": "per 1,000 views",
+          "tier": "at {views} views",
+          "contract": "See my contract"
+        }
+      }
     },
     "calendar": {
       "title": "My publishing calendar",
@@ -774,7 +802,16 @@
         "todo": "To do",
         "done": "Done"
       },
-      "doneEmpty": "No published missions yet."
+      "doneEmpty": "No published missions yet.",
+      "late": "Late",
+      "step": {
+        "shoot": "To shoot",
+        "review": "Under review",
+        "redo": "To redo",
+        "publish": "To publish",
+        "published": "Published",
+        "paid": "Paid"
+      }
     },
     "nudge": {
       "addPaymentInfo": "Add your payment details",
@@ -904,7 +941,9 @@
         "fixe": "{amount} / {count, plural, one {# video} other {# videos}}",
         "cpm": "{amount} / 1,000 views",
         "bonus": "Bonus up to {amount} / video"
-      }
+      },
+      "victoriesAll": "See all",
+      "victoriesLess": "See less"
     },
     "moi": {
       "title": "Me",
@@ -919,11 +958,8 @@
       "space": "My space",
       "payment": "Payment details",
       "paymentTodo": "To complete",
-      "paymentDone": "Filled in",
-      "guideHint": "The project guide, step by step",
-      "filesHint": "Upload your files",
-      "toolsHint": "Project tools",
-      "profileHint": "Identity, language and contract"
+      "roleIn": "{project} creator",
+      "profile": "My profile"
     },
     "mission": {
       "step": {
@@ -934,8 +970,17 @@
       },
       "dueBefore": "Send before {date}",
       "plannedOn": "Post on {date}",
-      "earn": "You earn {amount} per video, plus a bonus based on views.",
-      "back": "My missions"
+      "back": "My missions",
+      "pay": {
+        "how": "How it's calculated",
+        "fixed": "Video published",
+        "fixedMin": "Video published, from {views} views",
+        "cpm": "Per 1,000 views",
+        "tier": "At {views} views",
+        "upTo": "Up to",
+        "pillRange": "{min} to {max}",
+        "pillWithViews": "{amount} + views"
+      }
     },
     "celebrate": {
       "publishedTitle": "Posted!",
@@ -969,7 +1014,6 @@
     },
     "install": {
       "title": "Install the app",
-      "hint": "Your space one tap away from your home screen",
       "iosHint": "Tap Share, then “Add to Home Screen”."
     },
     "contrat": {
@@ -1003,7 +1047,7 @@
       },
       "cumul": {
         "label": "Tiers on your total views",
-        "link": "See my progress"
+        "link": "See my tiers"
       },
       "rules": {
         "title": "The rules",

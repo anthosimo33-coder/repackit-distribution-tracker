@@ -55,6 +55,7 @@ import {
   assignmentPublishedAt,
   assignmentViewsAndMetrics,
   buildPricingSnapshotFor,
+  loadVideoBonusGrids,
   publicationOwnerAssignment,
   syncBonusUnlocks,
 } from "./pricing";
@@ -3549,6 +3550,29 @@ export const getClipDetailAsAdmin = adminViewAsClipperQuery({
  * l'admin qui regarde son écran) ne reçoit que le script monté, jamais la
  * décomposition.
  */
+/**
+ * GRILLE DE BONUS PAR VIDÉO du barème de CETTE mission — celle que la paie lui
+ * appliquera : lue en direct sur le barème de son snapshot (cf
+ * loadVideoBonusGrids), pas sur le barème courant de la créatrice, qui peut
+ * avoir changé depuis l'attribution. Même exposition que `pricingSnapshot`
+ * (l'écran la masque sans le droit « Paiements »). Paliers vides ou nuls
+ * écartés, triés par seuil — comme le contrat (creatorTerms).
+ */
+async function missionVideoBonusOf(
+  ctx: QueryCtx,
+  a: Doc<"assignments">,
+): Promise<{ tiers: { seuilVues: number; montant: number }[]; cumulative: boolean } | null> {
+  const id = a.pricingSnapshot?.pricingId;
+  if (!id) return null;
+  const grid = (await loadVideoBonusGrids(ctx, a.projectId, [a])).get(id) ?? null;
+  if (!grid) return null;
+  const tiers = grid.tiers
+    .filter((t) => t.montant > 0 && t.seuilVues > 0)
+    .map((t) => ({ seuilVues: t.seuilVues, montant: t.montant }))
+    .sort((x, y) => x.seuilVues - y.seuilVues);
+  return tiers.length > 0 ? { tiers, cumulative: grid.cumulative === true } : null;
+}
+
 async function assignmentDetailFor(
   ctx: QueryCtx,
   creatorId: Id<"creators">,
@@ -3572,6 +3596,7 @@ async function assignmentDetailFor(
   const assets = await resolveAssignmentAssets(ctx, a);
   // Libellé de mission (nom de campagne / format) — MÊME source que la liste.
   const label = await missionLabelFor(ctx, a);
+  const videoBonus = await missionVideoBonusOf(ctx, a);
   if (a.scriptCombo) {
     const texte = await texteDuCombo(ctx, a);
     const valeurs = await valeursDuScenario(ctx, a.scenarioId);
@@ -3594,6 +3619,7 @@ async function assignmentDetailFor(
       submittedVideoUrl,
       submittedVideoMimeType,
       assets,
+      videoBonus,
     };
   }
   // SCRIPT LIBRE (défi) — pas de combo, donc pas de zones ni d'instructions de
@@ -3614,6 +3640,7 @@ async function assignmentDetailFor(
       submittedVideoUrl,
       submittedVideoMimeType,
       assets,
+      videoBonus,
     };
   }
   const format = a.formatId ? await ctx.db.get(a.formatId) : null;
@@ -3632,6 +3659,7 @@ async function assignmentDetailFor(
     submittedVideoUrl,
     submittedVideoMimeType,
     assets,
+    videoBonus,
   };
 }
 

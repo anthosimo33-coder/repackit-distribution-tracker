@@ -16,6 +16,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useLabel } from "@/lib/use-label";
+import { formatPlannedDay } from "@/lib/calendar-status";
 
 /**
  * LIGNE DE MISSION — l'unique rendu d'une mission dans une liste du portail.
@@ -84,8 +85,19 @@ export function MissionListItem({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+            {/* Le JOUR PRÉVU de publication, celui qui range la mission dans
+                la journée — pas l'échéance de production, qui affichait la même
+                date sur toutes les lignes. Sans jour prévu, l'échéance reste. */}
             <span className="text-slate-500">
-              {t("dashboard.dueOn", { date: formatMissionDate(a.dueDate, loc) })}
+              {a.postDate != null
+                ? t("mission.plannedOn", {
+                    date: formatPlannedDay(a.postDate, loc, {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                    }),
+                  })
+                : t("dashboard.dueOn", { date: formatMissionDate(a.dueDate, loc) })}
             </span>
             {a.targets.length > 0 && (
               <span className="font-mono text-slate-400">
@@ -107,7 +119,9 @@ export function MissionListItem({
           )}
           <span
             className={cn(
-              "hidden rounded-full border px-2.5 py-0.5 text-xs font-semibold sm:inline",
+              // Toujours visible : cachée sous 640 px, l'étape manquait
+              // justement sur téléphone, là où elles travaillent.
+              "rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
               managed
                 ? "border-slate-300 bg-slate-100 text-slate-600"
                 : st.className,
