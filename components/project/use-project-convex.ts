@@ -133,7 +133,7 @@ export function useProjectMutation<
 }
 
 /**
- * Idem useProjectMutation pour les ACTIONS scopées projet (ex. Radar tendances).
+ * Idem useProjectMutation pour les ACTIONS scopées projet (ex. ventes par jour).
  *
  * ⚠️ IDENTITÉ STABLE (useCallback). Une action coûte : un appelant qui la met
  * dans les dépendances d'un effet doit pouvoir compter sur une fonction qui ne
