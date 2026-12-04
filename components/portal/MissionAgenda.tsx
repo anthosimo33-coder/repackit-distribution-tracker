@@ -11,7 +11,7 @@ import {
   creatorStep,
 } from "@/lib/creator-mission-step";
 import type { AssignmentStatus } from "@/lib/assignment-status";
-import { SpeechPill, useMissionTitle } from "@/components/portal/MissionTitle";
+import { useMissionTitle } from "@/components/portal/MissionTitle";
 import { PlatformIcon } from "@/components/portal/PlatformGlyph";
 
 /**
@@ -30,8 +30,8 @@ import { PlatformIcon } from "@/components/portal/PlatformGlyph";
  * chacune leur jour, en rouge, suivi de « En retard ».
  *
  * LE TITRE EST LE HOOK (cf MissionTitle) : toutes les missions d'une campagne
- * portaient le même nom. Sous lui, « Parlé » ou « Muet », l'étape, et pour une
- * vidéo à publier les logos des comptes où elle part.
+ * portaient le même nom. Sous lui l'étape, et pour une vidéo à publier les
+ * logos des comptes où elle part. (« Parlé » / « Muet » est réservé à l'admin.)
  */
 
 export type AgendaRow = {
@@ -195,7 +195,6 @@ function AgendaLine({
           {title(a)}
         </span>
         <span className="flex flex-wrap items-center gap-2">
-          <SpeechPill speech={a.speech} />
           {managed ? (
             <span className="inline-flex h-[26px] items-center rounded-full bg-slate-100 px-2.5 text-[13px] font-semibold text-slate-700">
               {t("dashboard.managedBadge")}

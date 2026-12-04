@@ -144,9 +144,7 @@ export default function AssignmentDetailScreen({
             : online
               ? null
               : tm("dueBefore", { date: formatMissionDate(a.dueDate, loc) });
-          const meta = [day, data.speech ? tm(`speech.${data.speech}`) : null]
-            .filter(Boolean)
-            .join(" · ");
+          const meta = day ?? "";
           // Le bouton d'envoi est fixé au-dessus des onglets sur téléphone : la
           // fiche lui réserve la place en bas pour que rien ne passe dessous.
           const sending =
@@ -352,9 +350,11 @@ export default function AssignmentDetailScreen({
                         {stepLabel}
                       </span>
                     )}
-                    <span className="text-sm font-medium text-slate-500" data-testid="mission-meta">
-                      {meta}
-                    </span>
+                    {meta && (
+                      <span className="text-sm font-medium text-slate-500" data-testid="mission-meta">
+                        {meta}
+                      </span>
+                    )}
                     {pay && (
                       <span className="ml-auto">
                         <MissionPayPill

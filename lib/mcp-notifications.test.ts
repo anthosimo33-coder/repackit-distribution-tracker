@@ -66,9 +66,15 @@ describe("designer un événement — par sa clé ou son libellé d'écran", () 
   });
 
   it("« Message d’une créatrice » à l'apostrophe typographique désigne le libellé à l'apostrophe droite", () => {
-    // Le libellé de l'événement des fils de mission (PR #581), tel qu'il est écrit.
+    // Le vrai catalogue (depuis #581) : c'est la demande qui a fait naître l'outil.
+    for (const d of ["Message d’une créatrice", "« Message d'une créatrice »", "creator_message"]) {
+      const r = evenementDe(d);
+      expect(r.ok && r.evenement.key, d).toBe("creator_message");
+    }
+    // Et sur un catalogue figé, pour que le test ne dépende pas du libellé du jour
+    // (sans l'événement réel : il y serait en double, donc ambigu).
     const catalogue = [
-      ...NOTIFICATION_EVENTS,
+      ...NOTIFICATION_EVENTS.filter((e) => e.key !== ("creator_message" as string)),
       {
         key: "creator_message",
         kind: "immediate",

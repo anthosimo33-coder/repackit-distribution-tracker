@@ -937,11 +937,7 @@
         "pillRange": "{min} to {max}",
         "pillWithViews": "{amount} + views"
       },
-      "quoted": "“{hook}”",
-      "speech": {
-        "spoken": "Spoken",
-        "silent": "Silent"
-      }
+      "quoted": "“{hook}”"
     },
     "celebrate": {
       "publishedTitle": "Posted!",

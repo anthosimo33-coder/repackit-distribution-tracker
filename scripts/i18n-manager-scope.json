@@ -372,6 +372,8 @@
     "convex/marketValue.ts",
     "convex/marketWindow.ts",
     "convex/metricsDisplay.ts",
+    "convex/missionHook.ts",
+    "convex/missionLabel.ts",
     "convex/missionPayBlock.ts",
     "convex/opsDigest.ts",
     "convex/payCurrency.ts",
