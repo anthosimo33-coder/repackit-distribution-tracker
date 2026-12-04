@@ -80,7 +80,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
     section: "Créateurs",
     label: "Voir les Créateurs",
     description:
-      "Consulter la liste et la fiche d'une créatrice : identité, statut, langue, fuseau.",
+      "Consulter la liste et la fiche d'un créateur : identité, statut, langue, fuseau.",
     defaultForManager: true,
     routes: ["/createurs"],
   },
@@ -95,9 +95,9 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
   {
     id: "creators.delete",
     section: "Créateurs",
-    label: "Supprimer une créatrice",
+    label: "Supprimer un créateur",
     description:
-      "Effacer définitivement une créatrice, ses comptes, ses publications et ses missions.",
+      "Effacer définitivement un créateur, ses comptes, ses publications et ses missions.",
     defaultForManager: false,
   },
   {
@@ -126,7 +126,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
     section: "Production",
     label: "Validation et Rushes",
     description:
-      "Approuver ou refuser une vidéo soumise, trancher les Rushes déposés, publier à la place d'une créatrice.",
+      "Approuver ou refuser une vidéo soumise, trancher les Rushes déposés, publier à la place d'un créateur.",
     defaultForManager: true,
     routes: ["/validation", "/rushes"],
   },
@@ -144,7 +144,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
     section: "Production",
     label: "Animer les Défis",
     description:
-      "Ouvrir et clore un défi, fixer les participantes, suivre le classement, retirer une vidéo, annuler une victoire.",
+      "Ouvrir et clore un défi, fixer les participants, suivre le classement, retirer une vidéo, annuler une victoire.",
     defaultForManager: true,
     routes: ["/defis"],
   },
@@ -163,7 +163,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
     section: "Contenu",
     label: "Comment ça marche",
     description:
-      "Écrire et publier les modules du guide lu par les créatrices, dans les deux langues.",
+      "Écrire et publier les modules du guide lu par les créateurs, dans les deux langues.",
     defaultForManager: true,
     routes: ["/guide"],
   },
@@ -189,7 +189,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
     section: "Contenu",
     label: "Partager des dashboards",
     description:
-      "Créer des liens publics vers une partie du Tracker, pour une marque ou une créatrice, et les révoquer.",
+      "Créer des liens publics vers une partie du Tracker, pour une marque ou un créateur, et les révoquer.",
     defaultForManager: false,
   },
   {
@@ -207,7 +207,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
     section: "Argent",
     label: "Conditions de rémunération",
     description:
-      "Voir et modifier le tarif négocié, le forfait mensuel, la grille de bonus et les coordonnées de paiement d'une créatrice.",
+      "Voir et modifier le tarif négocié, le forfait mensuel, la grille de bonus et les coordonnées de paiement d'un créateur.",
     defaultForManager: false,
   },
   {
@@ -233,7 +233,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionBlock[] = [
     section: "Argent",
     label: "Analytics et revenus",
     description:
-      "Revenu Whop, marge, RPM, rétention et churn, conversions par créatrice, analytics produit, compta.",
+      "Revenu Whop, marge, RPM, rétention et churn, conversions par créateur, analytics produit, compta.",
     defaultForManager: false,
     routes: ["/analytics", "/compta"],
   },

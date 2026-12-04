@@ -96,9 +96,9 @@ import type { FunctionReturnType } from "convex/server";
 // ─── Déclaration des outils ─────────────────────────────────────────────────
 
 const ARGS_DESIGNATION = {
-  createatrice: { type: "string", description: "Nom de la créatrice, comme dans l'outil `planning`." },
+  createatrice: { type: "string", description: "Nom du créateur, comme dans l'outil `planning`." },
   jour: { type: "string", description: "Jour PRÉVU de la mission, AAAA-MM-JJ (Paris), comme dans `planning` ; ou « sans date »." },
-  compte: { type: "string", description: "Handle du compte visé, si la créatrice a plusieurs missions ce jour-là." },
+  compte: { type: "string", description: "Handle du compte visé, si le créateur a plusieurs missions ce jour-là." },
   campagne: { type: "string", description: "Nom de la campagne, pour départager." },
   script: { type: "string", description: "Un morceau du texte du script, pour départager." },
 } as const;
@@ -106,7 +106,7 @@ const ARGS_DESIGNATION = {
 const ARGS_ASSIGNATION = {
   createatrices: {
     type: "array",
-    description: "Les créatrices, par leur nom (outil `createatrices`). 10 au plus.",
+    description: "Les créateurs, par leur nom (outil `createatrices`). 10 au plus.",
     items: { type: "string" },
     minItems: 1,
     maxItems: 10,
@@ -114,7 +114,7 @@ const ARGS_ASSIGNATION = {
   jours: {
     type: "array",
     description:
-      "Jours de PUBLICATION, AAAA-MM-JJ (Paris), UN PAR VIDÉO : 3 jours = 3 vidéos par créatrice. Avec plusieurs créatrices, la 2e reçoit les mêmes jours décalés d'un jour, la 3e de deux, etc. — comme l'assignation en masse de l'écran, pour que le même script ne sorte pas le même jour partout. Pas de jour passé.",
+      "Jours de PUBLICATION, AAAA-MM-JJ (Paris), UN PAR VIDÉO : 3 jours = 3 vidéos par créateur. Avec plusieurs créateurs, la 2e reçoit les mêmes jours décalés d'un jour, la 3e de deux, etc. — comme l'assignation en masse de l'écran, pour que le même script ne sorte pas le même jour partout. Pas de jour passé.",
     items: { type: "string" },
     minItems: 1,
     maxItems: 10,
@@ -122,28 +122,28 @@ const ARGS_ASSIGNATION = {
   plateformes: {
     type: "array",
     description:
-      "Plateformes visées (défaut : TikTok). Chaque créatrice est assignée sur SON premier compte disponible de chaque plateforme (ordre alphabétique des handles), comme l'assignation en masse.",
+      "Plateformes visées (défaut : TikTok). Chaque créateur est assigné sur SON premier compte disponible de chaque plateforme (ordre alphabétique des handles), comme l'assignation en masse.",
     items: { type: "string" },
   },
   comptes: {
     type: "array",
-    description: "Handles précis à viser, à la place de « plateformes » — une seule créatrice à la fois.",
+    description: "Handles précis à viser, à la place de « plateformes » — un seul créateur à la fois.",
     items: { type: "string" },
   },
-  bareme: { type: "string", description: "Nom du barème de paie. Défaut : celui de chaque créatrice (sa grille, sinon celle du projet)." },
+  bareme: { type: "string", description: "Nom du barème de paie. Défaut : celui de chaque créateur (sa grille, sinon celle du projet)." },
   echeance: { type: "string", description: "Échéance de production, AAAA-MM-JJ. Défaut : dans 7 jours." },
-  plage: { type: "string", description: "Plage horaire de publication, heure de la créatrice : « 21h-23h », ou midi, après-midi, soir." },
+  plage: { type: "string", description: "Plage horaire de publication, heure du créateur : « 21h-23h », ou midi, après-midi, soir." },
   type: { type: "string", description: "Contenu « promo » ou « warmup ». Défaut : celui de la campagne." },
   remuneree: { type: "boolean", description: "Vidéo rémunérée ? Défaut : celui de la campagne." },
-  consigne: { type: "string", description: "Consigne de tournage pour la créatrice, posée sur chaque vidéo créée." },
+  consigne: { type: "string", description: "Consigne de tournage pour le créateur, posée sur chaque vidéo créée." },
   texte_a_incruster: { type: "string", description: "Texte à incruster en haut de la vidéo (une phrase)." },
   prevenir: {
     type: "boolean",
-    description: "false = n'envoie AUCUN email : les missions apparaissent dans son espace sans qu'elle soit prévenue. Défaut : true, l'email « nouvelle mission » part.",
+    description: "false = n'envoie AUCUN email : les missions apparaissent dans son espace sans qu'il soit prévenu. Défaut : true, l'email « nouvelle mission » part.",
   },
   simuler: {
     type: "boolean",
-    description: "true = n'écrit rien : montre les scripts qui seraient tirés (une seule créatrice), comme l'aperçu de l'écran.",
+    description: "true = n'écrit rien : montre les scripts qui seraient tirés (un seul créateur), comme l'aperçu de l'écran.",
   },
 } as const;
 
@@ -170,17 +170,17 @@ const ARGS_VIDEOS_EXEMPLES = {
     type: "string",
     description: "Le lien http(s) de la vidéo à ajouter (une vidéo du Tracker ou des Inspirations). Une Inspiration du projet garde son titre.",
   },
-  titre: { type: "string", description: "Avec « ajouter » : le titre que la créatrice voit sous la vidéo (facultatif)." },
+  titre: { type: "string", description: "Avec « ajouter » : le titre que le créateur voit sous la vidéo (facultatif)." },
 } as const;
 
 const EMAIL =
-  "ENVOIE un email « nouvelle mission » à chaque créatrice assignée (sauf comptes gérés par l'équipe, ou « prevenir: false »), comme le bouton de l'écran : dis-le avant d'appeler.";
+  "ENVOIE un email « nouvelle mission » à chaque créateur assigné (sauf comptes gérés par l'équipe, ou « prevenir: false »), comme le bouton de l'écran : dis-le avant d'appeler.";
 
 export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
   {
     name: "assigner_scripts",
     title: "Assigner une campagne de scripts",
-    description: `MODIFIE les missions : assigne une campagne de scripts à une ou plusieurs créatrices, une vidéo par jour de publication. Chaque vidéo reçoit un script tiré comme à l'écran : d'abord un script que la créatrice n'a jamais fait sur cette plateforme, sinon celui qu'elle a fait il y a le plus longtemps (un script peut lui revenir) ; jamais un script programmé dans le délai du projet entre deux usages ; si ce délai ou les exclusions vident la campagne pour un jour, moins de vidéos sont créées et la réponse le dit. ${EMAIL} Utilise d'abord « simuler » pour montrer les scripts, puis « exclure » ceux à écarter.`,
+    description: `MODIFIE les missions : assigne une campagne de scripts à un ou plusieurs créateurs, une vidéo par jour de publication. Chaque vidéo reçoit un script tiré comme à l'écran : d'abord un script que le créateur n'a jamais fait sur cette plateforme, sinon celui qu'il a fait il y a le plus longtemps (un script peut lui revenir) ; jamais un script programmé dans le délai du projet entre deux usages ; si ce délai ou les exclusions vident la campagne pour un jour, moins de vidéos sont créées et la réponse le dit. ${EMAIL} Utilise d'abord « simuler » pour montrer les scripts, puis « exclure » ceux à écarter.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -206,7 +206,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
   {
     name: "rejouer_script",
     title: "Rejouer le script d'un post",
-    description: `MODIFIE les missions : rejoue le script d'un post — désigné par son LIEN (outils \`meilleurs_posts\`, \`validation\`) — chez une ou plusieurs créatrices, comme « Rejouer ce script » : mêmes trois briques (hook, flux, cta), ou le texte exact du post avec « a_l_identique ». Réutiliser un script est voulu ici : le délai entre deux usages ne s'applique pas. ${EMAIL}`,
+    description: `MODIFIE les missions : rejoue le script d'un post — désigné par son LIEN (outils \`meilleurs_posts\`, \`validation\`) — chez un ou plusieurs créateurs, comme « Rejouer ce script » : mêmes trois briques (hook, flux, cta), ou le texte exact du post avec « a_l_identique ». Réutiliser un script est voulu ici : le délai entre deux usages ne s'applique pas. ${EMAIL}`,
     inputSchema: {
       type: "object",
       properties: {
@@ -227,7 +227,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
     name: "replanifier_mission",
     title: "Replanifier une mission",
     description:
-      "MODIFIE les missions : change le jour de publication prévu d'une mission pas encore publiée, et/ou sa plage horaire, et/ou son échéance de production (« publication » = la caler sur son jour de publication). La mission se désigne comme dans `planning` : créatrice + jour prévu (et compte, campagne ou morceau de script si besoin). Comme à l'écran, la nouvelle date ne retire pas le script : vérifie toi-même qu'il ne sort pas le même jour ailleurs.",
+      "MODIFIE les missions : change le jour de publication prévu d'une mission pas encore publiée, et/ou sa plage horaire, et/ou son échéance de production (« publication » = la caler sur son jour de publication). La mission se désigne comme dans `planning` : créateur + jour prévu (et compte, campagne ou morceau de script si besoin). Comme à l'écran, la nouvelle date ne retire pas le script : vérifie toi-même qu'il ne sort pas le même jour ailleurs.",
     inputSchema: {
       type: "object",
       properties: {
@@ -250,7 +250,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
     name: "consigne_mission",
     title: "Consigne d'une mission",
     description:
-      "MODIFIE les missions : pose, change ou efface (texte vide) la consigne de tournage d'une mission, et/ou le texte à incruster dans la vidéo. La créatrice les lit dans sa mission. Désignation comme dans `planning`.",
+      "MODIFIE les missions : pose, change ou efface (texte vide) la consigne de tournage d'une mission, et/ou le texte à incruster dans la vidéo. Le créateur les lit dans sa mission. Désignation comme dans `planning`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -268,13 +268,13 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
     name: "changer_compte_cible",
     title: "Changer le compte d'une mission",
     description:
-      "MODIFIE les missions : change le compte sur lequel une mission doit sortir — un autre compte DISPONIBLE de la même créatrice, sur la même plateforme —, comme le sélecteur « Compte » du panneau de détail. Refusé une fois le post publié. Désignation comme dans `planning`.",
+      "MODIFIE les missions : change le compte sur lequel une mission doit sortir — un autre compte DISPONIBLE du même créateur, sur la même plateforme —, comme le sélecteur « Compte » du panneau de détail. Refusé une fois le post publié. Désignation comme dans `planning`.",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
         ...ARGS_DESIGNATION,
-        nouveau_compte: { type: "string", description: "Handle du compte à viser désormais (un compte de la même créatrice)." },
+        nouveau_compte: { type: "string", description: "Handle du compte à viser désormais (un compte du même créateur)." },
       },
       required: ["createatrice", "jour", "nouveau_compte"],
       additionalProperties: false,
@@ -283,9 +283,9 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
   },
   {
     name: "relancer",
-    title: "Relancer une créatrice sur une mission",
+    title: "Relancer un créateur sur une mission",
     description:
-      "MODIFIE les missions : ENVOIE à la créatrice l'email de relance d'une mission qui attend son travail (à faire, en cours, ou vidéo à refaire), comme le bouton « Relancer » — une relance par mission et par 24 h. Dis-le avant. Désignation comme dans `planning`.",
+      "MODIFIE les missions : ENVOIE au créateur l'email de relance d'une mission qui attend son travail (à faire, en cours, ou vidéo à refaire), comme le bouton « Relancer » — une relance par mission et par 24 h. Dis-le avant. Désignation comme dans `planning`.",
     inputSchema: {
       type: "object",
       properties: { projet: ARG_PROJET, ...ARGS_DESIGNATION },
@@ -298,7 +298,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
     name: "annuler_mission",
     title: "Abandonner une mission",
     description:
-      "MODIFIE les missions : abandonne une mission qui ne sortira pas (pas encore publiée ni payée). Elle reste dans l'historique et son script redevient disponible. Si une VIDÉO a déjà été envoyée, l'abandon est refusé par défaut : redemande l'accord, puis rappelle avec « forcer » (la vidéo est conservée). Sans « prevenir », aucun email ; avec prevenir: true, ENVOIE à la créatrice l'email « mission annulée » (la mission disparaît de son espace) — dis-le avant. `defaire` la remet dans son statut d'avant. Désignation comme dans `planning`.",
+      "MODIFIE les missions : abandonne une mission qui ne sortira pas (pas encore publiée ni payée). Elle reste dans l'historique et son script redevient disponible. Si une VIDÉO a déjà été envoyée, l'abandon est refusé par défaut : redemande l'accord, puis rappelle avec « forcer » (la vidéo est conservée). Sans « prevenir », aucun email ; avec prevenir: true, ENVOIE au créateur l'email « mission annulée » (la mission disparaît de son espace) — dis-le avant. `defaire` la remet dans son statut d'avant. Désignation comme dans `planning`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -308,7 +308,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
         prevenir: {
           type: "boolean",
           description:
-            "true = ENVOIE à la créatrice l'email « mission annulée », comme la case « Prévenir la créatrice par email » de l'écran (il dit que sa vidéo est conservée s'il y en a une). Absent : aucun email.",
+            "true = ENVOIE au créateur l'email « mission annulée », comme la case « Prévenir le créateur par email » de l'écran (il dit que sa vidéo est conservée s'il y en a une). Absent : aucun email.",
         },
       },
       required: ["createatrice", "jour"],
@@ -320,7 +320,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
     name: "reecrire_mission",
     title: "Réécrire le script d'une mission",
     description:
-      "MODIFIE les missions : remplace le script d'une mission PAS ENCORE TOURNÉE (à faire ou en cours — ou « à publier » d'office chez une créatrice qui publie sans validation, la réponse le signale car rien ne dit si elle a déjà filmé —, aucune vidéo envoyée, pas publiée) — hook, flux, légende, notif et/ou consigne —, sans email. Les briques se désignent par libellé ou morceau de texte, dans la campagne de la mission, ou dans « campagne_briques » (alors hook, flux et légende sont requis, et les « vidéos à reproduire » de la mission deviennent celles de la nouvelle campagne : les autres — ancien format, vidéo rejouée — sont RETIRÉES, sauf « garder_videos_exemples »). Une brique désactivée est acceptée et reste hors du tirage. Le texte est monté depuis les briques, comme à l'assignation. Journalisé ; `defaire` remet le script d'avant. Désignation comme dans `planning`.",
+      "MODIFIE les missions : remplace le script d'une mission PAS ENCORE TOURNÉE (à faire ou en cours — ou « à publier » d'office chez un créateur qui publie sans validation, la réponse le signale car rien ne dit s'il a déjà filmé —, aucune vidéo envoyée, pas publiée) — hook, flux, légende, notif et/ou consigne —, sans email. Les briques se désignent par libellé ou morceau de texte, dans la campagne de la mission, ou dans « campagne_briques » (alors hook, flux et légende sont requis, et les « vidéos à reproduire » de la mission deviennent celles de la nouvelle campagne : les autres — ancien format, vidéo rejouée — sont RETIRÉES, sauf « garder_videos_exemples »). Une brique désactivée est acceptée et reste hors du tirage. Le texte est monté depuis les briques, comme à l'assignation. Journalisé ; `defaire` remet le script d'avant. Désignation comme dans `planning`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -342,7 +342,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
   {
     name: "lier_assets",
     title: "Lier des dossiers d'Assets à des missions",
-    description: `MODIFIE les missions : lie un dossier d'Assets (outil \`assets\`) à une mission, ou retire le lien, comme « Lier un dossier » de la page Assignments — la créatrice télécharge les fichiers du dossier depuis sa mission. Aucun email. Un lien (createatrice, jour, dossier), ou « liens » pour en faire jusqu'à ${MAX_LIENS_ASSETS} d'un coup : TOUT OU RIEN, si une ligne est refusée rien n'est écrit et la réponse dit laquelle et pourquoi. La mission se désigne comme dans \`planning\` (créatrice + jour prévu, et compte, campagne ou morceau de script pour départager) ; le dossier par son nom exact, ou un morceau qui n'en désigne qu'un. Le dossier S'AJOUTE à ceux que la mission a déjà ; « retirer » ne retire que lui ; dossier "" retire tous les dossiers de la mission. Refusé sur une mission déjà publiée. Journalisé ; \`defaire\` remet les dossiers d'avant.`,
+    description: `MODIFIE les missions : lie un dossier d'Assets (outil \`assets\`) à une mission, ou retire le lien, comme « Lier un dossier » de la page Assignments — le créateur télécharge les fichiers du dossier depuis sa mission. Aucun email. Un lien (createatrice, jour, dossier), ou « liens » pour en faire jusqu'à ${MAX_LIENS_ASSETS} d'un coup : TOUT OU RIEN, si une ligne est refusée rien n'est écrit et la réponse dit laquelle et pourquoi. La mission se désigne comme dans \`planning\` (créateur + jour prévu, et compte, campagne ou morceau de script pour départager) ; le dossier par son nom exact, ou un morceau qui n'en désigne qu'un. Le dossier S'AJOUTE à ceux que la mission a déjà ; « retirer » ne retire que lui ; dossier "" retire tous les dossiers de la mission. Refusé sur une mission déjà publiée. Journalisé ; \`defaire\` remet les dossiers d'avant.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -369,7 +369,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
   {
     name: "videos_exemples_mission",
     title: "Vidéos à reproduire d'une mission",
-    description: `LIT ou MODIFIE les « vidéos à reproduire » d'une mission (Assignments › bouton clap) : les liens que la créatrice voit dans sa mission pour refaire la vidéo. Sans « retirer » ni « ajouter » : les lit. « retirer » en retire une (lien ou titre), « toutes », ou « hors campagne » (garde seulement les vidéos exemples de la campagne de la mission) ; « ajouter » en ajoute une par son lien. Aucun email. Une mission (createatrice, jour…), ou « missions » pour en traiter jusqu'à ${MAX_LIGNES_VIDEOS} d'un coup : TOUT OU RIEN, si une ligne est refusée rien n'est écrit et la réponse dit laquelle et pourquoi. La mission se désigne comme dans \`planning\` (créatrice + jour prévu, et compte, campagne ou morceau de script pour départager) ; les lignes s'appliquent dans l'ordre, une même mission peut revenir. Retirer ou ajouter est refusé sur une mission déjà publiée. Journalisé ; \`defaire\` remet les vidéos d'avant.`,
+    description: `LIT ou MODIFIE les « vidéos à reproduire » d'une mission (Assignments › bouton clap) : les liens que le créateur voit dans sa mission pour refaire la vidéo. Sans « retirer » ni « ajouter » : les lit. « retirer » en retire une (lien ou titre), « toutes », ou « hors campagne » (garde seulement les vidéos exemples de la campagne de la mission) ; « ajouter » en ajoute une par son lien. Aucun email. Une mission (createatrice, jour…), ou « missions » pour en traiter jusqu'à ${MAX_LIGNES_VIDEOS} d'un coup : TOUT OU RIEN, si une ligne est refusée rien n'est écrit et la réponse dit laquelle et pourquoi. La mission se désigne comme dans \`planning\` (créateur + jour prévu, et compte, campagne ou morceau de script pour départager) ; les lignes s'appliquent dans l'ordre, une même mission peut revenir. Retirer ou ajouter est refusé sur une mission déjà publiée. Journalisé ; \`defaire\` remet les vidéos d'avant.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -396,28 +396,28 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
   {
     name: "piloter_missions",
     title: "Piloter les missions de la semaine",
-    description: `MODIFIE les missions : propose puis assigne les prochains jours d'une ou plusieurs créatrices, comme l'écran Pilote. Chaque jour un PARLÉ et un MUET (réaction + démo) — un parlé et deux muets à 3 par jour ; aucune heure de publication sur les missions, la créatrice publie le jour prévu (« midi », « soir » ne font que ranger et désigner les créneaux du plan). Chaque créneau rejoue à l'identique un GAGNANT (ses vidéos à ≥ ×1,5 sa médiane à 72 h d'abord, puis celles des autres créatrices à ≥ 10 000 vues, dans les campagnes qu'elle tourne), ou prend un nouveau script de la campagne (part d'exploration). Un script qu'elle a tourné ces 7 derniers jours passe après les autres gagnants et après un nouveau script (il n'est plus exclu : il revient quand rien d'autre n'est possible) ; un créneau déjà pris par une mission existante n'est pas touché ; seules les campagnes classées parlé ou muet (\`classer_campagne\`, ou l'écran Pilote) entrent dans le plan ; un nouveau script ne reprend jamais un hook déjà raté chez elle (toutes ses publications mûres de ce hook sous sa médiane). Simule d'abord (« simuler »), montre le plan, puis rappelle sans « simuler » — « retirer » écarte des créneaux. ENVOIE UN email par créatrice pour toute sa semaine (sauf comptes gérés par l'équipe) : dis-le avant.`,
+    description: `MODIFIE les missions : propose puis assigne les prochains jours d'un ou plusieurs créateurs, comme l'écran Pilote. Chaque jour un PARLÉ et un MUET (réaction + démo) — un parlé et deux muets à 3 par jour ; aucune heure de publication sur les missions, le créateur publie le jour prévu (« midi », « soir » ne font que ranger et désigner les créneaux du plan). Chaque créneau rejoue à l'identique un GAGNANT (ses vidéos à ≥ ×1,5 sa médiane à 72 h d'abord, puis celles des autres créateurs à ≥ 10 000 vues, dans les campagnes qu'il tourne), ou prend un nouveau script de la campagne (part d'exploration). Un script qu'il a tourné ces 7 derniers jours passe après les autres gagnants et après un nouveau script (il n'est plus exclu : il revient quand rien d'autre n'est possible) ; un créneau déjà pris par une mission existante n'est pas touché ; seules les campagnes classées parlé ou muet (\`classer_campagne\`, ou l'écran Pilote) entrent dans le plan ; un nouveau script ne reprend jamais un hook déjà raté chez lui (toutes ses publications mûres de ce hook sous sa médiane). Simule d'abord (« simuler »), montre le plan, puis rappelle sans « simuler » — « retirer » écarte des créneaux. ENVOIE UN email par créateur pour toute sa semaine (sauf comptes gérés par l'équipe) : dis-le avant.`,
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
         createatrices: {
           type: "array",
-          description: "Les créatrices, par leur nom (outil `createatrices`). 10 au plus.",
+          description: "Les créateurs, par leur nom (outil `createatrices`). 10 au plus.",
           items: { type: "string" },
           minItems: 1,
           maxItems: 10,
         },
         du: { type: "string", description: "Premier jour planifié, AAAA-MM-JJ (Paris). Défaut : demain." },
         jours: { type: "number", description: `Nombre de jours planifiés, 1 à ${PILOTE.horizonMax}. Défaut : 7.` },
-        cadence: { type: "number", description: `Vidéos par jour et par créatrice, 1 à ${PILOTE.cadenceMax}. Défaut : ${PILOTE.cadenceDefaut}.` },
+        cadence: { type: "number", description: `Vidéos par jour et par créateur, 1 à ${PILOTE.cadenceMax}. Défaut : ${PILOTE.cadenceDefaut}.` },
         exploration: {
           type: "number",
           description: `Part des créneaux qui prennent un NOUVEAU script, de 0 à 1. Défaut : ${PILOTE.explorationDefaut}.`,
         },
         retirer: {
           type: "array",
-          description: "Créneaux à laisser vides, « Créatrice AAAA-MM-JJ midi|après-midi|soir », comme la simulation les montre.",
+          description: "Créneaux à laisser vides, « Créateur AAAA-MM-JJ midi|après-midi|soir », comme la simulation les montre.",
           items: { type: "string" },
         },
         simuler: { type: "boolean", description: "true = n'écrit rien : montre le plan." },
@@ -490,7 +490,7 @@ export async function trouverMission(
     (c) => c._id,
     await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
   );
-  const creatrice = designerOuRefuser(creatrices, (c) => c.name, d.createatrice, "créatrices");
+  const creatrice = designerOuRefuser(creatrices, (c) => c.name, d.createatrice, "créateurs");
   const lignes = (
     await ctx.db
       .query("assignments")
@@ -583,7 +583,7 @@ export async function trouverMission(
     `Aucune mission de ${creatrice.name} ${quand}` +
       (d.compte || d.campagne || d.script ? " avec ces précisions" : "") +
       "." +
-      (proches.length > 0 ? ` Ses missions les plus proches : ${proches.map(extrait).join(" ; ")}.` : " Elle n'a aucune mission en cours."),
+      (proches.length > 0 ? ` Ses missions les plus proches : ${proches.map(extrait).join(" ; ")}.` : " Il n'a aucune mission en cours."),
   );
 }
 
@@ -644,7 +644,7 @@ export async function resoudre(ctx: ProjectQueryCtx, d: Demande) {
     (c) => c._id,
     await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
   );
-  const creatrice = designerOuRefuser(creatrices, (c) => c.name, d.createatrice, "créatrices");
+  const creatrice = designerOuRefuser(creatrices, (c) => c.name, d.createatrice, "créateurs");
 
   // Rejeu : la campagne et les briques viennent du post source.
   let rejeu: {
@@ -658,7 +658,7 @@ export async function resoudre(ctx: ProjectQueryCtx, d: Demande) {
     const pub = await publicationParLien(ctx, d.rejeu.lien);
     const source = await replaySourceCore(ctx, { publicationId: pub._id });
     if (source === null) {
-      throw err(ERR.MCP_DESIGNATION, "Ce post n'a pas de script de campagne à rejouer (ou sa créatrice est hors de ton périmètre).");
+      throw err(ERR.MCP_DESIGNATION, "Ce post n'a pas de script de campagne à rejouer (ou son créateur est hors de ton périmètre).");
     }
     const c = await ctx.db.get(source.campaignId);
     if (!c) throw err(ERR.MCP_DESIGNATION, "La campagne de ce post n'existe plus.");
@@ -1023,7 +1023,7 @@ export const ecrireRelance = mcpWriteMutation("assignments.manage", "missions")(
     const m = await trouverMission(ctx, a, (x) =>
       x.status === "todo" || x.status === "in_progress" || x.status === "video_rejected"
         ? null
-        : `${STATUTS[x.status] ?? x.status} : n'attend pas la créatrice`,
+        : `${STATUTS[x.status] ?? x.status} : n'attend pas le créateur`,
     );
     const photos = await photographier(ctx, "assignments", [m.a._id]);
     const r = await nudgeAssignmentCore(ctx, m.a._id);
@@ -1053,7 +1053,7 @@ export const ecrireAbandon = mcpWriteMutation("assignments.manage", "missions")(
     await cancelAssignmentCore(ctx, m.a._id, { force: a.forcer === true, notify: a.prevenir === true, via: "claude" });
     const summary =
       `${m.libelle} : abandonnée${hasSubmittedVideo(m.a) ? " (vidéo envoyée conservée)" : ""}` +
-      (a.prevenir === true ? " — créatrice prévenue par email" : "");
+      (a.prevenir === true ? " — créateur prévenu par email" : "");
     await journaliser(ctx, {
       tool: "annuler_mission",
       summary,
@@ -1218,7 +1218,7 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
     const sansValidation = m.a.status === "to_publish" && m.a.reviewSkippedFrom !== undefined;
     const summary =
       `${m.libelle} : ${faits.join(", ")}` +
-      (sansValidation ? " — publie sans validation : rien ne dit si elle l'avait déjà tournée" : "");
+      (sansValidation ? " — publie sans validation : rien ne dit s'il l'avait déjà tournée" : "");
     await journaliser(ctx, {
       tool: "reecrire_mission",
       summary,
@@ -1505,7 +1505,7 @@ export const ecrireVideosExemples = mcpWriteMutation("assignments.manage", "miss
 export function ouDefaireAssignation(emailsEnvoyes: number): string {
   return (
     "`defaire` supprime les missions pas encore commencées ; sinon Assignments › la mission › « Abandonner ». " +
-    (emailsEnvoyes > 0 ? "L'email à la créatrice est parti." : "Aucun email n'est parti.")
+    (emailsEnvoyes > 0 ? "L'email au créateur est parti." : "Aucun email n'est parti.")
   );
 }
 
@@ -1520,7 +1520,7 @@ const OU_DEFAIRE: Record<string, string> = {
   changer_compte_cible: "`defaire`, ou Assignments › la mission › Compte.",
   relancer: "Une relance ne se reprend pas : l'email est parti.",
   piloter_missions:
-    "`defaire` supprime les missions pas encore commencées, créatrice par créatrice ; sinon Assignments › la mission › « Abandonner ». L'email à la créatrice est parti.",
+    "`defaire` supprime les missions pas encore commencées, créateur par créateur ; sinon Assignments › la mission › « Abandonner ». L'email au créateur est parti.",
   lier_assets: "`defaire` remet les dossiers d'avant (tant qu'ils n'ont pas changé depuis), ou Assignments › la mission › « Lier un dossier ».",
 };
 
@@ -1652,7 +1652,7 @@ function planLisible(cr: PlanMcp["createatrices"][number]) {
               rejeu:
                 `${c.source.propre ? "son post" : `post de ${c.source.createatrice}`} du ${jourTexte(c.source.jour)} — ` +
                 `${c.source.vues} vues ${c.source.plateforme}` +
-                (c.source.ratio !== null ? `, ×${c.source.ratio.toFixed(1)} la médiane de sa créatrice` : "") +
+                (c.source.ratio !== null ? `, ×${c.source.ratio.toFixed(1)} la médiane de son créateur` : "") +
                 ` (${c.source.campagne})`,
               lien: c.source.lien,
               script: c.source.texte,
@@ -1673,7 +1673,7 @@ async function piloter(
   aujourdhui: string,
 ): Promise<ToolResult> {
   const createatrices = textesArg(args, "createatrices");
-  if (createatrices.length === 0) throw new ToolError("« createatrices » : au moins une créatrice.");
+  if (createatrices.length === 0) throw new ToolError("« createatrices » : au moins un créateur.");
   if (createatrices.length > 10) throw new ToolError("« createatrices » : 10 au plus par appel.");
   const duBrut = texteArg(args, "du");
   const du = duBrut === "" ? shiftDay(aujourdhui, 1) : jourValide(duBrut, "du", aujourdhui);
@@ -1766,14 +1766,14 @@ async function appelerEcritureMissions(
   if (name === "assigner_scripts" || name === "rejouer_script") {
     const createatrices = textesArg(args, "createatrices");
     const jours = textesArg(args, "jours").map((j) => jourValide(j, "jours", aujourdhui));
-    if (createatrices.length === 0) throw new ToolError("« createatrices » : au moins une créatrice.");
+    if (createatrices.length === 0) throw new ToolError("« createatrices » : au moins un créateur.");
     if (jours.length === 0) throw new ToolError("« jours » : un jour de publication par vidéo.");
     if (createatrices.length * jours.length > 30) {
       throw new ToolError(`${createatrices.length * jours.length} vidéos d'un coup : 30 au plus par appel.`);
     }
     const comptes = textesArg(args, "comptes");
     if (comptes.length > 0 && createatrices.length > 1) {
-      throw new ToolError("« comptes » vise une seule créatrice ; pour plusieurs, utilise « plateformes ».");
+      throw new ToolError("« comptes » vise un seul créateur ; pour plusieurs, utilise « plateformes ».");
     }
     const plateformes = textesArg(args, "plateformes").map((p) => {
       const pf = plateformeDepuis(p);
@@ -1806,7 +1806,7 @@ async function appelerEcritureMissions(
 
     if (args.simuler === true) {
       if (createatrices.length > 1) {
-        throw new ToolError("Simulation : une créatrice à la fois (en lot, les tirages s'enchaînent — comme l'aperçu de l'écran).");
+        throw new ToolError("Simulation : un créateur à la fois (en lot, les tirages s'enchaînent — comme l'aperçu de l'écran).");
       }
       const s = await ecrire(() =>
         ctx.runQuery(internal.mcpWritesMissions.simulerAssignation, {

@@ -929,7 +929,7 @@ describe("un clip n'est pas annoncé comme une vidéo de créatrice", () => {
       projectSlug: SLUG,
     });
     expect(msg).toContain("pas par le clippeur");
-    expect(msg).not.toContain("créatrice");
+    expect(msg).not.toContain("créateur");
   });
 
   it("le partenaire, lui, garde EXACTEMENT ses libellés", () => {
@@ -949,7 +949,7 @@ describe("un clip n'est pas annoncé comme une vidéo de créatrice", () => {
         appBaseUrl: BASE,
         projectSlug: SLUG,
       }),
-    ).toContain("pas par la créatrice");
+    ).toContain("pas par le créateur");
     expect(
       buildVideoRejectedMessage({
         ctx: REVIEW_CTX,

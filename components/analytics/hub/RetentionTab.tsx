@@ -680,7 +680,7 @@ export function RetentionTab({
             <CardContent className="space-y-3 p-4">
               <HubCardHeader
                 title="Revenu par client contre coût d'acquisition"
-                subtitle="Deux devises : le coût créatrices est en dollars, le revenu Whop en euros. Le coût est converti au taux du projet pour être comparable — jamais soustrait brut."
+                subtitle="Deux devises : le coût créateurs est en dollars, le revenu Whop en euros. Le coût est converti au taux du projet pour être comparable — jamais soustrait brut."
               />
               {acqCostRevCur === null ? (
                 <p className="text-xs text-slate-500">

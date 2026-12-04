@@ -236,7 +236,7 @@ describe("planMissionOps — passer une mission dans une autre campagne", () => 
 
   it("refuse la mission d'une autre créatrice, même avec le bon id", () => {
     expect(() => plan([midi({ creatorId: JULIETTE })], moveMidi)).toThrow(MissionOpsError);
-    expect(() => plan([midi({ creatorId: JULIETTE })], moveMidi)).toThrow(/autre créatrice/);
+    expect(() => plan([midi({ creatorId: JULIETTE })], moveMidi)).toThrow(/autre créateur/);
   });
 
   it("refuse une mission déjà publiée", () => {
@@ -286,7 +286,7 @@ describe("planMissionOps — passer une mission dans une autre campagne", () => 
     const p = plan([midi(), memeJour], moveMidi);
     expect(p.assignmentPatches).toHaveLength(1);
     expect(p.warnings).toEqual([
-      "Mission ms789zx5wc61m37w4ks3kbp65x8fjt2j : même script prévu le 2026-10-06 chez elle aussi (ms722j1xk5aq86h5ve10f1ykvx8et59f) — délai entre deux usages.",
+      "Mission ms789zx5wc61m37w4ks3kbp65x8fjt2j : même script prévu le 2026-10-06 chez lui aussi (ms722j1xk5aq86h5ve10f1ykvx8et59f) — délai entre deux usages.",
     ]);
   });
 
@@ -299,7 +299,7 @@ describe("planMissionOps — passer une mission dans une autre campagne", () => 
       comboKey: MEME_SCRIPT,
     });
     expect(plan([midi(), ailleurs], moveMidi).warnings).toEqual([
-      "Mission ms789zx5wc61m37w4ks3kbp65x8fjt2j : même script prévu le 2026-10-07 chez une autre créatrice (ms722j1xk5aq86h5ve10f1ykvx8et59f) — délai entre deux usages.",
+      "Mission ms789zx5wc61m37w4ks3kbp65x8fjt2j : même script prévu le 2026-10-07 chez un autre créateur (ms722j1xk5aq86h5ve10f1ykvx8et59f) — délai entre deux usages.",
     ]);
   });
 

@@ -237,7 +237,7 @@ export const attachToMission = permissionMutation("assignments.manage")({
       case "fichier_absent":
         throw err(ERR.DELETED_VIDEO_NO_FILE, "Le fichier d'origine de cette vidéo n'existe plus.");
       case "autre_createatrice":
-        throw err(ERR.DELETED_VIDEO_OTHER_CREATOR, "Cette mission est celle d'une autre créatrice.");
+        throw err(ERR.DELETED_VIDEO_OTHER_CREATOR, "Cette mission est celle d'un autre créateur.");
       case "deja_une_video":
         throw err(ERR.DELETED_VIDEO_TARGET_HAS_VIDEO, "Cette mission a déjà une vidéo envoyée.");
       case "statut":

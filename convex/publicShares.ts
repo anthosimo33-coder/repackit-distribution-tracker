@@ -272,17 +272,17 @@ async function assertValidConfig(
   }
   if (cfg.audience === "creator") {
     if (cfg.creatorId === undefined) {
-      throw err(ERR.SHARE_CREATOR_REQUIRED, "Choisis la créatrice qui recevra ce lien.");
+      throw err(ERR.SHARE_CREATOR_REQUIRED, "Choisis le créateur qui recevra ce lien.");
     }
     const c = await ctx.db.get(cfg.creatorId);
     if (c === null || c.projectId !== projectId) {
-      throw err(ERR.CREATOR_NOT_IN_PROJECT, "Créatrice introuvable dans le projet.");
+      throw err(ERR.CREATOR_NOT_IN_PROJECT, "Créateur introuvable dans le projet.");
     }
   }
   for (const id of cfg.perimeter.creatorIds ?? []) {
     const c = await ctx.db.get(id);
     if (c === null || c.projectId !== projectId) {
-      throw err(ERR.CREATOR_NOT_IN_PROJECT, "Créatrice introuvable dans le projet.");
+      throw err(ERR.CREATOR_NOT_IN_PROJECT, "Créateur introuvable dans le projet.");
     }
   }
   for (const id of cfg.perimeter.campaignIds ?? []) {

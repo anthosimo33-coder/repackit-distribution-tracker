@@ -125,7 +125,7 @@ function validateReward(reward: RewardInput): RewardInput {
 function validateWinnerRule(rule: WinnerRule): WinnerRule {
   if (rule.kind !== "topN") return rule;
   if (!Number.isInteger(rule.n) || rule.n < 1 || rule.n > CHALLENGE_MAX_WINNERS) {
-    throw err(ERR.WINNER_COUNT_INVALID, `Nombre de gagnantes invalide (entier entre 1 et ${CHALLENGE_MAX_WINNERS}).`, { p1: CHALLENGE_MAX_WINNERS });
+    throw err(ERR.WINNER_COUNT_INVALID, `Nombre de gagnants invalide (entier entre 1 et ${CHALLENGE_MAX_WINNERS}).`, { p1: CHALLENGE_MAX_WINNERS });
   }
   // `topN` avec n = 1 est EXACTEMENT « la première ». On normalise plutôt que de
   // laisser deux représentations du même défi cohabiter : l'écran afficherait
@@ -529,8 +529,8 @@ export const updateChallenge = permissionMutation("challenges.money")({
       throw err(
         ERR.CHALLENGE_TERMS_LOCKED,
         "Défi déjà ouvert : l'objectif, le mode, la récompense et le nombre de " +
-          "gagnantes ne sont plus modifiables. Ce sont les termes annoncés aux " +
-          "participantes.",
+          "gagnants ne sont plus modifiables. Ce sont les termes annoncés aux " +
+          "participants.",
       );
     }
     if (args.targetViews !== undefined) {
@@ -577,7 +577,7 @@ export const openChallenge = permissionMutation("challenges.run")({
       .withIndex("by_challenge", (q) => q.eq("challengeId", id))
       .collect();
     if (participants.length === 0) {
-      throw err(ERR.CHALLENGE_NEEDS_PARTICIPANT, "Ajoute au moins une créatrice avant d'ouvrir le défi.");
+      throw err(ERR.CHALLENGE_NEEDS_PARTICIPANT, "Ajoute au moins un créateur avant d'ouvrir le défi.");
     }
     if (Date.now() >= c.deadline) {
       throw err(ERR.CHALLENGE_DEADLINE_PASSED, "La deadline est déjà passée : prolonge-la avant d'ouvrir.");
@@ -672,7 +672,7 @@ export const deleteChallenge = permissionMutation("challenges.money")({
         ERR.CHALLENGE_DELETE_LOCKED,
         `Ce défi porte ${quoi} : les supprimer casserait le lien entre ces vidéos ` +
           "et leur cycle de paie. Masque-le plutôt — il disparaît de l'espace des " +
-          "créatrices, ses vidéos et ses paiements restent intacts.",
+          "créateurs, ses vidéos et ses paiements restent intacts.",
         { published: faits.published, wins: faits.wins },
       );
     }
@@ -749,17 +749,17 @@ export const setChallengeParticipants = permissionMutation("challenges.run")({
     for (const creatorId of wanted) {
       const creator = await ctx.db.get(creatorId as Id<"creators">);
       if (!creator || creator.projectId !== ctx.projectId) {
-        throw err(ERR.CREATOR_NOT_IN_PROJECT, "Créatrice introuvable dans le projet.");
+        throw err(ERR.CREATOR_NOT_IN_PROJECT, "Créateur introuvable dans le projet.");
       }
       await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, creator._id);
       // Les défis sont réservés aux PARTENAIRES : un talent ne publie jamais, un
       // clippeur publie le travail d'un autre. Les mêmes raisons que pour le
       // classement de gains (cf computeProjectLeaderboard).
       if (resolveCreatorKind(creator.kind) !== "partner") {
-        throw err(ERR.CHALLENGE_PARTNER_ONLY, `${creator.name} n'est pas une créatrice partenaire : les défis ne s'adressent qu'à elles.`, { name: creator.name });
+        throw err(ERR.CHALLENGE_PARTNER_ONLY, `${creator.name} n'est pas un créateur partenaire : les défis ne s'adressent qu'à eux.`, { name: creator.name });
       }
       if (creator.userId === undefined) {
-        throw err(ERR.CHALLENGE_CREATOR_NOT_JOINED, `${creator.name} n'a pas encore rejoint : elle ne verrait pas le défi.`, { name: creator.name });
+        throw err(ERR.CHALLENGE_CREATOR_NOT_JOINED, `${creator.name} n'a pas encore rejoint : il ne verrait pas le défi.`, { name: creator.name });
       }
     }
 
@@ -783,7 +783,7 @@ export const setChallengeParticipants = permissionMutation("challenges.run")({
       );
       if (hasVideos || hasWin) {
         const creator = await ctx.db.get(row.creatorId);
-        throw err(ERR.CHALLENGE_PARTICIPANT_LOCKED, `${creator?.name ?? "Cette créatrice"} a déjà participé à ce défi : elle ne peut plus en être retirée.`, { name: creator?.name ?? "Cette créatrice" });
+        throw err(ERR.CHALLENGE_PARTICIPANT_LOCKED, `${creator?.name ?? "Ce créateur"} a déjà participé à ce défi : il ne peut plus en être retiré.`, { name: creator?.name ?? "Ce créateur" });
       }
       await ctx.db.delete(row._id);
     }
@@ -879,7 +879,7 @@ export async function createChallengeAssignment(
     )
     .first();
   if (!participation) {
-    throw err(ERR.CHALLENGE_NOT_PARTICIPANT, "Cette créatrice ne participe pas à ce défi.");
+    throw err(ERR.CHALLENGE_NOT_PARTICIPANT, "Ce créateur ne participe pas à ce défi.");
   }
   if (!challenge.script) {
     throw err(
@@ -1086,7 +1086,7 @@ export async function getChallengeCore(ctx: ProjectQueryCtx, { id }: { id: Id<"c
           assignmentId: a._id,
           creatorId: a.creatorId,
           creatorName:
-            creator?.name ?? a.creatorNameSnapshot ?? "Créatrice supprimée",
+            creator?.name ?? a.creatorNameSnapshot ?? "Créateur supprimé",
           status: a.status,
           views: v0.views,
           counted: v0.published && v0.removed !== true,

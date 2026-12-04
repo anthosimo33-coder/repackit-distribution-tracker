@@ -249,7 +249,7 @@ export async function requireCreatorInScope(
   if (!isInCreatorScope(scope, creatorId)) {
     throw err(
       ERR.CREATOR_OUT_OF_SCOPE,
-      "Cette créatrice n'est pas dans ton périmètre.",
+      "Ce créateur n'est pas dans ton périmètre.",
     );
   }
 }

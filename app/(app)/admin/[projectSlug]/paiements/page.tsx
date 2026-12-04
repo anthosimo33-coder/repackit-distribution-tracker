@@ -422,7 +422,7 @@ function PaiementsPageContenu() {
                   <span className="font-medium text-slate-900">
                     {groupesAvecDu.length}
                   </span>{" "}
-                  créatrice{groupesAvecDu.length > 1 ? "s" : ""} ·{" "}
+                  créateur{groupesAvecDu.length > 1 ? "s" : ""} ·{" "}
                   <span className="font-medium text-slate-900">
                     {cyclesDus}
                   </span>{" "}
@@ -516,7 +516,7 @@ function PaiementsPageContenu() {
                     zerosOuverts && "rotate-90",
                   )}
                 />
-                {groupesAZero.length} créatrice
+                {groupesAZero.length} créateur
                 {groupesAZero.length > 1 ? "s" : ""} à{" "}
                 {formatMoney(0, payCurrency)} sur leur cycle en cours
                 <span className="truncate text-slate-300">

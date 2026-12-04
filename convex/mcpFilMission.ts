@@ -52,7 +52,7 @@ export const OUTIL_FILS: McpTool = {
   name: "fils_missions",
   title: "Fils des missions",
   description:
-    "Les messages que les créatrices écrivent sur leurs missions (le fil de la mission, où le motif d'un refus arrive aussi comme premier message de l'équipe). Par défaut, seulement les fils qui ATTENDENT une réponse (le dernier message est d'elle), des 14 derniers jours, le plus récent d'abord. Chaque fil donne la mission (jour prévu, campagne, hook, statut), SA LANGUE (réponds dans cette langue), les messages (le plus ancien d'abord, heure de Paris) et `pourRepondre` : les arguments à passer à `repondre_mission`.",
+    "Les messages que les créateurs écrivent sur leurs missions (le fil de la mission, où le motif d'un refus arrive aussi comme premier message de l'équipe). Par défaut, seulement les fils qui ATTENDENT une réponse (le dernier message est de lui), des 14 derniers jours, le plus récent d'abord. Chaque fil donne la mission (jour prévu, campagne, hook, statut), SA LANGUE (réponds dans cette langue), les messages (le plus ancien d'abord, heure de Paris) et `pourRepondre` : les arguments à passer à `repondre_mission`.",
   inputSchema: {
     type: "object",
     properties: {
@@ -68,14 +68,14 @@ export const OUTIL_FILS: McpTool = {
 export const OUTIL_REPONDRE: McpTool = {
   name: "repondre_mission",
   title: "Répondre sur une mission",
-  description: `ÉCRIT sur le fil d'UNE mission, au nom de l'équipe : la créatrice le lit sur sa mission et le REÇOIT PAR EMAIL. Désigne la mission comme \`fils_missions\` le donne (\`pourRepondre\`). Écris dans SA langue, en la tutoyant, court et concret, sans signature, sans promettre d'argent ni parler d'une autre créatrice. ${MISSION_MESSAGE_MAX} caractères au plus. Un message ne se reprend pas — montre-le et attends l'accord avant d'appeler.`,
+  description: `ÉCRIT sur le fil d'UNE mission, au nom de l'équipe : le créateur le lit sur sa mission et le REÇOIT PAR EMAIL. Désigne la mission comme \`fils_missions\` le donne (\`pourRepondre\`). Écris dans SA langue, en le tutoyant, court et concret, sans signature, sans promettre d'argent ni parler d'un autre créateur. ${MISSION_MESSAGE_MAX} caractères au plus. Un message ne se reprend pas — montre-le et attends l'accord avant d'appeler.`,
   inputSchema: {
     type: "object",
     properties: {
       projet: ARG_PROJET,
-      createatrice: { type: "string", description: "Nom de la créatrice, comme dans `fils_missions`." },
+      createatrice: { type: "string", description: "Nom du créateur, comme dans `fils_missions`." },
       jour: { type: "string", description: "Jour PRÉVU de la mission, AAAA-MM-JJ (Paris) ; ou « sans date »." },
-      compte: { type: "string", description: "Handle du compte visé, si elle a plusieurs missions ce jour-là." },
+      compte: { type: "string", description: "Handle du compte visé, s'il a plusieurs missions ce jour-là." },
       campagne: { type: "string", description: "Nom de la campagne, pour départager." },
       script: { type: "string", description: "Un morceau du texte du script, pour départager." },
       message: { type: "string", description: "Le message, dans sa langue." },
@@ -117,7 +117,7 @@ export const lireFils = mcpPermissionQuery("creators.read")({
     const seule =
       a.createatrice === undefined
         ? null
-        : designerOuRefuser(creatrices, (c) => c.name, a.createatrice, "créatrices");
+        : designerOuRefuser(creatrices, (c) => c.name, a.createatrice, "créateurs");
     const parId = new Map<string, Doc<"creators">>(creatrices.map((c) => [c._id, c]));
 
     const recents = await ctx.db
@@ -164,7 +164,7 @@ export const lireFils = mcpPermissionQuery("creators.read")({
           messages: messages.slice(-MESSAGES_PAR_FIL).map((m) => ({
             de:
               m.from === "creator"
-                ? "elle"
+                ? "lui"
                 : m.kind === "rejection"
                   ? `équipe${m.author ? ` (${m.author})` : ""} — motif du refus`
                   : `équipe${m.author ? ` (${m.author})` : ""}`,
@@ -218,7 +218,7 @@ export async function appelerFils(
         lecture: [
           tous
             ? "Tous les fils de la fenêtre, le plus récent d'abord."
-            : "Seulement les fils qui attendent une réponse (le dernier message est d'elle).",
+            : "Seulement les fils qui attendent une réponse (le dernier message est de lui).",
           "Pour répondre : `repondre_mission` avec les arguments de `pourRepondre` et le message, dans SA langue. Il part aussi par email : montre-le et attends l'accord.",
         ],
       },
@@ -238,7 +238,7 @@ export const ecrireReponse = mcpWriteMutation("creators.manage", "messages")({
     const m = await trouverMission(ctx, a, (x) => (x.status === "cancelled" ? "abandonnée" : null));
     const creatrice = await ctx.db.get(m.a.creatorId);
     if (roleForKind(creatrice?.kind) !== "creator") {
-      throw err(ERR.MCP_DESIGNATION, `${m.createatrice} n'a pas d'espace créatrice : le fil n'existe que là.`);
+      throw err(ERR.MCP_DESIGNATION, `${m.createatrice} n'a pas d'espace créateur : le fil n'existe que là.`);
     }
     const id = await addTeamReply(ctx, m.a, a.message, { userId: ctx.userId, via: "claude" });
     const extrait = a.message.trim().replace(/\s+/g, " ");
@@ -267,6 +267,6 @@ export async function appelerReponse(
     ctx.runMutation(internal.mcpFilMission.ecrireReponse, { ...cible, ...d, message }),
   );
   return resultatEcriture(projet, r.summary, "Un message envoyé ne se reprend pas. Pour corriger, écris-lui un nouveau message sur le même fil.", {
-    email: "Parti à la créatrice (sauf destinataire de test, ou email non configuré sur ce déploiement).",
+    email: "Parti au créateur (sauf destinataire de test, ou email non configuré sur ce déploiement).",
   });
 }

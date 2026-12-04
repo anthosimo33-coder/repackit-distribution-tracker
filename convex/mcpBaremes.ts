@@ -58,12 +58,12 @@ export const OUTILS_ECRITURE_BAREMES: readonly McpTool[] = [
     name: "changer_bareme",
     title: "Changer le barème de vidéos déjà attribuées",
     description:
-      "MODIFIE la paie : passe les vidéos d'une créatrice sur un autre barème à partir d'un jour — jour de publication, sinon jour prévu —, vidéos PUBLIÉES comprises, comme « Appliquer à ses vidéos » de l'écran Barèmes. Leur fixe, nombre de vidéos, CPM, condition de vues et bonus par vidéo deviennent ceux du barème. Jamais touchées, et listées avec la raison : les vidéos d'un cycle déjà PAYÉ, de défi, ou sans barème. La grille de paliers de la créatrice ne change pas. Aucun email. Appelle d'abord avec « simuler » et montre la liste ; puis écris avec « attendu » = le nombre de vidéos à changer annoncé. Journalisé ; `defaire` remet l'ancien barème de chaque vidéo.",
+      "MODIFIE la paie : passe les vidéos d'un créateur sur un autre barème à partir d'un jour — jour de publication, sinon jour prévu —, vidéos PUBLIÉES comprises, comme « Appliquer à ses vidéos » de l'écran Barèmes. Leur fixe, nombre de vidéos, CPM, condition de vues et bonus par vidéo deviennent ceux du barème. Jamais touchées, et listées avec la raison : les vidéos d'un cycle déjà PAYÉ, de défi, ou sans barème. La grille de paliers du créateur ne change pas. Aucun email. Appelle d'abord avec « simuler » et montre la liste ; puis écris avec « attendu » = le nombre de vidéos à changer annoncé. Journalisé ; `defaire` remet l'ancien barème de chaque vidéo.",
     inputSchema: {
       type: "object",
       properties: {
         projet: ARG_PROJET,
-        createatrice: { type: "string", description: "Nom de la créatrice (outil `createatrices`)." },
+        createatrice: { type: "string", description: "Nom du créateur (outil `createatrices`)." },
         bareme: { type: "string", description: "Nom du barème à appliquer (outil `paiements` ou écran Barèmes)." },
         a_partir_du: { type: "string", description: "Premier jour concerné, AAAA-MM-JJ (Paris), inclus. Un jour passé est permis : c'est l'usage (« depuis son nouveau contrat »)." },
         jusqu_au: { type: "string", description: "Dernier jour concerné, AAAA-MM-JJ, inclus. Défaut : sans fin." },
@@ -117,7 +117,7 @@ async function designer(ctx: ProjectQueryCtx, d: Demande) {
     (c) => c._id,
     await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
   ).filter((c) => resolveCreatorKind(c.kind) === "partner");
-  const creatrice = designerOuRefuser(creatrices, (c) => c.name, d.createatrice, "créatrices");
+  const creatrice = designerOuRefuser(creatrices, (c) => c.name, d.createatrice, "créateurs");
   const baremes = await ctx.db
     .query("pricings")
     .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
@@ -172,7 +172,7 @@ async function decrire(ctx: ProjectQueryCtx, d: Demande) {
       ...(plan.devise.compatible
         ? {}
         : {
-            deviseIncompatible: `${plan.creator.name} est payée en ${(plan.devise.createatrice ?? "?").toUpperCase()}, ce barème est en ${(plan.devise.bareme ?? "?").toUpperCase()} : l'écriture sera refusée.`,
+            deviseIncompatible: `${plan.creator.name} est payé en ${(plan.devise.createatrice ?? "?").toUpperCase()}, ce barème est en ${(plan.devise.bareme ?? "?").toUpperCase()} : l'écriture sera refusée.`,
           }),
       aChanger: aChanger.length,
       laissees: plan.videos.length - aChanger.length,

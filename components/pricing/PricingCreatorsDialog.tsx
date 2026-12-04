@@ -109,7 +109,7 @@ export function PricingCreatorsDialog({
         creatorIds: [...coched] as Id<"creators">[],
       });
       toast.success(
-        `${res.added} ajoutée${res.added > 1 ? "s" : ""}, ${res.removed} retirée${
+        `${res.added} ajouté${res.added > 1 ? "s" : ""}, ${res.removed} retiré${
           res.removed > 1 ? "s" : ""
         }.`,
       );
@@ -125,7 +125,7 @@ export function PricingCreatorsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Créatrices sur « {pricingName} »</DialogTitle>
+          <DialogTitle>Créateurs sur « {pricingName} »</DialogTitle>
           <DialogDescription>
             Ce barème devient le leur : il est pré-sélectionné à chaque
             assignation de script, et c&apos;est lui qui paie leurs paliers.
@@ -137,11 +137,11 @@ export function PricingCreatorsDialog({
         <div className="min-w-0 space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="pricing-creators-search" className="sr-only">
-              Rechercher une créatrice
+              Rechercher un créateur
             </Label>
             <Input
               id="pricing-creators-search"
-              placeholder="Rechercher une créatrice…"
+              placeholder="Rechercher un créateur…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               disabled={submitting}
@@ -158,8 +158,8 @@ export function PricingCreatorsDialog({
             ) : visible.length === 0 ? (
               <p className="p-3 text-sm text-slate-500">
                 {(creators ?? []).length === 0
-                  ? "Aucune créatrice partenaire dans ce projet."
-                  : "Aucune créatrice ne correspond."}
+                  ? "Aucun créateur partenaire dans ce projet."
+                  : "Aucun créateur ne correspond."}
               </p>
             ) : (
               visible.map((c) => {
@@ -194,7 +194,7 @@ export function PricingCreatorsDialog({
           </div>
 
           <p className="text-xs text-slate-500">
-            Décocher une créatrice n&apos;efface pas sa rémunération : sa fiche
+            Décocher un créateur n&apos;efface pas sa rémunération : sa fiche
             repasse sur la grille par défaut du projet. Les vidéos déjà assignées
             gardent le barème figé le jour de leur attribution.
           </p>

@@ -369,7 +369,7 @@ export const setInfluencerRefsBySlug = internalMutation({
       );
       if (taken) {
         throw new ConvexError(
-          `La ref « ${c.ref} » est déjà celle de la créatrice ${taken.name}. Une ref ne peut appartenir qu'à une seule personne.`,
+          `La ref « ${c.ref} » est déjà celle du créateur ${taken.name}. Une ref ne peut appartenir qu'à une seule personne.`,
         );
       }
     }

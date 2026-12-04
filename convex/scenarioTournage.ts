@@ -240,11 +240,11 @@ export const planPreparation = internalQuery({
     await requirePermission(ctx, args.userId, args.projectId, "scripts.manage");
     const creator = await ctx.db.get(args.creatorId);
     if (!creator || creator.projectId !== args.projectId || !recoitDesMissions(creator)) {
-      throw err(ERR.CREATOR_NOT_FOUND, "Créatrice introuvable.");
+      throw err(ERR.CREATOR_NOT_FOUND, "Créateur introuvable.");
     }
     await requireCreatorInScope(ctx, args.userId, args.projectId, creator._id);
     const prenom = firstNameOf(creator.name);
-    if (!prenom) throw err(ERR.CREATOR_NOT_FOUND, "Créatrice sans prénom.");
+    if (!prenom) throw err(ERR.CREATOR_NOT_FOUND, "Créateur sans prénom.");
     const voulues = args.scenarioIds ? new Set<string>(args.scenarioIds) : null;
     const aPreparer = (await histoiresAPreparer(ctx, args.projectId, creator._id, voulues)).map((s) => ({
       scenarioId: s._id,

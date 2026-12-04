@@ -143,7 +143,7 @@ export function AcquisitionTab({
       <Card>
         <CardContent className="space-y-3 p-4">
           <HubCardHeader
-            title="Efficacité par créatrice"
+            title="Efficacité par créateur"
             subtitle="La médiane prédit la prochaine vidéo, le taux de vidéos à succès prédit le volume du mois. La moyenne ne prédit rien, non calculée."
             info={EXPLAIN.efficaciteCreatrice}
           />
@@ -152,13 +152,13 @@ export function AcquisitionTab({
               compact
               icon={UsersIcon}
               title="Aucune vidéo promo"
-              description="Les statistiques par créatrice apparaissent dès qu'une vidéo non-warmup est publiée."
+              description="Les statistiques par créateur apparaissent dès qu'une vidéo non-warmup est publiée."
             />
           ) : (
             <Table className={HUB_TABLE_MOBILE}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Créatrice</TableHead>
+                  <TableHead>Créateur</TableHead>
                   <TableHead className="text-right">Vidéos</TableHead>
                   <TableHead className="text-right">Médiane</TableHead>
                   <TableHead className="text-right">Hit &gt; 50k</TableHead>
@@ -196,7 +196,7 @@ export function AcquisitionTab({
         <CardContent className="space-y-3 p-4">
           <HubCardHeader
             title="Jours solo"
-            subtitle="Une seule créatrice a publié en promo : les inscriptions lui reviennent sans ambiguïté. Sans lien tracké, c'est la seule attribution honnête."
+            subtitle="Un seul créateur a publié en promo : les inscriptions lui reviennent sans ambiguïté. Sans lien tracké, c'est la seule attribution honnête."
             info={EXPLAIN.joursSolo}
           />
           {!attribution.attributionAvailable ? (
@@ -212,7 +212,7 @@ export function AcquisitionTab({
               <TableHeader>
                 <TableRow>
                   <TableHead>Jour</TableHead>
-                  <TableHead>Créatrice</TableHead>
+                  <TableHead>Créateur</TableHead>
                   <TableHead className="text-right">Vues promo</TableHead>
                   <TableHead className="text-right">Visites</TableHead>
                   <TableHead className="text-right">Inscrits</TableHead>
@@ -246,7 +246,7 @@ export function AcquisitionTab({
                     ) : (
                       <>
                         <TableCell className="text-xs text-slate-400">
-                          {d.creators.length} créatrices
+                          {d.creators.length} créateurs
                         </TableCell>
                         <TableCell className="text-right text-xs tabular-nums text-slate-400">
                           {formatViews(d.promoViews)}

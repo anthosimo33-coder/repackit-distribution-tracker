@@ -22,13 +22,13 @@ export const EXPLAIN = {
   revenuNet:
     "L'argent qui reste une fois retirés les frais de Whop et de la banque, additionné sur toute la période. C'est ce que le projet gagne réellement, pas le prix affiché au client. Le symbole de la monnaie vient des paiements, il n'est jamais fixé à la main.",
   vuesPromoClient:
-    "Combien de vues des vidéos promo il faut en moyenne pour obtenir un client payant. On n'utilise que les vidéos promo, car ce sont les seules qui parlent de l'app. Sert à mesurer l'efficacité de l'acquisition, pas à payer les créatrices.",
+    "Combien de vues des vidéos promo il faut en moyenne pour obtenir un client payant. On n'utilise que les vidéos promo, car ce sont les seules qui parlent de l'app. Sert à mesurer l'efficacité de l'acquisition, pas à payer les créateurs.",
   margeNette:
     "Ce qui reste une fois les créateurs payés : le revenu net encaissé chez Whop, moins le coût créateurs converti dans la devise du revenu. C'est le seul chiffre qui répond à « est-ce que ça rapporte ». Il suit la période choisie en haut de page.",
   coutAcquisition:
     "Ce qu'on paie pour les vidéos promo divisé par le nombre de clients payants : le vrai coût pour gagner un client. Il additionne le fixe et le CPM des publications promo, plus la totalité du bonus de paliers. Le bonus y entre en entier parce qu'un palier ne se gagne que sur des vues promo : une vidéo de chauffe ne fait plus avancer le compteur, donc tout bonus débloqué a bien été gagné par de la promo.",
   coutComplet:
-    "Toute la paie créatrices, plus les récompenses en nature déjà gagnées, divisées par le nombre de clients payants. Le warmup est inclus, parce que sans lui aucun compte ne peut publier de promo : c'est le vrai coût du système. Les récompenses promises mais pas encore gagnées n'y sont pas, ce sont des engagements et non des dépenses ; on les voit dans l'onglet Acquisition.",
+    "Toute la paie créateurs, plus les récompenses en nature déjà gagnées, divisées par le nombre de clients payants. Le warmup est inclus, parce que sans lui aucun compte ne peut publier de promo : c'est le vrai coût du système. Les récompenses promises mais pas encore gagnées n'y sont pas, ce sont des engagements et non des dépenses ; on les voit dans l'onglet Acquisition.",
   revenuParClient:
     "Le revenu net encaissé, divisé par le nombre de clients payants. Ce chiffre monte avec le temps parce que l'abonnement se renouvelle, alors que le coût d'acquisition n'est payé qu'une seule fois. Il est en euros et les deux coûts en dollars : on les regarde côte à côte, jamais soustraits.",
   rpmPromo:
@@ -100,11 +100,11 @@ export const EXPLAIN = {
   troisCompteurs:
     "Quatre compteurs différents qu'il ne faut jamais additionner. Les totales servent à l'affichage et au suivi, les payables au fixe et au CPM, les promo à tous les taux de conversion parce que ce sont les seules vidéos qui mentionnent l'app, et les paliers au cumul qui débloque les bonus. Paliers et payables diffèrent sur une vidéo de chauffe quand même rémunérée : elle est payée, mais elle ne fait pas avancer le palier, parce qu'un bonus de vues ne se gagne que sur des vues de promo.",
   joursSolo:
-    "Les jours où une seule créatrice a publié : les seuls où on sait à qui attribuer un client, faute de lien tracké par créatrice. Cette limite ne concerne que l'attribution PAR créatrice. Les coûts globaux de la Vue d'ensemble, eux, divisent la paie par tous les clients et n'ont pas besoin d'attribuer chacun.",
+    "Les jours où un seul créateur a publié : les seuls où on sait à qui attribuer un client, faute de lien tracké par créateur. Cette limite ne concerne que l'attribution PAR créateur. Les coûts globaux de la Vue d'ensemble, eux, divisent la paie par tous les clients et n'ont pas besoin d'attribuer chacun.",
   recompensesNature:
     "Les récompenses qui ne sont pas de l'argent : un téléphone, un ordinateur, une voiture. « Déjà dû » veut dire que le palier est franchi et que l'objet est à livrer, c'est une vraie dépense, comptée dans le coût complet du moteur mais jamais dans le coût par client. « Engagé » veut dire que la promesse existe mais que le palier n'est pas atteint : ce n'est pas encore une dépense, et les montants affichés sont ce que l'objet nous coûte, pas son prix en magasin.",
   efficaciteCreatrice:
-    "La médiane prédit la prochaine vidéo, le taux de vidéos à succès prédit le volume du mois. La moyenne, elle, ne prédit rien, donc on ne l'affiche pas. Sert à repérer les créatrices régulières plutôt que celles à un seul coup de chance.",
+    "La médiane prédit la prochaine vidéo, le taux de vidéos à succès prédit le volume du mois. La moyenne, elle, ne prédit rien, donc on ne l'affiche pas. Sert à repérer les créateurs réguliers plutôt que ceux à un seul coup de chance.",
 
   // ─── Rétention / churn ─────────────────────────────────────────────────────
   churnResilieExpire:
@@ -127,7 +127,7 @@ export const EXPLAIN = {
   marcheClients:
     "Les personnes dont le tout premier paiement tombe dans la période choisie. Un renouvellement ne compte pas comme un client de plus. Chaque client reste rattaché au pays de son premier paiement, même s'il paie ensuite depuis ailleurs.",
   marcheCoutClient:
-    "Ce que coûtent les créatrices qui visent ce marché, divisé par les clients gagnés dessus. Sert à savoir combien on paie pour gagner un client ici. Le marché visé est celui du compte et non le pays de la créatrice : une créatrice serbe qui vise la France compte dans le coût de la France.",
+    "Ce que coûtent les créateurs qui visent ce marché, divisé par les clients gagnés dessus. Sert à savoir combien on paie pour gagner un client ici. Le marché visé est celui du compte et non le pays du créateur : un créateur serbe qui vise la France compte dans le coût de la France.",
   marchePanier:
     "Le revenu net divisé par le nombre de paiements encaissés. Ce n'est pas le prix du plan : un marché qui prend surtout l'offre la moins chère a un panier plus bas sans que rien n'aille mal.",
   marcheCycles:
@@ -143,7 +143,7 @@ export const EXPLAIN = {
   marcheRevenuNet:
     "L'argent qui reste une fois retirés les frais de Whop et les remboursements. Il est rattaché au pays de facturation du premier paiement du client. Un litige en cours n'est déduit que le jour où il est tranché.",
   marcheRetour:
-    "Le revenu net divisé par le coût des créatrices : au dessus de 1, le marché rend plus qu'il ne prend. C'est un rapport sur la période et non une rentabilité à vie, car le revenu des clients gagnés maintenant continuera d'arriver après. Un marché sans aucune dépense n'a pas de retour et sa case reste vide.",
+    "Le revenu net divisé par le coût des créateurs : au dessus de 1, le marché rend plus qu'il ne prend. C'est un rapport sur la période et non une rentabilité à vie, car le revenu des clients gagnés maintenant continuera d'arriver après. Un marché sans aucune dépense n'a pas de retour et sa case reste vide.",
   marcheRemboursement:
     "Le nombre de jours avant qu'un client rapporte ce qu'il a coûté à gagner. C'est le chiffre qui tranche entre pousser un marché et l'arrêter. Jamais veut dire pas dans les 90 jours mesurés, pas jamais au sens absolu.",
   marcheQuadrant:
@@ -153,25 +153,25 @@ export const EXPLAIN = {
   marcheVuesPromo:
     "Les vues des posts promo publiés sur ce marché pendant la période. Le warmup est exclu : il ne parle pas de l'app et n'est pas payé, le compter gonflerait les vues sans rien vendre. Le marché est celui visé par le compte qui a publié.",
   marcheCout1000:
-    "Ce que coûtent 1 000 vues promo sur ce marché : le coût promo des créatrices divisé par les vues promo, converti en euros au taux du projet. Il continue de bouger tant que le relevé ajoute des vues aux vidéos récentes.",
+    "Ce que coûtent 1 000 vues promo sur ce marché : le coût promo des créateurs divisé par les vues promo, converti en euros au taux du projet. Il continue de bouger tant que le relevé ajoute des vues aux vidéos récentes.",
   marcheRpmAcquisition:
     "Ce que valent les clients gagnés sur la période, pour 1 000 vues promo. Chaque nouveau client compte pour la valeur à 30 jours d'un client de ce marché ; quand trop peu de clients ont cet âge, le panier moyen la remplace et la case est marquée comme estimée. C'est le chiffre à comparer au coût pour 1 000 vues.",
   marcheRpmEncaisse:
     "Le revenu net encaissé pendant la période, pour 1 000 vues promo. Il compte aussi les renouvellements de clients gagnés avant : il avantage les marchés anciens, et ne sert donc pas seul à décider.",
   marcheRetourAcquisition:
-    "La valeur des clients gagnés divisée par le coût promo des créatrices. Au dessus de 1, les vues rapportent plus qu'elles ne coûtent. Au dessus de 2 avec au moins 20 clients, le marché est à accélérer ; sous 0,5, à couper, sauf si c'est le paiement qui casse.",
+    "La valeur des clients gagnés divisée par le coût promo des créateurs. Au dessus de 1, les vues rapportent plus qu'elles ne coûtent. Au dessus de 2 avec au moins 20 clients, le marché est à accélérer ; sous 0,5, à couper, sauf si c'est le paiement qui casse.",
   marcheOuCaCasse:
     "La part des visiteurs qui ouvrent le checkout, puis la part des checkouts qui deviennent des clients, mesurées par PostHog sur le pays de connexion. Un marché dont l'audience ouvre le checkout mais ne paie pas a un problème de paiement, pas de marché : il passe en « Réparer » plutôt qu'en « Couper ».",
   paysResumeCout1000:
-    "Ce que tu paies aux créatrices pour obtenir 1 000 vues promo, tous marchés confondus. Plus il est bas, moins les vues coûtent cher. Le warmup n'est compté ni dans le coût ni dans les vues, et le coût en dollars est converti en euros.",
+    "Ce que tu paies aux créateurs pour obtenir 1 000 vues promo, tous marchés confondus. Plus il est bas, moins les vues coûtent cher. Le warmup n'est compté ni dans le coût ni dans les vues, et le coût en dollars est converti en euros.",
   paysResumeRpmAcquisition:
     "Ce que valent les nouveaux clients gagnés sur la période, ramené à 1 000 vues promo. Chaque nouveau client compte pour ce qu'un client de son marché rapporte en moyenne pendant ses 30 premiers jours. C'est le chiffre à comparer au coût pour 1 000 vues : s'il est plus haut, les vues rapportent plus qu'elles ne coûtent.",
   paysResumeRetour:
-    "Combien rapporte chaque euro donné aux créatrices : la valeur des nouveaux clients divisée par le coût promo. À ×1 on rentre dans ses frais, au dessus on gagne de l'argent, en dessous on en perd. Par exemple ×4 veut dire qu'un euro dépensé ramène quatre euros de clients.",
+    "Combien rapporte chaque euro donné aux créateurs : la valeur des nouveaux clients divisée par le coût promo. À ×1 on rentre dans ses frais, au dessus on gagne de l'argent, en dessous on en perd. Par exemple ×4 veut dire qu'un euro dépensé ramène quatre euros de clients.",
   paysResumeRpmEncaisse:
     "L'argent réellement encaissé sur la période (après frais Whop et remboursements), ramené à 1 000 vues promo, renouvellements de clients plus anciens compris : il n'est donc pas entièrement dû aux vidéos de la période. Il se lit à côté du RPM acquisition, qui ne regarde que les nouveaux clients, et ne se compare pas au « RPM business » de la page Paiements, qui divise le même revenu par les seules vues facturées (arrêtées à J+30 et plafonnées à 150 $ par vidéo) là où ce chiffre-ci prend toutes les vues de promo, payées ou non. Ici « que vaut mon audience », là-bas « que vaut ma dépense ».",
   paysDecision:
-    "Chaque marché est rangé selon des règles fixes, écrites en haut de chaque colonne. Accélérer veut dire y mettre plus de créatrices, Réparer veut dire que les gens arrivent jusqu'au paiement mais ne paient pas, Couper veut dire que les vues coûtent bien plus qu'elles ne rapportent. Sous 30 euros dépensés, il est trop tôt pour juger.",
+    "Chaque marché est rangé selon des règles fixes, écrites en haut de chaque colonne. Accélérer veut dire y mettre plus de créateurs, Réparer veut dire que les gens arrivent jusqu'au paiement mais ne paient pas, Couper veut dire que les vues coûtent bien plus qu'elles ne rapportent. Sous 30 euros dépensés, il est trop tôt pour juger.",
   marcheComposeur:
     "Un marché composé additionne le coût et le revenu de ses pays, et se lit ensuite comme une seule ligne. Un pays ne peut appartenir qu'à un seul marché, sinon son coût serait compté deux fois. Les marchés sont partagés par toute l'équipe, la bascule par pays ou par marché reste propre à votre écran.",
 } as const;

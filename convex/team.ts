@@ -775,7 +775,7 @@ export const setMemberCreatorScope = superadminMutation({
         if (c.projectId !== projectId) {
           const autre = await ctx.db.get(c.projectId);
           throw new ConvexError(
-            `« ${c.name} » est une créatrice du projet ${autre?.name ?? "d'un autre projet"}, ` +
+            `« ${c.name} » est un créateur du projet ${autre?.name ?? "d'un autre projet"}, ` +
               "pas de celui-ci : décoche-la.",
           );
         }
@@ -836,7 +836,7 @@ export const setManagerCpms = superadminMutation({
     const nomDe = new Map<string, string>();
     for (const e of entries) {
       if (vus.has(e.creatorId)) {
-        throw new ConvexError("Une créatrice apparaît deux fois dans la liste.");
+        throw new ConvexError("Un créateur apparaît deux fois dans la liste.");
       }
       vus.add(e.creatorId);
       const probleme = managerCpmProblem(e.cpm);
@@ -846,7 +846,7 @@ export const setManagerCpms = superadminMutation({
       // (son historique de taux est gardé tel quel pour ses vidéos conservées).
       if (c === null) continue;
       if (c.projectId !== projectId) {
-        throw new ConvexError(`« ${c.name} » n'est pas une créatrice de ce projet.`);
+        throw new ConvexError(`« ${c.name} » n'est pas un créateur de ce projet.`);
       }
       // Au centime près : c'est la précision affichée partout. Un taux à 0,125
       // s'afficherait 0,13 et paierait autre chose que ce qu'on lit.
@@ -865,7 +865,7 @@ export const setManagerCpms = superadminMutation({
     const resultat = applyCpmEdits(avant, apres, Date.now());
     if ("problem" in resultat) {
       const pb = resultat.problem;
-      const nom = nomDe.get(pb.creatorId) ?? "une créatrice";
+      const nom = nomDe.get(pb.creatorId) ?? "un créateur";
       throw new ConvexError(
         pb.code === "future"
           ? `${nom} : la date d'effet ne peut pas être dans le futur.`
@@ -921,13 +921,13 @@ export const listChanges = superadminQuery({
       out.push({
         permission:
           r.permission === SCOPE_ALL_TRACE
-            ? "Périmètre : toutes les créatrices"
+            ? "Périmètre : tous les créateurs"
             : cpmLine
               ? `CPM ${String(cpmLine.cpm).replace(".", ",")} / 1 000 vues` +
                 (cpmLine.fromDay ? ` à partir du ${cpmLine.fromDay.split("-").reverse().join("/")}` : "") +
-                ` : ${fiche?.name ?? "créatrice supprimée"}`
+                ` : ${fiche?.name ?? "créateur supprimé"}`
               : scopedId
-                ? `Périmètre : ${fiche?.name ?? "créatrice supprimée"}`
+                ? `Périmètre : ${fiche?.name ?? "créateur supprimé"}`
                 : r.permission,
         granted: r.granted,
         at: r.at,

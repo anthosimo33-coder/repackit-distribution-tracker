@@ -156,11 +156,11 @@
     "compteDeLaCreatrice": "the creator’s own account",
     "formatIncompatible": "format can't be published on this platform",
     "aucunCompteSurUneAutrePlateforme": "No account on another platform for this creator.",
-    "ajouterUnComptePublie": "Add an account she also posted on"
+    "ajouterUnComptePublie": "Add an account they also posted on"
   },
   "AddPublishedTargetDialog": {
     "titre": "{platform} post already published",
-    "description": "The video is already out and she also posted it on this account. Paste this post's link: its views will be tracked and counted in the video's pay, like its other platforms.",
+    "description": "The video is already out and they also posted it on this account. Paste this post's link: its views will be tracked and counted in the video's pay, like its other platforms.",
     "colleLeLien": "Paste the post link.",
     "dateDePublication": "Post publication date",
     "aideDate": "Today by default. Not before the video's release day.",
@@ -412,7 +412,7 @@
     "resteDansLaListe": "It stays in the list with the “Dropped” status; “Restore” puts it back in its current status.",
     "videoEnvoyeeConservee": "A video has already been sent for this mission (status: {statut}). It is kept: the mission just won't be approved or published.",
     "prevenirParEmail": "Let the creator know by email",
-    "prevenirParEmailAide": "The mission disappears from her space: the email tells her there's nothing to shoot or post.",
+    "prevenirParEmailAide": "The mission disappears from their space: the email tells them there's nothing to shoot or post.",
     "annuler": "Cancel",
     "abandonner": "Drop",
     "abandonnerMalgreLaVideo": "Drop despite the video",
@@ -456,8 +456,8 @@
     "missionSansDate": "Undated mission",
     "echeance": "due {jour}",
     "impossibleFichierAbsent": "The original file no longer exists (only the playback copy remains): the video can't be attached. Download it if needed.",
-    "impossibleCreatriceSupprimee": "The creator was deleted: none of her missions can receive the video. Download it if needed.",
-    "impossibleAucuneMission": "No mission of this creator expects a video: {envoyees, plural, =0 {} one {# already has a submitted video, } other {# already have a submitted video, }}{terminees, plural, =0 {no other one is to do.} one {# is dropped, published or paid.} other {# are dropped, published or paid.}} Assign her a mission, then come back here.",
+    "impossibleCreatriceSupprimee": "The creator was deleted: none of their missions can receive the video. Download it if needed.",
+    "impossibleAucuneMission": "No mission of this creator expects a video: {envoyees, plural, =0 {} one {# already has a submitted video, } other {# already have a submitted video, }}{terminees, plural, =0 {no other one is to do.} one {# is dropped, published or paid.} other {# are dropped, published or paid.}} Assign them a mission, then come back here.",
     "annuler": "Cancel",
     "rattacherConfirmer": "Attach",
     "rattachee": "Video attached: it waits in Validation.",

@@ -114,7 +114,7 @@ test.describe("Scénarios", () => {
     await expect(page.getByTestId("scenario-bible")).toHaveValue(BIBLE_C2, { timeout: 20_000 });
 
     // Tester, dates de la bible, Kelly, graine 7 : les chiffres du Python…
-    await page.getByLabel("Prénom de la créatrice").fill("Kelly");
+    await page.getByLabel("Prénom du créateur").fill("Kelly");
     await page.getByRole("button", { name: "Dates de la bible" }).click();
     await page.getByTestId("scenario-tester").click();
     const stats = page.getByTestId("scenario-stats");

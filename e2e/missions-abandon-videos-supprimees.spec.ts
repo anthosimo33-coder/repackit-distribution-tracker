@@ -90,7 +90,7 @@ test.describe("Abandonner une mission, et récupérer une vidéo supprimée", ()
     await row.getByRole("button", { name: "Abandonner cette mission" }).click();
     const dialog = page.getByTestId("abandon-dialog");
     await expect(dialog.getByTestId("abandon-video-warning")).toContainText("Une vidéo a déjà été envoyée pour cette mission (statut : À publier). Elle est conservée");
-    await expect(dialog.getByRole("checkbox", { name: /Prévenir la créatrice par email/ })).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: /Prévenir le créateur par email/ })).toBeChecked();
     await dialog.getByRole("button", { name: "Abandonner malgré la vidéo" }).click();
     await expect(dialog).toBeHidden();
 
@@ -123,7 +123,7 @@ test.describe("Abandonner une mission, et récupérer une vidéo supprimée", ()
     const historique = page.getByTestId("assignment-status-history");
     await expect(historique.getByRole("listitem")).toHaveCount(2);
     await expect(historique.getByRole("listitem").nth(0)).toContainText("Abandonnée le");
-    await expect(historique.getByRole("listitem").nth(0)).toContainText("(était : À publier) · créatrice prévenue par email");
+    await expect(historique.getByRole("listitem").nth(0)).toContainText("(était : À publier) · créateur prévenu par email");
     await expect(historique.getByRole("listitem").nth(1)).toContainText("Rétablie le");
     await expect(historique.getByRole("listitem").nth(1)).toContainText("(statut : À publier)");
     await expect(historique).not.toContainText("par quelqu'un");
@@ -147,7 +147,7 @@ test.describe("Abandonner une mission, et récupérer une vidéo supprimée", ()
     const dialog = page.getByTestId("abandon-dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId("abandon-video-warning")).toHaveCount(0);
-    const caseEmail = dialog.getByRole("checkbox", { name: /Prévenir la créatrice par email/ });
+    const caseEmail = dialog.getByRole("checkbox", { name: /Prévenir le créateur par email/ });
     await expect(caseEmail).toBeChecked();
     await caseEmail.click();
     await expect(caseEmail).not.toBeChecked();
@@ -166,12 +166,12 @@ test.describe("Abandonner une mission, et récupérer une vidéo supprimée", ()
     await sheet.getByTestId("assignment-detail-restore").click();
     await expect.poll(async () => (await ligneDe(m))!.status).toBe("todo");
     await sheet.getByTestId("assignment-detail-abandon").click();
-    await expect(dialog.getByRole("checkbox", { name: /Prévenir la créatrice par email/ })).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: /Prévenir le créateur par email/ })).toBeChecked();
     await dialog.getByRole("button", { name: "Abandonner", exact: true }).click();
     await expect.poll(async () => (await ligneDe(m))!.status).toBe("cancelled");
     expect(await emailsAnnulation(m)).toEqual([{ assignmentId: m, videoKept: false }]);
-    await expect(sheet.getByTestId("assignment-status-history")).toContainText("créatrice non prévenue");
-    await expect(sheet.getByTestId("assignment-status-history")).toContainText("créatrice prévenue par email");
+    await expect(sheet.getByTestId("assignment-status-history")).toContainText("créateur non prévenu");
+    await expect(sheet.getByTestId("assignment-status-history")).toContainText("créateur prévenu par email");
   });
 
   test("« Rétablir » refuse quand la créatrice a repris le même script entre-temps", async () => {
@@ -277,7 +277,7 @@ test.describe("Abandonner une mission, et récupérer une vidéo supprimée", ()
     await page.goto(adminPath("/videos-supprimees"));
     const carte2 = page.getByTestId(`deleted-video-${seconde}`);
     await carte2.getByTestId("deleted-video-attach").click();
-    await expect(page.getByTestId("attach-impossible")).toContainText("Aucune mission de cette créatrice n'attend de vidéo : 2 ont déjà une vidéo envoyée");
+    await expect(page.getByTestId("attach-impossible")).toContainText("Aucune mission de ce créateur n'attend de vidéo : 2 ont déjà une vidéo envoyée");
     await expect(page.getByTestId("attach-confirm")).toBeDisabled();
     await page.keyboard.press("Escape");
 

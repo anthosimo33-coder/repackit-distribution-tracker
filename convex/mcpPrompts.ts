@@ -70,12 +70,12 @@ export const PROMPTS: readonly McpPrompt[] = [
   {
     name: "planifier_semaine",
     title: "Planifier la semaine",
-    description: "Repère les jours sans mission de chaque créatrice active et propose le planning de la semaine, scripts simulés à l'appui.",
+    description: "Repère les jours sans mission de chaque créateur actif et propose le planning de la semaine, scripts simulés à l'appui.",
     arguments: [
       ARG_PROJET,
       { name: "semaine", description: "Un jour de la semaine visée, AAAA-MM-JJ (défaut : la semaine prochaine)." },
       { name: "campagne", description: "Campagne à utiliser (défaut : celle(s) que les verdicts poussent)." },
-      { name: "createatrices", description: "Seulement ces créatrices, séparées par des virgules (défaut : toutes les actives)." },
+      { name: "createatrices", description: "Seulement ces créateurs, séparés par des virgules (défaut : tous les actifs)." },
     ],
   },
   {
@@ -97,7 +97,7 @@ export const PROMPTS: readonly McpPrompt[] = [
   {
     name: "tester_hooks",
     title: "Tester des hooks (A/B)",
-    description: "Monte un test A/B de 2 ou 3 hooks d'une campagne chez des créatrices comparables, puis en lit le verdict à J+7.",
+    description: "Monte un test A/B de 2 ou 3 hooks d'une campagne chez des créateurs comparables, puis en lit le verdict à J+7.",
     arguments: [
       ARG_PROJET,
       { name: "campagne", description: "Nom de la campagne.", required: true },
@@ -117,7 +117,7 @@ export const PROMPTS: readonly McpPrompt[] = [
   {
     name: "rejouer_gagnants",
     title: "Rejouer les gagnants",
-    description: "Les meilleurs posts récents, pourquoi ils ont marché, et chez quelles autres créatrices les rejouer.",
+    description: "Les meilleurs posts récents, pourquoi ils ont marché, et chez quelles autres créateurs les rejouer.",
     arguments: [
       ARG_PROJET,
       { name: "jours", description: "Fenêtre de publication en jours (défaut : 30)." },
@@ -133,10 +133,10 @@ export const PROMPTS: readonly McpPrompt[] = [
   {
     name: "coach_semaine",
     title: "Le coach de la semaine",
-    description: "Un retour personnel à chaque créatrice — sa semaine en chiffres, une réussite, un point à travailler, ce qui l'attend — écrit dans sa langue, relu, puis envoyé.",
+    description: "Un retour personnel à chaque créateur — sa semaine en chiffres, une réussite, un point à travailler, ce qui l'attend — écrit dans sa langue, relu, puis envoyé.",
     arguments: [
       ARG_PROJET,
-      { name: "createatrices", description: "Seulement ces créatrices, séparées par des virgules (défaut : toutes les actives)." },
+      { name: "createatrices", description: "Seulement ces créateurs, séparés par des virgules (défaut : tous les actifs)." },
       { name: "jours", description: "Période relue, en jours (défaut : 7)." },
     ],
   },
@@ -227,8 +227,8 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
         projetDe(args),
         "1. `propositions` : ce qui attend déjà et ce qui a été écarté — ne repropose ni l'un ni l'autre (un écart est une décision).",
         "2. État : `dashboard`, `planning` (jours: 7), `validation`, `ponctualite` (7 derniers jours), et les verdicts `scripts` des campagnes actives.",
-        "3. Candidats, dans cet ordre : un post manqué → replanifier_mission OU relancer (jamais les deux) ; une vidéo à valider pour demain → `regarder_video`, puis valider_video, ou refuser_video avec un motif concret, SEULEMENT si les images le justifient clairement ; une créatrice active sans mission dans les 7 jours → assigner_scripts ; un hook « à couper » → activer_briques (actif: false) ; un post « à documenter » (`playbook`) dont le format est clair → documenter_format (le post dans la fiche de son format, ou une fiche « en test »).",
-        "4. Désigne tout comme les outils de lecture te l'ont montré (créatrice + jour prévu, lien, libellé). Une proposition mal désignée sera refusée à l'application : mieux vaut en faire moins, mais justes.",
+        "3. Candidats, dans cet ordre : un post manqué → replanifier_mission OU relancer (jamais les deux) ; une vidéo à valider pour demain → `regarder_video`, puis valider_video, ou refuser_video avec un motif concret, SEULEMENT si les images le justifient clairement ; un créateur actif sans mission dans les 7 jours → assigner_scripts ; un hook « à couper » → activer_briques (actif: false) ; un post « à documenter » (`playbook`) dont le format est clair → documenter_format (le post dans la fiche de son format, ou une fiche « en test »).",
+        "4. Désigne tout comme les outils de lecture te l'ont montré (créateur + jour prévu, lien, libellé). Une proposition mal désignée sera refusée à l'application : mieux vaut en faire moins, mais justes.",
         "5. Termine par un compte rendu court : ce que tu as proposé, ce que tu as laissé de côté et pourquoi.",
         "Règles : n'invente aucun chiffre — chaque nombre vient d'un outil. Les jours sont des jours de Paris.",
       ]);
@@ -244,7 +244,7 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
         "4. `paiements` : ce qui est dû et à qui.",
         "Rends au plus 7 actions, classées par urgence, chacune en une ligne : quoi, qui, pourquoi maintenant (le chiffre ou le statut qui le dit).",
         publications &&
-          "Pour une créatrice qui t'envoie le lien d'un post publié, propose l'appel `confirmer_publication` exact (créatrice, jour prévu, lien).",
+          "Pour un créateur qui t'envoie le lien d'un post publié, propose l'appel `confirmer_publication` exact (créateur, jour prévu, lien).",
         missions &&
           "Pour un post manqué, propose soit `replanifier_mission` (nouveau jour), soit `annuler_mission` — jamais les deux sans me demander.",
         REGLES,
@@ -258,10 +258,10 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
         `Relis la file Validation${qui ? ` de ${qui}` : ""} : ${nombre} vidéo(s) au plus, en commençant par celles qui doivent être validées pour demain.`,
         projetDe(args),
         `1. \`validation\`${qui ? ` (createatrice: « ${qui} »)` : ""} : la file à relire, dans son ordre.`,
-        "2. Pour chaque vidéo : `regarder_video` (créatrice + jour prévu) — si la transcription vient d'être lancée, rappelle-le une minute plus tard. Compare ce qui SE VOIT (texte incrusté présent, lisible, conforme ; cadrage vertical ; la fin) et ce qui SE DIT : `ditAuDebut` contre `hookAttendu`, `ditALaFin` contre `ctaAttendu` — l'idée, pas le mot à mot (la transcription est approximative).",
+        "2. Pour chaque vidéo : `regarder_video` (créateur + jour prévu) — si la transcription vient d'être lancée, rappelle-le une minute plus tard. Compare ce qui SE VOIT (texte incrusté présent, lisible, conforme ; cadrage vertical ; la fin) et ce qui SE DIT : `ditAuDebut` contre `hookAttendu`, `ditALaFin` contre `ctaAttendu` — l'idée, pas le mot à mot (la transcription est approximative).",
         "3. Rends un tableau : vidéo → verdict proposé (valider / refuser / à regarder par un humain) → la raison, avec l'instant de l'image qui la montre. Dans le doute, « à regarder par un humain », pas « valider ».",
         publications
-          ? "4. Pour chaque refus, rédige le motif adressé à la créatrice (tutoiement, concret : ce qui ne va pas et quoi refaire). Attends mon accord vidéo par vidéo, puis `valider_video` / `refuser_video` — rappelle avant que chacun envoie un email à la créatrice."
+          ? "4. Pour chaque refus, rédige le motif adressé au créateur (tutoiement, concret : ce qui ne va pas et quoi refaire). Attends mon accord vidéo par vidéo, puis `valider_video` / `refuser_video` — rappelle avant que chacun envoie un email au créateur."
           : "4. Cette connexion ne peut ni valider ni refuser : termine par le tableau et les motifs proposés, la décision se prend dans l'écran Validation (ou allume « Publications » dans Jarvia › Connecter Claude).",
         REGLES,
       ]);
@@ -277,19 +277,19 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
       return message(p.description, [
         `Prépare le planning de publication de la semaine du ${lundi} au ${dimanche}.`,
         projetDe(args),
-        qui ? `Seulement ces créatrices : ${qui}.` : "Toutes les créatrices actives (outil `createatrices`).",
+        qui ? `Seulement ces créateurs : ${qui}.` : "Tous les créateurs actifs (outil `createatrices`).",
         "1. État : `planning` (jours: 14) pour ce qui est déjà prévu cette semaine-là et les posts manqués ; " +
-          `\`ponctualite\` du ${quatreSemaines.du} au ${quatreSemaines.au} pour le rythme et la fiabilité de chacune.`,
+          `\`ponctualite\` du ${quatreSemaines.du} au ${quatreSemaines.au} pour le rythme et la fiabilité de chacun.`,
         args.campagne?.trim()
           ? `2. Campagne : « ${args.campagne.trim()} » — lis ses verdicts avec \`scripts\`.`
           : "2. Campagnes : `scripts` sans argument pour la liste, puis les campagnes actives — garde celles dont les hooks à pousser l'emportent.",
-        "3. Trous : pour chaque créatrice, les jours de la semaine sans mission. Son rythme = posts prévus sur les 4 dernières semaines ÷ 4 : dis-le, ne l'invente pas. Une créatrice sous 50 % à l'heure est programmée avec un avertissement, pas en silence.",
-        "4. Propose un tableau créatrice × jour (campagne, compte, plage horaire si elle en a l'habitude). Rien n'est écrit à ce stade.",
+        "3. Trous : pour chaque créateur, les jours de la semaine sans mission. Son rythme = posts prévus sur les 4 dernières semaines ÷ 4 : dis-le, ne l'invente pas. Un créateur sous 50 % à l'heure est programmé avec un avertissement, pas en silence.",
+        "4. Propose un tableau créateur × jour (campagne, compte, plage horaire s'il en a l'habitude). Rien n'est écrit à ce stade.",
         missions
-          ? "5. Pour chaque créatrice retenue, appelle `assigner_scripts` avec `simuler: true` et montre les scripts tirés. Signale une campagne à court de scripts."
+          ? "5. Pour chaque créateur retenu, appelle `assigner_scripts` avec `simuler: true` et montre les scripts tirés. Signale une campagne à court de scripts."
           : "5. Cette connexion ne peut pas assigner : termine par le plan, prêt à saisir dans Assignments, ou dépose chaque ligne avec `proposer` pour que l'équipe l'applique d'un clic (ou allume « Missions » pour elle dans Jarvia › Connecter Claude).",
         missions &&
-          "6. Attends mon accord, en bloc ou créatrice par créatrice. Rappelle AVANT que chaque créatrice assignée reçoit un email. Puis assigne (`assigner_scripts` sans `simuler`, avec `exclure` pour les scripts que j'écarte) et rends ce que la réponse dit avoir créé.",
+          "6. Attends mon accord, en bloc ou créateur par créateur. Rappelle AVANT que chaque créateur assigné reçoit un email. Puis assigne (`assigner_scripts` sans `simuler`, avec `exclure` pour les scripts que j'écarte) et rends ce que la réponse dit avoir créé.",
         REGLES,
       ]);
     }
@@ -305,7 +305,7 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
         `2. Contenu : \`vues\` (du/au, comparer: true), \`meilleurs_posts\` (du/au, limite: 10) puis les 5 pires (ordre: pires), et les verdicts \`scripts\` des campagnes actives.`,
         `3. Équipe : \`ponctualite\` (du/au) et \`paiements\`.`,
         `4. Clients : \`retention\` (cohorte du/au) et \`marches\` (du/au).`,
-        "Rends : 5 chiffres clés avec leur évolution ; ce qui a marché et ce qui a raté (posts, hooks, créatrices, marchés), chaque fois avec le chiffre ; puis 3 décisions pour le mois suivant, chacune justifiée par un chiffre du bilan.",
+        "Rends : 5 chiffres clés avec leur évolution ; ce qui a marché et ce qui a raté (posts, hooks, créateurs, marchés), chaque fois avec le chiffre ; puis 3 décisions pour le mois suivant, chacune justifiée par un chiffre du bilan.",
         "Les « clients » ne comptent pas la même population d'un outil à l'autre (voir les instructions du serveur) : ne les additionne ni ne les compare sans le dire. Si le mois n'est pas terminé, dis-le en tête.",
         REGLES,
       ]);
@@ -338,7 +338,7 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
         return message(p.description, [
           `Lis le verdict de l'expérience « ${experience} » (campagne « ${campagne} »).`,
           projetDe(args),
-          `1. \`experiences\` (experience: « ${experience} ») : verdict, p, vues à J+7 par créatrice.`,
+          `1. \`experiences\` (experience: « ${experience} ») : verdict, p, vues à J+7 par créateur.`,
           "2. Rends le verdict tel quel — « trop tôt » et « pas de gagnant démontré » sont des réponses, pas des échecs —, avec la date à laquelle relire si c'est trop tôt.",
           scripts
             ? "3. Si une gagnante est démontrée : propose de couper le(s) perdant(s) (`activer_briques`, actif: false) et, si la campagne est un labo, de graduer la gagnante (`graduer_hook`). Attends mon accord."
@@ -350,10 +350,10 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
         `Monte un test A/B de hooks sur la campagne « ${campagne} ».`,
         projetDe(args),
         `1. \`scripts\` (campagne: « ${campagne} ») : choisis 2 ou 3 hooks ACTIFS à départager — de préférence « en test », ou récents à fort signal ; jamais un hook « à couper ». Garde un flux et un cta qui marchent.`,
-        "2. `createatrices` et `ponctualite` (28 derniers jours) : retiens 6 à 10 créatrices actives et fiables (au moins 70 % à l'heure), d'un même pays et d'une même plateforme si possible. Avec 2 hooks, moins de 6 créatrices rend un verdict net improbable : dis-le.",
+        "2. `createatrices` et `ponctualite` (28 derniers jours) : retiens 6 à 10 créateurs actifs et fiables (au moins 70 % à l'heure), d'un même pays et d'une même plateforme si possible. Avec 2 hooks, moins de 6 créateurs rend un verdict net improbable : dis-le.",
         "3. `planning` (jours: 14) : autant de jours libres que de hooks, rapprochés.",
         missions
-          ? "4. `lancer_experience` avec `simuler: true` : montre le plan créatrice × jour × hook. Après mon accord — rappelle d'abord qu'un email part à chaque créatrice —, lance-le."
+          ? "4. `lancer_experience` avec `simuler: true` : montre le plan créateur × jour × hook. Après mon accord — rappelle d'abord qu'un email part à chaque créateur —, lance-le."
           : "4. Cette connexion ne peut pas créer de missions : dépose l'expérience avec `proposer` (outil lancer_experience) pour que l'équipe la lance d'un clic, ou allume « Missions » dans Jarvia › Connecter Claude.",
         "5. Dis quand relire le verdict (`experiences`) : à J+7 de la dernière publication.",
         REGLES,
@@ -383,11 +383,11 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
       return message(p.description, [
         `Rejoue les ${nombre} meilleurs posts des ${jours} derniers jours.`,
         projetDe(args),
-        `1. \`meilleurs_posts\` (du: ${decaler(aujourdhui, -jours)}, limite: ${nombre}, chauffe exclue) : pour chacun, pourquoi il a marché — hook, créatrice, compte, pays, vues par rapport aux autres posts de sa campagne.`,
-        "2. `createatrices` et `planning` (jours: 14) : pour chaque post, 1 ou 2 autres créatrices actives, d'un pays cohérent avec le post, et un jour libre chez elles.",
-        "3. Propose le tableau post → créatrice(s) → jour, en disant pour chacun si le texte d'origine doit être rejoué à l'identique (une brique a changé depuis) ou depuis les briques actuelles.",
+        `1. \`meilleurs_posts\` (du: ${decaler(aujourdhui, -jours)}, limite: ${nombre}, chauffe exclue) : pour chacun, pourquoi il a marché — hook, créateur, compte, pays, vues par rapport aux autres posts de sa campagne.`,
+        "2. `createatrices` et `planning` (jours: 14) : pour chaque post, 1 ou 2 autres créateurs actifs, d'un pays cohérent avec le post, et un jour libre chez eux.",
+        "3. Propose le tableau post → créateur(s) → jour, en disant pour chacun si le texte d'origine doit être rejoué à l'identique (une brique a changé depuis) ou depuis les briques actuelles.",
         missions
-          ? "4. Simule chaque rejeu (`rejouer_script` avec `simuler: true`), attends mon accord, rappelle que chaque créatrice reçoit un email, puis rejoue et rends ce qui a été créé."
+          ? "4. Simule chaque rejeu (`rejouer_script` avec `simuler: true`), attends mon accord, rappelle que chaque créateur reçoit un email, puis rejoue et rends ce qui a été créé."
           : "4. Cette connexion ne peut pas assigner : termine par le tableau, prêt à saisir avec « Rejouer ce script » (ou allume « Missions » dans Jarvia › Connecter Claude).",
         REGLES,
       ]);
@@ -412,14 +412,14 @@ export function promptsJarvia(ecrit: readonly string[], aujourdhui: string): Pro
       const jours = entier(args.jours, "jours", 7, 3, 31);
       const qui = args.createatrices?.trim();
       return message(p.description, [
-        `Écris le retour de la semaine à ${qui ? `ces créatrices : ${qui}` : "chaque créatrice active"} — les ${jours} derniers jours (du ${decaler(aujourdhui, -(jours - 1))} au ${aujourdhui}).`,
+        `Écris le retour de la semaine à ${qui ? `ces créateurs : ${qui}` : "chaque créateur actif"} — les ${jours} derniers jours (du ${decaler(aujourdhui, -(jours - 1))} au ${aujourdhui}).`,
         projetDe(args),
-        `1. ${qui ? "`createatrices` pour retrouver leurs noms exacts." : "`createatrices` : les actives."} Pour chacune, \`bilan_createatrice\` (du: ${decaler(aujourdhui, -(jours - 1))}, au: ${aujourdhui}). Saute celle qui a reçu un message il y a moins de 3 jours (\`prochainMessagePossibleLe\`) et celle qui n'avait rien de prévu ni de publié : dis-le dans le compte rendu.`,
-        "2. Pour chacune, un message dans SA langue (`langue`), en la tutoyant, qui commence par « Salut <prénom>, » : une réussite précise et chiffrée (son meilleur post, sa ponctualité, un progrès), UN point concret à travailler (une mission manquée ou hors date, un motif de refus qui revient, un hook qui ne prend pas) formulé comme un conseil, et ce qui l'attend dans les 7 jours. 4 à 8 lignes, paragraphes séparés par une ligne vide, pas de signature (l'email signe pour l'équipe). Un objet court et personnel.",
-        "3. Ce que tu ne fais jamais : parler d'une autre créatrice ou d'un classement, promettre ou parler d'argent, citer un chiffre qui n'est pas dans SON bilan, reprocher sans proposer quoi faire.",
+        `1. ${qui ? "`createatrices` pour retrouver leurs noms exacts." : "`createatrices` : les actifs."} Pour chacun, \`bilan_createatrice\` (du: ${decaler(aujourdhui, -(jours - 1))}, au: ${aujourdhui}). Saute celui qui a reçu un message il y a moins de 3 jours (\`prochainMessagePossibleLe\`) et celui qui n'avait rien de prévu ni de publié : dis-le dans le compte rendu.`,
+        "2. Pour chacun, un message dans SA langue (`langue`), en le tutoyant, qui commence par « Salut <prénom>, » : une réussite précise et chiffrée (son meilleur post, sa ponctualité, un progrès), UN point concret à travailler (une mission manquée ou hors date, un motif de refus qui revient, un hook qui ne prend pas) formulé comme un conseil, et ce qui l'attend dans les 7 jours. 4 à 8 lignes, paragraphes séparés par une ligne vide, pas de signature (l'email signe pour l'équipe). Un objet court et personnel.",
+        "3. Ce que tu ne fais jamais : parler d'un autre créateur ou d'un classement, promettre ou parler d'argent, citer un chiffre qui n'est pas dans SON bilan, reprocher sans proposer quoi faire.",
         messages
-          ? "4. Montre-moi tous les messages (créatrice → objet → texte). Après mon accord, message par message, `envoyer_message_createatrice` — rappelle d'abord que chacun part par EMAIL et ne se reprend pas."
-          : "4. Cette connexion ne peut pas écrire aux créatrices : dépose chaque message avec `proposer` (outil envoyer_message_createatrice, arguments createatrice/objet/message) pour que l'équipe l'envoie d'un clic, ou allume « Messages » dans Jarvia › Connecter Claude.",
+          ? "4. Montre-moi tous les messages (créateur → objet → texte). Après mon accord, message par message, `envoyer_message_createatrice` — rappelle d'abord que chacun part par EMAIL et ne se reprend pas."
+          : "4. Cette connexion ne peut pas écrire aux créateurs : dépose chaque message avec `proposer` (outil envoyer_message_createatrice, arguments createatrice/objet/message) pour que l'équipe l'envoie d'un clic, ou allume « Messages » dans Jarvia › Connecter Claude.",
         REGLES,
       ]);
     }
