@@ -155,9 +155,11 @@ export default function DashboardScreen() {
       : [];
 
   // PREMIERS PAS : sans mission, la liste (ou « Tout est prêt ») EST l'accueil.
+  // Le défi reste dessous : invitée à un défi avant sa première mission, c'est
+  // sa seule entrée vers lui (e2e/defis-bloc-createur).
   if (welcome && welcome.show !== null && list.length === 0) {
     return (
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-5xl space-y-7 lg:space-y-9">
         {welcome.show === "ready" ? (
           <WelcomeReady welcome={welcome} projectId={projectId} />
         ) : (
@@ -169,6 +171,7 @@ export default function DashboardScreen() {
             readOnly={readOnly}
           />
         )}
+        <ChallengeBanner />
       </div>
     );
   }
