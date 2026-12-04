@@ -4,6 +4,7 @@ import { createE2eClient, E2E_SECRET } from "./helpers/authed-client";
 import { createCreatorSession } from "./helpers/creator-client";
 import { availableTarget } from "./helpers/targets";
 import { createFormatWithRate } from "./helpers/formats";
+import type { Browser, Page } from "@playwright/test";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
@@ -12,6 +13,17 @@ if (!convexUrl) throw new Error("NEXT_PUBLIC_CONVEX_URL not set");
 const admin = createE2eClient(convexUrl);
 
 const DAY = 86_400_000;
+
+async function seConnecter(browser: Browser, email: string, password: string): Promise<Page> {
+  const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await ctx.newPage();
+  await page.goto("/login");
+  await page.getByLabel(/e-?mail/i).fill(email);
+  await page.getByLabel(/mot de passe/i).fill(password);
+  await page.getByRole("button", { name: /se connecter/i }).click();
+  await page.waitForURL("**/app", { timeout: 30_000 });
+  return page;
+}
 
 /**
  * CLASSEMENT DU PORTAIL LU DANS LE CACHE — il doit valoir le classement calculé.
@@ -27,7 +39,7 @@ const DAY = 86_400_000;
  * baisserait pas.
  */
 test.describe("Classement du portail — servi par le cache", () => {
-  test("le cache vaut le calcul direct, n'est réécrit que s'il change, et c'est lui qui est lu", async () => {
+  test("le cache vaut le calcul direct, n'est réécrit que s'il change, et c'est lui qui est lu", async ({ browser }) => {
     test.setTimeout(300_000);
     const ts = Date.now();
     const projectId = await admin.getProjectId();
@@ -101,16 +113,28 @@ test.describe("Classement du portail — servi par le cache", () => {
       vues: 21_413,
       likes: 3_021,
     });
-    await admin.mutation(api.creators.e2eSetPayAnchor, {
-      secret: E2E_SECRET,
-      creatorId: muette.creatorId,
-      firstPostAt: ts - 3 * DAY - 7_321_000,
-    });
+    // Quatre partenaires de plus, ancrées à 0 $ : avec la gagnante et la muette,
+    // au moins SIX classées — donc au moins une des nôtres hors du top 5.
+    const figurantes = [];
+    for (const i of [1, 2, 3, 4]) {
+      figurantes.push(
+        await createCreatorSession(convexUrl, {
+          name: `[E2E_TEST] Figurante ${i} cache ${ts}`,
+          email: `e2e-cache-classement-f${i}-${ts}@repackit.test`,
+          password: "classement-12345678",
+        }),
+      );
+    }
+    for (const c of [muette, ...figurantes]) {
+      await admin.mutation(api.creators.e2eSetPayAnchor, {
+        secret: E2E_SECRET,
+        creatorId: c.creatorId,
+        firstPostAt: ts - 3 * DAY - 7_321_000,
+      });
+    }
 
-    const miennes = <T extends { name: string }>(rows: T[]) =>
-      rows.filter((r) => r.name.includes(`cache ${ts}`));
     // Le rang dépend de TOUT le projet (d'autres specs y laissent des
-    // créatrices) : il est vérifié à part, sur la liste servie entière.
+    // créatrices) : il est vérifié à part.
     const sansRang = <T extends { rank: number }>(rows: T[]) =>
       rows.map((r) => ({ ...r, rank: undefined }));
 
@@ -129,36 +153,65 @@ test.describe("Classement du portail — servi par le cache", () => {
     );
     expect(second.changed).toBe(false);
 
-    // 3. ÉGALITÉ avec le calcul direct, du point de vue de la gagnante.
+    // 3. ÉGALITÉ avec le calcul direct, du point de vue de la gagnante : SA
+    //    ligne, telle que le portail la lui sert.
     const direct = await admin.query(api.payments.leaderboard, {});
     const servi = await gagnante.client.query(api.payments.projectLeaderboard, {
       projectId,
     });
-    // PRÉSENCE d'abord : sans elle, l'égalité passerait sur deux listes vides.
-    expect(miennes(servi)).toHaveLength(2);
-    const ligneGagnante = servi.find((r) => r.creatorId === gagnante.creatorId);
-    expect(ligneGagnante?.totalDue ?? 0).toBeGreaterThan(0);
-    expect(servi.filter((r) => r.isMe).map((r) => r.creatorId)).toEqual([
-      gagnante.creatorId,
-    ]);
-    expect(sansRang(miennes(servi))).toEqual(
+    // PRÉSENCE d'abord : sans elle, l'égalité passerait sur une ligne absente.
+    expect(servi.me?.creatorId).toBe(gagnante.creatorId);
+    const ligneGagnante = servi.me!;
+    expect(ligneGagnante.totalDue).toBeGreaterThan(0);
+    const { gapToAhead, ...sansEcart } = ligneGagnante;
+    expect(gapToAhead === null || gapToAhead >= 0).toBe(true);
+    expect(sansRang([sansEcart])).toEqual(
       sansRang(
-        miennes(direct).map((r) => ({
-          ...r,
-          isMe: r.creatorId === gagnante.creatorId,
-        })),
+        direct
+          .filter((r) => r.creatorId === gagnante.creatorId)
+          .map((r) => ({ ...r, isMe: true })),
       ),
     );
-    expect(servi.map((r) => r.rank)).toEqual(servi.map((_, i) => i + 1));
 
-    // Et du point de vue de l'autre : même classement, SA ligne marquée.
-    const vuParMuette = await muette.client.query(
-      api.payments.projectLeaderboard,
-      { projectId },
+    // JAMAIS TOUT LE CLASSEMENT (règle du 04/12/2026) : le portail ne sert
+    // que le top 5, SA ligne et le nombre de classées — rien d'autre.
+    expect(Object.keys(servi).sort()).toEqual(["me", "top", "total"]);
+    expect(servi.total).toBeGreaterThanOrEqual(6);
+    expect(servi.top.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5]);
+
+    // Chacune des nôtres : même classement, SA ligne marquée. Et la plus mal
+    // classée est hors du top 5 : elle a sa place, pas les lignes des autres.
+    const vues = [];
+    for (const c of [gagnante, muette, ...figurantes]) {
+      const b = await c.client.query(api.payments.projectLeaderboard, { projectId });
+      expect(b.me?.creatorId).toBe(c.creatorId);
+      expect(b.top.filter((r) => r.isMe).map((r) => r.creatorId)).toEqual(
+        b.me!.rank <= 5 ? [c.creatorId] : [],
+      );
+      vues.push({ c, b });
+    }
+    const { c: elle, b: horsTop } = vues.reduce((x, y) => (y.b.me!.rank > x.b.me!.rank ? y : x));
+    expect(horsTop.me!.rank).toBeGreaterThan(5);
+    expect(horsTop.top).toHaveLength(5);
+    expect(horsTop.top.map((r) => r.creatorId)).not.toContain(horsTop.me!.creatorId);
+    expect(horsTop.me!.gapToAhead).toBeGreaterThanOrEqual(0);
+
+    // À L'ÉCRAN (Gains) : sa place, les cinq premières, « … », puis SA ligne.
+    const page = await seConnecter(browser, elle.email, "classement-12345678");
+    await page.goto("/app/gains");
+    const carte = page.getByTestId("rank-card");
+    await expect(carte.getByTestId("rank-place")).toHaveText(
+      `${horsTop.me!.rank}e sur ${horsTop.total}`,
+      { timeout: 20_000 },
     );
-    expect(vuParMuette.filter((r) => r.isMe).map((r) => r.creatorId)).toEqual([
-      muette.creatorId,
-    ]);
+    const lignes = carte.getByTestId("rank-row");
+    await expect(lignes).toHaveCount(6);
+    await expect(lignes.nth(4)).toContainText(horsTop.top[4].name);
+    // « … » seulement s'il cache quelqu'un entre la 5e et elle.
+    await expect(carte.getByTestId("rank-gap")).toHaveCount(horsTop.me!.rank > 6 ? 1 : 0);
+    await expect(lignes.last()).toHaveAttribute("data-me", "true");
+    await expect(lignes.last()).toContainText(`${horsTop.me!.rank}`);
+    await page.context().close();
 
     // 4. LE CACHE EST LU : de nouvelles vues changent le calcul direct, pas ce
     //    que le portail sert — jusqu'au recalcul suivant.
@@ -176,7 +229,7 @@ test.describe("Classement du portail — servi par le cache", () => {
     expect(directApres!.totalDue).toBeGreaterThan(ligneGagnante!.totalDue);
     const perime = (
       await gagnante.client.query(api.payments.projectLeaderboard, { projectId })
-    ).find((r) => r.creatorId === gagnante.creatorId);
+    ).me;
     expect(perime!.totalDue).toBe(ligneGagnante!.totalDue);
 
     const troisieme = await admin.mutation(
@@ -186,7 +239,7 @@ test.describe("Classement du portail — servi par le cache", () => {
     expect(troisieme.changed).toBe(true);
     const frais = (
       await gagnante.client.query(api.payments.projectLeaderboard, { projectId })
-    ).find((r) => r.creatorId === gagnante.creatorId);
+    ).me;
     expect(frais!.totalDue).toBe(directApres!.totalDue);
   });
 });

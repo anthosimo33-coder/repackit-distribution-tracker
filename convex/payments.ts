@@ -53,6 +53,7 @@ import { ERR, err } from "./errorCodes";
 import type { Plateforme } from "./platforms";
 import { creatorPayCurrency } from "./creatorPayCurrency";
 import { payCurrencyFactor, resolvePayCurrency } from "./payCurrency";
+import { boardForCreator } from "./leaderboardView";
 
 /**
  * P8 — Paiements (accrual). LOGIQUE D'ARGENT : chaque montant crédité est
@@ -1749,11 +1750,13 @@ export const leaderboard = permissionQuery("payments.manage")({
 });
 
 /**
- * Leaderboard PORTAIL créateur — MÊME classement, exposé à la créatrice
- * (transparence assumée : gains de toutes visibles). Le wrapper `creatorQuery`
- * VÉRIFIE que l'appelant est bien créateur de `projectId` (requireCreator → rejet
- * cross-projet, aucune fuite d'un projet où elle n'est pas) et injecte
- * `ctx.creatorId` → `isMe` marque sa propre ligne. Même helper que la vue admin.
+ * Leaderboard PORTAIL créateur — MÊME classement que la vue admin, mais la
+ * créatrice n'en reçoit que le TOP 5, sa propre ligne, sa place et l'écart avec
+ * la place du dessus (`boardForCreator`, règle du 04/12/2026 : jamais tout le
+ * classement). Le wrapper `creatorQuery` VÉRIFIE que l'appelant est bien
+ * créateur de `projectId` (requireCreator → rejet cross-projet, aucune fuite
+ * d'un projet où elle n'est pas) et injecte `ctx.creatorId` → `isMe` marque sa
+ * propre ligne.
  *
  * LU DANS LE CACHE (`leaderboardCache`, recalculé toutes les 10 min — cf
  * convex/leaderboardCache.ts), pas recalculé : cette query est montée dans le
@@ -1768,11 +1771,8 @@ export const projectLeaderboard = creatorQuery({
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
       .first();
     if (!cached) {
-      return computeProjectLeaderboard(
-        ctx,
-        ctx.projectId,
-        Date.now(),
-        ctx.creatorId,
+      return boardForCreator(
+        await computeProjectLeaderboard(ctx, ctx.projectId, Date.now(), ctx.creatorId),
       );
     }
     // Une row en cache écrite AVANT les devises par barème n'en porte pas :
@@ -1781,17 +1781,19 @@ export const projectLeaderboard = creatorQuery({
       null,
       (await ctx.db.get(ctx.projectId))?.payCurrency,
     );
-    return cached.rows.map((r) => ({
-      creatorId: r.creatorId,
-      name: r.name,
-      rank: r.rank,
-      totalDue: r.totalDue,
-      currency: r.currency !== undefined ? r.currency : projectPay,
-      rate: r.rate ?? 1,
-      cycleStart: r.cycleStart,
-      cycleEnd: r.cycleEnd,
-      isMe: r.creatorId === ctx.creatorId,
-    }));
+    return boardForCreator(
+      cached.rows.map((r) => ({
+        creatorId: r.creatorId,
+        name: r.name,
+        rank: r.rank,
+        totalDue: r.totalDue,
+        currency: r.currency !== undefined ? r.currency : projectPay,
+        rate: r.rate ?? 1,
+        cycleStart: r.cycleStart,
+        cycleEnd: r.cycleEnd,
+        isMe: r.creatorId === ctx.creatorId,
+      })),
+    );
   },
 });
 

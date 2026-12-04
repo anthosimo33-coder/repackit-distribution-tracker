@@ -50,7 +50,7 @@ import { useTranslations } from "next-intl";
  *
  * ── LA MISE EN PAGE (axe 4, maquettes A1 et A3) ─────────────────────────────
  * Dans l'ordre de l'étape : l'étape, le jour et le hook en titre ; puis, À
- * TOURNER, le script (« Ton script » : hook en très gros, corps, fin), le texte
+ * TOURNER, le script (« Ton script » : hook, corps, fin), le texte
  * à l'écran, la consigne et la vidéo modèle, avec UN bouton fixé en bas,
  * « J'ai tourné — envoyer ma vidéo » (SendVideo). Une fois PUBLIÉE, la fiche
  * s'ouvre sur les vues et les gains de la vidéo (MissionResult) et le script se

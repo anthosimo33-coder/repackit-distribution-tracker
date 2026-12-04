@@ -790,8 +790,7 @@
         "title": "Clasificación del ciclo",
         "place": "{rank, selectordinal, other {#.º}} de {total}",
         "gap": "Te faltan {amount} para alcanzar el puesto de arriba.",
-        "first": "Vas en cabeza del ciclo.",
-        "seeAll": "Ver la clasificación"
+        "first": "Vas en cabeza del ciclo."
       },
       "nowLabel": "Por hacer ahora",
       "when": {

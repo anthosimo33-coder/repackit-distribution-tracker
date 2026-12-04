@@ -62,7 +62,9 @@ test.describe("Espace observé — toutes les pages montent", () => {
     // meurt et laisse Next rendre une page d'erreur n'a pas ce titre-là ; un
     // `getByRole("heading")` nu, lui, se contenterait de n'importe quoi.
     const routes = [
-      { chemin: "", nom: "dashboard", titre: /^Bonjour/ },
+      // Sans mission, l'accueil est la page de bienvenue (#581) ; « Bonjour »
+      // n'y passe qu'un instant, avant que ses données arrivent.
+      { chemin: "", nom: "dashboard", titre: /^(Bonjour|Bienvenue)/ },
       { chemin: "/missions", nom: "missions", titre: /^Mes missions$/ },
       { chemin: "/comptes", nom: "comptes", titre: /^Mes comptes$/ },
       { chemin: "/guide", nom: "guide", titre: /^Comment ça marche$/ },

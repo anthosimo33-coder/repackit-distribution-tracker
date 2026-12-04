@@ -21,7 +21,7 @@ const VIDEO = "e2e/fixtures/video-7s4.mp4";
  * LA FICHE EN MODE TOURNAGE (axe 4, maquettes A1, A2, A3).
  *
  *  - A1 : la fiche s'ouvre sur l'étape, le jour et le hook ; puis « Ton script »
- *    (hook en très gros, corps, fin), le texte à l'écran, la consigne, la vidéo
+ *    (hook, corps, fin, tous en texte de lecture), le texte à l'écran, la consigne, la vidéo
  *    modèle, et UN bouton « J'ai tourné — envoyer ma vidéo ». Plus de
  *    « Je commence ».
  *  - A2 : le bouton ouvre la galerie ; la vidéo part dès qu'elle est choisie,
@@ -147,9 +147,16 @@ test.describe("Fiche mission — le mode tournage (axe 4)", () => {
     await expect(parts.nth(1)).toContainText(FLUX);
     await expect(parts.nth(2)).toContainText("Fin");
     await expect(parts.nth(2)).toContainText(CTA);
-    // Le hook se lit en très gros, le reste en texte de lecture.
-    const tailleHook = await parts.nth(0).locator("p").last().evaluate((e) => getComputedStyle(e).fontSize);
-    expect(tailleHook).toBe("26px");
+    // Tout le script en texte de lecture : le hook à la taille du corps, pas en gras.
+    const style = (i: number) =>
+      parts
+        .nth(i)
+        .locator("p")
+        .last()
+        .evaluate((e) => ({ taille: getComputedStyle(e).fontSize, graisse: getComputedStyle(e).fontWeight }));
+    const [hook, corps] = [await style(0), await style(1)];
+    expect(hook).toEqual(corps);
+    expect(hook).toEqual({ taille: "18px", graisse: "400" });
 
     const overlay = page.getByTestId("mission-overlay");
     await expect(overlay).toContainText("Texte à l'écran");

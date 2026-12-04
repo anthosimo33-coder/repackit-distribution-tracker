@@ -11,7 +11,7 @@ import { computeMonthlyPayout, type PayoutItem, type PricingSnapshot } from "./p
 import * as convexPricing from "../convex/pricing";
 import { cycleCurrencyOf } from "../convex/payments";
 import { regrouperPaiements, type LignePaiement } from "../convex/paymentsView";
-import { leaderboardWindow, type RankedEntry } from "./leaderboard-window";
+import { boardForCreator, type RankedEntry } from "../convex/leaderboardView";
 import { emailAmount } from "../convex/emailMessages";
 import { formatMoneyByCurrency } from "./money-by-currency";
 
@@ -375,20 +375,20 @@ describe("regrouperPaiements — un virement par créatrice ET par devise", () =
 
 // ─── Classement : l'écart se lit dans TA devise ─────────────────────────────
 
-describe("leaderboardWindow — écart entre deux devises", () => {
+describe("boardForCreator — écart entre deux devises", () => {
   const entries: RankedEntry[] = [
     { creatorId: "k57a", name: "Sofia Benali", rank: 1, totalDue: 251.25, isMe: false, rate: 1 },
     { creatorId: "k57b", name: "Marie Lefèvre", rank: 2, totalDue: 165.9, isMe: true, rate: 1 / 0.86 },
   ];
 
   it("251,25 $ devant 165,90 € : l'écart est de 50,17 €, pas de 85,35", () => {
-    const w = leaderboardWindow(entries)!;
+    const w = boardForCreator(entries).me!;
     // 251,25 $ = 216,075 € ; 216,075 − 165,90 = 50,175 → 50,17 €.
     expect(w.gapToAhead).toBe(50.17);
   });
 
   it("sans taux (tout le monde dans la même devise) : la soustraction d'avant", () => {
-    const w = leaderboardWindow(entries.map((e) => ({ ...e, rate: undefined })))!;
+    const w = boardForCreator(entries.map((e) => ({ ...e, rate: undefined }))).me!;
     expect(w.gapToAhead).toBe(85.35);
   });
 });

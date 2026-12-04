@@ -114,7 +114,7 @@ export default function GainsScreen() {
           <PayoutsBlock past={past} />
           <VictoriesCard />
           <TiersCard />
-          <RankCard variant="full" />
+          <RankCard />
           <ViewsPulseCard />
         </div>
       </div>

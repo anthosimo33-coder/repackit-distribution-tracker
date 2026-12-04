@@ -35,7 +35,6 @@ import {
 } from "@/lib/creator-mission-step";
 import { needsPaymentInfo } from "@/lib/creator-payment";
 import { welcomeState, type Welcome } from "@/lib/creator-welcome";
-import { leaderboardWindow } from "@/lib/leaderboard-window";
 import { formatMoney } from "@/lib/format-rate";
 import { HomeSkeleton } from "@/components/portal/skeletons";
 import { useIsDesktop } from "@/components/portal/use-is-desktop";
@@ -758,7 +757,7 @@ function CycleLine() {
   const cycle =
     payments.find((p) => now >= p.cycleStart && now < p.cycleEnd) ?? payments[0] ?? null;
   const due = cycle?.totalDue ?? 0;
-  const w = board ? leaderboardWindow(board, 1) : null;
+  const me = board?.me ?? null;
   return (
     <Link
       href={portalHref(base, "/gains")}
@@ -768,10 +767,10 @@ function CycleLine() {
       <span className="flex-1 text-[15px] font-semibold text-slate-700">{t("gainsTitle")}</span>
       <span className="text-[17px] font-bold tabular-nums">
         <span data-testid="dashboard-due">{formatMoney(due, current.payCurrency, loc)}</span>
-        {w && (
+        {me && board && (
           <span data-testid="rank-place">
             {" · "}
-            {t("rank.place", { rank: w.me.rank, total: w.total })}
+            {t("rank.place", { rank: me.rank, total: board.total })}
           </span>
         )}
       </span>

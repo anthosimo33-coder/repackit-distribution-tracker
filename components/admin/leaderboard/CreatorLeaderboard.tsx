@@ -17,10 +17,10 @@ import { useTranslations } from "next-intl";
  * Leaderboard des créateurs d'un projet — podium top 3 + liste (rang 4+), classés
  * sur les gains (`totalDue`) du cycle J+30 EN COURS de chaque créateur.
  *
- * `LeaderboardSection` est PRÉSENTATIONNEL (prend `data`) → réutilisé par la vue
- * admin (`CreatorLeaderboard`, source `api.payments.leaderboard`) ET par le portail
- * créateur (source `api.payments.projectLeaderboard`, cf components/portal). Le
- * `rank` et le `isMe` viennent du serveur (même shape pour les deux sources).
+ * `LeaderboardSection` est PRÉSENTATIONNEL (prend `data`) → utilisé par la vue
+ * admin (`CreatorLeaderboard`, source `api.payments.leaderboard`). Le portail
+ * créateur ne l'utilise plus : la créatrice ne reçoit que le top 5 et sa ligne
+ * (cf convex/leaderboardView). Le `rank` et le `isMe` viennent du serveur.
  *
  * Accent : token `primary` (piloté par projet via AccentStyle) — JAMAIS de hex en
  * dur. Médailles or/argent/bronze (amber/slate/orange) FIXES, indépendantes de
