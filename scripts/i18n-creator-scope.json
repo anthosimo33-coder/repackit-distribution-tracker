@@ -157,8 +157,6 @@
     "convex/facebookApify.ts",
     "convex/hookLibre.ts",
     "convex/locales.ts",
-    "convex/missionHook.ts",
-    "convex/missionLabel.ts",
     "convex/moneyFormat.ts",
     "convex/payWindow.ts",
     "convex/platforms.ts",
