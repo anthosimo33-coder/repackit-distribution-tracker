@@ -31,6 +31,7 @@ import {
   emailDate,
   emailAmount,
   teamMessageCopy,
+  missionReplyEmailCopy,
 } from "./emailMessages";
 import { messageVersHtml } from "./messageEquipe";
 import {
@@ -651,6 +652,41 @@ export const sendTeamMessage = internalAction({
       cta: { label: teamMessageCopy(d.locale).ctaLabel, url: `${cfg.appBaseUrl}/app` },
     });
     return deliver(cfg, "message de l'équipe", d.email, d.objet, html);
+  },
+});
+
+/**
+ * RÉPONSE DE L'ÉQUIPE sur le fil d'une mission (axe 6) — planifiée par
+ * `missionThread.addTeamReply`. Le message cité tel quel (texte brut échappé),
+ * le bouton ouvre le fil de la mission. Mêmes gardes que les autres e-mails.
+ */
+export const sendMissionReply = internalAction({
+  args: { messageId: v.id("missionMessages") },
+  handler: async (ctx, { messageId }): Promise<Outcome> => {
+    const cfg = emailConfig();
+    if (!cfg) return warnDisabled("réponse sur une mission");
+    const d = await ctx.runQuery(internal.missionThread.getMessageForNotify, { messageId });
+    if (!d || !d.email) return { ok: false, reason: "not-found" };
+    if (isNonNotifiableRecipient(d.email, d.creatorName)) {
+      return { ok: false, reason: "test-recipient" };
+    }
+    const copy = missionReplyEmailCopy(d.locale);
+    const subject = copy.subject(d.author);
+    const hook = d.hook === null ? null : `<strong>« ${escapeHtml(d.hook)} »</strong>`;
+    const html = renderEmail({
+      title: subject,
+      bodyHtml:
+        p(copy.greeting(escapeHtml(d.creatorName))) +
+        p(copy.intro(hook)) +
+        `<blockquote style="margin:0 0 12px;padding:10px 14px;border-left:3px solid #cbd5e1;background:#f8fafc;color:#334155;white-space:pre-wrap">${escapeHtml(
+          d.text,
+        )}</blockquote>`,
+      cta: {
+        label: copy.ctaLabel,
+        url: `${cfg.appBaseUrl}/app/assignments/${d.assignmentId}/fil`,
+      },
+    });
+    return deliver(cfg, "réponse sur une mission", d.email, subject, html);
   },
 });
 

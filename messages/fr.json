@@ -493,7 +493,6 @@
         "toPublish": "Vidéo validée — le créateur doit publier puis coller les URLs.",
         "toPublishNoReview": "Publie sans validation — le créateur doit publier le jour prévu puis coller les URLs."
       },
-      "redoTitle": "Vidéo à refaire",
       "wrongLink": "Ce lien n'est pas un lien {platform}.",
       "managedBadge2": "Géré par l'équipe",
       "sentAwaiting": "Vidéo envoyée — en attente de validation par l'admin.",
@@ -1036,6 +1035,30 @@
       "windowClosed": "Plus de 30 jours : {views} vues suivies en plus, sans gain.",
       "viewsWord": "vues",
       "earned": "{gain} gagnés"
+    },
+    "thread": {
+      "aria": "Avec l'équipe",
+      "team": "{name} · l'équipe {project}",
+      "teamOnly": "L'équipe {project}",
+      "yesterday": "hier",
+      "yesterdayCap": "Hier",
+      "today": "Aujourd'hui",
+      "quickAria": "Réponses rapides",
+      "quick": {
+        "redo": "Ok, je la refais",
+        "sameText": "Même texte ?",
+        "thanks": "Merci !",
+        "sent": "C'est envoyé"
+      },
+      "placeholder": "Écrire à l'équipe",
+      "send": "Envoyer",
+      "sendFailed": "Message non envoyé. Réessaie.",
+      "back": "Retour à la mission",
+      "messagesAria": "Messages",
+      "empty": "Écris à l'équipe à propos de cette mission.",
+      "redoAria": "Pour refaire",
+      "yourScript": "Ton script",
+      "refusedVideo": "Ta vidéo refusée"
     }
   },
   "status": {
@@ -1693,7 +1716,9 @@
     "ERR_RADAR_APP_ALREADY_FOLLOWED": "L'app « {name} » est déjà suivie.",
     "ERR_RADAR_APP_PATTERN_TAKEN": "Le motif « {pattern} » est déjà dans ceux de « {name} », une app suivie : choisis-en un plus précis, ou ajoute le compte à cette app.",
     "ERR_RADAR_APP_NOT_FOUND": "App introuvable.",
-    "ERR_RADAR_TRACKED_FULL": "Déjà {max} comptes suivis : mets-en en pause d'abord."
+    "ERR_RADAR_TRACKED_FULL": "Déjà {max} comptes suivis : mets-en en pause d'abord.",
+    "ERR_MISSION_MESSAGE_INVALID": "Un message de 1 à {max} caractères.",
+    "ERR_MISSION_MESSAGE_TOO_MANY": "Pas plus de {max} messages en 10 minutes sur une mission. Réessaie un peu plus tard."
   },
   "calendar": {
     "weekday": {

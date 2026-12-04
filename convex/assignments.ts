@@ -79,6 +79,7 @@ import { hasSubmittedVideo } from "./assignmentVideo";
 import { archiveSubmittedVideo } from "./deletedVideos";
 import { poserVideoSoumise } from "./videoSubmission";
 import { enregistrerDecision, supprimerDecisionsDe } from "./videoReviews";
+import { addRejectionMessage, deleteThreadOf } from "./missionThread";
 import { buildZoneMap } from "./creatorDay";
 import { creatorZoneOnly } from "./creatorTimezone";
 import { ERR, err } from "./errorCodes";
@@ -1460,11 +1461,12 @@ export async function archiveAndDeleteAssignment(
   await ctx.db.delete(a._id);
 }
 
-/** Les traces de la mission partent avec elle : abandons (`assignmentStatusEvents`)
- *  et décisions de la Validation (`videoReviews`). */
+/** Les traces de la mission partent avec elle : abandons (`assignmentStatusEvents`),
+ *  décisions de la Validation (`videoReviews`) et son fil (`missionMessages`). */
 async function deleteStatusEvents(ctx: MutationCtx, id: Id<"assignments">): Promise<void> {
   for (const e of await statusEventsOf(ctx, id)) await ctx.db.delete(e._id);
   await supprimerDecisionsDe(ctx, id);
+  await deleteThreadOf(ctx, id);
 }
 
 /**
@@ -2238,6 +2240,8 @@ export async function reviewVideoRejectCore(
     throw err(ERR.REJECTION_REASON_REQUIRED, "Un motif de refus est requis.");
   }
   await enregistrerDecision(ctx, a, "rejected", { userId: ctx.userId, via: opts.via });
+  // Le motif est le premier message de l'équipe sur le fil de la mission.
+  await addRejectionMessage(ctx, a, fb, { userId: ctx.userId, via: opts.via });
   await ctx.db.patch(id, {
     status: "video_rejected",
     videoReviewFeedback: fb,

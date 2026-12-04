@@ -180,6 +180,20 @@ export function useMyMissionResult(
   return va ? asAdmin : mine;
 }
 
+/** Le fil d'une mission (axe 6). View-as → getMissionThreadAsAdmin (lecture). */
+export function useMyMissionThread(
+  projectId: Id<"projects">,
+  id: Id<"assignments">,
+) {
+  const va = useViewAs();
+  const mine = useQuery(api.missionThread.getMyMissionThread, va ? "skip" : { projectId, id });
+  const asAdmin = useQuery(
+    api.missionThread.getMissionThreadAsAdmin,
+    va ? { projectId, creatorId: va.creatorId, id } : "skip",
+  );
+  return va ? asAdmin : mine;
+}
+
 /** Récap vidéos du mois (Snytch). View-as → getVideoStatsAsAdmin. */
 export function useMyVideoStats(projectId: Id<"projects">) {
   const va = useViewAs();

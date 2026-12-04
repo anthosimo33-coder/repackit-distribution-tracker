@@ -493,7 +493,6 @@
         "toPublish": "Video approved — the creator has to publish it, then paste the URLs.",
         "toPublishNoReview": "Publishes without review — the creator has to publish on the planned day, then paste the URLs."
       },
-      "redoTitle": "Video to redo",
       "wrongLink": "This isn't a {platform} link.",
       "managedBadge2": "Managed by the team",
       "sentAwaiting": "Video sent — waiting for the admin to approve it.",
@@ -1036,6 +1035,30 @@
       "windowClosed": "Past 30 days: {views} more views tracked, not paid.",
       "viewsWord": "views",
       "earned": "{gain} earned"
+    },
+    "thread": {
+      "aria": "With the team",
+      "team": "{name} · the {project} team",
+      "teamOnly": "The {project} team",
+      "yesterday": "yesterday",
+      "yesterdayCap": "Yesterday",
+      "today": "Today",
+      "quickAria": "Quick replies",
+      "quick": {
+        "redo": "OK, I'll redo it",
+        "sameText": "Same script?",
+        "thanks": "Thanks!",
+        "sent": "It's sent"
+      },
+      "placeholder": "Write to the team",
+      "send": "Send",
+      "sendFailed": "Message not sent. Try again.",
+      "back": "Back to the assignment",
+      "messagesAria": "Messages",
+      "empty": "Write to the team about this assignment.",
+      "redoAria": "To redo it",
+      "yourScript": "Your script",
+      "refusedVideo": "Your rejected video"
     }
   },
   "status": {
@@ -1693,7 +1716,9 @@
     "ERR_RADAR_APP_ALREADY_FOLLOWED": "The app “{name}” is already tracked.",
     "ERR_RADAR_APP_PATTERN_TAKEN": "The pattern “{pattern}” is already part of “{name}”, a tracked app: pick a more specific one, or add the account to that app.",
     "ERR_RADAR_APP_NOT_FOUND": "App not found.",
-    "ERR_RADAR_TRACKED_FULL": "Already {max} tracked accounts: pause some first."
+    "ERR_RADAR_TRACKED_FULL": "Already {max} tracked accounts: pause some first.",
+    "ERR_MISSION_MESSAGE_INVALID": "A message of 1 to {max} characters.",
+    "ERR_MISSION_MESSAGE_TOO_MANY": "No more than {max} messages in 10 minutes on one assignment. Try again a bit later."
   },
   "calendar": {
     "weekday": {

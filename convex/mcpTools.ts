@@ -106,6 +106,7 @@ import { appelerPropositions, NOMS_PROPOSITIONS, OUTILS_PROPOSITIONS } from "./m
 import { appelerExperiences, NOMS_EXPERIENCES_LECTURE, OUTIL_EXPERIENCES } from "./mcpExperiences";
 import { appelerReseaux, appelerSignaux, NOMS_RESEAUX, NOMS_SIGNAUX, OUTIL_RESEAUX, OUTIL_SIGNAUX } from "./mcpSignaux";
 import { appelerBilan, NOMS_BILAN, OUTIL_BILAN } from "./mcpCoach";
+import { appelerFils, NOMS_FILS, OUTIL_FILS } from "./mcpFilMission";
 import { appelerConversationsLecture, NOMS_CONVERSATIONS_LECTURE, OUTILS_CONVERSATIONS_LECTURE } from "./mcpConversations";
 import { appelerScenariosLecture, conversationDeMissionMcp, NOMS_SCENARIOS_LECTURE, OUTILS_SCENARIOS_LECTURE } from "./mcpScenarios";
 import { appelerTournagesLecture, NOMS_TOURNAGE_LECTURE, OUTILS_TOURNAGE_LECTURE } from "./mcpTournage";
@@ -1832,6 +1833,7 @@ export function jarviaServer(
       OUTIL_SIGNAUX,
       OUTIL_RESEAUX,
       OUTIL_BILAN,
+      OUTIL_FILS,
       ...OUTILS_CONVERSATIONS_LECTURE,
       ...OUTILS_SCENARIOS_LECTURE,
       ...OUTILS_TOURNAGE_LECTURE,
@@ -1864,6 +1866,9 @@ export function jarviaServer(
       }
       if (NOMS_BILAN.has(name)) {
         return appelerBilan(ctx, args, ids, projet.slug, lire);
+      }
+      if (NOMS_FILS.has(name)) {
+        return appelerFils(ctx, args, ids, projet.slug, lire);
       }
       if (NOMS_CONVERSATIONS_LECTURE.has(name)) {
         return appelerConversationsLecture(ctx, name, args, ids, projet.slug, lire);

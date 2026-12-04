@@ -84,28 +84,13 @@ export function AssignmentActions({
   // le fait). Rendu en LECTURE seule + marqueur, quel que soit readOnly.
   const managed = assignment.managedByAdmin === true;
 
-  const streamUid = assignment.submittedVideoStreamUid;
-  const streamStatus = assignment.submittedVideoStreamStatus;
-  const myVideoPreview =
-    streamUid && (streamStatus === "ready" || streamStatus === "processing") ? (
-      // Cloudflare Stream a transcodé ta vidéo → tu la revois lisible (HEVC
-      // inclus), même si ton .mov ne s'ouvrait pas dans le navigateur.
-      <StreamPlayer
-        uid={streamUid}
-        status={streamStatus}
-        title={t("assignment.myVideo")}
-      />
-    ) : assignment.submittedVideoStorageId && submittedVideoUrl !== undefined ? (
-      <VideoExample
-        example={{
-          kind: "file",
-          storageId: assignment.submittedVideoStorageId,
-          title: t("assignment.myVideo"),
-          mimeType: submittedVideoMimeType ?? "video/mp4",
-          url: submittedVideoUrl ?? null,
-        }}
-      />
-    ) : null;
+  const myVideoPreview = (
+    <MyVideoPreview
+      assignment={assignment}
+      submittedVideoUrl={submittedVideoUrl}
+      submittedVideoMimeType={submittedVideoMimeType}
+    />
+  );
 
   // ── Compte GÉRÉ par l'équipe (LECTURE SEULE + marqueur) ─────────────────────
   // La créatrice SUIT sa vidéo (script au-dessus, post + perfs dans « Mes
@@ -166,17 +151,10 @@ export function AssignmentActions({
             {myVideoPreview}
           </>
         )}
+        {/* À refaire : le motif est dans le fil et la vidéo refusée sous sa
+            ligne, sur la fiche (axe 6, A1). */}
         {s === "video_rejected" && (
-          <>
-            {assignment.videoReviewFeedback && (
-              <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-                <p className="font-semibold">{t("assignment.redoTitle")}</p>
-                <p>{assignment.videoReviewFeedback}</p>
-              </div>
-            )}
-            {myVideoPreview}
-            <ReadOnlyState tone="slate" label={t("assignment.ro.resubmit")} />
-          </>
+          <ReadOnlyState tone="slate" label={t("assignment.ro.resubmit")} />
         )}
         {s === "to_publish" && (
           <>
@@ -250,24 +228,17 @@ export function AssignmentActions({
     );
   }
 
-  // ── video_rejected → feedback + re-upload ──────────────────────────────────
+  // ── video_rejected → renvoyer ──────────────────────────────────────────────
+  // Le motif est le premier message du fil et la vidéo refusée a sa ligne sur
+  // la fiche (axe 6, A1) : reste le bouton fixe.
   if (s === "video_rejected") {
     return (
-      <div className="space-y-3">
-        {assignment.videoReviewFeedback && (
-          <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-            <p className="font-semibold">{t("assignment.redoTitle")}</p>
-            <p>{assignment.videoReviewFeedback}</p>
-          </div>
-        )}
-        {myVideoPreview}
-        <SendVideo
-          projectId={projectId}
-          assignmentId={assignment._id}
-          label={t("assignment.resendShot")}
-          startFirst={false}
-        />
-      </div>
+      <SendVideo
+        projectId={projectId}
+        assignmentId={assignment._id}
+        label={t("assignment.resendShot")}
+        startFirst={false}
+      />
     );
   }
 
@@ -329,4 +300,40 @@ function ReadOnlyState({
       {label}
     </div>
   );
+}
+
+/**
+ * La vidéo envoyée par la créatrice (Cloudflare Stream, sinon le fichier) — la
+ * revue en attente, et « Ta vidéo refusée » sur la fiche à refaire (axe 6, A1).
+ * Rien tant qu'aucune vidéo n'est lisible.
+ */
+export function MyVideoPreview({
+  assignment,
+  submittedVideoUrl,
+  submittedVideoMimeType,
+}: {
+  assignment: Doc<"assignments">;
+  submittedVideoUrl?: string | null;
+  submittedVideoMimeType?: string | null;
+}) {
+  const t = useTranslations("portal");
+  const streamUid = assignment.submittedVideoStreamUid;
+  const streamStatus = assignment.submittedVideoStreamStatus;
+  if (streamUid && (streamStatus === "ready" || streamStatus === "processing")) {
+    return <StreamPlayer uid={streamUid} status={streamStatus} title={t("assignment.myVideo")} />;
+  }
+  if (assignment.submittedVideoStorageId && submittedVideoUrl !== undefined) {
+    return (
+      <VideoExample
+        example={{
+          kind: "file",
+          storageId: assignment.submittedVideoStorageId,
+          title: t("assignment.myVideo"),
+          mimeType: submittedVideoMimeType ?? "video/mp4",
+          url: submittedVideoUrl ?? null,
+        }}
+      />
+    );
+  }
+  return null;
 }
