@@ -126,7 +126,7 @@ export function HomeNav({ labels }: { labels: HomeNavLabels }) {
                 scrolled && "lg:size-[26px]!",
               )}
             />
-            <span className={cn(styles.display, "text-sm font-bold tracking-[.14em]")}>
+            <span className={cn(styles.display, "text-sm tracking-[.14em]!")}>
               {/* i18n-exempt: nom de la marque — ne se traduit pas. */}
               JARVIA
             </span>
@@ -373,7 +373,7 @@ function MobileMenu({
         <div className="-mr-[13px] flex h-11 items-center justify-between">
           <Link href="/" aria-label={labels.home} onClick={() => onClose(false)} className={cn(FOCUS, "flex items-center gap-[9px] rounded-full text-[#f4f4f5]")}>
             <BrandMark size={28} className="rounded-[7px] border border-white/10" />
-            <span className={cn(styles.display, "text-sm font-bold tracking-[.14em]")}>
+            <span className={cn(styles.display, "text-sm tracking-[.14em]!")}>
               {/* i18n-exempt: nom de la marque — ne se traduit pas. */}
               JARVIA
             </span>
@@ -398,7 +398,7 @@ function MobileMenu({
               className={cn(
                 FOCUS,
                 styles.display,
-                "flex h-16 items-center justify-between text-[30px] leading-none font-bold text-[#f4f4f5]",
+                "flex h-16 items-center justify-between text-[30px] leading-none text-[#f4f4f5]",
                 i < SECTIONS.length - 1 && "border-b border-white/[.08]",
               )}
             >

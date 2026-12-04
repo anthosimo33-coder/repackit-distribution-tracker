@@ -545,7 +545,7 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         </div>
         <div
           aria-hidden
-          className={cn(styles.display, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em] md:-mx-5 md:text-[330px]")}
+          className={cn(styles.display, "-mx-2 mt-6 -mb-1 text-center text-[31vw] leading-[.78] tracking-[-.06em]! md:-mx-5 md:text-[330px]")}
         >
           {/* i18n-exempt: mot-marque décoratif, ne se traduit pas. */}
           Jarvia

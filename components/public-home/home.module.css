@@ -14,14 +14,27 @@
   --section-y: clamp(5rem, 3rem + 9vw, 10rem);
 }
 
+/* Les familles passent par les VARIABLES de next/font, jamais par leur nom :
+   next/font/local enregistre la police sous un nom à lui (« clashDisplay »),
+   et un nom écrit à la main ne charge rien — les titres sont restés en
+   Helvetica jusqu'au 04/12/2026. Les variables sont posées sur la racine de
+   la page (PublicHome). */
 .display {
-  font-family: "Clash Display", sans-serif;
+  font-family: var(--font-clash), sans-serif;
   font-weight: 600;
-  letter-spacing: -0.045em;
+  /* Approche optique réglée pour Clash : nulle jusqu'à 24 px (en dessous,
+     resserrer mange les espaces entre les mots), puis de plus en plus serrée
+     jusqu'à -0.03em sur les grands titres — les valeurs de /login (-0.01em à
+     ~25 px, -0.03em à 92 px). `1em` = la taille du titre lui-même.
+     Règle hors couche : elle bat les classes `tracking-*` de Tailwind — pour
+     la changer sur un titre, il faut une classe forcée (`tracking-[.14em]!`). */
+  letter-spacing: clamp(-0.03em, calc((24px - 1em) * 0.035), 0px);
+  /* Lignes équilibrées : jamais un « ? » ou un mot seul sur la dernière. */
+  text-wrap: balance;
 }
 
 .mono {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: var(--font-plex), ui-monospace, monospace;
   font-weight: 500;
   font-size: 0.75rem;
   letter-spacing: 0.08em;
