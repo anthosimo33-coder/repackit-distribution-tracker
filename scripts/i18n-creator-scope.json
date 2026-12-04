@@ -112,6 +112,7 @@
     "components/public-home/EntranceGate.tsx",
     "components/public-home/HeroDiamond.tsx",
     "components/public-home/HomeNav.tsx",
+    "components/public-home/PaidWall.tsx",
     "components/public-home/PublicHome.tsx",
     "components/public-home/Reveal.tsx",
     "components/public-home/ShowcaseFigures.tsx",
@@ -217,9 +218,20 @@
     "lib/video-tracking.ts",
     "lib/view-as.ts",
     "lib/warmup.ts",
-    "public/landing/captures/creator-gains-mobile.png",
-    "public/landing/captures/creator-script-mobile.png",
-    "public/landing/captures/creator-today-desktop.png",
-    "public/landing/captures/creator-today-mobile.png"
+    "public/landing/paiements/pay-juliette-1008.webp",
+    "public/landing/paiements/pay-juliette-400.webp",
+    "public/landing/paiements/pay-kelly-335.webp",
+    "public/landing/paiements/pay-kelly-342.webp",
+    "public/landing/paiements/pay-kelly-956.webp",
+    "public/landing/paiements/pay-liste-virements.webp",
+    "public/landing/paiements/pay-lorena-1080.webp",
+    "public/landing/paiements/pay-quentin-320.webp",
+    "public/landing/paiements/pay-regle-1.webp",
+    "public/landing/paiements/pay-regle-2.webp",
+    "public/landing/paiements/pay-sarah-760.webp",
+    "public/landing/videos/juliette-78k.jpg",
+    "public/landing/videos/kelly-582k.jpg",
+    "public/landing/videos/lorena-168k.jpg",
+    "public/landing/videos/sarah-121k.jpg"
   ]
 }

@@ -1842,16 +1842,36 @@
         "body": "Fixo, CPM e bônus: você vê o que tem a receber, ciclo a ciclo, e o próximo nível a desbloquear."
       }
     },
-    "space": {
-      "label": "Seu espaço",
-      "title1": "Cada missão. Cada post.",
-      "title2": "Um só espaço.",
-      "body": "O que você vê ao entrar: sua próxima ação, as missões seguintes e como estão seus ganhos.",
-      "caption": "Captura real do espaço de criadores · dados de demonstração",
-      "altDesktop": "Tela Hoje do espaço de criadores, no computador",
-      "altScript": "Uma missão com o roteiro, no celular",
-      "altGains": "Tela de ganhos, no celular",
-      "altToday": "Tela Hoje do espaço de criadores, no celular"
+    "paid": {
+      "label": "Pagamentos reais",
+      "title": "O que elas receberam.",
+      "body": "Pagamentos que nossas criadoras receberam, em print. Desfocamos os sobrenomes e os IBAN, nada mais.",
+      "wallLabel": "Prints de pagamentos",
+      "listCaption": "Jarvia · aba Pagamentos",
+      "altPayment": "Pagamento de {amount} para {name}, em {date}",
+      "altStatement": "Extrato bancário: dois pagamentos a criadoras",
+      "altList": "Aba Pagamentos da Jarvia: pagamentos quitados às criadoras",
+      "student": "estudante",
+      "studentAge": "{age} anos · estudante",
+      "period": {
+        "first": "o primeiro mês dela",
+        "second": "o segundo mês dela",
+        "september": "em setembro"
+      },
+      "facts": {
+        "delay": {
+          "title": "Dia 30",
+          "body": "Seu primeiro pagamento cai 30 dias depois do seu primeiro post publicado."
+        },
+        "transfer": {
+          "title": "Por transferência",
+          "body": "Direto na sua conta bancária, como estas."
+        },
+        "start": {
+          "title": "0 seguidores",
+          "body": "Lorena começou com uma conta nova em 11 de outubro. Um mês depois, € 1.080."
+        }
+      }
     },
     "how": {
       "label": "Como funciona",
