@@ -20,7 +20,7 @@ import styles from "./login.module.css";
 /**
  * Page d'accueil + connexion (email + mot de passe, Convex Auth provider
  * Password), dans le style de la landing Jarvia : fond noir, rayons, titre
- * chromé, Clash Display + Switzer.
+ * en blanc uni (jamais de dégradé sur un texte), Clash Display + Switzer.
  *
  * Deux modes :
  *  - signIn : connexion d'un compte existant.
@@ -124,12 +124,8 @@ export default function LoginPage() {
             {t("home.eyebrow")}
           </span>
           <h1 className="m-0 font-[family-name:var(--font-clash)] text-[46px] leading-[1.02] font-semibold tracking-[-.03em] sm:text-[64px] xl:text-[92px]">
-            <span className={cn(styles.chrome, "block pb-[.04em]")}>
-              {t("home.titleLine1")}
-            </span>
-            <span className={cn(styles.chrome, "block pb-[.06em]")}>
-              {t("home.titleLine2")}
-            </span>
+            <span className="block">{t("home.titleLine1")}</span>
+            <span className="block">{t("home.titleLine2")}</span>
           </h1>
           <p className="m-0 max-w-[540px] text-[15px] leading-relaxed text-[#f4f4f5]/70 sm:text-[19px]">
             {t("home.subtitle")}

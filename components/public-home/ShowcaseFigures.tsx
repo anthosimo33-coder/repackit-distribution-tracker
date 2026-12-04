@@ -68,14 +68,6 @@ export function ShowcaseFigures({ initial }: { initial: ShowcaseStats | null }) 
     maximumFractionDigits: 1,
   });
   const whole = new Intl.NumberFormat(locale);
-  const since =
-    stats.firstPublishedAt != null
-      ? new Intl.DateTimeFormat(locale, {
-          month: "long",
-          year: "numeric",
-          timeZone: "Europe/Paris",
-        }).format(stats.firstPublishedAt)
-      : null;
 
   return (
     <>
@@ -113,11 +105,8 @@ export function ShowcaseFigures({ initial }: { initial: ShowcaseStats | null }) 
           </div>
         ))}
       </dl>
-      {since && (
-        <span className={cn(styles.mono, "text-[10px] text-[#f4f4f5]/50")}>
-          {t("apps.stats.since", { date: since })}
-        </span>
-      )}
+      {/* Sans date de départ : « depuis juillet 2026 » datait le studio. */}
+      <span className={cn(styles.mono, "text-[10px] text-[#f4f4f5]/50")}>{t("apps.stats.live")}</span>
     </>
   );
 }
