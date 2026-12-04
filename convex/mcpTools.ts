@@ -1223,7 +1223,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "acquisition",
     title: "Acquisition (Analytics)",
     description:
-      "L'onglet Acquisition de l'Analytics, par les mêmes calculs, plus la conversion par créateur du dashboard : l'efficacité promo par créateur (vidéos, vues médianes, vidéos au-dessus de 50 000 vues, vues promo) et les jours solo (un seul créateur a publié : visiteurs, inscrits, clients lui reviennent) sur la période ; les quatre compteurs de vues (totales, payables, promo, paliers — jamais additionnés) ; les récompenses en nature (déjà dû, engagé, coût réel, créateur le plus proche de chaque palier) ; la conversion par lien de parrainage (visiteurs, inscrits, ventes, revenu net par créateur ou influenceuse, sans source, total). Période en jours de Paris (défaut : 30 derniers jours complets, jusqu'à hier).",
+      "L'onglet Acquisition de l'Analytics, par les mêmes calculs, plus la conversion par créateur du dashboard : l'efficacité promo par créateur (vidéos, vues médianes, vidéos au-dessus de 50 000 vues, vues promo) et les jours solo (un seul créateur a publié : visiteurs, inscrits, clients lui reviennent) sur la période ; les quatre compteurs de vues (totales, payables, promo, paliers — jamais additionnés) ; les récompenses en nature (déjà dû, engagé, coût réel, créateur le plus proche de chaque palier) ; la conversion par lien de parrainage (visiteurs, inscrits, ventes, revenu net par créateur ou influenceur, sans source, total). Période en jours de Paris (défaut : 30 derniers jours complets, jusqu'à hier).",
     inputSchema: {
       type: "object",
       properties: {

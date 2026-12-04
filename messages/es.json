@@ -1566,7 +1566,7 @@
     "ERR_PUBLISH_BEFORE_APPROVAL": "Solo puedes publicar después de que se valide tu vídeo.",
     "ERR_RATE_INVALID": "La tarifa debe ser un número ≥ 0.",
     "ERR_REF_TAKEN_BY_CREATOR": "La ref «{next}» ya pertenece a {name}. Una ref solo puede pertenecer a una persona.",
-    "ERR_REF_TAKEN_BY_INFLUENCER": "La ref «{next}» está declarada para la influencer {name}. Una ref solo puede pertenecer a una persona.",
+    "ERR_REF_TAKEN_BY_INFLUENCER": "La ref «{next}» está declarada para el influencer {name}. Una ref solo puede pertenecer a una persona.",
     "ERR_REJECTION_REASON_REQUIRED": "Se necesita un motivo de rechazo.",
     "ERR_REJECTION_REASON_TOO_LONG": "Motivo demasiado largo ({p1} caracteres como máximo).",
     "ERR_REPLAY_SOURCE_AMBIGUOUS": "Indica publicationId O assignmentId (solo uno).",

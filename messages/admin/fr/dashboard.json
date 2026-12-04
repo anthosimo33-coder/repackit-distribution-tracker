@@ -70,7 +70,7 @@
     "sansSource": "Sans source",
     "traficEtVentesNonAttribues": "trafic et ventes non attribués à une ref",
     "totalAttribue": "Total attribué",
-    "refsRattacheesAQuelquUn": "refs rattachées à quelqu'un — créateur ou influenceuse",
+    "refsRattacheesAQuelquUn": "refs rattachées à quelqu'un — créateur ou influenceur",
     "total": "Total",
     "orphelinesEtSansSourceComprises": "orphelines et sans source comprises",
     "pasEncoreDeDonneesPremiere": "Pas encore de données — première collecte après le sync de 23h30.",
@@ -81,7 +81,7 @@
   },
   "ConversionRow": {
     "pasDeRefConfiguree": "pas de ref configurée",
-    "influenceuse": "influenceuse",
+    "influenceuse": "influenceur",
     "refRattacheeAPersonne": "ref rattachée à personne",
     "donneesAnterieuresASonArrivee": "données antérieures à son arrivée — attribution à vérifier",
     "lAttributionReposeEntierementSur": "L'attribution repose entièrement sur le chemin court snytch.co/'<ref>' — configurer la ref sur sa fiche.",

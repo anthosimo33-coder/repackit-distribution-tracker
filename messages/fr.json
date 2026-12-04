@@ -1566,7 +1566,7 @@
     "ERR_PUBLISH_BEFORE_APPROVAL": "Publication possible seulement après validation de ta vidéo.",
     "ERR_RATE_INVALID": "Le tarif doit être un nombre ≥ 0.",
     "ERR_REF_TAKEN_BY_CREATOR": "La ref « {next} » est déjà portée par {name}. Une ref ne peut appartenir qu'à une seule personne.",
-    "ERR_REF_TAKEN_BY_INFLUENCER": "La ref « {next} » est déclarée pour l'influenceuse {name}. Une ref ne peut appartenir qu'à une seule personne.",
+    "ERR_REF_TAKEN_BY_INFLUENCER": "La ref « {next} » est déclarée pour l'influenceur {name}. Une ref ne peut appartenir qu'à une seule personne.",
     "ERR_REJECTION_REASON_REQUIRED": "Un motif de refus est requis.",
     "ERR_REJECTION_REASON_TOO_LONG": "Motif trop long ({p1} caractères maximum).",
     "ERR_REPLAY_SOURCE_AMBIGUOUS": "Fournis publicationId OU assignmentId (une seule).",

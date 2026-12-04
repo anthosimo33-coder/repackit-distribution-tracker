@@ -2088,7 +2088,7 @@ async function assertRefSlugFree(
     (i) => normalizeRef(i.ref) === next,
   );
   if (influencer) {
-    throw err(ERR.REF_TAKEN_BY_INFLUENCER, `La ref « ${next} » est déclarée pour l'influenceuse ${influencer.name}. Une ref ne peut appartenir qu'à une seule personne.`, { next, name: influencer.name });
+    throw err(ERR.REF_TAKEN_BY_INFLUENCER, `La ref « ${next} » est déclarée pour l'influenceur ${influencer.name}. Une ref ne peut appartenir qu'à une seule personne.`, { next, name: influencer.name });
   }
 }
 
