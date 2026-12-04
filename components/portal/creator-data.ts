@@ -77,16 +77,30 @@ export function useWarmupInProgress(projectId: Id<"projects">) {
   return va ? asAdmin : mine;
 }
 
-/** État d'onboarding (Snytch). View-as → getOnboardingStateAsAdmin (scopé serveur). */
-export function useOnboardingState(projectId: Id<"projects">) {
+/** Premiers pas (axe 8) : comptes propres, chauffe, guide lu. View-as → lecture seule. */
+export function useWelcomeState(projectId: Id<"projects">) {
   const va = useViewAs();
   const mine = useQuery(
-    api.comptes.getMyOnboardingState,
+    api.comptes.getMyWelcomeState,
     va ? "skip" : { projectId },
   );
   const asAdmin = useQuery(
-    api.comptes.getOnboardingStateAsAdmin,
+    api.comptes.getWelcomeStateAsAdmin,
     va ? { projectId, creatorId: va.creatorId } : "skip",
+  );
+  return va ? asAdmin : mine;
+}
+
+/** La vidéo modèle de « Tout est prêt » (axe 8) — chargée seulement quand l'écran la montre. */
+export function useWelcomeModelVideo(projectId: Id<"projects">, enabled: boolean) {
+  const va = useViewAs();
+  const mine = useQuery(
+    api.creatorWelcome.getMyWelcomeModelVideo,
+    va || !enabled ? "skip" : { projectId },
+  );
+  const asAdmin = useQuery(
+    api.creatorWelcome.getWelcomeModelVideoAsAdmin,
+    va && enabled ? { projectId, creatorId: va.creatorId } : "skip",
   );
   return va ? asAdmin : mine;
 }

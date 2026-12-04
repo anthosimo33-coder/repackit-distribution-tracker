@@ -76,6 +76,7 @@ import type * as creatorTerms from "../creatorTerms.js";
 import type * as creatorTimezone from "../creatorTimezone.js";
 import type * as creatorVideoStatus from "../creatorVideoStatus.js";
 import type * as creatorVideos from "../creatorVideos.js";
+import type * as creatorWelcome from "../creatorWelcome.js";
 import type * as creators from "../creators.js";
 import type * as crons from "../crons.js";
 import type * as currencyRate from "../currencyRate.js";
@@ -453,6 +454,7 @@ declare const fullApi: ApiFromModules<{
   creatorTimezone: typeof creatorTimezone;
   creatorVideoStatus: typeof creatorVideoStatus;
   creatorVideos: typeof creatorVideos;
+  creatorWelcome: typeof creatorWelcome;
   creators: typeof creators;
   crons: typeof crons;
   currencyRate: typeof currencyRate;

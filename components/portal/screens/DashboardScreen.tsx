@@ -1,60 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
 import { PaymentInfoNudge } from "@/components/portal/PaymentInfoNudge";
 import { ChallengeBanner } from "@/components/portal/ChallengeBanner";
-import { CycleGainsCard } from "@/components/portal/CycleGainsCard";
-import { RankCard } from "@/components/portal/RankCard";
 import {
   useMyAssignments,
   useWarmupDue,
   useArgentObservable,
-  useOnboardingState,
   useMyPayments,
+  useMyProfile,
   useProjectLeaderboard,
+  useWelcomeState,
 } from "@/components/portal/creator-data";
-import { usePortalBase } from "@/components/portal/ViewAsContext";
+import { usePortalBase, useReadOnly } from "@/components/portal/ViewAsContext";
 import {
   formatMissionDate,
   type CreatorAssignment,
 } from "@/components/portal/MissionListItem";
 import { useMissionTitle } from "@/components/portal/MissionTitle";
+import { WelcomeList, WelcomeReady } from "@/components/portal/WelcomeSteps";
+import { HomeAside } from "@/components/portal/HomeAside";
 import { portalHref } from "@/lib/view-as";
 import type { AssignmentStatus } from "@/lib/assignment-status";
 import { formatPlannedDay, isPlannedToday } from "@/lib/calendar-status";
 import { postWindowBoundsFor } from "@/convex/postWindow";
 import { nextCreatorAction, type NextAction } from "@/lib/creator-next-action";
-import { homeDay, type HomeLine } from "@/lib/creator-home";
+import { homeDay, homeNext, type HomeLine } from "@/lib/creator-home";
 import {
   CREATOR_STEP_PILL,
   creatorStep,
   type CreatorStep,
 } from "@/lib/creator-mission-step";
-import {
-  deriveOnboarding,
-  type StepState,
-  type OnboardingDerived,
-} from "@/lib/onboarding";
+import { needsPaymentInfo } from "@/lib/creator-payment";
+import { welcomeState, type Welcome } from "@/lib/creator-welcome";
 import { leaderboardWindow } from "@/lib/leaderboard-window";
 import { formatMoney } from "@/lib/format-rate";
 import { HomeSkeleton } from "@/components/portal/skeletons";
-import { StreakCard } from "@/components/portal/StreakCard";
 import { useIsDesktop } from "@/components/portal/use-is-desktop";
-import { ViewsPulseCard } from "@/components/portal/ViewsPulseCard";
 import { dayPartAt } from "@/lib/day-part";
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  CircleCheckIcon,
-  CircleDashedIcon,
-  CircleIcon,
-  ClockIcon,
-  UsersIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ChevronRightIcon, UsersIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -72,17 +58,21 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
  *      tout le prévu du jour est fait, « Journée bouclée » et les missions de
  *      demain ;
  *   3. l'argent en une ligne, « Ce cycle · 80 € · 3e sur 14 », qui mène à Gains.
- * Le reste a sa place ailleurs : la liste complète dans « Missions », les gains,
- * la série et le classement dans « Gains ».
+ *
+ * PREMIERS PAS (axe 8, choix A) : sans aucune mission, l'accueil est la liste
+ * de bienvenue en trois étapes (compte, coordonnées, guide), puis « Tout est
+ * prêt » (`lib/creator-welcome`, `WelcomeSteps`). Avec des missions, la liste ne
+ * revient qu'en régime strict, quand son compte ne peut plus en recevoir — à la
+ * place de la grande carte, comme l'ancienne checklist d'onboarding.
+ *
+ * ORDINATEUR (axe 7, choix A) : deux colonnes. À gauche la grande carte en
+ * grand (deux boutons : publier, voir la fiche) et « Ta journée » — les lignes
+ * du jour, puis « Ensuite », les prochaines missions (`homeNext`). À droite le
+ * cycle, la semaine et le classement (`HomeAside`). Le téléphone ne change pas.
  *
  * Restent, parce qu'ils ne s'affichent que quand ils servent : la demande de
  * coordonnées de paiement (sans elles, pas de virement), le défi en cours (sa
- * seule entrée dans l'espace), la checklist d'onboarding et la note « l'équipe
- * gère tes comptes ».
- *
- * ORDINATEUR : la colonne de droite (vues d'hier, cycle, série, classement)
- * reste en attendant l'axe 7 (« deux colonnes ») ; la ligne « Ce cycle » est
- * alors en double, elle n'est montée que sur téléphone.
+ * seule entrée dans l'espace) et la note « l'équipe gère tes comptes ».
  *
  * Écran RÉUTILISÉ par le mode admin « voir l'espace d'un créateur » (lecture
  * seule) : données par les hooks d'indirection, liens préfixés par la base.
@@ -97,23 +87,32 @@ export default function DashboardScreen() {
   const projectId = current.projectId;
   const name = current.creatorName;
   const base = usePortalBase();
+  const readOnly = useReadOnly();
   const argent = useArgentObservable();
-  // Deux dispositions : la colonne de droite n'existe que sur ordinateur.
+  // Deux dispositions : les deux colonnes n'existent que sur ordinateur.
   const isDesktop = useIsDesktop();
 
   const assignments = useMyAssignments(projectId);
   const warmupDue = useWarmupDue(projectId) ?? 0;
-  const onboardingRaw = useOnboardingState(projectId);
-  const onboarding = onboardingRaw ? deriveOnboarding(onboardingRaw) : null;
+  const welcomeRaw = useWelcomeState(projectId);
+  const profile = useMyProfile(projectId);
 
   // Ancre temporelle stable au montage (impure au render sinon, cf react-hooks/purity).
   const [nowMs] = useState(() => Date.now());
   const list = assignments ?? [];
-  // On attend assignments ET onboarding : sinon « Tout est à jour » clignote
-  // avant que l'état d'onboarding soit connu.
-  const loaded = assignments !== undefined && onboarding !== null;
-  const showChecklist = onboarding?.applicable === true && !onboarding.complete;
-  const fullyManaged = onboarding?.fullyManaged === true;
+  // On attend missions, premiers pas ET fiche : sinon « Tout est à jour » ou la
+  // liste de bienvenue clignotent avant que son état soit connu.
+  const loaded = assignments !== undefined && welcomeRaw !== undefined && profile !== undefined;
+  const welcome: Welcome | null =
+    loaded && welcomeRaw
+      ? welcomeState({
+          state: welcomeRaw,
+          needsPayment: needsPaymentInfo(profile),
+          hasMissions: list.length > 0,
+        })
+      : null;
+  const showChecklist = welcome?.show === "list";
+  const fullyManaged = welcomeRaw?.fullyManaged === true;
   // Moment de la journée CHEZ ELLE : son fuseau est servi sur ses missions.
   const dayPart = dayPartAt(
     nowMs,
@@ -143,6 +142,36 @@ export default function DashboardScreen() {
   // une tâche du jour, elle a sa ligne.
   const warmupLine =
     warmupDue > 0 && action?.kind !== "warmup" && !showChecklist ? warmupDue : 0;
+  const todayLines = day?.kind === "day" ? day.lines : [];
+  // « Ensuite » (ordinateur) : les prochaines missions, sans redire la carte
+  // ni les lignes du jour.
+  const next =
+    isDesktop && loaded
+      ? homeNext({
+          rows: list,
+          now: nowMs,
+          exclude: new Set([...(heroId ? [heroId] : []), ...todayLines.map((l) => l.row._id)]),
+        })
+      : [];
+
+  // PREMIERS PAS : sans mission, la liste (ou « Tout est prêt ») EST l'accueil.
+  if (welcome && welcome.show !== null && list.length === 0) {
+    return (
+      <div className="mx-auto max-w-5xl">
+        {welcome.show === "ready" ? (
+          <WelcomeReady welcome={welcome} projectId={projectId} />
+        ) : (
+          <WelcomeList
+            welcome={welcome}
+            name={name}
+            projectId={projectId}
+            base={base}
+            readOnly={readOnly}
+          />
+        )}
+      </div>
+    );
+  }
 
   const today = new Intl.DateTimeFormat(loc, {
     weekday: "long",
@@ -150,74 +179,87 @@ export default function DashboardScreen() {
     month: "long",
   }).format(nowMs);
 
+  const hero =
+    action === null || day === null ? null : action.kind === "onboarding" ? (
+      welcome && (
+        <WelcomeList
+          welcome={welcome}
+          name={name}
+          projectId={projectId}
+          base={base}
+          readOnly={readOnly}
+          variant="card"
+        />
+      )
+    ) : day.kind === "done" ? (
+      <DayDone published={day.published} sent={day.sent} />
+    ) : action.kind === "allClear" ? (
+      <AllClear />
+    ) : (
+      <NextActionCard action={action} base={base} now={nowMs} large={isDesktop} />
+    );
+
   return (
-    <div className="mx-auto max-w-5xl space-y-7">
-      <header className="space-y-1">
-        <p className="text-sm font-semibold text-slate-500 first-letter:uppercase">{today}</p>
-        <h1 className="text-[30px] leading-tight font-bold tracking-tight text-slate-900">
+    <div className="mx-auto max-w-5xl space-y-7 lg:space-y-9">
+      <header className="space-y-1 lg:space-y-2">
+        <p className="text-sm font-semibold text-slate-500 first-letter:uppercase lg:text-[15px] lg:font-medium">
+          {today}
+        </p>
+        <h1 className="text-[30px] leading-tight font-bold tracking-tight text-slate-900 lg:text-5xl lg:leading-[1.05]">
           {name ? t("dashboard.greetingNamed", { name }) : t("dashboard.greeting")}
         </h1>
       </header>
 
-      <PaymentInfoNudge projectId={projectId} />
+      {/* La liste de bienvenue porte déjà l'étape « coordonnées de paiement ». */}
+      {!showChecklist && <PaymentInfoNudge projectId={projectId} />}
 
       {!loaded || action === null || day === null ? (
         <HomeSkeleton />
-      ) : (
-        <div className="grid gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-          <div className="min-w-0 space-y-7">
-            {action.kind === "onboarding" ? (
-              onboarding && <OnboardingChecklist onb={onboarding} base={base} />
-            ) : day.kind === "done" ? (
-              <DayDone published={day.published} sent={day.sent} />
-            ) : action.kind === "allClear" ? (
-              <AllClear />
-            ) : (
-              <NextActionCard action={action} base={base} now={nowMs} />
-            )}
-
+      ) : isDesktop ? (
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-6">
+          <div className="min-w-0 space-y-10">
+            {hero}
             {fullyManaged && <ManagedByTeamNotice />}
-
-            {day.kind === "day" ? (
-              (day.lines.length > 0 || warmupLine > 0) && (
-                <DayLines
-                  testId="home-today"
-                  title={t("missions.group.today")}
-                  lines={day.lines}
-                  warmup={warmupLine}
-                  base={base}
-                  now={nowMs}
-                />
-              )
-            ) : (
-              day.tomorrow.length > 0 && (
-                <DayLines
-                  testId="home-tomorrow"
-                  title={t("missions.group.tomorrow")}
-                  lines={day.tomorrow.map((row) => ({ row, late: false }))}
-                  warmup={0}
-                  base={base}
-                  now={nowMs}
-                />
-              )
-            )}
-
+            <DeskDay today={todayLines} warmup={warmupLine} next={next} base={base} now={nowMs} />
             {/* Défi : une opportunité, sous la journée — jamais au-dessus. */}
             <ChallengeBanner />
-
-            {!isDesktop && argent && <CycleLine />}
           </div>
+          <HomeAside />
+        </div>
+      ) : (
+        <div className="min-w-0 space-y-7">
+          {hero}
 
-          {/* Vues d'hier et série ne sont pas de l'argent : visibles en
-              observation. Gains et classement restent derrière le droit. */}
-          {isDesktop && (
-            <aside className="min-w-0 space-y-6">
-              <ViewsPulseCard />
-              {argent && <CycleGainsCard />}
-              <StreakCard />
-              {argent && <RankCard variant="window" />}
-            </aside>
+          {fullyManaged && <ManagedByTeamNotice />}
+
+          {day.kind === "day" ? (
+            (day.lines.length > 0 || warmupLine > 0) && (
+              <DayLines
+                testId="home-today"
+                title={t("missions.group.today")}
+                lines={day.lines}
+                warmup={warmupLine}
+                base={base}
+                now={nowMs}
+              />
+            )
+          ) : (
+            day.tomorrow.length > 0 && (
+              <DayLines
+                testId="home-tomorrow"
+                title={t("missions.group.tomorrow")}
+                lines={day.tomorrow.map((row) => ({ row, late: false }))}
+                warmup={0}
+                base={base}
+                now={nowMs}
+              />
+            )
           )}
+
+          {/* Défi : une opportunité, sous la journée — jamais au-dessus. */}
+          <ChallengeBanner />
+
+          {argent && <CycleLine />}
         </div>
       )}
     </div>
@@ -265,10 +307,17 @@ function NextActionCard({
   action,
   base,
   now,
+  large = false,
 }: {
   action: Exclude<NextAction<CreatorAssignment>, { kind: "onboarding" } | { kind: "allClear" }>;
   base: string;
   now: number;
+  /**
+   * Ordinateur (axe 7, maquette A) : l'étape en capitales de couleur, le hook
+   * en 32 px, parlé et plateformes en pastilles grises, deux boutons — publier
+   * (droit aux liens, `#publier`) et voir la fiche.
+   */
+  large?: boolean;
 }) {
   const t = useTranslations("portal");
   const loc = useIntlLocale();
@@ -283,7 +332,7 @@ function NextActionCard({
         data-testid="home-next-action"
         data-kind={action.kind}
         aria-label={t("home.nowLabel")}
-        className="space-y-3.5 rounded-[20px] border border-slate-200 bg-white p-5"
+        className="space-y-3.5 rounded-[20px] border border-slate-200 bg-white p-5 lg:space-y-4 lg:p-8"
       >
         {!warmup && (
           <span
@@ -295,7 +344,7 @@ function NextActionCard({
             {t("missions.step.review")}
           </span>
         )}
-        <h2 className="text-[22px] leading-tight font-bold tracking-tight text-slate-900">
+        <h2 className="text-[22px] leading-tight font-bold tracking-tight text-slate-900 lg:text-[32px]">
           {warmup
             ? t("home.kind.warmupTitle", { count: action.count })
             : t("home.kind.waitingTitle", { count: action.count })}
@@ -305,7 +354,7 @@ function NextActionCard({
         </p>
         <Link
           href={portalHref(base, warmup ? "/comptes" : "/missions")}
-          className="flex h-14 items-center justify-center gap-2.5 rounded-[14px] bg-primary text-[19px] font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="flex h-14 items-center justify-center gap-2.5 rounded-[14px] bg-primary text-[19px] font-bold text-primary-foreground transition-colors hover:bg-primary/90 lg:inline-flex lg:px-8"
         >
           {warmup ? t("home.cta.warmup") : t("home.cta.missions")}
           <ArrowRightIcon aria-hidden className="size-5" />
@@ -346,6 +395,64 @@ function NextActionCard({
           ? t("home.cta.redo")
           : t("home.cta.open");
   const href = portalHref(base, `/assignments/${a._id}`);
+
+  if (large) {
+    return (
+      <section
+        data-testid="home-next-action"
+        data-kind={action.kind}
+        aria-label={t("home.nowLabel")}
+        className="space-y-5 rounded-[24px] border border-[#e7e7ea] bg-white p-8"
+      >
+        <p
+          data-testid="home-next-pill"
+          className={cn(
+            "text-[13px] font-bold tracking-wide uppercase",
+            red ? "text-red-700" : step ? LINE_STEP_TEXT[step] : "text-slate-700",
+          )}
+        >
+          {pill}
+        </p>
+        <h2 className="text-[32px] leading-[1.15] font-bold tracking-tight text-slate-900">
+          <Link href={href} prefetch={false} className="hover:underline">
+            {title(a)}
+          </Link>
+        </h2>
+        {(a.speech || a.targets.length > 0) && (
+          <div className="flex flex-wrap gap-2">
+            {a.speech && <GreyPill>{t(`mission.speech.${a.speech}`)}</GreyPill>}
+            {a.targets.length > 0 && (
+              <GreyPill>{a.targets.map((x) => x.platform).join(" + ")}</GreyPill>
+            )}
+          </div>
+        )}
+        {action.kind === "redo" && a.videoReviewFeedback && (
+          <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-base leading-relaxed text-red-800">
+            {a.videoReviewFeedback}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Link
+            href={step === "publish" ? `${href}#publier` : href}
+            prefetch={false}
+            className="inline-flex h-14 items-center justify-center rounded-[14px] bg-primary px-8 text-[19px] font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            {cta}
+          </Link>
+          {/* Le bouton principal ouvre déjà la fiche, sauf pour publier. */}
+          {step === "publish" && (
+            <Link
+              href={href}
+              prefetch={false}
+              className="inline-flex h-14 items-center justify-center rounded-[14px] border border-[#d4d4d8] bg-white px-6 text-[17px] font-semibold text-slate-900 transition-colors hover:bg-slate-50"
+            >
+              {t("home.desk.seeMission")}
+            </Link>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -396,6 +503,139 @@ const LINE_STEP_TEXT: Record<CreatorStep, string> = {
   published: "text-emerald-700",
   paid: "text-emerald-700",
 };
+
+function GreyPill({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex h-7 items-center rounded-full bg-[#f1f1f3] px-3 text-[13px] font-semibold text-slate-700">
+      {children}
+    </span>
+  );
+}
+
+/**
+ * TA JOURNÉE (ordinateur, axe 7, maquette A) — les lignes du jour (un retard
+ * dit « Prévue hier » et porte « À rattraper »), puis « Ensuite » : les
+ * prochaines missions, avec leur jour. Chaque ligne : le hook, le jour et
+ * « parlé / muet », l'étape en pastille.
+ */
+function DeskDay({
+  today,
+  warmup,
+  next,
+  base,
+  now,
+}: {
+  today: HomeLine<CreatorAssignment>[];
+  warmup: number;
+  next: CreatorAssignment[];
+  base: string;
+  now: number;
+}) {
+  const t = useTranslations("portal");
+  const loc = useIntlLocale();
+  const missionTitle = useMissionTitle();
+  const dayOf = useMissionDay();
+  const stepOf = useStepLabel();
+  if (today.length === 0 && warmup === 0 && next.length === 0) return null;
+
+  type Row = {
+    key: string;
+    href: string;
+    title: string;
+    sub: string;
+    pill: { label: string; tone: string } | null;
+  };
+  // « Aujourd'hui · Parlé », « Sam. 5 déc. » : la majuscule est dans le texte
+  // (lu tel quel par un lecteur d'écran), pas seulement à l'affichage.
+  const sub = (day: string | null, a: CreatorAssignment) => {
+    const s = [day, a.speech ? t(`mission.speech.${a.speech}`) : null].filter(Boolean).join(" · ");
+    return s.charAt(0).toLocaleUpperCase(loc) + s.slice(1);
+  };
+  const pillOf = (a: CreatorAssignment, late: boolean) => {
+    if (late) return { label: t("home.desk.catchUp"), tone: "bg-red-50 text-red-700" };
+    const { step, label } = stepOf(a);
+    return step ? { label, tone: CREATOR_STEP_PILL[step] } : null;
+  };
+
+  const todayRows: Row[] = [];
+  if (warmup > 0) {
+    todayRows.push({
+      key: "warmup",
+      href: portalHref(base, "/comptes"),
+      title: t("home.kind.warmupTitle", { count: warmup }),
+      sub: t("home.when.today"),
+      pill: null,
+    });
+  }
+  for (const { row, late } of today) {
+    const day = dayOf(row, now);
+    todayRows.push({
+      key: row._id,
+      href: portalHref(base, `/assignments/${row._id}`),
+      title: missionTitle(row),
+      sub: sub(late && day ? t("home.desk.plannedOn", { day }) : day, row),
+      pill: pillOf(row, late),
+    });
+  }
+  const nextRows: Row[] = next.map((row) => ({
+    key: row._id,
+    href: portalHref(base, `/assignments/${row._id}`),
+    title: missionTitle(row),
+    sub: sub(
+      row.postDate != null
+        ? formatPlannedDay(row.postDate, loc, { weekday: "short", day: "numeric", month: "short" })
+        : null,
+      row,
+    ),
+    pill: pillOf(row, false),
+  }));
+
+  const rows = (items: Row[]) =>
+    items.map((it, i) => (
+      <li key={it.key} className={cn(i > 0 && "border-t border-[#ececef]")}>
+        <Link
+          href={it.href}
+          prefetch={false}
+          className="flex items-center gap-4 px-6 py-4 transition-colors hover:bg-slate-50"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="truncate text-[17px] font-semibold text-slate-900">{it.title}</span>
+            <span className="text-[15px] text-slate-500">{it.sub}</span>
+          </span>
+          {it.pill && (
+            <span
+              className={cn(
+                "inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap",
+                it.pill.tone,
+              )}
+            >
+              {it.pill.label}
+            </span>
+          )}
+        </Link>
+      </li>
+    ));
+
+  return (
+    <section data-testid="home-day" className="space-y-3">
+      <h2 className="text-[22px] font-bold tracking-tight text-slate-900">{t("home.desk.day")}</h2>
+      <div className="overflow-hidden rounded-[20px] border border-[#e7e7ea] bg-white">
+        {todayRows.length > 0 && <ul data-testid="home-today">{rows(todayRows)}</ul>}
+        {nextRows.length > 0 && (
+          <div
+            data-testid="home-next"
+            className={cn(todayRows.length > 0 && "border-t border-[#ececef]")}
+          >
+            <p className="px-6 pt-5 pb-1 text-[13px] font-semibold tracking-wide text-slate-500 uppercase">
+              {t("home.desk.next")}
+            </p>
+            <ul>{rows(nextRows)}</ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
 /**
  * LE RESTE DE LA JOURNÉE (ou de demain), en lignes fines : le hook, l'étape en
@@ -539,162 +779,6 @@ function CycleLine() {
       </span>
       <ChevronRightIcon aria-hidden className="size-[18px] shrink-0 text-slate-500" />
     </Link>
-  );
-}
-
-/**
- * Checklist d'ONBOARDING (Snytch) — tant que le compte n'est pas activé, c'est
- * elle, la prochaine action : on guide au lieu d'afficher un faux « à jour ».
- */
-function OnboardingChecklist({
-  onb,
-  base,
-}: {
-  onb: OnboardingDerived;
-  base: string;
-}) {
-  const t = useTranslations("portal");
-  const s = onb.steps;
-  const best = onb.best;
-  const comptesHref = portalHref(base, "/comptes");
-  return (
-    <section
-      data-testid="onboarding-checklist"
-      className="space-y-4 rounded-xl border border-primary/25 bg-white p-4 sm:p-5"
-    >
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-          {t("home.nextAction")}
-        </p>
-        <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-          {t("dashboard.onboardTitle")}
-        </h2>
-        <p className="text-sm text-slate-600">{t("dashboard.onboardBody")}</p>
-      </div>
-      <div className="space-y-3">
-        <ChecklistRow
-          testId="step-declare"
-          state={s.declare}
-          title={t("dashboard.step.declare.title")}
-          detail={
-            onb.hasDeclaredAccount
-              ? t("dashboard.step.declare.done")
-              : t("dashboard.step.declare.todo")
-          }
-          cta={
-            onb.hasDeclaredAccount
-              ? undefined
-              : { href: comptesHref, label: t("dashboard.step.declare.cta") }
-          }
-        />
-        <ChecklistRow
-          testId="step-warmup"
-          state={s.warmup}
-          title={t("dashboard.step.warmup.title")}
-          detail={
-            s.warmup === "done"
-              ? t("dashboard.step.warmup.done")
-              : best
-                ? t("dashboard.step.warmup.progress", { done: best.checksDone, target: best.targetDays })
-                : t("dashboard.step.warmup.locked")
-          }
-          cta={
-            best?.dueToday
-              ? { href: comptesHref, label: t("dashboard.step.warmup.cta") }
-              : undefined
-          }
-        />
-        {s.bio !== "na" && (
-          <ChecklistRow
-            testId="step-bio"
-            state={s.bio}
-            title={t("dashboard.step.bio.title")}
-            detail={
-              s.bio === "todo"
-                ? t("dashboard.step.bio.todo")
-                : t("dashboard.step.bio.done")
-            }
-            cta={
-              s.bio === "todo"
-                ? { href: comptesHref, label: t("dashboard.step.bio.cta") }
-                : undefined
-            }
-          />
-        )}
-        {s.validation === "pending" ? (
-          <div
-            data-testid="awaiting-validation"
-            className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3"
-          >
-            <ClockIcon className="size-5 shrink-0 text-amber-600" />
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-sm font-medium text-amber-900">{t("dashboard.pendingTitle")}</p>
-              <p className="text-sm text-amber-800">{t("dashboard.pendingBody")}</p>
-            </div>
-          </div>
-        ) : (
-          <ChecklistRow
-            testId="step-validation"
-            state={s.validation}
-            title={t("dashboard.step.validation.title")}
-            detail={
-              s.validation === "done"
-                ? t("dashboard.step.validation.done")
-                : t("dashboard.step.validation.todo")
-            }
-          />
-        )}
-      </div>
-    </section>
-  );
-}
-
-const STEP_ICON: Record<StepState, { Icon: LucideIcon; className: string }> = {
-  done: { Icon: CircleCheckIcon, className: "text-emerald-500" },
-  in_progress: { Icon: CircleDashedIcon, className: "text-amber-500" },
-  todo: { Icon: CircleDashedIcon, className: "text-primary" },
-  pending: { Icon: ClockIcon, className: "text-amber-500" },
-  upcoming: { Icon: CircleIcon, className: "text-slate-300" },
-  na: { Icon: CircleIcon, className: "text-slate-300" },
-};
-
-/** Ligne de checklist : icône d'état + titre + détail + CTA optionnel. */
-function ChecklistRow({
-  testId,
-  state,
-  title,
-  detail,
-  cta,
-}: {
-  testId: string;
-  state: StepState;
-  title: string;
-  detail?: string;
-  cta?: { href: string; label: string };
-}) {
-  const { Icon, className } = STEP_ICON[state];
-  const muted = state === "upcoming" || state === "na";
-  return (
-    <div data-testid={testId} data-state={state} className="flex items-start gap-3">
-      <Icon className={cn("mt-0.5 size-5 shrink-0", className)} />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className={cn("text-sm font-medium", muted ? "text-slate-400" : "text-slate-900")}>
-          {title}
-        </p>
-        {detail && (
-          <p className={cn("text-xs", muted ? "text-slate-400" : "text-slate-500")}>{detail}</p>
-        )}
-        {cta && (
-          <Link
-            href={cta.href}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            {cta.label}
-            <ArrowRightIcon className="size-3.5" />
-          </Link>
-        )}
-      </div>
-    </div>
   );
 }
 

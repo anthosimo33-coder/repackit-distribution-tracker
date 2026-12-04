@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import { useCreatorProjectId } from "@/components/portal/use-creator-project";
+import { useViewAs } from "@/components/portal/ViewAsContext";
 import { useMyGuide, useMyGuideModules } from "@/components/portal/creator-data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,6 +40,7 @@ export default function GuideScreen() {
   const guide = useMyGuideModules(projectId);
   const modules = guide?.modules;
   const legacy = useMyGuide(projectId);
+  useMarkGuideSeen(projectId);
 
   // REPLI : la langue servie n'est pas celle demandée — il n'y a pas de jeu
   // dans la langue du lecteur. Le bandeau ne s'affiche QUE s'il surplombe du
@@ -155,4 +159,19 @@ export default function GuideScreen() {
       )}
     </div>
   );
+}
+
+/**
+ * Premiers pas (axe 8) : ouvrir le guide fait l'étape « Comment tu es payée ».
+ * Jamais en « voir comme » (l'admin lit, il n'écrit rien).
+ */
+function useMarkGuideSeen(projectId: ReturnType<typeof useCreatorProjectId>) {
+  const va = useViewAs();
+  const mark = useMutation(api.creatorWelcome.markMyGuideSeen);
+  useEffect(() => {
+    if (va) return;
+    mark({ projectId }).catch(() => {
+      // Sans gravité : l'étape restera à faire, elle rouvrira le guide.
+    });
+  }, [va, mark, projectId]);
 }

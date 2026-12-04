@@ -80,7 +80,7 @@ export function nextCreatorAction<T extends NextActionRow>(input: {
   rows: readonly T[];
   now: number;
   warmupDue: number;
-  /** Onboarding applicable et pas terminé (cf lib/onboarding). */
+  /** Premiers pas à finir alors qu'elle a des missions (cf lib/creator-welcome). */
   onboardingPending: boolean;
   /** Moment de la journée CHEZ ELLE (cf lib/day-part). Absent = après-midi. */
   dayPart?: DayPart;

@@ -243,15 +243,19 @@ export function AssignmentActions({
   }
 
   // ── to_publish → un lien par plateforme, chacun dès qu'il est en ligne ───
+  // `#publier` : l'ancre du bouton « Publier maintenant » de l'accueil sur
+  // ordinateur (axe 7), qui mène droit aux liens.
   if (s === "to_publish") {
     return (
-      <PublishTargets
-        assignment={assignment}
-        targets={targets}
-        projectId={projectId}
-        onBeforeLast={() => setDueBefore(cycleDue)}
-        onComplete={() => setJustPublished(true)}
-      />
+      <div id="publier" className="scroll-mt-24">
+        <PublishTargets
+          assignment={assignment}
+          targets={targets}
+          projectId={projectId}
+          onBeforeLast={() => setDueBefore(cycleDue)}
+          onComplete={() => setJustPublished(true)}
+        />
+      </div>
     );
   }
 

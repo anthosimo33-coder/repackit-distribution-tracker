@@ -69,7 +69,8 @@ test.describe("Auth — reconnexion créateur via /login", () => {
     await p.getByLabel("Mot de passe").fill(password);
     await p.getByRole("button", { name: /se connecter/i }).click();
     await p.waitForURL("**/app", { timeout: 20_000 });
-    const heading = p.getByRole("heading", { name: /Bonjour/ });
+    // Sans mission, l'accueil est celui des premiers pas (axe 8).
+    const heading = p.getByRole("heading", { name: /Bienvenue/ });
     await expect(heading).toBeVisible({ timeout: 10_000 });
     await expect(heading).toContainText(name);
     await ctx.close();

@@ -1528,6 +1528,9 @@ export default defineSchema({
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    // PREMIERS PAS (axe 8) : 1re ouverture du guide par la créatrice — l'étape
+    // « Comment tu es payée » est faite. Absent = jamais ouvert.
+    guideSeenAt: v.optional(v.number()),
     // ─── LANGUE D'INTERFACE (i18n) ────────────────────────────────────────────
     // Posée par l'admin à la création de la fiche. ABSENT ⇒ "fr".
     // Pourquoi ici EN PLUS de users.locale : l'e-mail d'INVITATION part AVANT

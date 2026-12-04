@@ -27,9 +27,10 @@
  *
  * Module PUR : testé en vitest (lib/creator-home.test.ts).
  */
-import { completedPostedAt, isPlannedToday } from "../convex/calendarStatus";
+import { completedPostedAt, isPlannedToday, plannedDayKey } from "../convex/calendarStatus";
 import type { NextActionRow } from "./creator-next-action";
 import { isToCatchUp, sortBySchedule } from "./creator-schedule";
+import { dayKeyIn } from "./creator-week";
 
 const ACTIONABLE = new Set(["todo", "in_progress", "video_rejected", "rejected", "to_publish"]);
 const WAITING = new Set(["video_submitted", "submitted"]);
@@ -108,4 +109,27 @@ export function homeDay<T extends NextActionRow>(input: {
       now,
     ).map((row) => ({ row, late: isLate(row, now) })),
   };
+}
+
+/**
+ * ENSUITE (accueil sur ordinateur, axe 7, maquette A) : les prochaines missions
+ * APRÈS aujourd'hui — à tourner, à refaire, à publier ou chez l'équipe —, dans
+ * l'ordre du calendrier, sans celles déjà à l'écran (la carte, la journée).
+ * Une mission sans jour prévu n'y est pas : elle n'a pas de place dans le
+ * calendrier, elle est dans « Missions ».
+ */
+export function homeNext<T extends NextActionRow>(input: {
+  rows: readonly T[];
+  now: number;
+  /** Les missions déjà à l'écran (la carte, les lignes du jour). */
+  exclude: ReadonlySet<string>;
+  max?: number;
+}): T[] {
+  const { now, exclude, max = 3 } = input;
+  const next = input.rows.filter((r) => {
+    if (r.managedByAdmin || r.postDate == null || exclude.has(r._id)) return false;
+    if (!ACTIONABLE.has(r.status) && !WAITING.has(r.status)) return false;
+    return plannedDayKey(r.postDate) > dayKeyIn(now, r.creatorTimezone);
+  });
+  return inScheduleOrder(next, now).slice(0, max);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeDay } from "./creator-home";
+import { homeDay, homeNext } from "./creator-home";
 import { nextCreatorAction, type NextActionRow } from "./creator-next-action";
 
 /**
@@ -134,5 +134,37 @@ describe("homeDay — journée bouclée (A2)", () => {
     const paris = homeDay({ ...base, now, heroId: null, rows: [pub("Europe/Paris")] });
     expect(ny.kind).toBe("done");
     expect(paris.kind).toBe("day");
+  });
+});
+
+describe("homeNext — « Ensuite » sur ordinateur (axe 7)", () => {
+  it("les missions après aujourd'hui, dans l'ordre du calendrier, sans celles déjà à l'écran", () => {
+    const today = row({ status: "todo", postDate: parisMidnight(18) });
+    const sat = row({ status: "video_rejected", postDate: parisMidnight(20) });
+    const fri = row({ status: "todo", postDate: parisMidnight(19) });
+    const sun = row({ status: "video_submitted", postDate: parisMidnight(21) });
+    const shown = row({ status: "to_publish", postDate: parisMidnight(19) });
+    const next = homeNext({ rows: [today, sat, sun, fri, shown], now: NOW, exclude: new Set([shown._id]) });
+    expect(next.map((r) => r._id)).toEqual([fri._id, sat._id, sun._id]);
+  });
+
+  it("jamais : sans date, publiée, abandonnée, gérée par l'équipe ; trois au plus", () => {
+    const rows = [
+      row({ status: "todo" }),
+      row({ status: "published", postDate: parisMidnight(19), targets: online(NOW) }),
+      row({ status: "cancelled", postDate: parisMidnight(19) }),
+      row({ status: "todo", postDate: parisMidnight(19), managedByAdmin: true }),
+    ];
+    expect(homeNext({ rows, now: NOW, exclude: new Set() })).toEqual([]);
+    const many = [19, 20, 21, 22].map((d) => row({ status: "todo", postDate: parisMidnight(d) }));
+    expect(homeNext({ rows: many, now: NOW, exclude: new Set() })).toHaveLength(3);
+  });
+
+  it("« après aujourd'hui » se lit dans SON fuseau : à New York, demain Paris peut être après-demain", () => {
+    // 18/09 23:30 Paris = 17:30 à New York : le 18 est encore « aujourd'hui » chez elle.
+    const late = Date.UTC(2026, 8, 18, 21, 30);
+    const r18 = row({ status: "todo", postDate: parisMidnight(18), creatorTimezone: "America/New_York" });
+    const r19 = row({ status: "todo", postDate: parisMidnight(19), creatorTimezone: "America/New_York" });
+    expect(homeNext({ rows: [r18, r19], now: late, exclude: new Set() }).map((r) => r._id)).toEqual([r19._id]);
   });
 });
