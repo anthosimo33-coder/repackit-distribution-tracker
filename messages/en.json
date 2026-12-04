@@ -1886,16 +1886,36 @@
         "body": "Flat fee, CPM and bonus: you see what you're owed, cycle by cycle, and the next tier to unlock."
       }
     },
-    "space": {
-      "label": "Your space",
-      "title1": "Every mission. Every post.",
-      "title2": "One space.",
-      "body": "What you see when you sign in: your next action, the missions after it, and where your earnings stand.",
-      "caption": "Real screenshot of the creator space · demo data",
-      "altDesktop": "Today screen of the creator space, on desktop",
-      "altScript": "A mission with its script, on phone",
-      "altGains": "Earnings screen, on phone",
-      "altToday": "Today screen of the creator space, on phone"
+    "paid": {
+      "label": "Real payouts",
+      "title": "What they got paid.",
+      "body": "Payouts our creators received, as screenshots. We blurred last names and IBANs, nothing else.",
+      "wallLabel": "Payout screenshots",
+      "listCaption": "Jarvia · Payments tab",
+      "altPayment": "Payout of {amount} to {name}, {date}",
+      "altStatement": "Bank statement: two creator payouts",
+      "altList": "Jarvia's Payments tab: settled creator payouts",
+      "student": "student",
+      "studentAge": "{age}, student",
+      "period": {
+        "first": "her first month",
+        "second": "her second month",
+        "september": "in September"
+      },
+      "facts": {
+        "delay": {
+          "title": "Day 30",
+          "body": "Your first payout lands 30 days after your first published post."
+        },
+        "transfer": {
+          "title": "By bank transfer",
+          "body": "Straight to your bank account, like these."
+        },
+        "start": {
+          "title": "0 followers",
+          "body": "Lorena started on a brand-new account on October 11. A month later: €1,080."
+        }
+      }
     },
     "how": {
       "label": "How it works",

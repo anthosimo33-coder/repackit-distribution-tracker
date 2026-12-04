@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { IBM_Plex_Mono } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -7,13 +6,10 @@ import { LocaleSwitch } from "@/components/public/LocaleSwitch";
 import { LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import { clashDisplay, switzer } from "@/components/brand/fonts";
 import { cn } from "@/lib/utils";
-import todayDesktop from "@/public/landing/captures/creator-today-desktop.png";
-import scriptMobile from "@/public/landing/captures/creator-script-mobile.png";
-import gainsMobile from "@/public/landing/captures/creator-gains-mobile.png";
-import todayMobile from "@/public/landing/captures/creator-today-mobile.png";
 import { BentoCards } from "./BentoCards";
 import { EntranceGate } from "./EntranceGate";
 import { HomeNav } from "./HomeNav";
+import { PaidWall } from "./PaidWall";
 import { ShowcaseFigures, type ShowcaseStats } from "./ShowcaseFigures";
 import { Cursor } from "./Cursor";
 import { HeroDiamond } from "./HeroDiamond";
@@ -365,41 +361,8 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
         </div>
       </section>
 
-      {/* ── Ton espace : captures réelles ──────────────────────────── */}
-      <section className={cn("relative flex flex-col items-center gap-10 overflow-hidden bg-[#b39bef] text-center md:gap-14", INK, SECTION)}>
-        <Reveal className="flex flex-col items-center gap-5">
-          <span className={cn(styles.mono, "text-[#0a0a0b]/70")}>{t("space.label")}</span>
-          <h2 className={cn(styles.display, "m-0 text-[length:var(--step3)] leading-[.98]")}>
-            <span className="block">{t("space.title1")}</span>
-            <span className="block">{t("space.title2")}</span>
-          </h2>
-          <p className="m-0 max-w-[560px] text-[length:var(--step0)] leading-relaxed text-[#0a0a0b]/75">
-            {t("space.body")}
-          </p>
-        </Reveal>
-
-        <Reveal delay={120} className="relative hidden w-full max-w-[1180px] pr-16 pl-20 lg:block">
-          <div className="overflow-hidden rounded-2xl border border-[#0a0a0b]/35 bg-[#0e0c15] shadow-[0_50px_100px_rgba(40,20,80,.35)]">
-            <div className="flex items-center gap-2 px-4 py-3">
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className={cn(styles.mono, "ml-3 text-[10px] text-[#f4f4f5]/45")}>
-                {/* i18n-exempt: adresse affichée dans la fausse barre d'URL. */}
-                jarvia-creator-studio.com/app
-              </span>
-            </div>
-            <Image src={todayDesktop} alt={t("space.altDesktop")} sizes="1040px" className="block h-auto w-full" />
-          </div>
-          <Phone src={scriptMobile} alt={t("space.altScript")} className="absolute right-0 -bottom-16 w-[250px] rotate-[4deg]" />
-          <Phone src={gainsMobile} alt={t("space.altGains")} className="absolute -bottom-20 left-0 w-[230px] -rotate-[5deg]" />
-        </Reveal>
-        <Reveal delay={120} className="flex justify-center gap-3 lg:hidden">
-          <Phone src={todayMobile} alt={t("space.altToday")} className="w-[46%] max-w-[220px] -rotate-3" />
-          <Phone src={scriptMobile} alt={t("space.altScript")} className="w-[46%] max-w-[220px] rotate-3" />
-        </Reveal>
-        <span className={cn(styles.mono, "text-[11px] text-[#0a0a0b]/60 lg:mt-16")}>{t("space.caption")}</span>
-      </section>
+      {/* ── Ce qu'elles ont perçu : paiements réels ─────────────────── */}
+      <PaidWall />
 
       {/* ── Comment ça marche ──────────────────────────────────────── */}
       <section id="how" className={cn("relative scroll-mt-4", SECTION)}>
@@ -676,27 +639,6 @@ function WallCard({
           {`${viewsLabel} · ${creator}`}
         </span>
       </div>
-    </div>
-  );
-}
-
-function Phone({
-  src,
-  alt,
-  className,
-}: {
-  src: typeof scriptMobile;
-  alt: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "shrink-0 rounded-[36px] bg-[#0a0a0b] p-2.5 shadow-[0_40px_80px_rgba(20,10,50,.45),inset_0_0_0_1px_rgba(255,255,255,.12)]",
-        className,
-      )}
-    >
-      <Image src={src} alt={alt} sizes="250px" className="block h-auto w-full rounded-[28px]" />
     </div>
   );
 }

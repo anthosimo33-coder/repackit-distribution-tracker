@@ -1886,16 +1886,36 @@
         "body": "Fixe, CPM et bonus : tu vois ce qui t'est dû, cycle par cycle, et le prochain palier à débloquer."
       }
     },
-    "space": {
-      "label": "Ton espace",
-      "title1": "Chaque mission. Chaque post.",
-      "title2": "Un seul espace.",
-      "body": "Ce que tu vois en te connectant : ta prochaine action, les missions qui suivent, et où tu en es de tes gains.",
-      "caption": "Capture réelle de l'espace créateur · données de démonstration",
-      "altDesktop": "Écran Aujourd'hui de l'espace créateur, sur ordinateur",
-      "altScript": "Écran d'une mission avec son script, sur téléphone",
-      "altGains": "Écran Gains, sur téléphone",
-      "altToday": "Écran Aujourd'hui de l'espace créateur, sur téléphone"
+    "paid": {
+      "label": "Paiements réels",
+      "title": "Ce qu'elles ont perçu.",
+      "body": "Des paiements reçus par nos créatrices, en capture. On a flouté les noms de famille et les IBAN, rien d'autre.",
+      "wallLabel": "Captures de paiements",
+      "listCaption": "Jarvia · onglet Paiements",
+      "altPayment": "Paiement de {amount} à {name}, le {date}",
+      "altStatement": "Relevé bancaire : deux paiements à des créatrices",
+      "altList": "Onglet Paiements de Jarvia : paiements réglés aux créatrices",
+      "student": "étudiante",
+      "studentAge": "{age} ans · étudiante",
+      "period": {
+        "first": "son premier mois",
+        "second": "son deuxième mois",
+        "september": "en septembre"
+      },
+      "facts": {
+        "delay": {
+          "title": "J+30",
+          "body": "Ton premier paiement tombe 30 jours après ton premier post publié."
+        },
+        "transfer": {
+          "title": "Par virement",
+          "body": "Directement sur ton compte bancaire, comme ceux-ci."
+        },
+        "start": {
+          "title": "0 abonné",
+          "body": "Lorena a démarré sur un compte neuf le 11 octobre. Un mois plus tard, 1 080 €."
+        }
+      }
     },
     "how": {
       "label": "Comment ça marche",
