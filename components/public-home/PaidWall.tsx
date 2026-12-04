@@ -14,6 +14,9 @@ import paySarah760 from "@/public/landing/paiements/pay-sarah-760.webp";
 import payListe from "@/public/landing/paiements/pay-liste-virements.webp";
 import payRegle2 from "@/public/landing/paiements/pay-regle-2.webp";
 import payKelly335 from "@/public/landing/paiements/pay-kelly-335.webp";
+import payKelly235 from "@/public/landing/paiements/pay-kelly-235.webp";
+import payIlona300 from "@/public/landing/paiements/pay-ilona-300.webp";
+import payClara277 from "@/public/landing/paiements/pay-clara-277.webp";
 import avatarLorena from "@/public/landing/videos/lorena-168k.jpg";
 import avatarJuliette from "@/public/landing/videos/juliette-78k.jpg";
 import avatarSarah from "@/public/landing/videos/sarah-121k.jpg";
@@ -22,6 +25,7 @@ import avatarKelly from "@/public/landing/videos/kelly-582k.jpg";
 /** Fond des captures d'application bancaire : la couleur de leur propre fond,
  *  pour que le cadre ne se voie pas pendant le chargement. */
 const BANK = "#131b1e";
+const BANK_DARK = "#1a1a1a";
 
 type Shot =
   | { kind: "payment"; src: StaticImageData; bg: string; name: string; amount: number; date: string }
@@ -32,19 +36,22 @@ type Shot =
 const COLUMNS: { down: boolean; seconds: number; shots: Shot[] }[] = [
   {
     down: false,
-    seconds: 70,
+    seconds: 116,
     shots: [
+      { kind: "payment", src: payClara277, bg: BANK_DARK, name: "Clara", amount: 276.67, date: "2026-12-04" },
       { kind: "payment", src: payLorena1080, bg: BANK, name: "Lorena", amount: 1080, date: "2026-11-10" },
       { kind: "list", src: payRegle1 },
-      { kind: "payment", src: payKelly956, bg: BANK, name: "Kelly", amount: 956, date: "2026-10-06" },
+      { kind: "payment", src: payKelly235, bg: BANK_DARK, name: "Kelly", amount: 235.29, date: "2026-12-03" },
       { kind: "payment", src: payQuentin320, bg: BANK, name: "Quentin", amount: 320, date: "2026-10-21" },
+      { kind: "payment", src: payKelly956, bg: BANK, name: "Kelly", amount: 956, date: "2026-10-06" },
       { kind: "payment", src: payJuliette400, bg: BANK, name: "Juliette", amount: 400, date: "2026-10-08" },
     ],
   },
   {
     down: true,
-    seconds: 82,
+    seconds: 104,
     shots: [
+      { kind: "payment", src: payIlona300, bg: BANK_DARK, name: "Ilona", amount: 300, date: "2026-12-03" },
       { kind: "payment", src: payJuliette1008, bg: BANK, name: "Juliette", amount: 1008.33, date: "2026-11-05" },
       { kind: "payment", src: payKelly342, bg: "#1c1c1c", name: "Kelly", amount: 341.84, date: "2026-11-24" },
       { kind: "payment", src: paySarah760, bg: BANK, name: "Sarah", amount: 760, date: "2026-11-05" },
