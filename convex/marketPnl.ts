@@ -283,8 +283,6 @@ async function costByMarket(
     return d;
   };
 
-  const moisCourant = monthKeyParis(Date.now());
-
   // ── PRIMES CRÉATRICE de la période : paliers débloqués, victoires de défi ───
   // DATÉES à leur déblocage / victoire, comme le fenêtrage du coût d'acquisition
   // de la Vue d'ensemble (analyticsHub, `promoBonusByDay`) : une prime est due le
@@ -416,17 +414,13 @@ async function costByMarket(
       // BASE = fixe + CPM (+ bonus par vidéo), jamais `bd.total` : celui-ci
       // ajoute les paliers et les primes de défi, qui n'ont pas de vidéo — ils
       // sont comptés plus haut, à leur date (`primesDe`).
-      // Mois EN COURS : le coût ENGAGÉ, comme l'écran de rentabilité — un
-      // barème conditionné dont le seuil n'est pas encore franchi doit zéro à
-      // ce jour, et l'afficher ainsi ferait paraître le mois excellent jusqu'à
-      // la seconde où le seuil tombe.
+      // Mois en cours compris : le DÛ à l'instant T, comme l'écran de
+      // rentabilité.
       // Coût de chaque vidéo = ce que la PAIE lui impute, la MÊME source que la
       // Vue d'ensemble (cf videoCostsOfMonth) : la somme recolle au chiffre des
-      // Paiements, y compris quand la base est le coût engagé.
+      // Paiements.
       // Au centime, recollé sur le total du moteur (cf roundVideoCostsToCents).
-      const coutsDuMois = roundVideoCostsToCents(
-        videoCostsOfMonth(bd, month === moisCourant),
-      );
+      const coutsDuMois = roundVideoCostsToCents(videoCostsOfMonth(bd));
 
       for (const a of duMois) {
         const coutVidéo = coutsDuMois.get(a._id as string)?.cost ?? 0;

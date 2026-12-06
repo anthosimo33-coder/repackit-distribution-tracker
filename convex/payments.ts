@@ -585,15 +585,6 @@ function frozenBreakdownOf(
     blockedMissions: 0,
     // Même raison : « leur bonus se règlera au cycle suivant » se dit avant.
     videoBonusStillOpen: 0,
-    // GELÉ : un cycle payé n'a plus d'engagement, il a un montant. L'engagé y
-    // vaut donc le dû — c'est le seul état où les deux ne peuvent pas diverger.
-    engage: {
-      total: round2(
-        fixedTotal + cpmTotal + bonusTierCashTotal + challengeTotal + videoBonusTotal,
-      ),
-      billedViews: 0,
-      perAssignment: [],
-    },
     total: round2(
       fixedTotal + cpmTotal + bonusTierCashTotal + challengeTotal + videoBonusTotal,
     ),

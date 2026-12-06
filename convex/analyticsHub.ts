@@ -424,7 +424,6 @@ export async function getAttributionCore(ctx: ProjectQueryCtx): Promise<Attribut
       breakdowns.set(key, b);
       return b;
     };
-    const moisCourant = monthKeyParis(Date.now());
     // Le coût que la PAIE impute à chaque vidéo d'un (créatrice, mois) — la même
     // source que la carte Rentabilité et l'onglet Pays (cf videoCostsOfMonth),
     // AU CENTIME recollé sur le total du moteur (cf roundVideoCostsToCents) :
@@ -440,7 +439,7 @@ export async function getAttributionCore(ctx: ProjectQueryCtx): Promise<Attribut
       const cached = videoCosts.get(key);
       if (cached) return cached;
       const costs = roundVideoCostsToCents(
-        videoCostsOfMonth(await breakdownFor(creatorId, period), period === moisCourant),
+        videoCostsOfMonth(await breakdownFor(creatorId, period)),
       );
       videoCosts.set(key, costs);
       return costs;

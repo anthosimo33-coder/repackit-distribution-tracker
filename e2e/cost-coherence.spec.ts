@@ -388,6 +388,112 @@ test.describe("Coût d'une vidéo — le même sur tous les écrans", () => {
     }
   });
 
+  test("mois en cours : une vidéo sous le minimum de vues ne coûte que son CPM — partout, comme le dû", async () => {
+    // Kopycat, 2026-12-06 : la carte Rentabilité disait 217,21 € de coût quand
+    // la carte « Dû » de l'accueil disait 117,19 €. Le mois en cours comptait
+    // le coût ENGAGÉ — le fixe des vidéos encore sous leur minimum de vues,
+    // comme s'il était acquis. Le coût est désormais le DÛ à l'instant T.
+    // Barème à la forme de Kopycat : 20 € pour 3 vidéos, 1 €/1 000 vues,
+    // minimum 400 vues par vidéo.
+    test.setTimeout(180_000);
+    const ts = Date.now() + 5;
+    const projectId = await admin.getProjectId();
+    const ancien = await admin.mutation(api.whopSync.e2eSetProjectWhop, {
+      secret: E2E_SECRET,
+      projectId,
+      whop: { companyId: `biz_e2e_${ts}`, apiKeyEnvVar: "WHOP_API_KEY_E2E_ABSENTE" },
+    });
+    try {
+      const { pricingId } = await admin.mutation(api.pricing.createPricing, {
+        name: `[E2E_TEST] Minimum par vidéo ${ts}`,
+        montantFixe: 20,
+        nbVideosCible: 3,
+        tauxCPM: 1,
+        minVuesParVideo: 400,
+      });
+      const formatId = (await createFormatWithRate(admin, {
+        name: `[E2E_TEST] Minimum par vidéo ${ts}`,
+        type: "short",
+        rateModel: { basePerPost: 0 },
+      })) as Id<"formats">;
+      const c = await createCreatorSession(convexUrl!, {
+        name: `[E2E_TEST] Sohan Mercier ${ts}`,
+        email: `e2e-min-video-${ts}@repackit.test`,
+        password: `min-video-${ts}-12345`,
+      });
+      const target = await availableTarget({
+        e2eClient: admin,
+        creatorId: c.creatorId,
+        platform: "TikTok",
+        handle: `@sohan.mercier_${ts}`,
+      });
+      // Un marché que le reste de la suite ne touche pas (lu en écart).
+      await admin.mutation(api.comptes.updateCompte, {
+        id: target.accountId,
+        targetCountry: "SI",
+      });
+      const rentab = async () =>
+        (await admin.query(api.profitability.getProjectProfitability, {})).total
+          .creatorCost;
+      const parVideo = async () =>
+        new Map(
+          (await admin.query(api.analyticsHub.getAttribution, {})).rows
+            .filter((r) => r.creatorId === c.creatorId)
+            .map((r) => [r.assignmentId as string, r.cost ?? 0]),
+        );
+      const slovenie = async () =>
+        (
+          await admin.query(api.marketPnl.getMarketPnl, {
+            from: ts - DAY,
+            to: Date.now() + DAY,
+          })
+        ).rows.find((r) => r.country === "SI")?.cost ?? 0;
+      // Le dû du cycle, tel que l'écran Paiements et la carte « Dû » le lisent.
+      const du = async () =>
+        (await c.client.query(api.payments.getMyPayments, { projectId: c.projectId }))
+          .find((p) => p.cycleIndex === 0)!.pricingBreakdown.total;
+      const r0 = await rentab();
+      const p0 = await slovenie();
+
+      const v1 = await video(c.creatorId, target, formatId, pricingId,
+        `https://www.tiktok.com/@sohan.mercier_${ts}/video/81${ts}`, 2_870);
+      const v2 = await video(c.creatorId, target, formatId, pricingId,
+        `https://www.tiktok.com/@sohan.mercier_${ts}/video/82${ts}`, 143);
+      const lesQuatre = async (attendu: number) => {
+        expect(await du()).toBeCloseTo(attendu, 2);
+        expect((await rentab()) - r0).toBeCloseTo(attendu, 2);
+        const couts = await parVideo();
+        expect(couts.get(v1.id as string)! + couts.get(v2.id as string)!).toBeCloseTo(attendu, 2);
+        expect((await slovenie()) - p0).toBeCloseTo(attendu, 2);
+        return couts;
+      };
+
+      // ── 143 VUES : v2 n'a pas son fixe. 6,67 € (v1 seule) + 2,87 + 0,14 de
+      // CPM = 9,68 € — et non 16,34 €, le coût engagé d'avant.
+      const sous = await lesQuatre(9.68);
+      expect(sous.get(v2.id as string)!).toBeCloseTo(0.14, 2);
+      // Présence : la vidéo au-dessus du minimum porte bien son fixe.
+      expect(sous.get(v1.id as string)!).toBeCloseTo(9.54, 2);
+
+      // ── 412 VUES : v2 passe la barre, son fixe entre dans le coût. 13,33 € +
+      // 2,87 + 0,41 de CPM = 16,61 €.
+      await admin.mutation(api.apifySync.e2eRecordApifySnapshot, {
+        secret: E2E_SECRET,
+        publicationId: v2.publicationId,
+        vues: 412,
+        capturedAt: Date.now(),
+        source: "tiktok",
+      });
+      await lesQuatre(16.61);
+    } finally {
+      await admin.mutation(api.whopSync.e2eSetProjectWhop, {
+        secret: E2E_SECRET,
+        projectId,
+        ...(ancien ? { whop: ancien } : {}),
+      });
+    }
+  });
+
   test("un palier débloqué ce mois-ci pèse dans la Rentabilité comme dans Analytics", async () => {
     // Le mois EN COURS prenait le coût ENGAGÉ, qui ne porte que fixe + CPM : les
     // 200 $ de bonus de septembre 2026 manquaient à la marge. Barème à fixe et CPM
