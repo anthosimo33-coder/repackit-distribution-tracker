@@ -35,8 +35,7 @@ export type PromoShare = {
  * Part PROMO du coût d'une vidéo.
  *
  * `videoCost` est le coût déjà réparti par le moteur, bonus par vidéo compris
- * (cf videoCostsOfMonth ; il peut différer de `fixed + cpm` : mois en cours =
- * coût ENGAGÉ). La fraction est celle de la Vue d'ensemble
+ * (cf videoCostsOfMonth). La fraction est celle de la Vue d'ensemble
  * (pricing.promoPartOfVideoCost) : le bonus entre en entier, le reste prend la
  * part promo du couple (fixe, CPM). Une vidéo au-delà du budget fixe, sur un
  * barème sans CPM, n'a plus que son bonus — le ramener à zéro le sortait du coût

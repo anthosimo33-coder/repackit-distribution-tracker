@@ -1490,30 +1490,6 @@ export interface PricingBreakdown extends MonthlyPayout {
    */
   blockedMissions: number;
   /**
-   * COÛT ENGAGÉ — ce que la période coûterait si les conditions de vues étaient
-   * remplies. Égal à `total` dès qu'aucun barème n'est bloqué, c'est-à-dire
-   * partout sauf sur une période sous son seuil.
-   *
-   * ⚠️ CE N'EST PAS UN DÛ. Personne n'est payé là-dessus : `total` reste le
-   * montant dû, et lui seul devient une ligne de paie. Cette valeur sert au
-   * PILOTAGE — marge et RPM d'un mois EN COURS. Sans elle, un mois dont le seuil
-   * n'est pas encore franchi s'affiche à coût nul et la marge du mois paraît
-   * excellente jusqu'à la seconde où elle s'effondre. Le RPM d'un mois ouvert
-   * doit se lire en supposant qu'on paiera ; à la clôture, c'est `total` qui
-   * fait foi.
-   */
-  engage: {
-    total: number;
-    /** Vues facturées du scénario engagé — le dénominateur qui va avec. */
-    billedViews: number;
-    /**
-     * Les mêmes vues facturées, VIDÉO PAR VIDÉO (Σ = `billedViews`). Sert à dater
-     * les vues facturées d'un mois en cours (cf convex/viewsDaily
-     * `computeDailyBilledViews`) sans rejouer le moteur.
-     */
-    perAssignment: { assignmentId: string; billedViews: number }[];
-  };
-  /**
    * L'assiette de TOUTES les vidéos retenues de la période est-elle arrêtée —
    * par un cycle payé (cf convex/settledCycles) ou par la fenêtre de paie (cf
    * payBaseIsFrozen) ? `true` ⇒ ni le coût ni les vues facturées de cette
@@ -1763,7 +1739,7 @@ function scalePayout(p: MonthlyPayout, f: number): MonthlyPayout {
 
 /**
  * La fin COMMUNE des deux breakdowns (mois calendaire, cycle J+30) : le moteur,
- * l'engagé, les paliers, les primes, le bonus par vidéo — et la devise.
+ * les paliers, les primes, le bonus par vidéo — et la devise.
  *
  * DEUX CHEMINS, et la paie n'en prend qu'un :
  *  - `toReference` ABSENT (paie, portail, fiche) : AUCUNE conversion. Le moteur
@@ -1832,10 +1808,8 @@ export function assembleBreakdown(input: {
   };
 
   let base: MonthlyPayout;
-  let engage: PricingBreakdown["engage"];
   if (![...currencies].some((c) => factorOf(c) !== 1)) {
     base = computeMonthlyPayout(input.items);
-    engage = engageOf(input.items, base);
   } else {
     const parts = new Map<string | null, PayoutItem[]>();
     for (const it of input.items) {
@@ -1851,20 +1825,13 @@ export function assembleBreakdown(input: {
       perPricing: [],
       perAssignment: [],
     };
-    engage = { total: 0, billedViews: 0, perAssignment: [] };
     for (const [c, part] of parts) {
       const raw = computeMonthlyPayout(part);
-      const e = engageOf(part, raw);
       const p = scalePayout(raw, factorOf(c));
       merged.fixedTotal = round2(merged.fixedTotal + p.fixedTotal);
       merged.cpmTotal = round2(merged.cpmTotal + p.cpmTotal);
       merged.perPricing.push(...p.perPricing);
       merged.perAssignment.push(...p.perAssignment);
-      engage = {
-        total: round2(engage.total + scaled(e.total, c)),
-        billedViews: engage.billedViews + e.billedViews,
-        perAssignment: [...engage.perAssignment, ...e.perAssignment],
-      };
     }
     merged.total = round2(merged.fixedTotal + merged.cpmTotal);
     base = merged;
@@ -1913,7 +1880,6 @@ export function assembleBreakdown(input: {
     videoBonusStillOpen: input.videoBonusStillOpen ?? 0,
     unmeasuredPayablePosts: input.unmeasuredPayablePosts,
     blockedMissions: input.blockedMissions,
-    engage,
     // ⚠️ La prime S'AJOUTE, elle ne remplace rien : `base.total` (fixe + CPM)
     // est intouché. C'est ce que garantit le barème dédié à fixe nul — les
     // vidéos de défi forment leur propre groupe de paie. Le bonus par vidéo
@@ -1938,11 +1904,10 @@ export function assembleBreakdown(input: {
  *  - Le BONUS PAR VIDÉO est 100 % promo par construction (il ne se gagne que sur
  *    des vues rémunérées ET promo) : il entre en entier.
  *  - Le reste (fixe + CPM) prend la part promo du couple, appliquée au coût RÉEL
- *    de la vidéo et non recalculée : il peut différer de fixe + CPM (mois en
- *    cours = engagé).
- *  - Sans fixe ni CPM au moteur (`brut` nul), ce qui reste est du fixe ENGAGÉ
- *    réparti à parts égales (cf videoCostsOfMonth) : un fixe est par VIDÉO, il
- *    est promo en entier. Le ramener à zéro perdait le coût engagé.
+ *    de la vidéo (réparti par videoCostsOfMonth) et non recalculée.
+ *  - Sans fixe ni CPM au moteur (`brut` nul), ce qui reste du coût est réparti à
+ *    parts égales (cf videoCostsOfMonth) : un fixe est par VIDÉO, il est promo
+ *    en entier.
  */
 export function promoPartOfVideoCost(input: {
   cost: number;
@@ -2047,17 +2012,14 @@ export type VideoCost = { cost: number; fixed: number; cpm: number; bonus?: numb
  *    pas, dès qu'une vidéo sœur tenait le groupe ouvert : +61,79 $.
  *
  * BASE du mois = fixe + CPM (jamais `total`, qui ajoute bonus et défis — des
- * primes CRÉATRICE-niveau, sans vidéo à qui les imputer). Mois EN COURS = coût
- * ENGAGÉ, comme la Rentabilité : un seuil de vues pas encore franchi doit zéro
- * aujourd'hui, et l'afficher ainsi ferait paraître le mois excellent jusqu'à la
- * seconde où le seuil tombe. La base est répartie au prorata de ce que le moteur
- * a calculé pour chaque vidéo, pour que la somme des vidéos RECOLLE exactement au
- * total ; sans poids (tout le fixe bloqué par un seuil, barème sans CPM), à parts
- * égales plutôt que de perdre le coût engagé.
+ * primes CRÉATRICE-niveau, sans vidéo à qui les imputer). Mois en cours compris :
+ * le DÛ à l'instant T, comme la Rentabilité (un fixe sous son seuil de vues n'y
+ * coûte rien tant que le seuil n'est pas franchi). La base est répartie au
+ * prorata de ce que le moteur a calculé pour chaque vidéo, pour que la somme des
+ * vidéos RECOLLE exactement au total ; sans poids, à parts égales.
  */
 export function videoCostsOfMonth(
   bd: Pick<MonthlyPayout, "fixedTotal" | "cpmTotal" | "perAssignment"> & {
-    engage: { total: number };
     /**
      * BONUS PAR VIDÉO — celui-là A une vidéo à qui l'imputer (≠ paliers et
      * défis, créatrice-niveau). Ajouté EN PLUS de la base, à sa vidéo et à elle
@@ -2065,9 +2027,8 @@ export function videoCostsOfMonth(
      */
     videoBonuses?: { assignmentId: string; montant: number }[];
   },
-  isCurrentMonth: boolean,
 ): Map<string, VideoCost> {
-  const base = isCurrentMonth ? bd.engage.total : round2(bd.fixedTotal + bd.cpmTotal);
+  const base = round2(bd.fixedTotal + bd.cpmTotal);
   const poids = bd.perAssignment.map((pa) => Math.max(0, pa.fixed + pa.cpm));
   const totalPoids = poids.reduce((s, w) => s + w, 0);
   const n = bd.perAssignment.length;
@@ -2110,42 +2071,6 @@ export function videoCostsOfMonth(
  * ⚠️ NE JAMAIS passer autre chose que `periodOf` depuis un chemin qui ÉCRIT
  * (accrual, gel au paiement) : la clé y sert de jointure avec `payments.period`.
  */
-/**
- * Le scénario ENGAGÉ — le même calcul, conditions de vues neutralisées.
- *
- * Une SECONDE passe du moteur plutôt qu'un calcul parallèle : le plafond
- * 150 $/vidéo dépend de la part fixe, donc « ce que ça coûterait » ne se déduit
- * pas du résultat bloqué. Elle n'est payée que si un groupe est effectivement
- * bloqué — sinon l'engagé EST le dû, et on rend les mêmes nombres.
- */
-export function engageOf(items: PayoutItem[], base: MonthlyPayout): {
-  total: number;
-  billedViews: number;
-  perAssignment: { assignmentId: string; billedViews: number }[];
-} {
-  const facturees = (b: MonthlyPayout) => {
-    const perAssignment = b.perAssignment.map((a) => ({
-      assignmentId: a.assignmentId,
-      billedViews: a.billedViews,
-    }));
-    return {
-      billedViews: perAssignment.reduce((s, a) => s + a.billedViews, 0),
-      perAssignment,
-    };
-  };
-  // Les DEUX conditions de vues : le seuil du mois et le minimum par vidéo.
-  if (!base.perPricing.some((g) => g.fixeBloque || g.videosSousMinimum > 0)) {
-    return { total: base.total, ...facturees(base) };
-  }
-  const sansSeuil = computeMonthlyPayout(
-    items.map((it) => ({
-      ...it,
-      snapshot: { ...it.snapshot, seuilVuesFixe: undefined, minVuesParVideo: undefined },
-    })),
-  );
-  return { total: sansSeuil.total, ...facturees(sansSeuil) };
-}
-
 /**
  * Le bonus par vidéo de cette vidéo peut-il ENCORE monter ? Grille au barème,
  * un palier au-dessus de ses vues, et sa fenêtre de paie pas close. Cf

@@ -60,8 +60,6 @@ import type { PayFxProject } from "./payCurrency";
  * ne renvoie que des nombres bruts (revenu/coût constants + vues ventilées).
  */
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
 /** Ce que le coût lit : la base et le projet — pas l'appelant (le cron n'en a pas). */
 type ProjectReadCtx = QueryCtx & { projectId: Id<"projects"> };
 
@@ -100,7 +98,7 @@ async function creatorCostByMonth(
   months: Map<string, { cost: number; billedViews: number; settled: boolean }>;
   /**
    * Vues facturées de CHAQUE vidéo, prises dans le même appel que le total de
-   * son mois (dû, ou engagé pour le mois en cours). Une vidéo n'appartient qu'au
+   * son mois (le dû à l'instant T). Une vidéo n'appartient qu'au
    * mois de sa publication : aucune clé ne se répète.
    */
   billedByAssignment: Map<string, number>;
@@ -169,8 +167,7 @@ async function creatorCostByMonth(
       activeMonths.add(w.attributionPeriod);
     }
   }
-  // Le mois EN COURS n'est pas fini : ce qu'il coûte n'est pas encore ce qu'on
-  // doit. Cf `engage` plus bas.
+  // Le mois EN COURS n'est jamais figé (cf plus bas).
   const moisCourant = monthKeyParis(Date.now());
   for (const month of activeMonths) {
     const bd = await computeLivePricingBreakdown(
@@ -195,38 +192,26 @@ async function creatorCostByMonth(
     // façon que le dénominateur du RPM et son numérateur décrivent le même
     // ensemble. Un mois à coût nul peut porter des vues (barème à taux nul) et
     // l'inverse (bonus de palier sans publication) — d'où les deux conditions.
-    // ─── MOIS EN COURS : le coût ENGAGÉ ────────────────────────────────────
-    // Un barème conditionné dont le seuil n'est pas encore franchi doit à ce
-    // jour ZÉRO. Le compter à zéro dans la marge ferait paraître le mois
-    // excellent jusqu'à la seconde où le seuil tombe — et un RPM qui saute d'un
-    // facteur deux à la clôture n'est pas un indicateur, c'est un piège.
-    // Tant que le mois court on suppose donc qu'on paiera ; à la clôture, le DÛ
-    // reprend la main (les deux valeurs sont égales dès qu'aucun seuil ne
-    // bloque, c'est-à-dire partout ailleurs).
-    const enCours = month === moisCourant;
-    // L'engagé ne porte que fixe + CPM : les paliers débloqués et les primes de
-    // défi du mois sont DÉJÀ dus, sans condition à attendre. Les oublier sortait
-    // 200 $ de bonus de la marge de septembre 2026 (prod du 2026-09-19), alors
-    // que la Vue d'ensemble les comptait.
-    // Le bonus PAR VIDÉO est dans le même cas : dû dès que la vidéo franchit
-    // son seuil, sans condition de mois.
-    const cost = enCours
-      ? round2(
-          bd.engage.total + bd.bonusTierCashTotal + bd.challengeTotal + bd.videoBonusTotal,
-        )
-      : bd.total;
-    const parVideo = enCours ? bd.engage.perAssignment : bd.perAssignment;
-    for (const a of parVideo) {
+    //
+    // ─── LE COÛT D'UN MOIS = LE DÛ À L'INSTANT T, mois en cours compris ────
+    // Le mois en cours comptait le coût ENGAGÉ (conditions de vues
+    // neutralisées : le fixe d'une vidéo sous son minimum, comme s'il était
+    // acquis). La carte affichait alors 217,21 € quand la carte « Dû » de
+    // l'accueil en disait 117,19 € (Kopycat, 2026-12-06) : 100 € de fixe que
+    // personne ne devait. Décision du 2026-12-06 : le coût est ce qui est dû
+    // à cet instant — il monte quand une vidéo passe son seuil.
+    const cost = bd.total;
+    for (const a of bd.perAssignment) {
       billedByAssignment.set(a.assignmentId, a.billedViews);
     }
-    const billedViews = parVideo.reduce((sum, a) => sum + a.billedViews, 0);
+    const billedViews = bd.perAssignment.reduce((sum, a) => sum + a.billedViews, 0);
     if (cost > 0 || billedViews > 0) {
-      // Un mois EN COURS n'est jamais annoncé figé : son coût est l'ENGAGÉ, qui
-      // suit encore les vidéos ouvertes, et des vidéos vont s'y ajouter.
+      // Un mois EN COURS n'est jamais annoncé figé : des vidéos y courent
+      // encore, et d'autres vont s'y ajouter.
       out.set(month, {
         cost,
         billedViews,
-        settled: !enCours && bd.allSettled === true,
+        settled: month !== moisCourant && bd.allSettled === true,
       });
     }
   }

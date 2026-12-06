@@ -187,7 +187,7 @@ export function profitabilityReport<M extends ProfitabilityTotals>(
  * Une vidéo qui ne facture rien est écartée : ses vues ne sont pas achetées.
  */
 export function videosFacturables(
-  /** assignmentId → vues facturées du moteur (dû, ou engagé pour le mois en cours). */
+  /** assignmentId → vues facturées du moteur (le dû à l'instant T). */
   billedByAssignment: ReadonlyMap<string, number>,
   assignments: ReadonlyMap<
     string,

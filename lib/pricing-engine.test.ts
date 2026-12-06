@@ -364,14 +364,6 @@ describe("minimum de vues PAR VIDÉO sur le fixe", () => {
     expect(isUnderVideoMinimum({ minVuesParVideo: undefined }, 0)).toBe(false);
   });
 
-  it("coût ENGAGÉ : le minimum est neutralisé comme le seuil du mois", () => {
-    const jeu = [vid("sous", 143), vid("ok", 2_870)];
-    const base = computeMonthlyPayout(jeu);
-    expect(base.total).toBe(8);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const eng = convexPricing.engageOf(jeu as any, base as any);
-    expect(eng.total).toBe(16);
-  });
 });
 
 describe("plafond 150 $/vidéo — computeMonthlyPayout (global tous projets)", () => {
@@ -894,57 +886,6 @@ describe("perAssignment.fixed — le coût d'UNE vidéo, moteur compris", () => 
 // ne casse. Le correctif d'ordre ci-dessus touchant les deux, on la verrouille.
 
 /**
- * COÛT ENGAGÉ — ce que la période coûterait si la condition était remplie.
- *
- * Il ne paie personne : il sert au PILOTAGE (marge, RPM) d'un mois EN COURS.
- * Sans lui, un mois dont le seuil n'est pas encore franchi s'affiche à coût nul
- * et paraît excellent jusqu'à la seconde où il s'effondre.
- */
-describe("engageOf — le coût d'un mois en cours", () => {
-  const CONTRAT2: PricingSnapshot = {
-    pricingId: "p-eng",
-    montantFixe: 700,
-    nbVideosCible: 60,
-    tauxCPM: 0,
-    seuilVuesFixe: 100_000,
-    seuilBonusVues: 0,
-    montantBonus: 0,
-  };
-
-  it("bloqué : le dû est 0, l'engagé est ce qu'on paiera si le seuil tombe", () => {
-    const jeu = items(60, 1_000, CONTRAT2); // 60 000 < 100 000
-    const base = computeMonthlyPayout(jeu);
-    expect(base.total).toBe(0);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const eng = convexPricing.engageOf(jeu as any, base as any);
-    expect(eng.total).toBe(700);
-    // Le dénominateur du RPM suit le numérateur : les vues sont « achetées »
-    // dans le scénario engagé, sinon la marge et le RPM décriraient deux
-    // ensembles différents.
-    expect(eng.billedViews).toBe(60_000);
-  });
-
-  it("non bloqué : l'engagé EST le dû, au centime près", () => {
-    const jeu = items(60, 2_000, CONTRAT2); // 120 000 ≥ 100 000
-    const base = computeMonthlyPayout(jeu);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const eng = convexPricing.engageOf(jeu as any, base as any);
-    expect(base.total).toBe(700);
-    expect(eng.total).toBe(700);
-    expect(eng.billedViews).toBe(120_000);
-  });
-
-  it("aucune condition : rien à supposer, l'engagé est le dû", () => {
-    const SANS = { ...CONTRAT2, seuilVuesFixe: undefined };
-    const jeu = items(30, 10, SANS);
-    const base = computeMonthlyPayout(jeu);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const eng = convexPricing.engageOf(jeu as any, base as any);
-    expect(eng.total).toBe(base.total);
-  });
-});
-
-/**
  * VIDÉOS EN PLUS — option B, tranchée le 04/12/2026 : le fixe reste réservé à
  * nos missions. Une vidéo postée à l'initiative du créateur ne prend une place
  * du fixe QUE pour remplacer une mission du même groupe restée sous le minimum ;
@@ -1334,10 +1275,9 @@ describe("assignmentCostFromBreakdown", () => {
     ).toEqual({ cost: 12, promoCost: 4.5 });
   });
 
-  it("fixe ENGAGÉ sans poids (seuil pas franchi) : promo en entier, plus zéro", () => {
-    // Mois en cours, barème à seuil : le moteur bloque tout le fixe (fixe 0,
-    // CPM 0 par vidéo) et videoCostsOfMonth répartit l'engagé à parts égales,
-    // 22,50 $ ici. Un fixe est par VIDÉO : la vidéo promo le porte en entier.
+  it("coût sans poids (fixe et CPM nuls au moteur) : promo en entier, plus zéro", () => {
+    // Sans poids, videoCostsOfMonth répartit la base à parts égales, 22,50 $
+    // ici. Un fixe est par VIDÉO : la vidéo promo le porte en entier.
     expect(
       convexPricing.assignmentCostFromBreakdown({
         ...base,
@@ -1389,7 +1329,7 @@ describe("videoCostsOfMonth", () => {
       totalViews: 3_817 + i * 211,
     }));
     const p = convexPricing.computeMonthlyPayout(asConvex(items));
-    const m = convexPricing.videoCostsOfMonth({ ...p, engage: { total: p.total } }, false);
+    const m = convexPricing.videoCostsOfMonth(p);
     // Présence : une vidéo DANS le budget porte bien son fixe.
     expect(m.get("v0")!.fixed).toBeCloseTo(100 / 60, 4);
     expect(m.get("v61")!.fixed).toBe(0);
@@ -1400,21 +1340,27 @@ describe("videoCostsOfMonth", () => {
     expect(62 * (100 / 60) + p.cpmTotal - p.total).toBeGreaterThan(3.3);
   });
 
-  it("mois EN COURS : le coût engagé, même quand le seuil bloque tout le fixe", () => {
-    // Barème à fixe seul conditionné à 50 000 vues, seuil pas franchi : le dû
-    // vaut 0, aucune vidéo n'a de poids — l'engagé ne doit pas disparaître.
+  it("vidéo sous le minimum de vues : elle ne coûte que son CPM, la somme est le DÛ", () => {
+    // Forme Kopycat du 2026-12-06 : 20 € de fixe pour 3 vidéos, 1 €/1 000 vues,
+    // minimum 400 vues par vidéo. Le mois en cours comptait le fixe de « k2 »
+    // comme acquis (coût ENGAGÉ) : 100 € de plus que la carte « Dû » sur le
+    // projet. Le coût est désormais le dû à l'instant T.
+    const kopycat = snap({ montantFixe: 20, nbVideosCible: 3, tauxCPM: 1, minVuesParVideo: 400 });
     const items = [
-      { assignmentId: "j1", snapshot: snap({ tauxCPM: 0, montantFixe: 31, nbVideosCible: 2, seuilVuesFixe: 50_000 }), totalViews: 4_318 },
-      { assignmentId: "j2", snapshot: snap({ tauxCPM: 0, montantFixe: 31, nbVideosCible: 2, seuilVuesFixe: 50_000 }), totalViews: 2_907 },
+      { assignmentId: "k1", snapshot: kopycat, totalViews: 2_870 },
+      { assignmentId: "k2", snapshot: kopycat, totalViews: 143 },
+      { assignmentId: "k3", snapshot: kopycat, totalViews: 731 },
     ];
     const p = convexPricing.computeMonthlyPayout(asConvex(items));
-    expect(p.total).toBe(0);
-    const engage = convexPricing.engageOf(asConvex(items), p);
-    expect(engage.total).toBe(31);
-    const enCours = convexPricing.videoCostsOfMonth({ ...p, engage }, true);
-    expect(cost(enCours)).toBeCloseTo(31, 2);
-    // Mois clos : c'est le DÛ qui compte, et il est nul.
-    expect(cost(convexPricing.videoCostsOfMonth({ ...p, engage }, false))).toBe(0);
+    expect(p.fixedTotal).toBe(13.33);
+    const m = convexPricing.videoCostsOfMonth(p);
+    expect(m.get("k2")!.fixed).toBe(0);
+    expect(m.get("k2")!.cost).toBeCloseTo(0.143, 2);
+    // Présence : une vidéo au-dessus du minimum porte bien son fixe.
+    expect(m.get("k3")!.cost).toBeCloseTo(20 / 3 + 0.731, 2);
+    expect(cost(m)).toBeCloseTo(p.total, 2);
+    // 13,33 de fixe (2 vidéos sur 3) + 2,87 + 0,14 + 0,73 de CPM.
+    expect(p.total).toBe(17.07);
   });
 });
 
@@ -1501,15 +1447,11 @@ describe("coût par vidéo — le bonus par vidéo va à SA vidéo", () => {
       { assignmentId: "b2", snapshot: SNAP, totalViews: 8_312 },
     ];
     const p = convexPricing.computeMonthlyPayout(items as unknown as ConvexItems);
-    const sans = convexPricing.videoCostsOfMonth({ ...p, engage: { total: p.total } }, false);
-    const avec = convexPricing.videoCostsOfMonth(
-      {
-        ...p,
-        engage: { total: p.total },
-        videoBonuses: [{ assignmentId: "b1", montant: 30 }],
-      },
-      false,
-    );
+    const sans = convexPricing.videoCostsOfMonth(p);
+    const avec = convexPricing.videoCostsOfMonth({
+      ...p,
+      videoBonuses: [{ assignmentId: "b1", montant: 30 }],
+    });
     // Présence : b1 porte bien 30 de plus, et le bonus est exposé à part.
     expect(avec.get("b1")!.cost - sans.get("b1")!.cost).toBeCloseTo(30, 6);
     expect(avec.get("b1")!.bonus).toBe(30);

@@ -1992,7 +1992,7 @@ export function jarviaServer(
           mois: lignes.map((m) => ({
             mois: m.period,
             ...chiffres(m.metrics),
-            // Mois en cours : coût ENGAGÉ (ce qu'on paiera), revenu arrêté à aujourd'hui.
+            // Mois en cours : coût = dû à l'instant T, revenu arrêté à aujourd'hui.
             enCours: m.period === data.currentPeriod,
             // Figé : cycles réglés ou fenêtres de paie closes — coût et vues définitifs.
             fige: m.settled,
@@ -2000,7 +2000,7 @@ export function jarviaServer(
           })),
           lecture: [
             "Un mois non figé peut encore bouger : une vidéo est rémunérée jusqu'à J+30 après publication, donc un mois tout juste clos gagne encore des vues facturées alors que son revenu est arrêté au 31. Ne comparer deux mois qu'une fois figés tous les deux.",
-            "Le mois en cours compte le coût ENGAGÉ (ce qu'on paiera si les seuils tombent), pas le dû du jour.",
+            "Le coût d'un mois est le dû à l'instant T, mois en cours compris : le fixe d'une vidéo encore sous son minimum de vues (ou d'un barème sous son seuil du mois) n'y compte pas tant que le seuil n'est pas franchi, et le coût monte quand il l'est.",
           ],
           ...(avertissements.length > 0 ? { avertissements } : {}),
         });
