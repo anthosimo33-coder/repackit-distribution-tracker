@@ -14,7 +14,6 @@ import { usePortalBase, useReadOnly } from "@/components/portal/ViewAsContext";
 import { portalHref } from "@/lib/view-as";
 import { PlatformIcon } from "@/components/portal/PlatformGlyph";
 import { useConvexError } from "@/lib/use-convex-error";
-import { useIntlLocale } from "@/lib/use-intl-locale";
 import { extraPayKeys, extraPayRule } from "@/lib/extra-video-rule";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +75,6 @@ function ExtraVideoSheet({
   const t = useTranslations("portal.extra");
   const tu = useTranslations("uploader");
   const tm = useTranslations("portal.mission");
-  const loc = useIntlLocale();
   const showError = useConvexError();
   const comptes = useMyComptes(projectId);
   const terms = useMyTerms(projectId)?.pricing ?? null;
@@ -183,7 +181,6 @@ function ExtraVideoSheet({
     }
   }
 
-  const fmt = (n: number) => new Intl.NumberFormat(loc).format(n);
   const rule = terms
     ? extraPayRule({
         montantFixe: terms.montantFixe,
@@ -194,7 +191,7 @@ function ExtraVideoSheet({
     : null;
   const payLine = rule
     ? extraPayKeys(rule)
-        .map((k) => t(`pay.${k.key}`, k.values ? { views: fmt(k.values.views) } : undefined))
+        .map((k) => t(`pay.${k.key}`))
         .join(" ")
     : null;
   const duration =

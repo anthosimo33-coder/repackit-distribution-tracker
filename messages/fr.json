@@ -1084,13 +1084,6 @@
       "pay": {
         "same": "Une vidéo en plus est payée comme tes missions.",
         "kept": "Le fixe reste pour tes missions.",
-        "replace": "Une de tes missions reste sous {views} vues ? Une vidéo en plus prend sa place dans ton fixe.",
-        "else": {
-          "cpmBonus": "Sinon, elle est payée à ses vues et touche tes bonus.",
-          "cpm": "Sinon, elle est payée à ses vues.",
-          "bonus": "Sinon, elle touche tes bonus.",
-          "none": "Sinon, elle ne rapporte rien : ton contrat ne paie ni les vues ni de bonus."
-        },
         "then": {
           "cpmBonus": "Une vidéo en plus est payée à ses vues et touche tes bonus.",
           "cpm": "Une vidéo en plus est payée à ses vues.",

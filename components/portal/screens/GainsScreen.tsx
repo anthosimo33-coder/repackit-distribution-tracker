@@ -552,7 +552,7 @@ function ContractBlock({ cycle }: { cycle: Payment | null }) {
             tauxCPM: p.tauxCPM,
             hasBonus: p.videoBonus !== null || p.hasCumulTiers,
           }),
-        ).map((k) => t(`extra.pay.${k.key}`, k.values ? { views: count(k.values.views) } : undefined)),
+        ).map((k) => t(`extra.pay.${k.key}`)),
       ].join(" ")
     : null;
 

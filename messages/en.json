@@ -1084,13 +1084,6 @@
       "pay": {
         "same": "An extra video is paid like your missions.",
         "kept": "Fixed pay stays with your missions.",
-        "replace": "One of your missions stays under {views} views? An extra video takes its place in your fixed pay.",
-        "else": {
-          "cpmBonus": "Otherwise, it's paid on its views and earns your bonuses.",
-          "cpm": "Otherwise, it's paid on its views.",
-          "bonus": "Otherwise, it earns your bonuses.",
-          "none": "Otherwise, it earns nothing: your contract pays neither views nor bonuses."
-        },
         "then": {
           "cpmBonus": "An extra video is paid on its views and earns your bonuses.",
           "cpm": "An extra video is paid on its views.",

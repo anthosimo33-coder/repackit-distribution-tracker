@@ -8,6 +8,10 @@
  * contrat paie en dehors du fixe : les vues (CPM) et les bonus. La phrase doit
  * coller au contrat : promettre « tes bonus » à un contrat qui n'en a pas, ou
  * taire les vues à un contrat qui les paie, décrirait une autre paie.
+ *
+ * Le remplacement d'une mission sous le minimum n'est PAS écrit au créateur
+ * (07/12/2026) : la règle joue dans la paie, la phrase dit seulement ce que la
+ * vidéo touche hors du fixe.
  */
 
 /** Ce que le contrat paie EN DEHORS du fixe. */
@@ -42,26 +46,18 @@ export function extraPayRule(p: {
 }
 
 /**
- * Les clés i18n (sous `portal.extra.pay`) et leurs valeurs, dans l'ordre où
- * elles se lisent. Pure : l'écran les passe à `t`.
+ * Les clés i18n (sous `portal.extra.pay`), dans l'ordre où elles se lisent.
+ * Pure : l'écran les passe à `t`.
  */
-export type ExtraPayKey =
-  | "same"
-  | "kept"
-  | "replace"
-  | `then.${ExtraOutsidePay}`
-  | `else.${ExtraOutsidePay}`;
+export type ExtraPayKey = "same" | "kept" | `then.${ExtraOutsidePay}`;
 
-export function extraPayKeys(rule: ExtraPayRule): { key: ExtraPayKey; values?: { views: number } }[] {
+export function extraPayKeys(rule: ExtraPayRule): { key: ExtraPayKey }[] {
   switch (rule.kind) {
     case "same":
       return [{ key: "same" }];
     case "kept":
       return [{ key: "kept" }, { key: `then.${rule.outside}` as const }];
     case "replace":
-      return [
-        { key: "replace", values: { views: rule.minViews } },
-        { key: `else.${rule.outside}` as const },
-      ];
+      return [{ key: `then.${rule.outside}` as const }];
   }
 }

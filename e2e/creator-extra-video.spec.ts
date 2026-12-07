@@ -88,9 +88,8 @@ test.describe("Vidéos en plus — à l'initiative du créateur", () => {
     await cpage.getByTestId("extra-video-open").click();
     const sheet = cpage.getByTestId("extra-video-sheet");
     await expect(sheet.getByRole("heading", { name: "Une vidéo en plus" })).toBeVisible();
-    await expect(sheet.getByTestId("extra-video-pay")).toHaveText(
-      "Une de tes missions reste sous 200 vues ? Une vidéo en plus prend sa place dans ton fixe. Sinon, elle est payée à ses vues.",
-    );
+    // Le remplacement d'une mission sous le minimum joue dans la paie, il n'est pas écrit.
+    await expect(sheet.getByTestId("extra-video-pay")).toHaveText("Une vidéo en plus est payée à ses vues.");
     const chooser = cpage.waitForEvent("filechooser");
     await sheet.getByTestId("extra-video-choose").click();
     await (await chooser).setFiles(VIDEO);
