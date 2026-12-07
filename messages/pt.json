@@ -1084,13 +1084,6 @@
       "pay": {
         "same": "Um vídeo extra é pago como as suas missões.",
         "kept": "O fixo fica para as suas missões.",
-        "replace": "Uma das suas missões ficou abaixo de {views} visualizações? Um vídeo extra ocupa o lugar dela no seu fixo.",
-        "else": {
-          "cpmBonus": "Senão, ele é pago pelas visualizações e ganha os seus bônus.",
-          "cpm": "Senão, ele é pago pelas visualizações.",
-          "bonus": "Senão, ele ganha os seus bônus.",
-          "none": "Senão, ele não rende nada: o seu contrato não paga nem visualizações nem bônus."
-        },
         "then": {
           "cpmBonus": "Um vídeo extra é pago pelas visualizações e ganha os seus bônus.",
           "cpm": "Um vídeo extra é pago pelas visualizações.",

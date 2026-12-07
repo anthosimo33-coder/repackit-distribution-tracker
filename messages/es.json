@@ -1084,13 +1084,6 @@
       "pay": {
         "same": "Un vídeo extra se paga como tus misiones.",
         "kept": "El fijo es para tus misiones.",
-        "replace": "¿Una de tus misiones se queda por debajo de {views} visualizaciones? Un vídeo extra ocupa su lugar en tu fijo.",
-        "else": {
-          "cpmBonus": "Si no, se paga por sus visualizaciones y cobra tus bonus.",
-          "cpm": "Si no, se paga por sus visualizaciones.",
-          "bonus": "Si no, cobra tus bonus.",
-          "none": "Si no, no genera nada: tu contrato no paga ni visualizaciones ni bonus."
-        },
         "then": {
           "cpmBonus": "Un vídeo extra se paga por sus visualizaciones y cobra tus bonus.",
           "cpm": "Un vídeo extra se paga por sus visualizaciones.",
