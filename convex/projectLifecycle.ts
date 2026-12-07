@@ -237,6 +237,10 @@ const ETAPES: Record<TablePurgee, Etape> = {
   videoReviews: etape((ctx, pid, n) =>
     ctx.db.query("videoReviews").withIndex("by_project_decidedAt", (q) => q.eq("projectId", pid)).take(n),
   ),
+  // Envois ratés (écran Validation) : partent avec les missions.
+  videoSendFailures: etape((ctx, pid, n) =>
+    ctx.db.query("videoSendFailures").withIndex("by_project_at", (q) => q.eq("projectId", pid)).take(n),
+  ),
   // Fil des missions : part avec elles (`purgeAndDeleteAssignment` le retire
   // déjà mission par mission ; cette étape ramasse ce qui resterait).
   missionMessages: etape((ctx, pid, n) =>

@@ -8,9 +8,12 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 import { useIntlLocale } from "@/lib/use-intl-locale";
-
-const MAX_SIZE_BYTES = 300 * 1024 * 1024; // 300 Mo, comme VideoUploader
-const ACCEPTED_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
+import { ACCEPTED_VIDEO_TYPES, isAbort, postVideo, refuseVideoFile } from "@/lib/video-upload";
+import {
+  sendFailureKind,
+  useReportSendFailure,
+  useUploadErrorText,
+} from "@/components/portal/use-report-send-failure";
 
 type Sending = {
   file: File;
@@ -36,8 +39,10 @@ type Sending = {
  * La galerie s'ouvre DANS le geste (iOS refuse un `input.click()` après un
  * `await`) : rien d'asynchrone avant `input.click()`.
  *
- * Même dépôt que VideoUploader (URL Convex signée, XHR pour la progression,
- * mêmes formats et même plafond), sans la zone de glisser-déposer.
+ * Même dépôt que VideoUploader (lib/video-upload : URL Convex signée, XHR pour
+ * la progression, mêmes formats et même plafond), sans la zone de
+ * glisser-déposer. Un échec (fichier refusé, réseau, refus de Jarvia) est
+ * montré au créateur ET remonté à l'équipe (useReportSendFailure).
  */
 export function SendVideo({
   projectId,
@@ -55,6 +60,8 @@ export function SendVideo({
   const tu = useTranslations("uploader");
   const loc = useIntlLocale();
   const showError = useConvexError();
+  const uploadErrorText = useUploadErrorText();
+  const report = useReportSendFailure();
   const start = useMutation(api.assignments.startAssignment);
   const submitVideo = useMutation(api.assignments.submitVideo);
   const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
@@ -69,54 +76,42 @@ export function SendVideo({
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function upload(url: string, file: File): Promise<Id<"_storage">> {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhrRef.current = xhr;
-      xhr.open("POST", url);
-      xhr.setRequestHeader("Content-Type", file.type);
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) {
-          setSending((s) => (s ? { ...s, loaded: e.loaded } : s));
-        }
-      };
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            resolve((JSON.parse(xhr.responseText) as { storageId: Id<"_storage"> }).storageId);
-          } catch {
-            reject(new Error(tu("badResponse")));
-          }
-        } else {
-          reject(new Error(tu("httpFailed", { status: xhr.status })));
-        }
-      };
-      xhr.onerror = () => reject(new Error(tu("interrupted")));
-      xhr.onabort = () => reject(new DOMException("aborted", "AbortError"));
-      xhr.send(file);
-    });
-  }
-
   async function send(file: File) {
-    if (!ACCEPTED_TYPES.includes(file.type)) {
-      toast.error(tu("badFormat"));
-      return;
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      toast.error(tu("tooHeavy"));
+    const refus = refuseVideoFile(file);
+    if (refus !== null) {
+      const message = refus === "format" ? tu("badFormat") : tu("tooHeavy");
+      toast.error(message);
+      report(projectId, "mission", assignmentId, { kind: refus, message, file });
       return;
     }
     setSending({ file, preview: URL.createObjectURL(file), seconds: null, loaded: 0 });
     try {
       if (startFirst) await start({ projectId, id: assignmentId });
-      const storageId = await upload(await generateUploadUrl(), file);
-      await submitVideo({ projectId, id: assignmentId, storageId, mimeType: file.type });
+      const storageId = await postVideo(await generateUploadUrl(), file, {
+        onXhr: (xhr) => {
+          xhrRef.current = xhr;
+        },
+        onProgress: (loaded) => setSending((s) => (s ? { ...s, loaded } : s)),
+      });
+      await submitVideo({
+        projectId,
+        id: assignmentId,
+        storageId: storageId as Id<"_storage">,
+        mimeType: file.type,
+      });
       toast.success(t("videoSent"));
     } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") {
+      if (isAbort(e)) {
         toast(t("send.cancelled"));
       } else {
-        toast.error(showError(e, t("videoSendFailed")));
+        const message = uploadErrorText(e) ?? showError(e, t("videoSendFailed"));
+        toast.error(message);
+        report(projectId, "mission", assignmentId, {
+          kind: sendFailureKind(e),
+          message,
+          file,
+          error: e,
+        });
       }
     } finally {
       xhrRef.current = null;
@@ -141,7 +136,7 @@ export function SendVideo({
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPTED_TYPES.join(",")}
+        accept={ACCEPTED_VIDEO_TYPES.join(",")}
         className="hidden"
         data-testid="send-video-input"
         onChange={(e) => {

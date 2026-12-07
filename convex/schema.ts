@@ -2026,6 +2026,39 @@ export default defineSchema({
     .index("by_project_decidedAt", ["projectId", "decidedAt"])
     .index("by_assignment", ["assignmentId"]),
 
+  // ENVOIS RATÉS (convex/videoSendFailures) — ce que le téléphone d'un créateur
+  // remonte quand une vidéo ne part pas : fichier refusé (format, poids), envoi
+  // coupé, refus du stockage ou de Jarvia. Ces refus se décident dans le
+  // navigateur : sans cette table, ils ne laissaient aucune trace. `message` =
+  // le texte que le créateur a vu, dans sa langue. Pas de `assignmentId` pour
+  // une vidéo en plus (elle n'existe pas encore). Supprimée avec la mission.
+  videoSendFailures: defineTable({
+    projectId: v.id("projects"),
+    creatorId: v.id("creators"),
+    context: v.union(v.literal("mission"), v.literal("extra"), v.literal("clip")),
+    kind: v.union(
+      v.literal("format"),
+      v.literal("too_heavy"),
+      v.literal("network"),
+      v.literal("http"),
+      v.literal("bad_response"),
+      v.literal("server"),
+    ),
+    message: v.string(),
+    assignmentId: v.optional(v.id("assignments")),
+    code: v.optional(v.string()),
+    httpStatus: v.optional(v.number()),
+    sentBytes: v.optional(v.number()),
+    elapsedMs: v.optional(v.number()),
+    fileType: v.optional(v.string()),
+    fileSize: v.optional(v.number()),
+    fileName: v.optional(v.string()),
+    userAgent: v.optional(v.string()),
+    at: v.number(),
+  })
+    .index("by_project_at", ["projectId", "at"])
+    .index("by_assignment", ["assignmentId"]),
+
   // MESSAGES DE L'ÉQUIPE À UNE CRÉATRICE (le coach, convex/mcpCoach.ts) : écrits
   // par Claude, relus, envoyés par email (convex/emails.sendTeamMessage). Gardés
   // pour l'historique et le délai entre deux messages (convex/messageEquipe).

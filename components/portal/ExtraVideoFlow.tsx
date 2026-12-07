@@ -16,9 +16,12 @@ import { PlatformIcon } from "@/components/portal/PlatformGlyph";
 import { useConvexError } from "@/lib/use-convex-error";
 import { extraPayKeys, extraPayRule } from "@/lib/extra-video-rule";
 import { cn } from "@/lib/utils";
-
-const MAX_SIZE_BYTES = 300 * 1024 * 1024; // 300 Mo, comme SendVideo
-const ACCEPTED_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
+import { ACCEPTED_VIDEO_TYPES, isAbort, postVideo, refuseVideoFile } from "@/lib/video-upload";
+import {
+  sendFailureKind,
+  useReportSendFailure,
+  useUploadErrorText,
+} from "@/components/portal/use-report-send-failure";
 const HOOK_MAX = 200; // = EXTRA_VIDEO_HOOK_MAX côté serveur
 
 type Step =
@@ -76,6 +79,8 @@ function ExtraVideoSheet({
   const tu = useTranslations("uploader");
   const tm = useTranslations("portal.mission");
   const showError = useConvexError();
+  const uploadErrorText = useUploadErrorText();
+  const report = useReportSendFailure();
   const comptes = useMyComptes(projectId);
   const terms = useMyTerms(projectId)?.pricing ?? null;
   const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
@@ -116,44 +121,17 @@ function ExtraVideoSheet({
   }, [preview]);
 
   function choose(f: File) {
-    if (!ACCEPTED_TYPES.includes(f.type)) {
-      toast.error(tu("badFormat"));
-      return;
-    }
-    if (f.size > MAX_SIZE_BYTES) {
-      toast.error(tu("tooHeavy"));
+    const refus = refuseVideoFile(f);
+    if (refus !== null) {
+      const message = refus === "format" ? tu("badFormat") : tu("tooHeavy");
+      toast.error(message);
+      report(projectId, "extra", undefined, { kind: refus, message, file: f });
       return;
     }
     setFile(f);
     setSeconds(null);
     setPreview(URL.createObjectURL(f));
     setStep({ k: "form" });
-  }
-
-  function upload(url: string, f: File): Promise<Id<"_storage">> {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhrRef.current = xhr;
-      xhr.open("POST", url);
-      xhr.setRequestHeader("Content-Type", f.type);
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) setStep({ k: "sending", loaded: e.loaded });
-      };
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            resolve((JSON.parse(xhr.responseText) as { storageId: Id<"_storage"> }).storageId);
-          } catch {
-            reject(new Error(tu("badResponse")));
-          }
-        } else {
-          reject(new Error(tu("httpFailed", { status: xhr.status })));
-        }
-      };
-      xhr.onerror = () => reject(new Error(tu("interrupted")));
-      xhr.onabort = () => reject(new DOMException("aborted", "AbortError"));
-      xhr.send(f);
-    });
   }
 
   const targets = (Object.entries(picked) as [Plateforme, Id<"comptes"> | undefined][])
@@ -166,14 +144,27 @@ function ExtraVideoSheet({
     if (!file || !canSend) return;
     setStep({ k: "sending", loaded: 0 });
     try {
-      const storageId = await upload(await generateUploadUrl(), file);
-      await create({ projectId, hook, targets, storageId, mimeType: file.type });
+      const storageId = await postVideo(await generateUploadUrl(), file, {
+        onXhr: (xhr) => {
+          xhrRef.current = xhr;
+        },
+        onProgress: (loaded) => setStep({ k: "sending", loaded }),
+      });
+      await create({
+        projectId,
+        hook,
+        targets,
+        storageId: storageId as Id<"_storage">,
+        mimeType: file.type,
+      });
       setStep({ k: "done" });
     } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") {
+      if (isAbort(e)) {
         toast(t("sending.cancelled"));
       } else {
-        toast.error(showError(e, t("sending.failed")));
+        const message = uploadErrorText(e) ?? showError(e, t("sending.failed"));
+        toast.error(message);
+        report(projectId, "extra", undefined, { kind: sendFailureKind(e), message, file, error: e });
       }
       setStep({ k: "form" });
     } finally {
@@ -206,7 +197,7 @@ function ExtraVideoSheet({
     <input
       ref={inputRef}
       type="file"
-      accept={ACCEPTED_TYPES.join(",")}
+      accept={ACCEPTED_VIDEO_TYPES.join(",")}
       className="hidden"
       data-testid="extra-video-input"
       onChange={(e) => {
