@@ -10,14 +10,24 @@ import { toast } from "sonner";
 import { useConvexError } from "@/lib/use-convex-error";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-
-const MAX_SIZE_BYTES = 300 * 1024 * 1024; // 300 MB
-const ACCEPTED_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
+import { ACCEPTED_VIDEO_TYPES, postVideo, refuseVideoFile } from "@/lib/video-upload";
+import type { VideoSendFailureKind } from "@/convex/videoSendFailureRules";
+import { sendFailureKind, useUploadErrorText } from "@/components/portal/use-report-send-failure";
 
 export type UploadedVideo = {
   storageId: Id<"_storage">;
   mimeType: string;
   title: string;
+  /** Le fichier envoyé — pour remonter un refus de l'étape suivante. */
+  file: File;
+};
+
+/** Un envoi raté, avec le texte affiché (cf useReportSendFailure). */
+export type VideoUploadFailure = {
+  kind: VideoSendFailureKind;
+  message: string;
+  file: File;
+  error?: unknown;
 };
 
 /**
@@ -26,16 +36,20 @@ export type UploadedVideo = {
  * d'ImageUploader, MAIS :
  *  - POST en XMLHttpRequest (fetch n'expose pas la progression d'upload) →
  *    barre de progression réelle ;
- *  - types vidéo mp4 / quicktime(.mov) / webm, 300 Mo max (client).
+ *  - types vidéo et plafond de lib/video-upload (1 Go, côté client) ;
+ *  - un échec est rendu à `onFailure` quand l'appelant veut le remonter.
  * Le blob n'est lié au format que côté serveur (updateFormat) ; sa suppression
  * (retrait d'exemple) supprime le blob via le diff serveur.
  */
 export function VideoUploader({
   onUploaded,
+  onFailure,
   disabled,
   title,
 }: {
   onUploaded: (v: UploadedVideo) => void;
+  /** Appelé après le message d'erreur, avec ce qu'il faut pour le remonter. */
+  onFailure?: (f: VideoUploadFailure) => void;
   disabled?: boolean;
   /** Intitulé de la zone de dépôt (admin = « exemple », créateur = « ta vidéo »). */
   title?: string;
@@ -51,54 +65,30 @@ export function VideoUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const generateUploadUrl = useMutation(api.storage.generateUploadUrl);
 
-  function uploadWithProgress(uploadUrl: string, file: File): Promise<Id<"_storage">> {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", uploadUrl);
-      xhr.setRequestHeader("Content-Type", file.type);
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) {
-          setProgress(Math.round((e.loaded / e.total) * 100));
-        }
-      };
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const { storageId } = JSON.parse(xhr.responseText) as {
-              storageId: Id<"_storage">;
-            };
-            resolve(storageId);
-          } catch {
-            reject(new Error(tu("badResponse")));
-          }
-        } else {
-          reject(new Error(tu("httpFailed", { status: xhr.status })));
-        }
-      };
-      xhr.onerror = () => reject(new Error(tu("interrupted")));
-      xhr.send(file);
-    });
-  }
+  const uploadErrorText = useUploadErrorText();
 
   async function handleFile(file: File) {
-    if (!ACCEPTED_TYPES.includes(file.type)) {
-      toast.error(tu("badFormat"));
-      return;
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      toast.error(tu("tooHeavy"));
+    const refus = refuseVideoFile(file);
+    if (refus !== null) {
+      const message = refus === "format" ? tu("badFormat") : tu("tooHeavy");
+      toast.error(message);
+      onFailure?.({ kind: refus, message, file });
       return;
     }
     setUploading(true);
     setProgress(0);
     try {
       const uploadUrl = await generateUploadUrl();
-      const storageId = await uploadWithProgress(uploadUrl, file);
+      const storageId = await postVideo(uploadUrl, file, {
+        onProgress: (loaded) => setProgress(Math.round((loaded / file.size) * 100)),
+      });
       const title = file.name.replace(/\.[^.]+$/, "");
-      onUploaded({ storageId, mimeType: file.type, title });
+      onUploaded({ storageId: storageId as Id<"_storage">, mimeType: file.type, title, file });
       toast.success(tu("added"));
     } catch (e) {
-      toast.error(showError(e, tu("uploadError")));
+      const message = uploadErrorText(e) ?? showError(e, tu("uploadError"));
+      toast.error(message);
+      onFailure?.({ kind: sendFailureKind(e), message, file, error: e });
     } finally {
       setUploading(false);
       setProgress(0);
@@ -173,7 +163,7 @@ export function VideoUploader({
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPTED_TYPES.join(",")}
+        accept={ACCEPTED_VIDEO_TYPES.join(",")}
         className="hidden"
         onChange={handleInputChange}
         disabled={disabled || uploading}

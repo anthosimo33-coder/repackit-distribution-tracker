@@ -177,5 +177,35 @@
     "heuresRondes": "{h}h",
     "jours": "{j}d {h}h",
     "joursRonds": "{j}d"
+  },
+  "VideoSendFailures": {
+    "titre": "Failed uploads · last {jours} days",
+    "aucun": "No failed upload in the last {jours} days.",
+    "aucunDepuis": "No failed upload since {date}, the first day tracked.",
+    "quand": "When",
+    "createur": "Creator",
+    "quoi": "Video",
+    "erreur": "What broke",
+    "fichier": "File and device",
+    "depuis": "Since",
+    "videoEnPlus": "Extra video",
+    "clip": "Clip",
+    "mission": "Mission",
+    "missionDu": "Mission for {date}",
+    "kind": {
+      "format": "Format rejected by the phone",
+      "too_heavy": "Too large, rejected by the phone",
+      "network": "Upload cut off (network)",
+      "http": "Rejected by storage (HTTP {status})",
+      "bad_response": "Unreadable storage response",
+      "server": "Rejected by Jarvia"
+    },
+    "typeVide": "empty file type",
+    "coupure": "at {pct}% after {duree}",
+    "secondes": "{s} s",
+    "messageVu": "They saw: “{message}”",
+    "dansAppli": "in {appli}",
+    "arrivee": "Video arrived since",
+    "pasArrivee": "Still not arrived"
   }
 }

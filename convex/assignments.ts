@@ -79,6 +79,7 @@ import { hasSubmittedVideo } from "./assignmentVideo";
 import { archiveSubmittedVideo } from "./deletedVideos";
 import { poserVideoSoumise } from "./videoSubmission";
 import { enregistrerDecision, supprimerDecisionsDe } from "./videoReviews";
+import { supprimerEchecsDe } from "./videoSendFailures";
 import { addRejectionMessage, deleteThreadOf } from "./missionThread";
 import { buildZoneMap } from "./creatorDay";
 import { creatorZoneOnly } from "./creatorTimezone";
@@ -1462,10 +1463,12 @@ export async function archiveAndDeleteAssignment(
 }
 
 /** Les traces de la mission partent avec elle : abandons (`assignmentStatusEvents`),
- *  décisions de la Validation (`videoReviews`) et son fil (`missionMessages`). */
+ *  décisions de la Validation (`videoReviews`), envois ratés (`videoSendFailures`)
+ *  et son fil (`missionMessages`). */
 async function deleteStatusEvents(ctx: MutationCtx, id: Id<"assignments">): Promise<void> {
   for (const e of await statusEventsOf(ctx, id)) await ctx.db.delete(e._id);
   await supprimerDecisionsDe(ctx, id);
+  await supprimerEchecsDe(ctx, id);
   await deleteThreadOf(ctx, id);
 }
 
@@ -5126,7 +5129,7 @@ export const cleanupTestAssignments = e2eMutation({
           await ctx.db.delete(pubId);
         }
         // TD-011 — passe par la purge partagée : la vidéo soumise (jusqu'à
-        // 300 Mo) et la copie Cloudflare Stream partent avec la row.
+        // 1 Go) et la copie Cloudflare Stream partent avec la row.
         await purgeAndDeleteAssignment(ctx, a);
         deleted++;
       }

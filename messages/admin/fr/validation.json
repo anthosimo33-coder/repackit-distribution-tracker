@@ -177,5 +177,35 @@
     "heuresRondes": "{h} h",
     "jours": "{j} j {h} h",
     "joursRonds": "{j} j"
+  },
+  "VideoSendFailures": {
+    "titre": "Envois ratés · {jours} derniers jours",
+    "aucun": "Aucun envoi raté ces {jours} derniers jours.",
+    "aucunDepuis": "Aucun envoi raté depuis le {date}, premier jour relevé.",
+    "quand": "Quand",
+    "createur": "Créateur",
+    "quoi": "Vidéo",
+    "erreur": "Ce qui a cassé",
+    "fichier": "Fichier et appareil",
+    "depuis": "Depuis",
+    "videoEnPlus": "Vidéo en plus",
+    "clip": "Clip",
+    "mission": "Mission",
+    "missionDu": "Mission du {date}",
+    "kind": {
+      "format": "Format refusé par le téléphone",
+      "too_heavy": "Trop lourde, refusée par le téléphone",
+      "network": "Envoi coupé (réseau)",
+      "http": "Refusée par le stockage (HTTP {status})",
+      "bad_response": "Réponse illisible du stockage",
+      "server": "Refusée par Jarvia"
+    },
+    "typeVide": "type de fichier vide",
+    "coupure": "à {pct} % après {duree}",
+    "secondes": "{s} s",
+    "messageVu": "Il a vu : « {message} »",
+    "dansAppli": "dans {appli}",
+    "arrivee": "Vidéo arrivée depuis",
+    "pasArrivee": "Toujours pas arrivée"
   }
 }

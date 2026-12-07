@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 import { VideoExample } from "@/components/formats/VideoExample";
 import { ReviewDelayCard, useFormatDuree } from "@/components/admin/ReviewDelayCard";
+import { VideoSendFailures } from "@/components/admin/VideoSendFailures";
 import { StreamPlayer } from "@/components/formats/StreamPlayer";
 import { ListPager } from "@/components/admin/ListPager";
 import { listPage } from "@/lib/list-page";
@@ -77,8 +78,10 @@ type BonusRowData =
  *  1. « Vidéos à valider » : assignments en video_submitted, MP4 lisible in-app
  *     (controlsList nodownload). Valider → to_publish (notif créateur, AUCUN
  *     paiement ici). Refuser → feedback obligatoire → video_rejected.
- *  2. « Publiées récemment » : assignments passés en published (URL).
- *  3. « Bonus de vues » : assignments publiés avec snapshots → calcul du bonus.
+ *  2. « Envois ratés » : les vidéos qu'un créateur n'a pas réussi à envoyer
+ *     (components/admin/VideoSendFailures).
+ *  3. « Publiées récemment » : assignments passés en published (URL).
+ *  4. « Bonus de vues » : assignments publiés avec snapshots → calcul du bonus.
  *
  * PAS de file « comptes gérés » ici. Coller le lien d'un post publié à la place
  * d'une créatrice reste possible — mais depuis le PANNEAU DE L'ASSIGNATION
@@ -273,6 +276,10 @@ function ValidationPageInner() {
             </p>
           )}
       </section>
+
+      {/* ─── Envois ratés ──────────────────────────────────────────────────── */}
+      {/* Ce que les créateurs n'ont pas réussi à envoyer, et ce qu'ils ont vu. */}
+      <VideoSendFailures />
 
       {/* ─── Publiées récemment ────────────────────────────────────────────── */}
       {published !== undefined && published.length > 0 && (

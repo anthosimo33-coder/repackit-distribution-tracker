@@ -107,6 +107,7 @@
     "components/admin/SyncButton.tsx",
     "components/admin/TalentPayCard.tsx",
     "components/admin/TeamPermissions.tsx",
+    "components/admin/VideoSendFailures.tsx",
     "components/admin/YouTubeSyncButton.tsx",
     "components/admin/insta-conv/BlushArt.tsx",
     "components/admin/insta-conv/BlushEditeur.tsx",

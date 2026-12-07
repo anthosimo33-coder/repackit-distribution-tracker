@@ -131,6 +131,8 @@ import {
 } from "./assignments";
 import { countTomorrow, reviewSlot } from "./reviewQueue";
 import { tempsDeReponseCore } from "./videoReviews";
+import { listEnvoisRatesCore, type EnvoiRate } from "./videoSendFailures";
+import { poidsFr, type VideoSendFailureKind } from "./videoSendFailureRules";
 import { SEUIL_RAPIDE_MS, decoupeDuree, type Fenetre } from "./reviewDelay";
 import {
   getChallengeCore,
@@ -587,8 +589,56 @@ export const lireValidation = mcpPermissionQuery("review.manage")({
     aRelire: await listVideoSubmittedCore(ctx),
     publiees: await listPublishedCore(ctx),
     delais: await tempsDeReponseCore(ctx),
+    envoisRates: await listEnvoisRatesCore(ctx),
   }),
 });
+
+/** L'échec en français, pour l'outil MCP (l'écran a ses traductions). */
+const ECHEC_FR: Record<VideoSendFailureKind, string> = {
+  format: "format refusé par le téléphone",
+  too_heavy: "trop lourde, refusée par le téléphone",
+  network: "envoi coupé (réseau)",
+  http: "refusée par le stockage",
+  bad_response: "réponse illisible du stockage",
+  server: "refusée par Jarvia",
+};
+
+/** Un envoi raté, lisible : ce qui a cassé, ce que le créateur a vu, avec quel fichier. */
+function envoiRateLisible(l: EnvoiRate) {
+  const appareil = l.appareil
+    ? [l.appareil.os, l.appareil.appli && `dans ${l.appareil.appli}`].filter(Boolean).join(" · ")
+    : null;
+  const pct =
+    l.sentBytes !== null && l.fileSize !== null && l.fileSize > 0
+      ? Math.min(100, Math.round((l.sentBytes / l.fileSize) * 100))
+      : null;
+  return {
+    quand: instantParis(l.at),
+    createatrice: l.creatorName,
+    quoi:
+      l.context === "extra"
+        ? "Vidéo en plus"
+        : l.context === "clip"
+          ? "Clip"
+          : l.mission?.postDate
+            ? `Mission du ${plannedDayKey(l.mission.postDate)}`
+            : "Mission",
+    ...(l.mission?.titre ? { titre: l.mission.titre } : {}),
+    erreur: ECHEC_FR[l.kind] + (l.httpStatus !== null ? ` (HTTP ${l.httpStatus})` : ""),
+    messageVuParLeCreateur: l.message,
+    ...(l.code ? { code: l.code } : {}),
+    fichier: {
+      nom: l.fileName,
+      format: l.fileType === "" ? "type vide" : l.fileType,
+      poids: l.fileSize === null ? null : poidsFr(l.fileSize),
+    },
+    ...(pct !== null && l.elapsedMs !== null
+      ? { envoyeAvantLaCoupure: `${pct} % en ${dureeFr(l.elapsedMs)}` }
+      : {}),
+    appareil,
+    ...(l.mission ? { videoArriveeDepuis: l.mission.arriveeDepuis } : {}),
+  };
+}
 
 /** « 45 min », « 3 h 05 », « 2 j 4 h » — même découpage que l'écran. */
 function dureeFr(ms: number): string {
@@ -1134,7 +1184,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "validation",
     title: "Vidéos à relire (Validation)",
     description:
-      "La file de l'écran Validation : les vidéos soumises par les créateurs, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue), avec leur créneau (en retard, aujourd'hui, DEMAIN, plus tard, sans date) — même règle que l'écran, lue à l'heure de Paris — et depuis quand chacune attend ; le TEMPS DE RÉPONSE de l'équipe (de l'envoi d'une vidéo à « Valider » / « Refuser » : moyenne, médiane, part en moins de 12 h, plus long, sur 7 jours, les 7 d'avant et 30 jours, par personne) ; puis les publications récentes avec leurs liens. Filtre par créateur (la file seulement).",
+      "La file de l'écran Validation : les vidéos soumises par les créateurs, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue), avec leur créneau (en retard, aujourd'hui, DEMAIN, plus tard, sans date) — même règle que l'écran, lue à l'heure de Paris — et depuis quand chacune attend ; le TEMPS DE RÉPONSE de l'équipe (de l'envoi d'une vidéo à « Valider » / « Refuser » : moyenne, médiane, part en moins de 12 h, plus long, sur 7 jours, les 7 d'avant et 30 jours, par personne) ; puis les publications récentes avec leurs liens ; et les ENVOIS RATÉS des 7 derniers jours (vidéo refusée par le téléphone — format, plus de 1 Go —, envoi coupé, refus du stockage ou de Jarvia : le message vu par le créateur, son fichier, son appareil, et si la vidéo est arrivée depuis). Filtre par créateur (la file et les envois ratés).",
     inputSchema: {
       type: "object",
       properties: {
@@ -2919,7 +2969,10 @@ export function jarviaServer(
       }
 
       if (name === "validation") {
-        const { aRelire, publiees, delais } = await lire(() => ctx.runQuery(internal.mcpTools.lireValidation, ids));
+        const { aRelire, publiees, delais, envoisRates } = await lire(() =>
+          ctx.runQuery(internal.mcpTools.lireValidation, ids),
+        );
+        const rates = envoisRates.lignes.filter((l) => filtreNom(l.creatorName, args.createatrice));
         const maintenant = Date.now();
         // LE créneau de la file (convex/reviewQueue), lu à l'heure de l'ÉQUIPE : le
         // serveur n'a pas de « jour local », l'écran d'un admin à Paris, si.
@@ -2991,7 +3044,15 @@ export function jarviaServer(
             publieLe: jour(p.publishedAt),
             liens: p.targets.map((t) => t.publishedUrl).filter((u): u is string => u !== null),
           })),
+          envoisRates: {
+            fenetre: `${envoisRates.jours} derniers jours`,
+            releveDepuis: envoisRates.mesureDepuis,
+            total: rates.length,
+            ...(rates.length > limite ? { tronque: `${limite} plus récents sur ${rates.length}` } : {}),
+            envois: rates.slice(0, limite).map(envoiRateLisible),
+          },
           lecture: [
+            "« envoisRates » = les vidéos qu'un créateur a essayé d'envoyer sans y arriver, le plus récent d'abord : fichier refusé par le téléphone (format, plus de 1 Go), envoi coupé, refus du stockage ou de Jarvia. « messageVuParLeCreateur » est le texte affiché chez lui, dans sa langue. Relevés depuis « releveDepuis » seulement : avant, aucun échec n'était écrit (absent ≠ aucun). « videoArriveeDepuis » = la mission a reçu sa vidéo depuis.",
             "« aRelire » = vidéos soumises par les créateurs, en attente de validation avant publication, dans l'ordre de la file (date de publication prévue).",
             "« videoEnPlus » = vidéo postée à l'initiative du créateur, hors de nos missions : pas de script, son hook tapé par lui (« hookDuCreateur »). Toujours validée par l'équipe, même chez un créateur de confiance.",
             "Créneaux lus à l'heure de Paris (l'écran les lit à l'heure de l'admin) : « demain » est ce qui doit être validé en priorité.",

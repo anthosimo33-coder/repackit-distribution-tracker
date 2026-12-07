@@ -16,7 +16,12 @@ import {
 import { ScriptNotifCard } from "@/components/scripts/ScriptNotifCard";
 import { ModelVideoEmbed } from "@/components/portal/ModelVideoEmbed";
 import { ClipPublishForm } from "@/components/clip/ClipPublishForm";
-import { VideoUploader, type UploadedVideo } from "@/components/VideoUploader";
+import {
+  VideoUploader,
+  type UploadedVideo,
+  type VideoUploadFailure,
+} from "@/components/VideoUploader";
+import { useReportSendFailure } from "@/components/portal/use-report-send-failure";
 import { ScriptText } from "@/components/scripts/HookLibreBlock";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +56,8 @@ export function ClipDetailScreen({ clipId }: { clipId: Id<"assignments"> }) {
   const clip = useMyClip(projectId, clipId);
   const start = useMutation(api.assignments.startClip);
   const submit = useMutation(api.assignments.submitClipVideo);
+  // Un envoi raté remonte à l'équipe (écran Validation), comme une mission.
+  const report = useReportSendFailure("clipper");
 
   if (clip === undefined) return <Skeleton className="h-64 w-full" />;
   if (clip === null) {
@@ -98,8 +105,14 @@ export function ClipDetailScreen({ clipId }: { clipId: Id<"assignments"> }) {
       });
       toast.success(tc("sent"));
     } catch (e) {
-      toast.error(showError(e, tc("sendFailed")));
+      const message = showError(e, tc("sendFailed"));
+      toast.error(message);
+      report(projectId, "clip", clipId, { kind: "server", message, file: v.file, error: e });
     }
+  }
+
+  function handleFailure(f: VideoUploadFailure) {
+    report(projectId, "clip", clipId, f);
   }
 
   return (
@@ -294,6 +307,7 @@ export function ClipDetailScreen({ clipId }: { clipId: Id<"assignments"> }) {
           <CardContent className="space-y-2">
             <VideoUploader
               onUploaded={handleUploaded}
+              onFailure={handleFailure}
               title={tc("dropHere")}
             />
             <p className="text-xs text-slate-500">
