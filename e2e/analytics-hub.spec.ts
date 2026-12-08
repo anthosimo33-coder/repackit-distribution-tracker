@@ -69,7 +69,7 @@ test.describe("Analytics — hub produit", () => {
 
     // La Vue d'ensemble se rend même sans PostHog : ses KPI portent un « i ».
     const info = page
-      .getByRole("button", { name: /explication : clients payants/i })
+      .getByRole("button", { name: /explication : nouveaux clients/i })
       .first();
     await expect(info).toBeVisible();
     await info.click();

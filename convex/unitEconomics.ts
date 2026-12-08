@@ -1,9 +1,9 @@
 /**
  * ÉCONOMIE UNITAIRE de la Vue d'ensemble (hub Analytics) — logique PURE.
  *
- * Marge nette, revenu net, coût créateurs sur une fenêtre ; puis l'équation par
- * client : revenu par client − coût d'acquisition = marge par client, et le
- * retour sur acquisition. Ce calcul vivait DANS le composant (`aggregatesFor`
+ * Marge nette, revenu net, coût créateurs sur une fenêtre ; puis, sur 4 semaines
+ * au moins, ce que rapporte un client : valeur de la cohorte − coût
+ * d'acquisition = marge par client, et le retour sur acquisition. Ce calcul vivait DANS le composant (`aggregatesFor`
  * d'OverviewTab) : il vit ici pour que l'outil MCP `economie_unitaire` rende les
  * MÊMES nombres que l'écran — le runtime Convex n'importe rien de lib/ ni de
  * components/ (règle A6). L'écran appelle ces fonctions ; il n'en garde que
@@ -15,9 +15,17 @@
  * reste en dollars et la marge n'existe pas.
  */
 
-import { sumInWindow, type AnalyticsWindow } from "./analyticsDates";
+import {
+  shiftDay,
+  sumInWindow,
+  windowLengthDays,
+  type AnalyticsWindow,
+  type DataRange,
+} from "./analyticsDates";
 import { windowCosts, type AttributionRowLike } from "./attributionWindow";
+import { MIN_RESOLVED_DUE } from "./churn";
 import { toDisplayAmount, type CurrencyContext, type DisplayAmount } from "./currencyRate";
+import { PAY_WINDOW_DAYS } from "./payWindow";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -181,11 +189,12 @@ export interface AgregatsFenetre {
   marge: number | null;
   promoViews: number;
   canDivide: boolean;
+  /** Coût d'acquisition TOTAL de la fenêtre : promo (fixe + CPM) + bonus, converti. */
+  acquisitionTotal: DisplayAmount | null;
   /** Coût d'acquisition par client : (promo + bonus) ÷ clients, converti. */
   acquisition: DisplayAmount | null;
   /** Coût complet du moteur par client (warmup inclus), converti. */
   fullEngine: DisplayAmount | null;
-  revenuePer: number | null;
   viewsPer: number | null;
 }
 
@@ -232,6 +241,10 @@ export function agregatsFenetre<T extends AttributionRowLike>(
     marge,
     promoViews,
     canDivide,
+    acquisitionTotal: toDisplayAmount(
+      promoCost !== null && bonus !== null ? round2(promoCost + bonus) : null,
+      e.fx,
+    ),
     acquisition: toDisplayAmount(
       promoCost !== null && bonus !== null ? per(promoCost + bonus) : null,
       e.fx,
@@ -242,29 +255,236 @@ export function agregatsFenetre<T extends AttributionRowLike>(
       fullCost !== null && bonus !== null ? per(fullCost + bonus) : null,
       e.fx,
     ),
-    revenuePer: net !== null && canDivide ? per(net) : null,
     viewsPer:
       canDivide && promoViews > 0 ? Math.round(promoViews / (clients as number)) : null,
   };
 }
 
+// ─── Ce que rapporte un client : la fenêtre de 4 semaines ────────────────────
+
+/** Durée minimale de la fenêtre « Ce que rapporte un client », en jours. */
+export const FENETRE_UNITAIRE_JOURS = 28;
+
 /**
- * L'équation du rang 2. `margePerClient` se calcule sur les MÊMES termes que
- * ceux affichés, jamais sur la marge globale divisée : sinon la ligne ne se
- * vérifierait pas de tête.
+ * La fenêtre du rang 2 : la période choisie si elle couvre au moins 4 semaines,
+ * sinon les 4 semaines qui finissent avec elle (jamais avant le 1er jour de
+ * données).
+ *
+ * Pourquoi pas la période choisie telle quelle : une vidéo coûte le jour où elle
+ * SORT, ses clients paient les jours SUIVANTS. Sur 7 jours, le coût d'une
+ * semaine est divisé par des clients amenés en partie par les vidéos de la
+ * semaine d'avant. Relevé Snytch du 2026-12-08 : le coût d'acquisition par
+ * semaine valait 3,19 € du 11 au 17/11 (ban, 21 vidéos payées) puis 43,66 € du
+ * 25/11 au 01/12, sans que rien ne change dans la production — et l'écran
+ * affichait 17,60 € pour une moyenne de 4 semaines à 19,89 €. Sur 4 semaines, le
+ * décalage pèse peu.
  */
-export function equationUnitaire(cur: AgregatsFenetre): {
-  margePerClient: number | null;
-  roas: number | null;
-} {
-  const acquisition = soustractible(cur.acquisition) ? cur.acquisition : null;
-  const margePerClient =
-    cur.revenuePer !== null && acquisition !== null
-      ? Math.round((cur.revenuePer - acquisition.value) * 100) / 100
+export function fenetreUnitaire(
+  w: AnalyticsWindow | null,
+  donnees: DataRange | null,
+): AnalyticsWindow | null {
+  if (w === null) return null;
+  if (windowLengthDays(w) >= FENETRE_UNITAIRE_JOURS) return w;
+  const from = shiftDay(w.to, -(FENETRE_UNITAIRE_JOURS - 1));
+  return {
+    from: donnees !== null && from < donnees.first ? donnees.first : from,
+    to: w.to,
+  };
+}
+
+/**
+ * Jusqu'à quand le coût d'une fenêtre peut encore monter. Le coût est rangé au
+ * jour de PUBLICATION, mais le CPM et les bonus courent jusqu'à J+30
+ * (PAY_WINDOW_DAYS) : le coût des vidéos sorties le dernier jour se fige 30 jours
+ * plus tard. `null` quand cette date est passée — le coût est définitif.
+ */
+export function coutOuvertJusquau(
+  w: AnalyticsWindow | null,
+  aujourdhui: string,
+): string | null {
+  if (w === null) return null;
+  const fige = shiftDay(w.to, PAY_WINDOW_DAYS);
+  return fige > aujourdhui ? fige : null;
+}
+
+/**
+ * La cohorte d'abonnements acquis dans la fenêtre, telle que `getChurn` la rend
+ * (`renewals`) : tous les abonnements dont le 1er encaissement tombe dedans, et
+ * tout ce qu'ils ont payé DEPUIS.
+ */
+export interface CohorteFenetre {
+  /** Abonnements de la cohorte ayant payé — anciens clients revenus compris. */
+  payingMembers: number;
+  /** Abonnements dont au moins un paiement compte au net (litiges exclus). */
+  securedMembers: number;
+  /** Net encaissé à ce jour par la cohorte, renouvellements compris. */
+  netTotal: number;
+  /** Net projeté par abonnement au taux de renouvellement résolu. */
+  projectedPerClientResolved: number | null;
+  renewalRateResolved: number | null;
+  resolvedDueCount: number;
+  /** > 1 devise : aucun montant additionnable (A5). */
+  securedCurrencies: string[];
+  /** Abonnements dont TOUT l'argent est en litige : hors de l'encaissé, nommés à part. */
+  atRiskOnlyMembers: number;
+}
+
+export interface ValeurClient {
+  /** Abonnements pris dans la fenêtre (retours compris). */
+  abonnements: number | null;
+  /** Net encaissé à ce jour par ces abonnements. */
+  encaisse: number | null;
+  /**
+   * Net projeté pour ces abonnements. null quand le taux de renouvellement
+   * n'est pas concluant (moins de MIN_RESOLVED_DUE échéances tranchées).
+   */
+  projete: number | null;
+  /** Le taux qui porte la projection (fraction 0–1), null sans projection. */
+  tauxRenouvellement: number | null;
+  /** Encaissé ÷ nouveaux clients. */
+  valeurEncaissee: number | null;
+  /** Projeté ÷ nouveaux clients. */
+  valeurProjetee: number | null;
+  /** La valeur de l'équation : projetée si elle existe, sinon encaissée. */
+  valeur: number | null;
+  projetee: boolean;
+  /** valeur − coût d'acquisition. */
+  margeParClient: number | null;
+  retourProjete: number | null;
+  retourEncaisse: number | null;
+}
+
+const ratio2 = (a: number | null, b: number | null): number | null =>
+  a !== null && b !== null && b > 0 ? Math.round((a / b) * 100) / 100 : null;
+
+/**
+ * Ce que rapporte un client acquis dans la fenêtre, contre ce qu'il a coûté.
+ *
+ * L'ancienne équation divisait le revenu ENCAISSÉ dans la période par les
+ * nouveaux clients de la période. Ce revenu est aux deux tiers fait des
+ * renouvellements de clients acquis AVANT (Snytch, 02→08/12 : 998,77 € sur
+ * 1 557,40 €) : il ne doit rien aux vidéos de la période. Le « retour sur
+ * acquisition » affiché (2,1×) prêtait aux vidéos de la semaine l'argent de
+ * celles des mois passés ; le vrai retour de la cohorte était 0,99× encaissé,
+ * 1,12× projeté.
+ *
+ * La valeur est donc celle de la COHORTE : tout ce que les abonnements pris dans
+ * la fenêtre ont payé depuis (`encaisse`), et ce qu'ils paieront au taux de
+ * renouvellement observé (`projete`).
+ *
+ * DÉNOMINATEUR. Valeur et coût sont divisés par le MÊME nombre : les nouveaux
+ * clients (personnes jamais payantes avant, `cur.clients`). Le numérateur de la
+ * valeur compte TOUS les abonnements de la fenêtre, anciens clients revenus
+ * compris : leur retour a coûté les mêmes vidéos. Le retour sur acquisition
+ * (valeur ÷ coût) ne dépend donc pas de l'unité — c'est l'argent de la cohorte
+ * divisé par l'argent dépensé pour l'acquérir.
+ *
+ * La projection ne descend jamais sous l'encaissé : elle part du net moyen par
+ * paiement, et une cohorte qui a déjà plus payé que ce rythme ne « perd » pas
+ * d'argent en étant projetée.
+ */
+export function valeurClient(
+  cur: AgregatsFenetre,
+  cohorte: CohorteFenetre | null | undefined,
+): ValeurClient {
+  const clients = cur.canDivide ? cur.clients : null;
+  const melangees = cohorte != null && cohorte.securedCurrencies.length > 1;
+  const encaisse = cohorte != null && !melangees ? round2(cohorte.netTotal) : null;
+  const concluant =
+    cohorte != null && !melangees && cohorte.resolvedDueCount >= MIN_RESOLVED_DUE;
+  const projete =
+    concluant && encaisse !== null && cohorte.projectedPerClientResolved !== null
+      ? round2(
+          Math.max(encaisse, cohorte.projectedPerClientResolved * cohorte.securedMembers),
+        )
       : null;
-  const roas =
-    cur.revenuePer !== null && acquisition !== null && acquisition.value > 0
-      ? Math.round((cur.revenuePer / acquisition.value) * 10) / 10
-      : null;
-  return { margePerClient, roas };
+  const par = (n: number | null) =>
+    n !== null && clients !== null && clients > 0 ? round2(n / clients) : null;
+  const valeurEncaissee = par(encaisse);
+  const valeurProjetee = par(projete);
+  const valeur = valeurProjetee ?? valeurEncaissee;
+  const acquisition = soustractible(cur.acquisition) ? cur.acquisition.value : null;
+  return {
+    abonnements: cohorte != null ? cohorte.payingMembers : null,
+    encaisse,
+    projete,
+    tauxRenouvellement: projete !== null ? cohorte?.renewalRateResolved ?? null : null,
+    valeurEncaissee,
+    valeurProjetee,
+    valeur,
+    projetee: valeurProjetee !== null,
+    margeParClient:
+      valeur !== null && acquisition !== null ? round2(valeur - acquisition) : null,
+    retourProjete: ratio2(valeurProjetee, acquisition),
+    retourEncaisse: ratio2(valeurEncaissee, acquisition),
+  };
+}
+
+export interface PointCout {
+  from: string;
+  to: string;
+  /** Coût d'acquisition par client sur [from, to], converti. */
+  acquisition: DisplayAmount | null;
+  clients: number | null;
+}
+
+/**
+ * `n` fenêtres de `longueur` jours dont les fins sont espacées de `pas` jours,
+ * la dernière finissant à `fin`, plus ancienne d'abord. Une fenêtre qui commence
+ * avant le 1er jour de données est écartée : elle diviserait un coût incomplet
+ * par des clients incomplets, sans rien pour le dire.
+ *
+ * Sert deux fois : la courbe du coût d'acquisition sur 4 semaines glissantes, et
+ * les 6 semaines qui montrent pourquoi on ne le lit pas à la semaine.
+ */
+export function serieCoutAcquisition<T extends AttributionRowLike>(
+  e: EntreesEconomieUnitaire<T>,
+  opts: { fin: string; longueur: number; n: number; pas: number; donnees: DataRange | null },
+): PointCout[] {
+  const out: PointCout[] = [];
+  for (let k = opts.n - 1; k >= 0; k--) {
+    const to = shiftDay(opts.fin, -k * opts.pas);
+    const from = shiftDay(to, -(opts.longueur - 1));
+    if (opts.donnees !== null && from < opts.donnees.first) continue;
+    const a = agregatsFenetre(e, { from, to });
+    out.push({ from, to, acquisition: a.acquisition, clients: a.clients });
+  }
+  return out;
+}
+
+// ─── Revenu net par origine ──────────────────────────────────────────────────
+
+export interface RevenuParOrigine {
+  /** 1ers paiements d'abonnement (subscription_create). */
+  nouveaux: number;
+  /** Renouvellements et changements d'offre (subscription_cycle / _update). */
+  renouvellements: number;
+  /** Paiements importés avant la capture de billing_reason. */
+  nonRattaches: number;
+}
+
+/**
+ * Le revenu net de la fenêtre ventilé par origine. Le revenu net seul ne dit
+ * pas d'où vient l'argent : deux tiers de renouvellements et un tiers de
+ * nouveaux clients ne se pilotent pas comme l'inverse. null sans série.
+ */
+interface NetParOrigineJour {
+  day: string;
+  newNet: number;
+  renewalNet: number;
+  unknownNet: number;
+}
+
+export function revenuParOrigine(
+  rows: readonly NetParOrigineJour[] | null | undefined,
+  w: AnalyticsWindow | null,
+): RevenuParOrigine | null {
+  if (rows == null || w === null) return null;
+  const somme = (f: (r: NetParOrigineJour) => number) =>
+    round2(sumInWindow(rows, w, (r) => r.day, f) ?? 0);
+  return {
+    nouveaux: somme((r) => r.newNet),
+    renouvellements: somme((r) => r.renewalNet),
+    nonRattaches: somme((r) => r.unknownNet),
+  };
 }

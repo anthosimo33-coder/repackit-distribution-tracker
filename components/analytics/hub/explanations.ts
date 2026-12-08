@@ -18,7 +18,11 @@
 export const EXPLAIN = {
   // ─── Vue d'ensemble ────────────────────────────────────────────────────────
   clientsPayants:
-    "Le nombre de personnes qui paient un abonnement, compté chez Whop qui encaisse vraiment l'argent. C'est le chiffre de référence pour les clients, parce qu'il vient de la source qui reçoit les paiements. Les comptes de test de l'équipe en sont retirés.",
+    "Le nombre de personnes qui paient pour la première fois sur la période, compté chez Whop qui encaisse vraiment l'argent. Une personne qui reprend un abonnement après en avoir eu un n'est pas un nouveau client, mais son abonnement compte dans les abonnements. Les comptes de test de l'équipe en sont retirés.",
+  valeurClient:
+    "Tout ce qu'ont payé les abonnements pris sur ces semaines, renouvellements compris, divisé par les nouveaux clients. La valeur projetée ajoute les renouvellements à venir au taux observé chez ces mêmes abonnés. C'est ce qu'un client rapporte, à comparer à ce qu'il a coûté.",
+  retourAcquisition:
+    "Combien rapporte chaque euro payé aux créateurs pour gagner des clients : la valeur d'un client divisée par son coût d'acquisition. Sous 1, l'acquisition perd de l'argent. Il se lit sur quatre semaines au moins, parce qu'une vidéo coûte le jour où elle sort et que ses clients paient les jours suivants.",
   revenuNet:
     "L'argent qui reste une fois retirés les frais de Whop et de la banque, additionné sur toute la période. C'est ce que le projet gagne réellement, pas le prix affiché au client. Le symbole de la monnaie vient des paiements, il n'est jamais fixé à la main.",
   vuesPromoClient:
