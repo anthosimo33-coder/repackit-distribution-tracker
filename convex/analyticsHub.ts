@@ -1008,6 +1008,14 @@ export interface RevenueBreakdown {
   plans: PlanEconomics[];
   /** Revenu net par jour Europe/Paris — colonne « Détail par jour » (Vue d'ensemble). */
   dailyNet: { day: string; net: number }[];
+  /**
+   * Le même net par jour, VENTILÉ par origine du paiement (billing_reason) :
+   * 1er paiement d'abonnement, renouvellement, ou inconnue (import antérieur à
+   * la capture). Σ des trois = `dailyNet` du jour. Sert la barre du revenu net
+   * de la Vue d'ensemble : sans elle, rien ne dit que les deux tiers du revenu
+   * d'une semaine viennent de clients acquis des mois plus tôt.
+   */
+  dailyNetByOrigin: { day: string; newNet: number; renewalNet: number; unknownNet: number }[];
   /** Montant total remboursé (déjà DÉDUIT du net). */
   refunded: number;
   /** Nombre de remboursements. */
@@ -1215,6 +1223,7 @@ export async function getRevenueBreakdownCore(
         periods: [],
         plans: [],
         dailyNet: [],
+        dailyNetByOrigin: [],
         refunded: 0,
         refundCount: 0,
         disputedTotal: 0,
@@ -1368,16 +1377,32 @@ export async function getRevenueBreakdownCore(
     // Convertible, on somme les nets RAMENÉS à la devise d'affichage — sommer
     // les nets bruts additionnerait des dollars à des euros.
     const netByDay = new Map<string, number>();
+    // Même boucle, même filtre : la ventilation ne peut pas diverger du total.
+    const originByDay = new Map<string, { newNet: number; renewalNet: number; unknownNet: number }>();
     if (!summary.mixedCurrency) {
       for (const p of payments) {
         const net = whopNetInSummaryCurrency(p, summary);
         if (net <= 0) continue;
         const day = parisDay(p.paidAt);
         netByDay.set(day, round2((netByDay.get(day) ?? 0) + net));
+        const o = originByDay.get(day) ?? { newNet: 0, renewalNet: 0, unknownNet: 0 };
+        const origine = whopBillingOrigin(p.billingReason);
+        if (origine === "new") o.newNet = round2(o.newNet + net);
+        else if (origine === "renewal") o.renewalNet = round2(o.renewalNet + net);
+        else o.unknownNet = round2(o.unknownNet + net);
+        originByDay.set(day, o);
       }
     }
     const dailyNet = [...netByDay.entries()]
       .map(([day, net]) => ({ day, net }))
+      .sort((a, b) => (a.day < b.day ? -1 : 1));
+    const dailyNetByOrigin = [...originByDay.entries()]
+      .map(([day, o]) => ({
+        day,
+        newNet: o.newNet,
+        renewalNet: o.renewalNet,
+        unknownNet: o.unknownNet,
+      }))
       .sort((a, b) => (a.day < b.day ? -1 : 1));
 
     // Litiges (chargebacks) EN COURS — argent À RISQUE, déjà EXCLU du net. Le plus
@@ -1419,6 +1444,7 @@ export async function getRevenueBreakdownCore(
       periods,
       plans,
       dailyNet,
+      dailyNetByOrigin,
       refunded: summary.refunded,
       refundCount: summary.refundCount,
       disputedTotal: summary.disputed,

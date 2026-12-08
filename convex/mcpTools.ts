@@ -80,9 +80,14 @@ import {
   computeDelta,
   DASHBOARD_WHOP_TOLERANCE_ABS,
   DASHBOARD_WHOP_TOLERANCE_PCT,
+  coutOuvertJusquau,
   ecartDashboardWhop,
-  equationUnitaire,
+  fenetreUnitaire,
+  revenuParOrigine,
+  serieCoutAcquisition,
+  valeurClient,
   type AgregatsFenetre,
+  type PointCout,
 } from "./unitEconomics";
 import { toDisplayAmount, type DisplayAmount } from "./currencyRate";
 import {
@@ -1097,7 +1102,7 @@ export const OUTILS: readonly McpTool[] = [
     name: "economie_unitaire",
     title: "Économie unitaire (Analytics)",
     description:
-      "Rentabilité d'acquisition telle que la Vue d'ensemble de l'onglet Analytics la montre, par le MÊME calcul : marge nette (revenu net Whop − coût créateurs converti), revenu net et coût créateurs sur une période en jours de Paris ; puis par client acquis : revenu par client − coût d'acquisition = marge par client, retour sur acquisition (×), coût complet du moteur (warmup inclus) et vues promo par client. Les chiffres par client sont SUSPENDUS quand l'écart clients PostHog/Whop dépasse le garde-fou, comme à l'écran. `comparer` ajoute la période précédente de même durée avec les évolutions. Par défaut : les 30 derniers jours complets (jusqu'à hier).",
+      "Rentabilité d'acquisition telle que la Vue d'ensemble de l'onglet Analytics la montre, par le MÊME calcul : marge nette (revenu net Whop − coût créateurs converti), revenu net ventilé premiers paiements / renouvellements, coût créateurs et jusqu'à quand il peut encore monter, sur une période en jours de Paris ; puis « ce que rapporte un client » sur 4 semaines au moins : valeur d'un client (ce qu'a payé et paiera la cohorte des abonnements pris dans ces semaines, projetée au taux de renouvellement) − coût d'acquisition = marge par client, retour sur acquisition (×) projeté et encaissé, coût complet du moteur, vues promo par client, le coût d'acquisition sur 4 semaines glissantes et semaine par semaine. Les chiffres par client sont SUSPENDUS quand l'écart clients PostHog/Whop dépasse le garde-fou, comme à l'écran. `comparer` ajoute la période précédente de même durée avec les évolutions. Par défaut : les 30 derniers jours complets (jusqu'à hier).",
     inputSchema: {
       type: "object",
       properties: {
@@ -2276,7 +2281,7 @@ export function jarviaServer(
         };
         const w: AnalyticsWindow = { from: du, to: au };
         const cur = agregatsFenetre(entrees, w);
-        const { margePerClient, roas } = equationUnitaire(cur);
+        const aujourdhui = parisDayKey(Date.now());
         const rang1 = (a: AgregatsFenetre) => ({
           margeNette: a.marge,
           revenuNet: a.net === null ? null : Math.round(a.net * 100) / 100,
@@ -2313,19 +2318,83 @@ export function jarviaServer(
             };
           }
         }
+
+        // ── Ce que rapporte un client : le rang 2 de l'écran, même calcul ──
+        // 4 semaines au moins (fenetreUnitaire), la COHORTE des abonnements
+        // acquis dedans (même lecture que l'outil `retention`), divisée comme
+        // le coût par les nouveaux clients.
+        const wUnit = fenetreUnitaire(w, donnees) ?? w;
+        const unit = agregatsFenetre(entrees, wUnit);
+        const churnUnit = await lire(() =>
+          ctx.runQuery(internal.mcpTools.lireRetention, { ...ids, from: wUnit.from, to: wUnit.to }),
+        );
+        const cohorte = churnUnit.configured ? churnUnit.renewals : null;
+        const valeur = valeurClient(unit, cohorte);
+        const point = (p: PointCout) => ({
+          du: p.from,
+          au: p.to,
+          nouveauxClients: p.clients,
+          coutAcquisition: montantAffiche(p.acquisition),
+        });
+        const parClient = {
+          periode: { du: wUnit.from, au: wUnit.to, jours: windowLengthDays(wUnit) },
+          ...(unit.canDivide
+            ? {
+                nouveauxClients: unit.clients,
+                abonnements: valeur.abonnements,
+                valeurClient: valeur.valeur,
+                valeurProjetee: valeur.projetee,
+                valeurEncaisseeParClient: valeur.valeurEncaissee,
+                valeurProjeteeParClient: valeur.valeurProjetee,
+                coutAcquisition: montantAffiche(unit.acquisition),
+                margeParClient: valeur.margeParClient,
+                retourSurAcquisition: valeur.projetee ? valeur.retourProjete : valeur.retourEncaisse,
+                retourEncaisse: valeur.retourEncaisse,
+                coutCompletMoteur: montantAffiche(unit.fullEngine),
+                vuesPromoParClient: unit.viewsPer,
+              }
+            : {
+                nouveauxClients: unit.clients,
+                suspendu:
+                  ecart?.masks === true
+                    ? `Chiffres par client SUSPENDUS, comme à l'écran : l'écart clients PostHog/Whop dépasse à la fois ${DASHBOARD_WHOP_TOLERANCE_PCT} % et ${DASHBOARD_WHOP_TOLERANCE_ABS} clients (nouveaux clients : PostHog ${ecart.posthogClients} personnes hors renouvellements, Whop ${ecart.whopClients}, écart inexpliqué ${ecart.diff}, soit ${ecart.pct} %${
+                        ecart.regression ? ", régression d'instrumentation" : ""
+                      }). Un chiffre faux est pire qu'un chiffre absent.`
+                    : "Aucun client acquis sur la période : rien à diviser.",
+              }),
+          calcul: {
+            payeAuxCreateurs: montantAffiche(unit.acquisitionTotal),
+            encaisseADate: valeur.encaisse,
+            projete: valeur.projete,
+            tauxRenouvellement: valeur.tauxRenouvellement,
+          },
+          coutOuvertJusquau: coutOuvertJusquau(wUnit, aujourdhui),
+          coutAcquisitionGlissant: serieCoutAcquisition(entrees, {
+            fin: wUnit.to,
+            longueur: windowLengthDays(wUnit),
+            n: 5,
+            pas: 7,
+            donnees,
+          }).map(point),
+          coutAcquisitionParSemaine: serieCoutAcquisition(entrees, {
+            fin: wUnit.to,
+            longueur: 7,
+            n: 6,
+            pas: 7,
+            donnees,
+          }).map(point),
+        };
+
         const c = attribution.costs;
         const bonus = toDisplayAmount(c.promoBonus, fx);
         const natureDue = toDisplayAmount(c.natureDue, fx);
-        const securises = coh.whopSecuredClients ?? null;
-        const clientsEnLitige =
-          coh.whopClientsTotal !== null && securises !== null ? coh.whopClientsTotal - securises : 0;
         const avertissements: string[] = [];
         if (!revenu.configured) {
           avertissements.push("Aucun compte Whop relié au projet : ni revenu, ni marge, ni chiffres par client.");
         }
         if (revenu.mixedCurrency) {
           avertissements.push(
-            "Revenus encaissés dans plusieurs devises sans taux réglé : le revenu n'est pas additionné (null), donc ni marge ni revenu par client.",
+            "Revenus encaissés dans plusieurs devises sans taux réglé : le revenu n'est pas additionné (null), donc ni marge ni valeur par client.",
           );
         }
         if (cur.costAll !== null && !cur.costAll.converted && cur.costAll.rate === null) {
@@ -2333,30 +2402,31 @@ export function jarviaServer(
             `Coûts en ${fx.payCurrency ?? "devise de paie"} et revenu en ${fx.revenueCurrency ?? "?"} sans taux de change réglé : la marge n'est pas calculée (null), jamais inventée.`,
           );
         }
+        if (cohorte !== null && unit.canDivide && valeur.projete === null) {
+          avertissements.push(
+            `${cohorte.resolvedDueCount} échéance(s) tranchée(s) dans la cohorte, sous le seuil de ${MIN_RESOLVED_DUE} : pas de valeur projetée, la valeur d'un client est l'encaissé à ce jour.`,
+          );
+        }
         return json({
           projet: projet.slug,
           devises: { revenu: fx.revenueCurrency, paie: fx.payCurrency, tauxPaieVersRevenu: fx.fxRateToRevenue },
           periode: { du, au, jours: windowLengthDays(w) },
           ...rang1(cur),
-          parClient: cur.canDivide
-            ? {
-                clientsAcquis: cur.clients,
-                revenuParClient: cur.revenuePer,
-                coutAcquisition: montantAffiche(cur.acquisition),
-                margeParClient: margePerClient,
-                retourSurAcquisition: roas,
-                coutCompletMoteur: montantAffiche(cur.fullEngine),
-                vuesPromoParClient: cur.viewsPer,
-              }
-            : {
-                clientsAcquis: cur.clients,
-                suspendu:
-                  ecart?.masks === true
-                    ? `Chiffres par client SUSPENDUS, comme à l'écran : l'écart clients PostHog/Whop dépasse à la fois ${DASHBOARD_WHOP_TOLERANCE_PCT} % et ${DASHBOARD_WHOP_TOLERANCE_ABS} clients (nouveaux clients : PostHog ${ecart.posthogClients} personnes hors renouvellements, Whop ${ecart.whopClients}, écart inexpliqué ${ecart.diff}, soit ${ecart.pct} %${
-                        ecart.regression ? ", régression d'instrumentation" : ""
-                      }). Un chiffre faux est pire qu'un chiffre absent.`
-                    : "Aucun client acquis sur la période : rien à diviser.",
-              },
+          revenuNetParOrigine:
+            revenu.configured && !revenu.mixedCurrency
+              ? (() => {
+                  const o = revenuParOrigine(revenu.dailyNetByOrigin, w);
+                  return o === null
+                    ? null
+                    : {
+                        premiersPaiements: o.nouveaux,
+                        renouvellements: o.renouvellements,
+                        nonRattaches: o.nonRattaches,
+                      };
+                })()
+              : null,
+          coutCreateursOuvertJusquau: coutOuvertJusquau(w, aujourdhui),
+          parClient,
           ...(periodePrecedente ? { periodePrecedente } : {}),
           detail: {
             bonusEtPrimesCumules: montantAffiche(bonus),
@@ -2365,13 +2435,18 @@ export function jarviaServer(
             ...(c.natureDueMissingCost > 0
               ? { recompensesNatureSansCoutReel: c.natureDueMissingCost }
               : {}),
-            ...(clientsEnLitige > 0 ? { clientsEnLitige } : {}),
+            ...(cohorte !== null && cohorte.atRiskOnlyMembers > 0
+              ? { abonnementsEnLitige: cohorte.atRiskOnlyMembers }
+              : {}),
           },
           lecture: [
-            "Marge nette = revenu net Whop encaissé − coût créateurs (fixe + CPM + bonus + défis) converti dans la devise du revenu.",
-            "Par client : tout est divisé par les clients ACQUIS sur la période (PERSONNES, Whop fait foi — pas les abonnements que comptent retention, marches et revenus). Coût d'acquisition = vidéos promo (fixe + CPM) + bonus et primes ; le coût complet du moteur compte aussi le warmup.",
-            "Retour sur acquisition = revenu par client ÷ coût d'acquisition (× fois).",
-            "Les clients en litige comptent au dénominateur mais leur revenu est exclu du net : le revenu par client en est tiré vers le bas.",
+            "Marge nette = revenu net Whop encaissé − coût créateurs (fixe + CPM + bonus + défis) converti dans la devise du revenu. Le coût est rangé au jour de PUBLICATION et monte jusqu'à J+30 : coutCreateursOuvertJusquau dit jusqu'à quand.",
+            "revenuNetParOrigine sépare les premiers paiements d'abonnement des renouvellements : le revenu d'une période est surtout fait de renouvellements de clients acquis AVANT, il ne mesure pas l'acquisition de la période.",
+            "parClient se lit sur 4 semaines au moins (parClient.periode : la période si elle est plus longue, sinon les 4 semaines qui finissent avec elle) : une vidéo coûte le jour où elle sort, ses clients paient les jours suivants, et à la semaine le coût d'acquisition saute sans que rien ne change (coutAcquisitionParSemaine).",
+            "Valeur d'un client = tout ce qu'ont payé les abonnements pris dans ces semaines (anciens clients revenus compris), renouvellements compris, ÷ les nouveaux clients (PERSONNES Whop, pas les abonnements que comptent retention, marches et revenus) ; projetée au taux de renouvellement de ces mêmes abonnements dès " +
+              MIN_RESOLVED_DUE +
+              " échéances tranchées, sinon encaissée.",
+            "Coût d'acquisition = vidéos promo (fixe + CPM) + bonus et primes des mêmes semaines ÷ les mêmes nouveaux clients ; le coût complet du moteur compte aussi le warmup. Retour sur acquisition = valeur d'un client ÷ coût d'acquisition (× fois) : sous 1, l'acquisition perd de l'argent.",
           ],
           ...(avertissements.length > 0 ? { avertissements } : {}),
         });

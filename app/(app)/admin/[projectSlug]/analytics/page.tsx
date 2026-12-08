@@ -39,6 +39,7 @@ import {
   windowedAttribution,
 } from "@/lib/attribution-window";
 import { useWindowedAnalytics } from "@/components/analytics/hub/useWindowedAnalytics";
+import { fenetreUnitaire } from "@/convex/unitEconomics";
 import { OverviewTab } from "@/components/analytics/hub/OverviewTab";
 import { ParcoursTab } from "@/components/analytics/hub/ParcoursTab";
 import { AcquisitionTab } from "@/components/analytics/hub/AcquisitionTab";
@@ -173,6 +174,28 @@ function AnalyticsPageContenu() {
     () => clampWindow(window ?? { from: "0000-01-01", to: "9999-12-31" }, dataRange),
     [window, dataRange],
   );
+
+  // « Ce que rapporte un client » (Vue d'ensemble) se lit sur 4 semaines au
+  // moins (cf fenetreUnitaire) : la COHORTE de ces 4 semaines, tout ce qu'elle a
+  // payé depuis. Même query que l'onglet Rétention ; quand la période choisie
+  // couvre déjà 4 semaines, les arguments sont identiques et Convex ne la lit
+  // qu'une fois.
+  const unitWindow = useMemo(
+    () => fenetreUnitaire(effectiveWindow, dataRange),
+    [effectiveWindow, dataRange],
+  );
+  const unitCohortQ = useProjectQuerySafe(
+    api.analyticsHub.getChurn,
+    unitWindow ? { from: unitWindow.from, to: unitWindow.to } : "skip",
+  );
+  // Nommée avec les autres : sans elle, la valeur d'un client tomberait à « — »
+  // sans que rien ne dise que c'est la lecture qui a échoué.
+  const echecs: { nom: string; error: string }[] = [
+    ...agregatsEnEchec.map(([nom, q]) => ({ nom, error: q.status === "error" ? q.error : "" })),
+    ...(unitCohortQ.status === "error"
+      ? [{ nom: "Cohorte des 4 semaines", error: unitCohortQ.error }]
+      : []),
+  ];
 
   // Onglet PARCOURS : ses agrégats PostHog n'ont pas de jour, ils se
   // RECALCULENT côté serveur (cf useWindowedAnalytics). Appelé ICI, au niveau de
@@ -309,17 +332,17 @@ function AnalyticsPageContenu() {
           ) : null}
           {/* Un agrégat qui n'a pas pu se lire — la page ne meurt plus avec lui
               (cf useProjectQuerySafe), mais elle doit DIRE ce qui manque. */}
-          {agregatsEnEchec.length > 0 ? (
+          {echecs.length > 0 ? (
             <HubNotice className="border-amber-200 bg-amber-50/70 text-amber-900">
               <strong>
-                {agregatsEnEchec.length === 1
+                {echecs.length === 1
                   ? "Un agrégat n'a pas pu être chargé"
-                  : `${agregatsEnEchec.length} agrégats n'ont pas pu être chargés`}
+                  : `${echecs.length} agrégats n'ont pas pu être chargés`}
                 {" : "}
-                {agregatsEnEchec.map(([nom]) => nom).join(", ")}.
+                {echecs.map((e) => e.nom).join(", ")}.
               </strong>{" "}
               Les cartes qui en dépendent affichent un tiret ; le reste de la
-              page est à jour. Détail : {agregatsEnEchec[0][1].error}
+              page est à jour. Détail : {echecs[0].error}
             </HubNotice>
           ) : null}
           {analytics.errors.length > 0 ? (
@@ -375,6 +398,16 @@ function AnalyticsPageContenu() {
                 viewCounters={viewCounters}
                 dayDetail={dayDetail}
                 window={effectiveWindow}
+                unitWindow={unitWindow}
+                unitCohort={
+                  unitCohortQ.status === "error"
+                    ? null
+                    : unitCohortQ.data?.configured
+                      ? unitCohortQ.data.renewals
+                      : unitCohortQ.data === undefined
+                        ? undefined
+                        : null
+                }
                 dataRange={dataRange}
                 now={now}
               />

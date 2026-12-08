@@ -117,6 +117,7 @@ const REVENU: RevenueBreakdown = {
   periods: [],
   plans: [plan("plan_8Eo6l4YYhkeI5", 9.99), plan("plan_3Es43XRWkimJw", 11.99)],
   dailyNet: [],
+  dailyNetByOrigin: [],
   refunded: 0,
   refundCount: 0,
   disputedTotal: 0,

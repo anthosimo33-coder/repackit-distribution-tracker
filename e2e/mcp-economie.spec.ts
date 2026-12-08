@@ -5,7 +5,7 @@ import { availableTarget } from "./helpers/targets";
 import { createFormatWithRate } from "./helpers/formats";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
-import { agregatsFenetre, equationUnitaire } from "../convex/unitEconomics";
+import { agregatsFenetre, valeurClient } from "../convex/unitEconomics";
 import { parisDayKey } from "../convex/viewsDaily";
 import { shiftDay } from "../convex/analyticsDates";
 import { config } from "dotenv";
@@ -24,15 +24,32 @@ type Eco = {
   margeNette: number | null;
   revenuNet: number | null;
   coutCreateurs: Montant;
+  revenuNetParOrigine: { premiersPaiements: number; renouvellements: number; nonRattaches: number } | null;
+  coutCreateursOuvertJusquau: string | null;
   parClient: {
-    clientsAcquis: number | null;
-    revenuParClient?: number | null;
+    periode: { du: string; au: string; jours: number };
+    nouveauxClients: number | null;
+    abonnements?: number | null;
+    valeurClient?: number | null;
+    valeurProjetee?: boolean;
+    valeurEncaisseeParClient?: number | null;
+    valeurProjeteeParClient?: number | null;
     coutAcquisition?: Montant;
     margeParClient?: number | null;
     retourSurAcquisition?: number | null;
+    retourEncaisse?: number | null;
     coutCompletMoteur?: Montant;
     vuesPromoParClient?: number | null;
     suspendu?: string;
+    calcul: {
+      payeAuxCreateurs: Montant;
+      encaisseADate: number | null;
+      projete: number | null;
+      tauxRenouvellement: number | null;
+    };
+    coutOuvertJusquau: string | null;
+    coutAcquisitionGlissant: { du: string; au: string; nouveauxClients: number | null; coutAcquisition: Montant }[];
+    coutAcquisitionParSemaine: { du: string; au: string; nouveauxClients: number | null; coutAcquisition: Montant }[];
   };
   periodePrecedente?: Record<string, unknown>;
   avertissements?: string[];
@@ -60,12 +77,14 @@ async function outil(url: string, token: string, args: Record<string, unknown>):
 
 /**
  * Outil MCP `economie_unitaire` — la Vue d'ensemble de l'onglet Analytics
- * (marge nette, revenu par client, coût d'acquisition, marge par client, retour
- * sur acquisition), par la MÊME fonction que l'écran (`convex/unitEconomics`).
+ * (marge nette, revenu par origine, puis ce que rapporte un client : valeur de
+ * la cohorte − coût d'acquisition = marge par client, retour sur acquisition),
+ * par la MÊME fonction que l'écran (`convex/unitEconomics`).
  *
  * Projet DÉDIÉ, forme de la prod Snytch : revenu Whop en euros, paie en dollars,
- * taux 0,86 sur le projet. Deux nouveaux clients et un renouvellement dans la
- * période, une vidéo promo au CPM de 2 $ plafonnée à 150 $ publiée aujourd'hui.
+ * taux 0,86 sur le projet. Deux nouveaux clients et le renouvellement d'un
+ * client plus ancien dans la période, une vidéo promo au CPM de 2 $ plafonnée à
+ * 150 $ publiée aujourd'hui.
  */
 test.describe("Outil MCP economie_unitaire", () => {
   test("les chiffres de la Vue d'ensemble, par client et contre la période précédente", async ({ page }) => {
@@ -94,7 +113,14 @@ test.describe("Outil MCP economie_unitaire", () => {
 
       // ── Revenu ─────────────────────────────────────────────────────────────
       const maintenant = Date.now();
-      const paiement = (n: string, jours: number, membre: string, brut: number, net: number) => ({
+      const paiement = (
+        n: string,
+        jours: number,
+        membre: string,
+        brut: number,
+        net: number,
+        billingReason: "subscription_create" | "subscription_cycle" = "subscription_create",
+      ) => ({
         whopId: `pay_e2e_eco_${ts}_${n}`,
         status: "paid" as const,
         rawStatus: "paid",
@@ -106,6 +132,7 @@ test.describe("Outil MCP economie_unitaire", () => {
         paidAt: maintenant - jours * DAY,
         planId: net > 10 ? "plan_mois" : "plan_hebdo",
         membershipId: `mem_e2e_eco_${ts}_${membre}`,
+        billingReason,
       });
       await admin.mutation(api.whopSync.e2eUpsertWhopPayments, {
         secret: E2E_SECRET,
@@ -113,7 +140,7 @@ test.describe("Outil MCP economie_unitaire", () => {
         payments: [
           paiement("f1", 70, "F", 7.99, 7.24), // fixe le 1er jour de données
           paiement("c1", 40, "C", 7.99, 7.24), // client acquis dans la période PRÉCÉDENTE
-          paiement("c2", 12, "C", 7.99, 7.24), // son renouvellement : du revenu, pas un client de plus
+          paiement("c2", 12, "C", 7.99, 7.24, "subscription_cycle"), // son renouvellement : du revenu, pas un client de plus
           paiement("a1", 10, "A", 19.99, 18.37),
           paiement("b1", 4, "B", 19.99, 18.37),
         ],
@@ -198,15 +225,59 @@ test.describe("Outil MCP economie_unitaire", () => {
       // 150 $ × 0,86 = 129 € : le coût est CONVERTI avant d'être soustrait.
       expect(r.coutCreateurs).toEqual({ valeur: 129, devise: "eur", convertiDepuis: "150 usd × 0.86" });
       expect(r.margeNette).toBe(-85.02);
+      // D'où vient le revenu : le renouvellement de C n'est pas de l'acquisition.
+      expect(r.revenuNetParOrigine).toEqual({ premiersPaiements: 36.74, renouvellements: 7.24, nonRattaches: 0 });
+      // La vidéo est d'aujourd'hui : son CPM court jusqu'à J+30.
+      expect(r.coutCreateursOuvertJusquau).toBe(J(30));
       expect(r.parClient).toMatchObject({
-        clientsAcquis: 2, // A et B — C est un client de la période précédente
-        revenuParClient: 21.99, // 43,98 ÷ 2
+        periode: { du, au, jours: 30 }, // 30 jours ≥ 4 semaines : la période elle-même
+        nouveauxClients: 2, // A et B — C est un client de la période précédente
+        abonnements: 2,
+        // La cohorte : A et B, 36,74 € encaissés. Le renouvellement de C (7,24 €)
+        // est dans le revenu de la période, PAS dans la valeur des clients
+        // acquis : l'ancien « revenu par client » valait 43,98 ÷ 2 = 21,99 €.
+        valeurClient: 18.37,
+        valeurProjetee: false, // aucune échéance tranchée : pas de projection
+        valeurEncaisseeParClient: 18.37,
+        valeurProjeteeParClient: null,
         coutAcquisition: { valeur: 64.5, devise: "eur", convertiDepuis: "75 usd × 0.86" },
-        margeParClient: -42.51, // 21,99 − 64,50
-        retourSurAcquisition: 0.3, // 21,99 ÷ 64,50
+        margeParClient: -46.13, // 18,37 − 64,50
+        retourSurAcquisition: 0.28, // 18,37 ÷ 64,50
+        retourEncaisse: 0.28,
         coutCompletMoteur: { valeur: 64.5, devise: "eur" },
+        calcul: {
+          payeAuxCreateurs: { valeur: 129, devise: "eur", convertiDepuis: "150 usd × 0.86" },
+          encaisseADate: 36.74,
+          projete: null,
+          tauxRenouvellement: null,
+        },
+        coutOuvertJusquau: J(30),
       });
       expect(r.parClient).not.toHaveProperty("suspendu");
+      expect(r.avertissements?.join(" ")).toMatch(/pas de valeur projetée/);
+      // À la semaine, le coût d'acquisition saute : A (J−10) n'a rien coûté,
+      // B (J−4) porte seul la vidéo du jour. Sur la période, 64,50 € chacun.
+      expect(r.parClient.coutAcquisitionParSemaine.slice(-2)).toMatchObject([
+        { du: J(-13), au: J(-7), nouveauxClients: 1, coutAcquisition: { valeur: 0 } },
+        { du: J(-6), au: J(0), nouveauxClients: 1, coutAcquisition: { valeur: 129 } },
+      ]);
+      expect(r.parClient.coutAcquisitionGlissant.at(-1)).toMatchObject({
+        du,
+        au,
+        nouveauxClients: 2,
+        coutAcquisition: { valeur: 64.5 },
+      });
+
+      // ── Une semaine choisie : la valeur se lit quand même sur 4 semaines ──
+      const semaine = await outil(url, token, { projet: slug, du: J(-6), au });
+      expect(semaine.periode).toEqual({ du: J(-6), au, jours: 7 });
+      expect(semaine.revenuNet).toBe(18.37); // B seul
+      expect(semaine.parClient).toMatchObject({
+        periode: { du: J(-27), au, jours: 28 },
+        nouveauxClients: 2,
+        valeurClient: 18.37,
+        coutAcquisition: { valeur: 64.5 },
+      });
 
       // Période précédente (J−59 → J−30) : C acquis, 7,24 de net, aucune vidéo.
       expect(r.periodePrecedente).toMatchObject({
@@ -239,15 +310,24 @@ test.describe("Outil MCP economie_unitaire", () => {
         },
         { from: du, to: au },
       );
-      expect([r.margeNette, r.parClient.clientsAcquis, r.parClient.revenuParClient, r.parClient.vuesPromoParClient]).toEqual([
+      const churn = await admin.query(api.analyticsHub.getChurn, { projectId, from: du, to: au });
+      const valeur = valeurClient(ecran, churn.configured ? churn.renewals : null);
+      expect([r.margeNette, r.parClient.nouveauxClients, r.parClient.vuesPromoParClient]).toEqual([
         ecran.marge,
         ecran.clients,
-        ecran.revenuePer,
         ecran.viewsPer,
       ]);
-      expect([r.parClient.margeParClient, r.parClient.retourSurAcquisition]).toEqual(
-        Object.values(equationUnitaire(ecran)),
-      );
+      expect([
+        r.parClient.valeurClient,
+        r.parClient.margeParClient,
+        r.parClient.retourSurAcquisition,
+        r.parClient.abonnements,
+      ]).toEqual([
+        valeur.valeur,
+        valeur.margeParClient,
+        valeur.projetee ? valeur.retourProjete : valeur.retourEncaisse,
+        valeur.abonnements,
+      ]);
 
       // ── Par défaut : jusqu'à hier — la vidéo d'aujourd'hui sort du coût ────
       const defaut = await outil(url, token, { projet: slug });
@@ -266,7 +346,7 @@ test.describe("Outil MCP economie_unitaire", () => {
       expect(sansTaux.coutCreateurs).toMatchObject({ valeur: 150, devise: "usd" });
       // Présence juste au-dessus (−85,02 avec le taux) ; ici, jamais 43,98 − 150.
       expect(sansTaux.margeNette).toBeNull();
-      expect(sansTaux.parClient).toMatchObject({ margeParClient: null, retourSurAcquisition: null });
+      expect(sansTaux.parClient).toMatchObject({ valeurClient: 18.37, margeParClient: null, retourSurAcquisition: null });
       expect(sansTaux.avertissements?.join(" ")).toMatch(/sans taux de change réglé/);
     } finally {
       await admin.mutation(api.projectLifecycle.deleteProject, { projectId, confirmation: nom });

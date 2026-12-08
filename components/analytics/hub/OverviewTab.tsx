@@ -36,12 +36,23 @@ import { buildDayDetail } from "@/lib/day-detail";
 import {
   previousWindow,
   rowsInWindow,
+  sumInWindow,
+  windowLengthDays,
   type AnalyticsWindow,
   type DataRange,
 } from "@/lib/analytics-window";
-import { agregatsFenetre, equationUnitaire } from "@/convex/unitEconomics";
 import {
-  toDisplayAmount,
+  agregatsFenetre,
+  coutOuvertJusquau,
+  revenuParOrigine,
+  serieCoutAcquisition,
+  valeurClient,
+  type CohorteFenetre,
+  type PointCout,
+  type RevenuParOrigine,
+} from "@/convex/unitEconomics";
+import { MIN_RESOLVED_DUE } from "@/convex/churn";
+import {
   convertedValue,
   conversionNote,
   rateNote,
@@ -49,7 +60,6 @@ import {
 } from "@/lib/currency-display";
 import { PayCurrencyWarning } from "@/components/PayCurrencyWarning";
 import { MixedCurrencyNotice } from "@/components/MixedCurrencyNotice";
-import { HubTrendChart, type TrendPoint } from "./HubTrendChart";
 import type {
   ProductAnalyticsData,
   RevenueData,
@@ -70,67 +80,242 @@ import type {
  * du matin : une ligne par jour, les chiffres clés côte à côte.
  */
 
-/**
- * Le diviseur, avec son UNITÉ.
- *
- * « ÷ 154 clients acquis » ne dit pas si 154 compte des personnes ou des
- * abonnements — et les deux nombres se croisent : le 29/08 la prod portait 154
- * abonnements pour 145 personnes, le 30/08 164 abonnements pour 154 personnes.
- * Le même « 154 » désignait donc deux choses à un jour d'intervalle, ce qui a
- * suffi à faire lire un correctif comme non déployé. Le nombre d'abonnements
- * n'est rappelé que lorsqu'il DIFFÈRE — sinon il n'y a rien à distinguer.
- */
-function denominateurLabel(clients: number, memberships: number | null | undefined): string {
-  return memberships != null && memberships !== clients
-    ? `${formatNumber(clients)} clients acquis (personnes ; ${formatNumber(memberships)} abonnements)`
-    : `${formatNumber(clients)} clients acquis`;
-}
-
 /** Assemble un hint en sautant les morceaux vides — jamais un « · » orphelin. */
 function joinHint(parts: (string | null | undefined | false)[]): string {
   return parts.filter((p): p is string => typeof p === "string" && p !== "").join(" · ");
 }
 
-
 // Jour Europe/Paris (`parisDayKey`) et étiquette (`parisShortDate`) : SOURCE
 // UNIQUE partagée avec la courbe (HubTrendChart). La série PostHog est bucketisée
 // Paris et le net Whop joint par jour Paris — voir lib/analytics-hub.
 
-/** Une cellule de l'équation unitaire — même gabarit d'une cellule à l'autre. */
-function UnitCell({
+/** "2026-12-01" → « 1er déc. » ; "2026-12-08" → « 8 déc. ». La clé est déjà un
+ *  jour civil de Paris : on la formate en UTC pour ne pas la décaler. */
+function jourCourt(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  const s = d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
+  return d.getUTCDate() === 1 ? s.replace(/^1 /, "1er ") : s;
+}
+
+/** Termine une phrase sur une date : « 7 janv. » garde son point, « 7 mai » en prend un. */
+function finDePhrase(s: string): string {
+  return s.endsWith(".") ? s : `${s}.`;
+}
+
+/** « 11 nov. → 8 déc. », « 4 → 10 nov. » quand les deux bornes sont dans le même mois. */
+function plageCourte(w: AnalyticsWindow): string {
+  if (w.from.slice(0, 7) === w.to.slice(0, 7)) {
+    const j = Number(w.from.slice(8, 10));
+    return `${j === 1 ? "1er" : j} → ${jourCourt(w.to)}`;
+  }
+  return `${jourCourt(w.from)} → ${jourCourt(w.to)}`;
+}
+
+/** « 1,12× » ; « — » sans ratio. */
+function fois(n: number | null): string {
+  return n === null ? "—" : `${formatNumber(n)}×`;
+}
+
+/**
+ * D'où vient le revenu net : une barre et sa légende. Le total seul ne disait
+ * pas que, sur Snytch du 02 au 08/12, 998,77 € des 1 557,40 € venaient de
+ * renouvellements — de clients acquis des semaines plus tôt.
+ */
+function RevenuOrigine({
+  origine,
+  currency,
+}: {
+  origine: RevenuParOrigine;
+  currency: string | undefined;
+}) {
+  const total = origine.nouveaux + origine.renouvellements + origine.nonRattaches;
+  if (total <= 0) return null;
+  const part = (n: number) => (n / total) * 100;
+  const lignes = [
+    // « Premiers paiements » et non « nouveaux clients » : un ancien client qui
+    // reprend un abonnement paie lui aussi un premier paiement — d'abonnement.
+    { cle: "nouveaux", label: "Premiers paiements", value: origine.nouveaux, dot: "bg-primary", pale: false },
+    { cle: "renouvellements", label: "Renouvellements", value: origine.renouvellements, dot: "bg-slate-300", pale: false },
+    { cle: "nonRattaches", label: "Non rattachés", value: origine.nonRattaches, dot: "bg-slate-200", pale: true },
+  ].filter((l) => l.cle !== "nonRattaches" || l.value > 0);
+  return (
+    <>
+      <div
+        className="mt-1.5 flex h-2 overflow-hidden rounded bg-slate-100"
+        role="img"
+        aria-label={`${formatNumber(Math.round(part(origine.nouveaux)))} % premiers paiements, ${formatNumber(Math.round(part(origine.renouvellements)))} % renouvellements`}
+      >
+        <div className="bg-primary" style={{ width: `${part(origine.nouveaux)}%` }} />
+        <div className="bg-slate-300" style={{ width: `${part(origine.renouvellements)}%` }} />
+      </div>
+      <ul className="space-y-1">
+        {lignes.map((l) => (
+          <li
+            key={l.cle}
+            className={cn(
+              "flex justify-between gap-3 text-[13px] tabular-nums",
+              l.pale ? "text-slate-400" : "text-slate-600",
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <span className={cn("size-2 shrink-0 rounded-full", l.dot)} />
+              {l.label}
+            </span>
+            <span>{formatMoney(l.value, currency)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Un terme de l'équation « valeur − coût = marge ». */
+function Terme({
   label,
   value,
+  hint,
   accent = false,
+  negatif = false,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string;
+  hint?: string | null;
   accent?: boolean;
+  negatif?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 basis-36 flex-col gap-0.5 p-4",
-        accent && "bg-primary/5",
+        "flex min-w-0 flex-1 flex-col gap-1",
+        accent && "col-span-2 rounded-xl bg-primary/5 px-4 py-3 sm:col-span-1 sm:-my-3",
       )}
     >
-      <span className="text-xs text-slate-500">{label}</span>
+      <span className="text-sm text-slate-600">{label}</span>
       <span
         className={cn(
-          "text-xl font-semibold tabular-nums tracking-tight",
-          accent ? "text-primary" : "text-slate-900",
+          "text-2xl font-semibold tabular-nums tracking-tight xl:text-[28px]",
+          negatif ? "text-red-700" : accent ? "text-primary" : "text-slate-900",
         )}
       >
         {value}
       </span>
+      {hint ? <span className="text-[13px] text-slate-500">{hint}</span> : null}
     </div>
   );
 }
 
-/** L'opérateur entre deux cellules : il porte le sens de lecture de la ligne. */
-function UnitOp({ children }: { children: React.ReactNode }) {
+/** L'opérateur entre deux termes : il porte le sens de lecture de la ligne. */
+function Op({ children }: { children: React.ReactNode }) {
   return (
-    <div className="hidden items-center justify-center px-2 text-sm text-slate-400 sm:flex">
+    <div aria-hidden className="hidden items-center text-xl text-slate-400 sm:flex">
       {children}
+    </div>
+  );
+}
+
+/**
+ * Le coût d'acquisition sur fenêtres glissantes, contre la valeur d'un client
+ * (ligne pointillée). Tant que la courbe reste sous la ligne, chaque client
+ * rapporte plus qu'il n'a coûté ; l'écart qui se referme se voit avant que la
+ * marge ne passe sous zéro.
+ */
+function CourbeCout({
+  points,
+  valeur,
+  currency,
+}: {
+  points: PointCout[];
+  valeur: number | null;
+  currency: string | undefined;
+}) {
+  const X0 = 40;
+  const X1 = 550;
+  const BASE = 140;
+  const HAUT = 33;
+  const valeurs = points.flatMap((p) => (p.acquisition ? [p.acquisition.value] : []));
+  const max = Math.max(valeur ?? 0, ...valeurs);
+  if (!(max > 0)) return null;
+  const x = (i: number) =>
+    points.length === 1 ? X1 : X0 + (i * (X1 - X0)) / (points.length - 1);
+  const y = (v: number) => BASE - (Math.max(0, v) / max) * (BASE - HAUT);
+  const pts = points.flatMap((p, i) =>
+    p.acquisition
+      ? [{ cle: p.to, x: x(i), y: y(p.acquisition.value), d: p.acquisition }]
+      : [],
+  );
+  const aria = `Coût d'acquisition : ${points
+    .map((p) => `${convertedValue(p.acquisition)} au ${jourCourt(p.to)}`)
+    .join(", ")}${valeur !== null ? ` ; valeur d'un client ${formatMoney(valeur, currency)}` : ""}`;
+  return (
+    <svg viewBox="0 0 600 170" className="h-auto w-full" role="img" aria-label={aria}>
+      {valeur !== null ? (
+        <>
+          <line
+            x1={20}
+            x2={590}
+            y1={y(valeur)}
+            y2={y(valeur)}
+            className="stroke-primary"
+            strokeWidth={1.5}
+            strokeDasharray="5 5"
+          />
+          <text x={20} y={y(valeur) - 9} fontSize={12} className="fill-primary">
+            valeur d&apos;un client · {formatMoney(valeur, currency)}
+          </text>
+        </>
+      ) : null}
+      <line x1={20} x2={590} y1={BASE} y2={BASE} className="stroke-slate-200" />
+      {pts.length > 1 ? (
+        <polyline
+          points={pts.map((p) => `${p.x},${p.y}`).join(" ")}
+          fill="none"
+          className="stroke-slate-900"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+        />
+      ) : null}
+      {pts.map((p, k) => {
+        const dernier = k === pts.length - 1;
+        // Sous le point, sauf quand il frôle l'axe : l'étiquette passerait sur
+        // les dates.
+        const ty = p.y + 21 > BASE - 8 ? p.y - 10 : p.y + 21;
+        return (
+          <g key={p.cle}>
+            <circle cx={p.x} cy={p.y} r={dernier ? 5 : 4} className="fill-slate-900" />
+            <text
+              x={p.x}
+              y={ty}
+              fontSize={13}
+              textAnchor="middle"
+              className={dernier ? "fill-slate-900 font-semibold" : "fill-slate-700"}
+            >
+              {formatMoney(p.d.value, p.d.currency)}
+            </text>
+          </g>
+        );
+      })}
+      {points.map((p, i) => (
+        <text
+          key={p.to}
+          x={x(i)}
+          y={162}
+          fontSize={13}
+          textAnchor="middle"
+          className="fill-slate-500"
+        >
+          {jourCourt(p.to)}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+/** Une ligne du calcul déplié : libellé à gauche, montant à droite. */
+function LigneCalcul({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-slate-200 py-2.5 text-sm text-slate-600">
+      <span>{label}</span>
+      <span className="shrink-0 font-semibold tabular-nums text-slate-900">{value}</span>
     </div>
   );
 }
@@ -143,6 +328,8 @@ export function OverviewTab({
   viewCounters,
   dayDetail,
   window,
+  unitWindow,
+  unitCohort,
   dataRange,
   now,
 }: {
@@ -154,6 +341,13 @@ export function OverviewTab({
   dayDetail: DayDetailData | undefined;
   /** Fenêtre d'analyse (jours Paris, bornes incluses). null = aucune donnée. */
   window: AnalyticsWindow | null;
+  /** Fenêtre de « Ce que rapporte un client » : 4 semaines au moins (fenetreUnitaire). */
+  unitWindow: AnalyticsWindow | null;
+  /**
+   * La cohorte des abonnements acquis dans `unitWindow` (getChurn → renewals).
+   * undefined = en lecture ; null = indisponible (pas de Whop, lecture en échec).
+   */
+  unitCohort: CohorteFenetre | null | undefined;
   /** Étendue réelle des données — sert à savoir si la fenêtre vaut le cumul. */
   dataRange: DataRange | null;
   now: number;
@@ -171,7 +365,6 @@ export function OverviewTab({
   // Complétion sur la fenêtre : la série quotidienne porte checkouts ET subs, donc
   // le taux se recalcule sans passer par le funnel (qui, lui, n'est pas daté).
   const checkoutsWin = daily.reduce((t, d) => t + d.checkouts, 0);
-  const subsWin = daily.reduce((t, d) => t + d.subs, 0);
 
 
   // Deux devises : le REVENU Whop (€, currency de la donnée) et la PAIE créatrices
@@ -284,25 +477,14 @@ export function OverviewTab({
   );
   const violations = checks.filter((c) => c.status === "violation");
 
-  // ── Éco unitaire : trois montants, TOUS dans la devise du revenu ───────────
-  // Global, PLUS de restriction aux jours solo (elle n'était utile qu'à
-  // l'attribution PAR créatrice) : le coût total / clients n'a pas besoin
-  // d'attribuer chaque client à une créatrice.
-  //
-  // Le dénominateur (`clients`) est défini plus haut : les contrôles le reçoivent.
-  // On ne divise PAS pendant que le garde-fou suspend ce même nombre : la
-  // carte « Clients payants » affichait « chiffres suspendus » deux lignes plus
-  // bas pendant que celles-ci imprimaient « ÷ 154 clients acquis ». Un nombre
-  // suspendu et utilisé comme diviseur dans le même écran.
-
   // ── Fenêtrage ─────────────────────────────────────────────────────────────
   // UNE fonction, appelée pour la fenêtre COURANTE et pour la PRÉCÉDENTE. C'est
   // ce qui garantit qu'un delta compare deux choses calculées à l'identique — le
   // badge « stable » affiché sur neuf tuiles ne comparait, lui, rien du tout.
   //
   // Le dénominateur `clients` est en PERSONNES (cf convex/whopClients) : Σ des
-  // jours = whopClientsTotal par construction, donc « ÷ N clients » garde la MÊME
-  // unité que le cumul.
+  // jours = whopClientsTotal par construction. On ne divise PAS pendant que le
+  // garde-fou suspend ce même nombre.
   // Le calcul vit dans convex/unitEconomics.ts : l'outil MCP `economie_unitaire`
   // rend EXACTEMENT ces nombres. L'écran n'en garde que l'affichage.
   const entrees = {
@@ -319,8 +501,49 @@ export function OverviewTab({
   const deltaOf = (a: number | null, b: number | null) =>
     a !== null && b !== null && b !== 0 ? computeDelta(a, b) : null;
 
-  // L'équation du rang 2, sur les MÊMES termes que ceux affichés.
-  const { margePerClient, roas } = equationUnitaire(cur);
+  // ── Rang 1 : d'où vient le revenu, jusqu'à quand le coût peut monter ──────
+  const origine =
+    revenue?.configured && !revenue.mixedCurrency
+      ? revenuParOrigine(revenue.dailyNetByOrigin, window)
+      : null;
+  const aujourdhui = parisDayKey(now);
+  const coutOuvert = coutOuvertJusquau(window, aujourdhui);
+
+  // ── Rang 2 : ce que rapporte un client, sur 4 semaines au moins ───────────
+  // Ni la période choisie ni le revenu encaissé dans la période : la COHORTE des
+  // abonnements acquis sur 4 semaines, contre ce que ces 4 semaines ont coûté
+  // (cf valeurClient et fenetreUnitaire pour le pourquoi).
+  const unit = agregatsFenetre(entrees, unitWindow);
+  const valeur = valeurClient(unit, unitCohort);
+  const unitJours = unitWindow ? windowLengthDays(unitWindow) : 0;
+  const tendance = unitWindow
+    ? serieCoutAcquisition(entrees, {
+        fin: unitWindow.to,
+        longueur: unitJours,
+        n: 5,
+        pas: 7,
+        donnees: dataRange,
+      })
+    : [];
+  const semaines = unitWindow
+    ? serieCoutAcquisition(entrees, {
+        fin: unitWindow.to,
+        longueur: 7,
+        n: 6,
+        pas: 7,
+        donnees: dataRange,
+      })
+    : [];
+  const maxSemaine = Math.max(0, ...semaines.map((w) => w.acquisition?.value ?? 0));
+  const unitOuvert = coutOuvertJusquau(unitWindow, aujourdhui);
+  const [calculOuvert, setCalculOuvert] = useState(false);
+  const retour = valeur.projetee ? valeur.retourProjete : valeur.retourEncaisse;
+  const fullDiffere =
+    unit.fullEngine !== null &&
+    unit.acquisition !== null &&
+    unit.fullEngine.value !== unit.acquisition.value;
+  const enLitige = unitCohort?.atRiskOnlyMembers ?? 0;
+  const money = (n: number | null) => (n === null ? "—" : formatMoney(n, currency));
 
   // L'entonnoir : chaque étape porte son taux de passage depuis la précédente,
   // et une barre à l'échelle des VISITEURS (pas de barre normalisée par étape,
@@ -329,10 +552,19 @@ export function OverviewTab({
   const inscrits = daily.reduce((t, d) => t + d.signups, 0);
   const rate = (a: number, b: number) =>
     b > 0 ? Math.round((a / b) * 1000) / 10 : null;
-  // Les explications suivent le NOMBRE, pas la tuile qui le portait : « Clients
-  // payants » a perdu sa carte, son « i » vit désormais sur l'étape finale de
-  // l'entonnoir. Sans ça, la refonte aurait supprimé une explication utile —
-  // c'est exactement ce que la CI a attrapé.
+  // La dernière étape compte les NOUVEAUX CLIENTS Whop (personnes, 1er
+  // paiement) : le même nombre que le dénominateur du rang 2 — c'était le compte
+  // PostHog des abonnés, renouvellements compris, un quatrième « client » sur
+  // le même écran. Les abonnements pris sont nommés à côté quand ils diffèrent.
+  const nouveauxClients = cur.clients ?? 0;
+  const abonnementsWin = sumInWindow(
+    coh?.dailyNewMemberships ?? [],
+    window,
+    (d) => d.day,
+    (d) => d.memberships,
+  );
+  // Les explications suivent le NOMBRE, pas la tuile qui le portait : le « i »
+  // de « Clients payants » vit sur l'étape finale de l'entonnoir.
   const funnelSteps = [
     {
       key: "visiteurs",
@@ -357,9 +589,9 @@ export function OverviewTab({
     },
     {
       key: "clients",
-      label: "Clients payants",
-      value: subsWin,
-      rate: rate(subsWin, checkoutsWin),
+      label: "Nouveaux clients",
+      value: nouveauxClients,
+      rate: rate(nouveauxClients, checkoutsWin),
       info: EXPLAIN.clientsPayants as React.ReactNode,
     },
   ].map((st) => ({
@@ -367,61 +599,11 @@ export function OverviewTab({
     width: visiteurs > 0 ? Math.max(1.2, (st.value / visiteurs) * 100) : 0,
   }));
 
-  // Carte 1 — coût d'acquisition : (fixe + CPM promo + PART du bonus) / clients. Le
-  // bonus débloqué est une dépense réelle, réparti au prorata des vues promo (part
-  // affichée sous la carte). Tiret seulement si un coût par vidéo manque (legacy).
-  const c = attribution?.costs;
-  // Bonus inclus EN ENTIER : un palier ne se gagne que sur des vues promo, donc
-  // tout bonus débloqué est un coût promo (plus de prorata, cf getAttribution).
-  // `promoBonus` porte AUSSI les primes de défi ; le libellé les nomme séparément
-  // quand il y en a, sinon « bonus de paliers » désignerait une dépense qui n'en
-  // est pas une.
-  const acquisitionBonus = toDisplayAmount(c?.promoBonus, fxCtx);
-  const challengePrizes = toDisplayAmount(c?.challengeTotal ?? 0, fxCtx);
-  const hasChallenge =
-    challengePrizes !== null && challengePrizes.sourceValue > 0;
-  const hasTiers =
-    acquisitionBonus !== null &&
-    challengePrizes !== null &&
-    acquisitionBonus.sourceValue - challengePrizes.sourceValue > 0;
-  // Carte 2 — coût complet du moteur : toute la paie (warmup + 100 % du bonus cash
-  // + les récompenses en NATURE déjà dues) / clients. Une récompense en nature sans
-  // coût réel renseigné est ABSENTE du total : on le dit, plutôt que de présenter
-  // un coût incomplet comme entier.
-  const natureDue = toDisplayAmount(attribution?.costs.natureDue ?? 0, fxCtx);
-  const natureMissing = attribution?.costs.natureDueMissingCost ?? 0;
-
-
-  // A5 — la garde du serveur est posée PAR PÉRIODE ; cette somme la traverse.
-  // Deux mois encaissés dans deux devises passent chacun la garde puis sont
-  // additionnés ici. `revenue.mixedCurrency` est global (calculé sur TOUS les
-  // paiements) : s'y adosser referme le trou. null ⇒ la tuile affiche « — ».
-  // Vues promo par client : MÊME référence que les coûts unitaires (clients
-  // acquis, personnes, Whop fait foi) — c'était le compteur PostHog, une
-  // quatrième définition de « client » sur le même écran.
-  // Carte 3 — revenu net (€) par client. Dénominateur = clients au net SÉCURISÉ,
-  // PAS tous les clients acquis : le numérateur (totalNet) exclut les litiges en
-  // cours, donc les compter au dénominateur tirerait la moyenne vers le bas sans
-  // que rien ne le dise. Mesuré en prod : 6,52 € au lieu de 6,92 €.
-  // Le coût d'acquisition, lui, garde les clients ACQUIS (la dépense a bien été
-  // engagée pour eux) — les deux cartes affichent donc leur dénominateur.
-  const securedClients = coh?.whopSecuredClients ?? null;
-  const atRiskClients =
-    clients !== null && securedClients !== null ? clients - securedClients : 0;
-
-  // Net Whop joint par jour Europe/Paris — sert au tableau « Détail par jour »
-  // ET à la courbe du rang 1. Une seule courbe sur l'écran, sur le REVENU :
-  // c'est la trajectoire qui décide. Les sparklines de visiteurs et d'inscrits
-  // vivaient sur des tuiles que le rang 3 remplace ; leur tendance se lit
-  // désormais dans le tableau.
+  // Net Whop joint par jour Europe/Paris — sert au tableau « Détail par jour ».
   const netByDay = useMemo(
     () => new Map((revenue?.dailyNet ?? []).map((d) => [d.day, d.net])),
     [revenue],
   );
-  const netPts: TrendPoint[] = daily.map((d) => ({
-    ts: d.ts,
-    value: netByDay.get(parisDayKey(d.ts)) ?? 0,
-  }));
   const dailyRows = useMemo(() => [...daily].reverse(), [daily]);
   /** Jour déplié — un seul à la fois : deux décompositions ouvertes côte à côte
    *  se comparent mal, les sous-lignes n'étant pas alignées verticalement. */
@@ -512,11 +694,10 @@ export function OverviewTab({
 
       {/* ── RANG 1 · Le verdict ────────────────────────────────────────────
           Un seul chiffre domine. Revenu et coût le flanquent en plus petit :
-          ils l'EXPLIQUENT, ils ne le concurrencent pas. Avant, dix tuiles de
-          poids identique — donc aucune ne se lisait en premier. */}
+          ils l'EXPLIQUENT, ils ne le concurrencent pas. */}
       <Card className="overflow-hidden p-0">
-        <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-[1.4fr_1fr_1fr]">
-          <div className="flex flex-col gap-1 p-5 sm:col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3">
+          <div className="flex flex-col gap-1.5 p-6 sm:col-span-2 lg:col-span-1 lg:px-8 lg:py-7">
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <ColLabel label="Marge nette" info={EXPLAIN.margeNette} />
               <DeltaBadge delta={deltaOf(cur.marge, prev.marge)} />
@@ -529,37 +710,19 @@ export function OverviewTab({
             >
               {cur.marge === null ? "—" : formatMoney(cur.marge, currency)}
             </div>
-            <p className="text-xs text-slate-400">
-              revenu net encaissé − coût créateurs converti
-            </p>
+            <p className="text-sm text-slate-500">encaissé − payé aux créateurs</p>
           </div>
-          <div className="flex flex-col gap-1 p-5">
+          <div className="flex flex-col gap-2 p-6 lg:px-8 lg:py-7">
             <div className="flex items-center gap-2 text-sm text-slate-600">
-              Revenu net
+              <ColLabel label="Revenu net" info={EXPLAIN.revenuNet} />
               <DeltaBadge delta={deltaOf(cur.net, prev.net)} />
             </div>
-            <div className="text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
+            <div className="text-3xl font-semibold tabular-nums tracking-tight text-slate-900">
               {cur.net === null ? "—" : formatMoney(cur.net, currency)}
             </div>
-            <p className="text-xs text-slate-400">
-              {revenue?.feeRate != null
-                ? revenue.taxRate != null
-                  ? `après TVA · ${formatNumber(Math.round(revenue.taxRate * 1000) / 10)} % et frais Whop · ${formatNumber(Math.round(revenue.feeRate * 1000) / 10)} %`
-                  : `après frais Whop · ${formatNumber(Math.round(revenue.feeRate * 1000) / 10)} %`
-                : "après frais Whop"}
-            </p>
-            {netPts.length > 1 ? (
-              <HubTrendChart
-                points={netPts}
-                height={44}
-                maxTicks={2}
-                ariaLabel="Revenu net par jour"
-                formatValue={(n: number) => formatMoney(n, currency)}
-                className="mt-1"
-              />
-            ) : null}
+            {origine ? <RevenuOrigine origine={origine} currency={currency} /> : null}
           </div>
-          <div className="flex flex-col gap-1 p-5">
+          <div className="flex flex-col gap-1.5 p-6 lg:px-8 lg:py-7">
             <div className="flex items-center gap-2 text-sm text-slate-600">
               Coût créateurs
               {/* Un coût qui MONTE n'est pas une bonne nouvelle : on inverse le
@@ -569,94 +732,250 @@ export function OverviewTab({
                 invert
               />
             </div>
-            <div className="text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
+            <div className="text-3xl font-semibold tabular-nums tracking-tight text-slate-900">
               {cur.costAll === null ? "—" : formatMoney(cur.costAll.value, cur.costAll.currency)}
             </div>
-            <p className="text-xs text-slate-400">fixe + CPM + bonus + défis</p>
+            <p className="text-sm text-slate-500">vidéos publiées sur la période</p>
+            {/* Le coût est rangé au jour de PUBLICATION : tant que les vidéos de
+                la période n'ont pas leurs 30 jours, CPM et bonus le font encore
+                monter. Sans le dire, une marge provisoire se lit définitive. */}
+            {coutOuvert ? (
+              <span className="mt-2 self-start rounded-full bg-amber-100 px-2.5 py-1 text-[13px] text-amber-800">
+                encore ouvert jusqu&apos;au {jourCourt(coutOuvert)}
+              </span>
+            ) : null}
           </div>
         </div>
       </Card>
 
-      {/* ── RANG 2 · L'unitaire, écrit comme une équation ───────────────────
-          La soustraction est déjà dans la tête du lecteur ; l'écran la fait.
-          Le dénominateur est écrit UNE fois sous le bloc — il est le même pour
-          les quatre cellules, et il occupait trois sous-titres de trois lignes. */}
+      {/* ── RANG 2 · Ce que rapporte un client ─────────────────────────────
+          Sur 4 semaines au moins, la cohorte et non l'encaissé de la période :
+          le revenu d'une semaine est aux deux tiers fait de renouvellements de
+          clients acquis avant, et le coût d'une semaine paie des clients qui
+          arrivent la semaine suivante. */}
       <Card className="overflow-hidden p-0">
-        {/* Mobile : grille 2×2 sans opérateurs (l'équation sur une ligne ne
-            tient pas à 390 px) ; sm+ : l'équation écrite en ligne. */}
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-stretch sm:divide-x sm:divide-slate-100">
-          <UnitCell
-            label="Revenu par client"
-            value={cur.revenuePer === null ? "—" : formatMoney(cur.revenuePer, currency)}
-          />
-          <UnitOp>−</UnitOp>
-          <UnitCell label="Coût d'acquisition" value={convertedValue(cur.acquisition)} />
-          <UnitOp>=</UnitOp>
-          <UnitCell
-            label="Marge par client"
-            value={margePerClient === null ? "—" : formatMoney(margePerClient, currency)}
-            accent
-          />
-          <UnitOp>soit</UnitOp>
-          <UnitCell
-            label="Retour sur acquisition"
-            value={roas === null ? "—" : `${formatNumber(roas)}×`}
-          />
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 lg:px-8">
+          <h2 className="text-lg font-semibold text-slate-900">
+            <ColLabel label="Ce que rapporte un client" info={EXPLAIN.valeurClient} />
+          </h2>
+          {unitWindow ? (
+            <span className="whitespace-nowrap rounded-full bg-slate-100 px-3.5 py-1.5 text-[13px] text-slate-600 sm:text-sm">
+              {unitJours === 28
+                ? dataRange !== null && unitWindow.to === dataRange.last
+                  ? "4 dernières semaines"
+                  : "4 semaines"
+                : `${formatNumber(unitJours)} jours`}
+              {" · "}
+              {plageCourte(unitWindow)}
+            </span>
+          ) : null}
         </div>
-        <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+        <div className="grid gap-8 px-6 py-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-12 lg:px-8 lg:py-7">
+          <div className="flex flex-col gap-2 lg:border-r lg:border-slate-100 lg:pr-8">
+            <div className="text-sm text-slate-600">
+              <ColLabel
+                label={
+                  valeur.projetee
+                    ? "Retour sur acquisition, projeté"
+                    : "Retour sur acquisition, encaissé"
+                }
+                info={EXPLAIN.retourAcquisition}
+              />
+            </div>
+            <div
+              className={cn(
+                "text-6xl font-semibold leading-none tabular-nums tracking-tight xl:text-[88px]",
+                retour !== null && retour < 1 ? "text-red-700" : "text-slate-900",
+              )}
+            >
+              {fois(retour)}
+            </div>
+            <p className="mt-3 text-[15px] text-slate-600">
+              {valeur.projetee
+                ? `${fois(valeur.retourEncaisse)} encaissé à ce jour`
+                : unitCohort === undefined
+                  ? "lecture de la cohorte…"
+                  : unitCohort !== null && valeur.retourEncaisse !== null
+                    ? `projection dès ${formatNumber(MIN_RESOLVED_DUE)} échéances tranchées (${formatNumber(unitCohort.resolvedDueCount)} à ce jour)`
+                    : null}
+            </p>
+          </div>
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:flex sm:items-stretch sm:gap-3">
+              <Terme
+                label="Valeur d'un client"
+                value={money(valeur.valeur)}
+                hint={
+                  valeur.projetee
+                    ? `projetée · ${money(valeur.valeurEncaissee)} déjà encaissés`
+                    : valeur.valeur !== null
+                      ? "encaissée à ce jour"
+                      : null
+                }
+              />
+              <Op>−</Op>
+              <Terme
+                label="Coût d'acquisition"
+                value={convertedValue(unit.acquisition)}
+                hint={
+                  unit.viewsPer !== null
+                    ? `${formatNumber(unit.viewsPer)} vues promo par client`
+                    : null
+                }
+              />
+              <Op>=</Op>
+              <Terme
+                label="Marge par client"
+                value={money(valeur.margeParClient)}
+                accent
+                negatif={valeur.margeParClient !== null && valeur.margeParClient < 0}
+              />
+            </div>
+            {tendance.length > 1 ? (
+              <figure className="m-0 flex flex-col gap-2">
+                <figcaption className="text-sm text-slate-600">
+                  Coût d&apos;acquisition sur{" "}
+                  {unitJours === 28
+                    ? "4 semaines glissantes"
+                    : `${formatNumber(unitJours)} jours glissants`}
+                </figcaption>
+                {/* Largeur minimale : sur un téléphone, les étiquettes d'un SVG
+                    réduit au tiers deviennent illisibles ; on fait défiler, en
+                    partant de la droite (row-reverse) — la semaine la plus
+                    récente est celle qu'on vient lire. */}
+                <div className="-mx-1 flex flex-row-reverse overflow-x-auto px-1">
+                  <div className="min-w-[520px] flex-1">
+                    <CourbeCout points={tendance} valeur={valeur.valeur} currency={currency} />
+                  </div>
+                </div>
+              </figure>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-6 py-3.5 lg:px-8">
           {/* Garde-fou en écart : la raison des tirets est écrite LÀ où ils
-              sont, à la place du diviseur qu'on n'utilise pas. Le détail du
-              contrôle est dans la pile d'alertes en tête de page — un second
-              bandeau rouge au milieu de l'écran le répétait. */}
-          {joinHint([
-            dashboardWhopViolation
+              sont, à la place du diviseur qu'on n'utilise pas. */}
+          <span className="text-sm text-slate-500">
+            {dashboardWhopViolation
               ? "masqués : PostHog et Whop ne comptent pas les mêmes nouveaux clients"
-              : cur.clients !== null
-                ? `tous ÷ ${denominateurLabel(cur.clients, coh?.whopMembersTotal)}`
-                : null,
-            acquisitionBonus !== null && acquisitionBonus.sourceValue > 0
-              ? `dont ${convertedValue(acquisitionBonus)} de ${
-                  hasChallenge && hasTiers
-                    ? "bonus de paliers et de primes de défi"
-                    : hasChallenge
-                      ? "primes de défi"
-                      : "bonus de paliers"
-                }`
-              : null,
-            cur.fullEngine !== null
-              ? `coût complet du moteur, warmup inclus : ${convertedValue(cur.fullEngine)}/client`
-              : null,
-            natureDue !== null && natureDue.sourceValue > 0
-              ? `+ ${convertedValue(natureDue)} de récompenses en nature dues (dans le coût complet, cumulé)`
-              : null,
-            natureMissing > 0
-              ? `sous-estimé : ${formatNumber(natureMissing)} récompense(s) en nature sans coût réel`
-              : null,
-            // Le numérateur du revenu par client EXCLUT les litiges en cours ; le
-            // dénominateur fenêtré, lui, compte tous les clients acquis. L'écart
-            // tire la moyenne vers le bas — on le DIT plutôt que de le taire.
-            atRiskClients > 0
-              ? `${formatNumber(atRiskClients)} client(s) en litige : leur revenu est hors du numérateur`
-              : null,
-            conversionNote(cur.acquisition),
-            rateNote(fxCtx) !== "" ? rateNote(fxCtx) : null,
-          ])}
-        </p>
+              : unit.clients !== null
+                ? joinHint([
+                    `÷ ${formatNumber(unit.clients)} nouveaux clients`,
+                    valeur.abonnements !== null
+                      ? `${formatNumber(valeur.abonnements)} abonnements`
+                      : null,
+                  ])
+                : null}
+          </span>
+          <button
+            type="button"
+            onClick={() => setCalculOuvert((o) => !o)}
+            aria-expanded={calculOuvert}
+            className="text-sm font-medium text-primary hover:text-primary/80"
+          >
+            {calculOuvert ? "Masquer le calcul ˄" : "Voir le calcul ›"}
+          </button>
+        </div>
+        {calculOuvert && unitWindow ? (
+          <div className="grid gap-8 border-t border-slate-100 bg-slate-50 px-6 py-7 lg:grid-cols-2 lg:gap-12 lg:px-8">
+            <div className="flex flex-col">
+              <h3 className="mb-3 text-[15px] font-semibold text-slate-900">
+                Le calcul, {plageCourte(unitWindow)}
+              </h3>
+              <LigneCalcul
+                label="Payé aux créateurs pour les vidéos promo publiées"
+                value={convertedValue(unit.acquisitionTotal)}
+              />
+              <LigneCalcul
+                label="Nouveaux clients, jamais payé avant"
+                value={dash(unit.clients)}
+              />
+              <LigneCalcul
+                label="Abonnements pris, anciens clients revenus compris"
+                value={dash(valeur.abonnements)}
+              />
+              <LigneCalcul
+                label="Encaissé à ce jour sur ces abonnements"
+                value={money(valeur.encaisse)}
+              />
+              <LigneCalcul
+                label={
+                  valeur.tauxRenouvellement !== null
+                    ? `Projeté, ${formatNumber(Math.round(valeur.tauxRenouvellement * 100))} % de renouvellement`
+                    : "Projeté"
+                }
+                value={money(valeur.projete)}
+              />
+              {fullDiffere ? (
+                <LigneCalcul
+                  label="Coût complet par client, warmup compris"
+                  value={convertedValue(unit.fullEngine)}
+                />
+              ) : null}
+              {unitOuvert ? (
+                <p className="mt-3.5 text-sm leading-relaxed text-slate-600">
+                  {/* Une seule chaîne : entre une expression et le texte qui la
+                      suit, le compilateur mangeait l'espace (« 11 nov.coûtent »). */}
+                  {`Les vidéos publiées depuis le ${jourCourt(unitWindow.from)} coûtent encore (CPM, bonus) jusqu'à leurs 30 jours : ce coût d'acquisition se fige le ${finDePhrase(jourCourt(unitOuvert))}`}
+                </p>
+              ) : null}
+              {(() => {
+                const notes = joinHint([
+                  enLitige > 0
+                    ? `${formatNumber(enLitige)} abonnement(s) dont tout l'argent est en litige, hors de l'encaissé`
+                    : null,
+                  conversionNote(unit.acquisitionTotal),
+                  rateNote(fxCtx),
+                ]);
+                return notes !== "" ? (
+                  <p className="mt-2 text-[13px] text-slate-500">{notes}</p>
+                ) : null;
+              })()}
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <h3 className="text-[15px] font-semibold text-slate-900">
+                {unitJours === 28
+                  ? "Pourquoi 4 semaines et pas 7 jours"
+                  : "Pourquoi pas semaine par semaine"}
+              </h3>
+              <p className="text-sm leading-relaxed text-slate-600">
+                Une vidéo coûte le jour où elle sort, ses clients paient les jours
+                suivants. Mesuré semaine par semaine, le coût d&apos;acquisition
+                saute sans que rien ne change :
+              </p>
+              <div className="grid grid-cols-[8.25rem_minmax(0,1fr)_4.5rem] items-center gap-x-3 gap-y-2 text-[13px] tabular-nums text-slate-600">
+                {semaines.map((w, i) => (
+                  <Fragment key={w.to}>
+                    <span>{plageCourte(w)}</span>
+                    <div
+                      className={cn(
+                        "h-2.5 rounded-full",
+                        i === semaines.length - 1 ? "bg-slate-400" : "bg-slate-300",
+                      )}
+                      style={{
+                        width:
+                          w.acquisition && maxSemaine > 0
+                            ? `${Math.max(2, (w.acquisition.value / maxSemaine) * 100)}%`
+                            : "0%",
+                      }}
+                    />
+                    <span className="text-right">{convertedValue(w.acquisition)}</span>
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </Card>
 
       {/* ── RANG 3 · L'entonnoir ────────────────────────────────────────────
-          Visiteurs → inscrits → checkouts → clients est un ENCHAÎNEMENT : les
-          taux de passage disent en un coup d'œil où ça fuit. « Complétion
-          checkout » était isolée de ses propres termes, sur une autre ligne. */}
+          Visiteurs → inscrits → checkouts → nouveaux clients est un
+          ENCHAÎNEMENT : chaque taux de passage dit en un coup d'œil où ça fuit. */}
       <Card>
-        <CardContent className="space-y-4 p-4">
+        <CardContent className="space-y-6 p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <HubCardHeader
-              title="Du visiteur au client"
-              subtitle=""
-              info={EXPLAIN.completionCheckout}
-            />
-            <p className="text-xs text-slate-500">
+            <h2 className="text-lg font-semibold text-slate-900">Du visiteur au client</h2>
+            <p className="text-sm text-slate-500">
               {joinHint([
                 cur.viewsPer !== null
                   ? `1 client pour ${formatViews(cur.viewsPer)} vues promo`
@@ -665,30 +984,35 @@ export function OverviewTab({
               ])}
             </p>
           </div>
-          <div className="flex items-end gap-1 overflow-x-auto pb-1">
-            {funnelSteps.map((st, i) => (
-              <Fragment key={st.key}>
-                {i > 0 ? (
-                  <span className="shrink-0 pb-6 font-mono text-[11px] text-slate-400">
-                    {st.rate === null ? "—" : `${formatNumber(st.rate)} %`} →
-                  </span>
-                ) : null}
-                <div className="flex min-w-[6.5rem] flex-1 flex-col gap-1.5">
-                  <span className="text-base font-semibold tabular-nums text-slate-900">
-                    {dash(st.value)}
-                  </span>
-                  <span
-                    className={cn(
-                      "h-1.5 rounded-sm",
-                      st.key === "clients" ? "bg-emerald-600" : "bg-primary/80",
-                    )}
-                    style={{ width: `${st.width}%` }}
-                  />
-                  <span className="text-xs text-slate-500">
-                    <ColLabel label={st.label} info={st.info} />
-                  </span>
-                </div>
-              </Fragment>
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+            {funnelSteps.map((st) => (
+              <div key={st.key} className="flex min-w-0 flex-col gap-2.5">
+                <span className="text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
+                  {dash(st.value)}
+                  {st.rate !== null ? (
+                    <span className="ml-1.5 text-[13px] font-normal text-slate-400">
+                      {formatNumber(st.rate)} %
+                    </span>
+                  ) : null}
+                </span>
+                <span
+                  className={cn(
+                    "h-2 rounded",
+                    st.key === "clients" ? "bg-emerald-600" : "bg-primary/80",
+                  )}
+                  style={{ width: `${st.width}%` }}
+                />
+                <span className="text-sm text-slate-600">
+                  <ColLabel label={st.label} info={st.info} />
+                  {st.key === "clients" &&
+                  abonnementsWin !== null &&
+                  abonnementsWin !== nouveauxClients ? (
+                    <span className="whitespace-nowrap">
+                      {` · ${formatNumber(abonnementsWin)} abonnements`}
+                    </span>
+                  ) : null}
+                </span>
+              </div>
             ))}
           </div>
         </CardContent>
