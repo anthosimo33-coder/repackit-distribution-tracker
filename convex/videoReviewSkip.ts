@@ -3,6 +3,7 @@ import type { MutationCtx } from "./_generated/server";
 import { resolveCreatorKind } from "./roles";
 import { dayOffset, localDayLabelMs } from "./calendarStatus";
 import { postedAtOf } from "./earlyTracking";
+import { hasSubmittedVideo } from "./assignmentVideo";
 
 /**
  * PUBLIER SANS VALIDATION — la créatrice de confiance.
@@ -93,6 +94,31 @@ export function statutHorsConfiance(
   a: Pick<Doc<"assignments">, "status" | "reviewSkippedFrom">,
 ): Doc<"assignments">["status"] {
   return a.status === "to_publish" && a.reviewSkippedFrom !== undefined ? a.reviewSkippedFrom : a.status;
+}
+
+/**
+ * LA GARDE « PAS ENCORE TOURNÉE » de `reecrire_mission` (la publication est
+ * vérifiée avant) : ce que la mission attend, vu de son script.
+ *  - `a_tourner` : à faire ou en cours, hors confiance — le script change ;
+ *  - `a_refaire` : vidéo refusée en Validation — elle sera RETOURNÉE, le script
+ *    change avant. La vidéo refusée reste jointe jusqu'au renvoi (cf
+ *    convex/assignmentVideo) : ici, sa présence ne dit pas « déjà tournée ».
+ *    Cas réel du 09/12/2026 : un Collage refusé pour le refaire sur un autre
+ *    fond, l'outil le disait « déjà tourné » et le script restait l'ancien ;
+ *  - `video_envoyee` : un fichier attend la Validation ou l'a passée — refus ;
+ *  - `tournee` : tout le reste (à publier…) — refus.
+ * Le statut RÉEL décide de « à refaire » : chez un créateur de confiance, une
+ * vidéo refusée passe « à publier » et peut sortir telle quelle — refus.
+ */
+export type EtatScriptMission = "a_tourner" | "a_refaire" | "video_envoyee" | "tournee";
+
+export function etatScriptMission(
+  a: Pick<Doc<"assignments">, "status" | "reviewSkippedFrom" | "submittedVideoStorageId" | "submittedVideoStreamUid">,
+): EtatScriptMission {
+  if (a.status === "video_rejected") return "a_refaire";
+  if (hasSubmittedVideo(a)) return "video_envoyee";
+  const statut = statutHorsConfiance(a);
+  return statut === "todo" || statut === "in_progress" ? "a_tourner" : "tournee";
 }
 
 /**

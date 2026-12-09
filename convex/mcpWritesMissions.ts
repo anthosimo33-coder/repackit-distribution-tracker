@@ -81,7 +81,7 @@ import {
 } from "./assignments";
 import { plannedDayKey, representativePostedAt } from "./calendarStatus";
 import { hasSubmittedVideo } from "./assignmentVideo";
-import { statutHorsConfiance } from "./videoReviewSkip";
+import { etatScriptMission } from "./videoReviewSkip";
 import { parisDayOf, parisDayStart } from "./managerCpm";
 import { shiftDay } from "./analyticsDates";
 import { parisDayKey } from "./comptaMath";
@@ -320,7 +320,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
     name: "reecrire_mission",
     title: "Réécrire le script d'une mission",
     description:
-      "MODIFIE les missions : remplace le script d'une mission PAS ENCORE TOURNÉE (à faire ou en cours — ou « à publier » d'office chez un créateur qui publie sans validation, la réponse le signale car rien ne dit s'il a déjà filmé —, aucune vidéo envoyée, pas publiée) — hook, flux, légende, notif et/ou consigne —, sans email. Les briques se désignent par libellé ou morceau de texte, dans la campagne de la mission, ou dans « campagne_briques » (alors hook, flux et légende sont requis, et les « vidéos à reproduire » de la mission deviennent celles de la nouvelle campagne : les autres — ancien format, vidéo rejouée — sont RETIRÉES, sauf « garder_videos_exemples »). Une brique désactivée est acceptée et reste hors du tirage. Le texte est monté depuis les briques, comme à l'assignation. Journalisé ; `defaire` remet le script d'avant. Désignation comme dans `planning`.",
+      "MODIFIE les missions : remplace le script d'une mission PAS ENCORE TOURNÉE (à faire ou en cours — ou « à publier » d'office chez un créateur qui publie sans validation, la réponse le signale car rien ne dit s'il a déjà filmé —, aucune vidéo envoyée, pas publiée) ou À RETOURNER (« vidéo à refaire » après un refus en validation, la réponse le signale) — hook, flux, légende, notif et/ou consigne —, sans email. Les briques se désignent par libellé ou morceau de texte, dans la campagne de la mission, ou dans « campagne_briques » (alors hook, flux et légende sont requis, et les « vidéos à reproduire » de la mission deviennent celles de la nouvelle campagne : les autres — ancien format, vidéo rejouée — sont RETIRÉES, sauf « garder_videos_exemples »). Une brique désactivée est acceptée et reste hors du tirage. Le texte est monté depuis les briques, comme à l'assignation. Journalisé ; `defaire` remet le script d'avant. Désignation comme dans `planning`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1091,12 +1091,13 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
     const m = await trouverMission(ctx, a, (x) => {
       const publiee = pasPubliee(x);
       if (publiee) return publiee;
-      if (hasSubmittedVideo(x)) return `vidéo déjà envoyée (statut ${STATUTS[x.status] ?? x.status}) : déjà tournée`;
-      // Chez une créatrice qui publie sans validation, la mission naît « à
-      // publier » : c'est son statut d'avant la confiance qui dit si elle attend
-      // encore le tournage.
-      const statut = statutHorsConfiance(x);
-      return statut === "todo" || statut === "in_progress" ? null : `${STATUTS[x.status] ?? x.status} : déjà tournée`;
+      // Vidéo à refaire : elle sera retournée, le script change (la vidéo
+      // refusée encore jointe n'y fait rien). Chez une créatrice qui publie sans
+      // validation, la mission naît « à publier » : c'est son statut d'avant la
+      // confiance qui dit si elle attend encore le tournage (cf etatScriptMission).
+      const etat = etatScriptMission(x);
+      if (etat === "video_envoyee") return `vidéo déjà envoyée (statut ${STATUTS[x.status] ?? x.status}) : déjà tournée`;
+      return etat === "tournee" ? `${STATUTS[x.status] ?? x.status} : déjà tournée` : null;
     });
     // Le combo d'avant AVEC son texte (il vit hors du document).
     const avant = await comboAvecTexte(ctx, m.a);
@@ -1216,9 +1217,13 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
       ...(videosPlafond ? ["vidéos à reproduire de la campagne NON ajoutées : la mission en aurait plus de 20"] : []),
     ];
     const sansValidation = m.a.status === "to_publish" && m.a.reviewSkippedFrom !== undefined;
+    const aRefaire = etatScriptMission(m.a) === "a_refaire";
     const summary =
       `${m.libelle} : ${faits.join(", ")}` +
-      (sansValidation ? " — publie sans validation : rien ne dit s'il l'avait déjà tournée" : "");
+      (sansValidation ? " — publie sans validation : rien ne dit s'il l'avait déjà tournée" : "") +
+      (aRefaire
+        ? " — mission « vidéo à refaire » : le créateur retourne sur ce script, pas prévenu par email (la vidéo refusée reste jointe jusqu'à son renvoi)"
+        : "");
     await journaliser(ctx, {
       tool: "reecrire_mission",
       summary,
