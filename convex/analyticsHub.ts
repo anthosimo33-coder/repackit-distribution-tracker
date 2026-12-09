@@ -85,6 +85,7 @@ import {
 } from "./soloDays";
 import { isOnPublicationCalendar } from "./calendarStatus";
 import { billingCountriesOf, type BillingCountries } from "./billingCountries";
+import { syncStatus, type SyncStatus } from "./posthogSyncStatus";
 
 /**
  * Croisement Jarvia × PostHog × Whop du hub Analytics.
@@ -1841,8 +1842,10 @@ interface StepCount {
 export interface ReliabilityResult {
   /** PostHog configuré (sinon instrumentation vide). */
   configured: boolean;
-  /** Dernier passage de sync PostHog (max computedAt du cache). */
+  /** Dernier PASSAGE de sync PostHog, réussi ou non (max computedAt du cache). */
   computedAt: number | null;
+  /** Ce qui a échoué au dernier passage, pourquoi, et l'âge réel des chiffres. */
+  posthogSync: SyncStatus;
   /** État de CHAQUE event du contrat (carte instrumentation). */
   instrumentation: InstrumentationPayload;
   /** Personnes internes exclues côté PostHog (compteur A4). */
@@ -2368,6 +2371,16 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
       cacheRows.length > 0
         ? Math.max(...cacheRows.map((r) => r.computedAt))
         : null;
+    const posthogSync = syncStatus(
+      cacheRows
+        .filter((r) => r.error !== undefined)
+        .map((r) => ({ key: r.key, message: r.error!, okAt: r.okAt ?? null })),
+      cacheRows.length,
+    );
+    // La fraîcheur dit l'âge des CHIFFRES : un passage raté ne rajeunit rien.
+    // Le 09/12, la clé révoquée laissait « PostHog : frais » sur des chiffres
+    // de la veille. null = âge inconnu (lignes d'avant `okAt`) → « périmé ».
+    const posthogDataMs = posthogSync.state === "ok" ? posthogSyncMs : posthogSync.oldestOkAt;
 
     // Début d'instrumentation = 1re émission la PLUS ANCIENNE d'un event émis.
     // Sert de borne basse d'ancrage (les memberships antérieurs sont hors compa).
@@ -2679,6 +2692,7 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
     return {
       configured,
       computedAt: posthogSyncMs,
+      posthogSync,
       instrumentation,
       internalExcluded,
       whopInternalExcluded,
@@ -2720,7 +2734,7 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
         payDue,
       },
       freshness: [
-        { source: "posthog", lastSyncMs: posthogSyncMs },
+        { source: "posthog", lastSyncMs: posthogDataMs },
         { source: "whop", lastSyncMs: whopSyncMs },
         { source: "scraping", lastSyncMs: scrapingSyncMs },
       ],

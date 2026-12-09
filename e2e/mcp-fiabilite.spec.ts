@@ -47,6 +47,14 @@ type Fiabilite = {
   nonMesurable: { quoi: string; pourquoi: string }[];
   rupturesDeSerie: { depuis: string }[];
   fraicheur: { source: string; derniereSynchro: string | null; etat: string; perimeeAuDelaDeHeures: number }[];
+  synchroPosthog: {
+    etat: string;
+    dernierPassage: string | null;
+    agregatsEnEchec?: number;
+    surAgregats?: number;
+    chiffresEnEchecDu?: string | null;
+    causes?: { cause: string; agregats: string[] | "tous"; chiffresDu: string | null; reponsePostHog: string }[];
+  };
 };
 
 /**
@@ -59,6 +67,8 @@ type Fiabilite = {
  * Côté Whop, six abonnements payés pour trois personnes (1, 2 et 3), synchro il
  * y a une heure (fraîche).
  */
+const CLE_REFUSEE = "HTTP 403: Personal API key found in request Authorization header is invalid.";
+
 test.describe("Outil MCP fiabilite", () => {
   test("contrôles, instrumentation, doublons, fraîcheur : l'onglet Fiabilité", async ({ page }) => {
     test.setTimeout(180_000);
@@ -111,6 +121,9 @@ test.describe("Outil MCP fiabilite", () => {
             ],
           }),
           cache("internalExcluded", { persons: 3, totalPersons: 1_837 }),
+          // Un agrégat EN ÉCHEC au passage d'il y a 13 h, lu pour la dernière
+          // fois il y a 20 h : ses chiffres ont 20 h, pas 13.
+          { ...cache("cancelFlow", { rows: [] }), error: CLE_REFUSEE, okAt: ts - 20 * HOUR },
         ],
       });
 
@@ -215,6 +228,16 @@ test.describe("Outil MCP fiabilite", () => {
         ["Vues (scraping)", "périmé"],
       ]);
       expect(f.fraicheur[2].derniereSynchro).toBeNull();
+      // ── Synchro partielle : la cause, et l'âge RÉEL des chiffres en échec ──
+      expect(f.synchroPosthog).toMatchObject({ etat: "partielle", agregatsEnEchec: 1, surAgregats: 4 });
+      expect(f.synchroPosthog.causes).toHaveLength(1);
+      expect(f.synchroPosthog.causes![0]).toMatchObject({ agregats: ["cancelFlow"], reponsePostHog: CLE_REFUSEE });
+      expect(f.synchroPosthog.causes![0].cause).toContain("PostHog refuse la clé API");
+      // La fraîcheur PostHog suit la dernière lecture RÉUSSIE (il y a 20 h),
+      // pas le passage raté (il y a 13 h).
+      expect(f.synchroPosthog.chiffresEnEchecDu).not.toBeNull();
+      expect(f.fraicheur[0].derniereSynchro).toBe(f.synchroPosthog.chiffresEnEchecDu);
+      expect(f.fraicheur[0].derniereSynchro).not.toBe(f.synchroPosthog.dernierPassage);
       // Un seuil par cadence : les vues ne sont relevées qu'une fois par nuit.
       expect(f.fraicheur.map((x) => x.perimeeAuDelaDeHeures)).toEqual([12, 12, 30]);
       expect(f.nonMesurable[0]).toEqual({ quoi: "Assignations sans date de post", pourquoi: "aucune assignation" });
@@ -223,6 +246,12 @@ test.describe("Outil MCP fiabilite", () => {
 
       // ── L'écran dit la même chose ───────────────────────────────────────────
       await page.goto(`/admin/${slug}/analytics`);
+      // Le bandeau dit la cause, ce qui est touché et quoi faire.
+      const bandeau = page.getByText("Synchro PostHog partielle : PostHog refuse la clé API.");
+      await expect(bandeau).toBeVisible();
+      await expect(page.getByText(/1 agrégat sur 4 date du .+ : cancelFlow\./)).toBeVisible();
+      await expect(page.getByText(/POSTHOG_API_KEY_E2E_ABSENTE, puis Actualiser/)).toBeVisible();
+      await expect(page.getByText(/Dernière synchro : .+ · partielle/)).toBeVisible();
       await page.getByRole("tab", { name: "Fiabilité" }).click();
       await expect(page.getByRole("row").filter({ hasText: "Tunnel séquentiel monotone" })).toContainText("écart");
       await expect(page.getByRole("row").filter({ hasText: "paywall_shown dépasse" })).toContainText("29");

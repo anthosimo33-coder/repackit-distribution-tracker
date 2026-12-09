@@ -1,1 +1,39 @@
-{}
+{
+  "sync": {
+    "never": "Jamais synchronisé",
+    "last": "Dernière synchro : {date}",
+    "staleSuffix": " · plus de 12 h",
+    "partialSuffix": " · partielle",
+    "staleTitle": "Dernière synchro il y a plus de 12 heures — cliquez sur Actualiser.",
+    "failed": "Synchro en échec",
+    "failedSince": "Synchro en échec · chiffres du {date}",
+    "notice": {
+      "failedTitle": "Synchro PostHog en échec",
+      "partialTitle": "Synchro PostHog partielle",
+      "headline": "{title} : {cause}.",
+      "allScope": "{count, plural, one {L'agrégat PostHog date} other {Les # agrégats PostHog datent}} du {date}.",
+      "allScopeUnknown": "{count, plural, one {L'agrégat PostHog n'est} other {Les # agrégats PostHog ne sont}} plus à jour (dernière lecture réussie inconnue).",
+      "partScope": "{count, plural, one {# agrégat sur {total} date} other {# agrégats sur {total} datent}} du {date} : {keys}.",
+      "partScopeUnknown": "{count, plural, one {# agrégat sur {total} n'est} other {# agrégats sur {total} ne sont}} plus à jour (dernière lecture réussie inconnue) : {keys}.",
+      "upToDate": "Revenus Whop, coûts et vues Jarvia restent à jour.",
+      "retry": "La synchro de l'heure suivante réessaie.",
+      "fixKey": "Pour réparer : une nouvelle clé personnelle dans {envVar}, puis Actualiser.",
+      "envVarFallback": "la variable d'env de la clé PostHog",
+      "response": "Réponse : {detail}",
+      "causes": {
+        "cle": "PostHog refuse la clé API",
+        "quota": "PostHog a limité les appels",
+        "delai": "requêtes trop longues chez PostHog",
+        "reseau": "PostHog injoignable",
+        "panne": "PostHog en panne",
+        "autre": "erreur inattendue"
+      },
+      "why": {
+        "cle": "Elle a été révoquée, supprimée ou a expiré, ou il lui manque le droit Query : Read.",
+        "quota": "Trop de requêtes en même temps.",
+        "delai": "Elles ont dépassé le délai accordé.",
+        "panne": "L'erreur vient de chez eux."
+      }
+    }
+  }
+}

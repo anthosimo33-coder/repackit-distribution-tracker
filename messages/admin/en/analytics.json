@@ -1,1 +1,39 @@
-{}
+{
+  "sync": {
+    "never": "Never synced",
+    "last": "Last sync: {date}",
+    "staleSuffix": " · over 12 h ago",
+    "partialSuffix": " · partial",
+    "staleTitle": "Last sync over 12 hours ago — click Actualiser to refresh.",
+    "failed": "Sync failing",
+    "failedSince": "Sync failing · figures from {date}",
+    "notice": {
+      "failedTitle": "PostHog sync failing",
+      "partialTitle": "PostHog sync partial",
+      "headline": "{title}: {cause}.",
+      "allScope": "{count, plural, one {The PostHog aggregate dates} other {All # PostHog aggregates date}} from {date}.",
+      "allScopeUnknown": "{count, plural, one {The PostHog aggregate is} other {All # PostHog aggregates are}} out of date (last successful read unknown).",
+      "partScope": "{count, plural, one {# aggregate out of {total} dates} other {# aggregates out of {total} date}} from {date}: {keys}.",
+      "partScopeUnknown": "{count, plural, one {# aggregate out of {total} is} other {# aggregates out of {total} are}} out of date (last successful read unknown): {keys}.",
+      "upToDate": "Whop revenue, costs and Jarvia views are still up to date.",
+      "retry": "The next hourly sync will retry.",
+      "fixKey": "To fix: put a new personal key in {envVar}, then click Actualiser.",
+      "envVarFallback": "the PostHog key's env variable",
+      "response": "Response: {detail}",
+      "causes": {
+        "cle": "PostHog rejects the API key",
+        "quota": "PostHog rate-limited the calls",
+        "delai": "queries too slow on PostHog's side",
+        "reseau": "PostHog unreachable",
+        "panne": "PostHog is down",
+        "autre": "unexpected error"
+      },
+      "why": {
+        "cle": "It was revoked, deleted or expired, or it lacks the Query: Read scope.",
+        "quota": "Too many requests at once.",
+        "delai": "They exceeded the allowed time.",
+        "panne": "The error is on their side."
+      }
+    }
+  }
+}

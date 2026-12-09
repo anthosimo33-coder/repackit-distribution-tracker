@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import type { Delta } from "@/lib/analytics-hub";
 import { MIN_SAMPLE_SIZE, daysUntil } from "@/lib/analytics-hub";
+import type { SyncCause, SyncStatus } from "@/convex/posthogSyncStatus";
+import { useLocale, useTranslations } from "next-intl";
 import { HubTrendChart, type TrendPoint } from "./HubTrendChart";
 
 /**
@@ -163,55 +165,156 @@ export function ColLabel({
 /** Au-delà de ce délai depuis la dernière synchro, on le signale visiblement. */
 export const STALE_SYNC_MS = 12 * 60 * 60 * 1000;
 
-/**
- * « Dernière synchro : 28 juil., 19:58 » dans l'en-tête. Sans elle, impossible de
- * savoir si on lit des données de cinq minutes ou d'hier. Au-delà de 12 h, un
- * signalement ambre apparaît. Se met à jour d'elle-même après un Actualiser
- * (computedAt du cache est réactif).
- */
-export function LastSyncIndicator({
-  computedAt,
-  now,
-}: {
-  computedAt: number | null;
-  now: number;
-}) {
-  if (computedAt === null) {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-        <ClockIcon className="size-3.5" />
-        Jamais synchronisé
-      </span>
-    );
-  }
-  const stale = now - computedAt > STALE_SYNC_MS;
-  const label = new Date(computedAt).toLocaleString("fr-FR", {
+/** « 9 déc., 09:45 » — le format de l'en-tête, repris par le bandeau d'échec. */
+export function formatSyncInstant(ms: number, locale: string): string {
+  return new Date(ms).toLocaleString(locale, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+/**
+ * « Dernière synchro : 28 juil., 19:58 » dans l'en-tête. Sans elle, impossible de
+ * savoir si on lit des données de cinq minutes ou d'hier. Au-delà de 12 h, un
+ * signalement ambre apparaît. Se met à jour d'elle-même après un Actualiser
+ * (computedAt du cache est réactif).
+ *
+ * Quand la synchro a échoué, l'heure du passage raté n'est PAS celle des
+ * chiffres : l'en-tête dit alors l'âge des chiffres (échec total) ou que le
+ * passage était partiel. Le bandeau sous l'en-tête donne la cause.
+ */
+export function LastSyncIndicator({
+  computedAt,
+  now,
+  sync,
+}: {
+  computedAt: number | null;
+  now: number;
+  sync?: SyncStatus;
+}) {
+  const t = useTranslations("admin.analytics.sync");
+  const locale = useLocale();
+  if (computedAt === null) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+        <ClockIcon className="size-3.5" />
+        {t("never")}
+      </span>
+    );
+  }
+  if (sync?.state === "failed") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700">
+        <AlertTriangleIcon className="size-3.5" />
+        {sync.oldestOkAt !== null
+          ? t("failedSince", { date: formatSyncInstant(sync.oldestOkAt, locale) })
+          : t("failed")}
+      </span>
+    );
+  }
+  const partial = sync?.state === "partial";
+  const stale = now - computedAt > STALE_SYNC_MS;
+  const warn = partial || stale;
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 text-xs",
-        stale ? "font-medium text-amber-700" : "text-slate-500",
+        warn ? "font-medium text-amber-700" : "text-slate-500",
       )}
-      title={
-        stale
-          ? "Dernière synchro il y a plus de 12 heures — cliquez sur Actualiser."
-          : undefined
-      }
+      title={stale ? t("staleTitle") : undefined}
     >
-      {stale ? (
+      {warn ? (
         <AlertTriangleIcon className="size-3.5" />
       ) : (
         <ClockIcon className="size-3.5" />
       )}
-      Dernière synchro : {label}
-      {stale ? " · plus de 12 h" : null}
+      {t("last", { date: formatSyncInstant(computedAt, locale) })}
+      {partial ? t("partialSuffix") : stale ? t("staleSuffix") : null}
     </span>
   );
+}
+
+/** Les causes qui ont une explication (« Elle a été révoquée… »). */
+const WITH_WHY = new Set<SyncCause>(["cle", "quota", "delai", "panne"]);
+
+/**
+ * Bandeau d'échec de la synchro PostHog : la cause, ce qui est touché, de quand
+ * datent les chiffres et quoi faire (classement : convex/posthogSyncStatus).
+ * Rien si la dernière synchro a tout lu.
+ */
+export function SyncFailureNotice({
+  sync,
+  apiKeyEnvVar,
+}: {
+  sync: SyncStatus;
+  apiKeyEnvVar: string | null;
+}) {
+  const t = useTranslations("admin.analytics.sync.notice");
+  const locale = useLocale();
+  if (sync.state === "ok") return null;
+  // Même ton que l'en-tête : rouge quand plus rien ne se lit, ambre sinon.
+  const total = sync.state === "failed";
+  const seul = sync.failures.length === 1;
+  const titre = total ? t("failedTitle") : t("partialTitle");
+  return (
+    <HubNotice
+      className={
+        total
+          ? "border-red-200 bg-red-50/60 text-red-900"
+          : "border-amber-200 bg-amber-50/70 text-amber-900"
+      }
+    >
+      {seul ? null : (
+        <p>
+          <strong>{titre}.</strong>
+        </p>
+      )}
+      {sync.failures.map((f, i) => {
+        const cause = t(`causes.${f.cause}`);
+        const count = f.keys.length;
+        const date = f.oldestOkAt === null ? null : formatSyncInstant(f.oldestOkAt, locale);
+        // Tout a échoué pour une seule cause : « Les 38 agrégats » suffit, la
+        // liste des 38 noms internes n'apprend rien.
+        const portee =
+          total && seul
+            ? date === null
+              ? t("allScopeUnknown", { count })
+              : t("allScope", { count, date })
+            : date === null
+              ? t("partScopeUnknown", { count, total: sync.total, keys: f.keys.join(", ") })
+              : t("partScope", { count, total: sync.total, date, keys: f.keys.join(", ") });
+        const quoiFaire =
+          f.cause === "cle"
+            ? t("fixKey", { envVar: apiKeyEnvVar ?? t("envVarFallback") })
+            : f.cause === "autre"
+              ? null
+              : t("retry");
+        return (
+          <div key={f.cause} className={cn("space-y-0.5", !seul && i > 0 && "mt-2")}>
+            <p>
+              <strong>
+                {seul ? t("headline", { title: titre, cause }) : `${capitalize(cause)}.`}
+              </strong>
+              {WITH_WHY.has(f.cause) ? ` ${t(`why.${f.cause as "cle"}`)}` : null}
+            </p>
+            <p>
+              {portee}
+              {total && seul ? ` ${t("upToDate")}` : null}
+            </p>
+            {quoiFaire ? <p>{quoiFaire}</p> : null}
+            <p className="opacity-70">{t("response", { detail: f.detail })}</p>
+          </div>
+        );
+      })}
+      {total && !seul ? <p className="mt-2">{t("upToDate")}</p> : null}
+    </HubNotice>
+  );
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 // ─── États vides ─────────────────────────────────────────────────────────────
