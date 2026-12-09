@@ -4,6 +4,7 @@ import {
   linkDayGap,
   skipsVideoReview,
   statutHorsConfiance,
+  etatScriptMission,
 } from "../convex/videoReviewSkip";
 import { dayOffset, lateDays } from "../convex/calendarStatus";
 import { creatorVideoStatus } from "../convex/creatorVideoStatus";
@@ -70,6 +71,33 @@ describe("statutHorsConfiance — ce que lit la garde « pas encore tournée » 
   });
   it("publiée : la trace reste, le statut aussi", () => {
     expect(statutHorsConfiance({ status: "published", reviewSkippedFrom: "todo" })).toBe("published");
+  });
+});
+
+describe("etatScriptMission — la garde « pas encore tournée » de reecrire_mission", () => {
+  const video = { submittedVideoStorageId: "kg2abc" as Id<"_storage"> };
+  it("à faire, en cours → le script change", () => {
+    expect(etatScriptMission({ status: "todo" })).toBe("a_tourner");
+    expect(etatScriptMission({ status: "in_progress" })).toBe("a_tourner");
+    expect(etatScriptMission({ status: "to_publish", reviewSkippedFrom: "todo" })).toBe("a_tourner");
+  });
+  it("vidéo à refaire, la vidéo refusée encore jointe → le script change avant le nouveau tournage", () => {
+    // Cas réel du 09/12/2026 : un Collage refusé pour le refaire sur un autre
+    // fond ; l'outil disait « déjà tournée » et le script restait l'ancien.
+    expect(etatScriptMission({ status: "video_rejected", ...video })).toBe("a_refaire");
+    expect(etatScriptMission({ status: "video_rejected", submittedVideoStreamUid: "uid-refusee" })).toBe("a_refaire");
+    expect(etatScriptMission({ status: "video_rejected" })).toBe("a_refaire");
+  });
+  it("refusée chez un créateur de confiance, passée « à publier » : elle peut sortir telle quelle → refus", () => {
+    expect(etatScriptMission({ status: "to_publish", reviewSkippedFrom: "video_rejected", ...video })).toBe("video_envoyee");
+  });
+  it("vidéo envoyée, en attente de validation → refus", () => {
+    expect(etatScriptMission({ status: "video_submitted", ...video })).toBe("video_envoyee");
+    expect(etatScriptMission({ status: "to_publish", reviewSkippedFrom: "video_submitted", ...video })).toBe("video_envoyee");
+  });
+  it("à publier (validée, ou compte géré) → refus", () => {
+    expect(etatScriptMission({ status: "to_publish", ...video })).toBe("video_envoyee");
+    expect(etatScriptMission({ status: "to_publish" })).toBe("tournee");
   });
 });
 

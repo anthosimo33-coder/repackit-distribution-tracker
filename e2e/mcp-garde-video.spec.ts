@@ -203,6 +203,22 @@ test.describe("Garde-fous vidéo et journal", () => {
     expect(tournee.erreur).toBe(true);
     expect(tournee.texte).toContain("vidéo déjà envoyée");
     expect((await missionDu(J3)).scriptCombo?.hookBrickId).toBe(avant.scriptCombo?.hookBrickId);
+
+    // En attente de validation : toujours refusé.
+    await admin.mutation(api.assignments.e2eSetAssignmentStatus, { secret: E2E_SECRET, id: avant._id, status: "video_submitted" });
+    const enRevue = await appel("reecrire_mission", { createatrice: nom, jour: J3, hook: "Hook éteint" });
+    expect(enRevue.erreur).toBe(true);
+    expect(enRevue.texte).toContain("vidéo déjà envoyée (statut vidéo envoyée)");
+
+    // 09/12/2026 : vidéo REFUSÉE pour être retournée sur un autre script. La
+    // vidéo refusée reste jointe, la mission n'est pas tournée pour autant.
+    await admin.mutation(api.assignments.reviewVideoReject, { id: avant._id, feedback: "Refais-la sur l'autre fond." });
+    const aRefaire = await appel("reecrire_mission", { createatrice: nom, jour: J3, hook: "Hook éteint" });
+    expect(aRefaire.erreur, aRefaire.texte).toBe(false);
+    expect(aRefaire.texte).toContain("vidéo à refaire");
+    const refaite = await missionDu(J3);
+    expect(refaite.scriptCombo?.hookBrickId).toBe(hookEteint);
+    expect(refaite.status).toBe("video_rejected");
   });
 
   // 19/11/2026 : les missions de Kelly, Sarah, Elisa et Juliette (publication
