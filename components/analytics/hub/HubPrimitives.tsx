@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import type { Delta } from "@/lib/analytics-hub";
 import { MIN_SAMPLE_SIZE, daysUntil } from "@/lib/analytics-hub";
-import { syncNotice, type SyncStatus } from "@/lib/posthog-sync-status";
+import type { SyncCause, SyncStatus } from "@/convex/posthogSyncStatus";
+import { useLocale, useTranslations } from "next-intl";
 import { HubTrendChart, type TrendPoint } from "./HubTrendChart";
 
 /**
@@ -165,8 +166,8 @@ export function ColLabel({
 export const STALE_SYNC_MS = 12 * 60 * 60 * 1000;
 
 /** « 9 déc., 09:45 » — le format de l'en-tête, repris par le bandeau d'échec. */
-export function formatSyncInstant(ms: number): string {
-  return new Date(ms).toLocaleString("fr-FR", {
+export function formatSyncInstant(ms: number, locale: string): string {
+  return new Date(ms).toLocaleString(locale, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -193,11 +194,13 @@ export function LastSyncIndicator({
   now: number;
   sync?: SyncStatus;
 }) {
+  const t = useTranslations("admin.analytics.sync");
+  const locale = useLocale();
   if (computedAt === null) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
         <ClockIcon className="size-3.5" />
-        Jamais synchronisé
+        {t("never")}
       </span>
     );
   }
@@ -205,10 +208,9 @@ export function LastSyncIndicator({
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700">
         <AlertTriangleIcon className="size-3.5" />
-        Synchro en échec
         {sync.oldestOkAt !== null
-          ? ` · chiffres du ${formatSyncInstant(sync.oldestOkAt)}`
-          : null}
+          ? t("failedSince", { date: formatSyncInstant(sync.oldestOkAt, locale) })
+          : t("failed")}
       </span>
     );
   }
@@ -221,27 +223,26 @@ export function LastSyncIndicator({
         "inline-flex items-center gap-1.5 text-xs",
         warn ? "font-medium text-amber-700" : "text-slate-500",
       )}
-      title={
-        stale
-          ? "Dernière synchro il y a plus de 12 heures — cliquez sur Actualiser."
-          : undefined
-      }
+      title={stale ? t("staleTitle") : undefined}
     >
       {warn ? (
         <AlertTriangleIcon className="size-3.5" />
       ) : (
         <ClockIcon className="size-3.5" />
       )}
-      Dernière synchro : {formatSyncInstant(computedAt)}
-      {partial ? " · partielle" : stale ? " · plus de 12 h" : null}
+      {t("last", { date: formatSyncInstant(computedAt, locale) })}
+      {partial ? t("partialSuffix") : stale ? t("staleSuffix") : null}
     </span>
   );
 }
 
+/** Les causes qui ont une explication (« Elle a été révoquée… »). */
+const WITH_WHY = new Set<SyncCause>(["cle", "quota", "delai", "panne"]);
+
 /**
  * Bandeau d'échec de la synchro PostHog : la cause, ce qui est touché, de quand
- * datent les chiffres et quoi faire (cf lib/posthog-sync-status). Rien si la
- * dernière synchro a tout lu.
+ * datent les chiffres et quoi faire (classement : convex/posthogSyncStatus).
+ * Rien si la dernière synchro a tout lu.
  */
 export function SyncFailureNotice({
   sync,
@@ -250,11 +251,13 @@ export function SyncFailureNotice({
   sync: SyncStatus;
   apiKeyEnvVar: string | null;
 }) {
-  const notice = syncNotice(sync, apiKeyEnvVar, formatSyncInstant);
-  if (notice === null) return null;
-  const seul = notice.groupes.length === 1;
+  const t = useTranslations("admin.analytics.sync.notice");
+  const locale = useLocale();
+  if (sync.state === "ok") return null;
   // Même ton que l'en-tête : rouge quand plus rien ne se lit, ambre sinon.
   const total = sync.state === "failed";
+  const seul = sync.failures.length === 1;
+  const titre = total ? t("failedTitle") : t("partialTitle");
   return (
     <HubNotice
       className={
@@ -265,26 +268,47 @@ export function SyncFailureNotice({
     >
       {seul ? null : (
         <p>
-          <strong>{notice.titre}.</strong>
+          <strong>{titre}.</strong>
         </p>
       )}
-      {notice.groupes.map((g, i) => (
-        <div key={g.titre} className={cn("space-y-0.5", !seul && i > 0 && "mt-2")}>
-          <p>
-            <strong>
-              {seul ? `${notice.titre} : ${g.titre}.` : `${capitalize(g.titre)}.`}
-            </strong>
-            {g.pourquoi ? ` ${g.pourquoi}` : null}
-          </p>
-          <p>
-            {g.portee}
-            {seul && notice.aJour ? ` ${notice.aJour}` : null}
-          </p>
-          {g.quoiFaire ? <p>{g.quoiFaire}</p> : null}
-          <p className="opacity-70">Réponse : {g.detail}</p>
-        </div>
-      ))}
-      {!seul && notice.aJour ? <p className="mt-2">{notice.aJour}</p> : null}
+      {sync.failures.map((f, i) => {
+        const cause = t(`causes.${f.cause}`);
+        const count = f.keys.length;
+        const date = f.oldestOkAt === null ? null : formatSyncInstant(f.oldestOkAt, locale);
+        // Tout a échoué pour une seule cause : « Les 38 agrégats » suffit, la
+        // liste des 38 noms internes n'apprend rien.
+        const portee =
+          total && seul
+            ? date === null
+              ? t("allScopeUnknown", { count })
+              : t("allScope", { count, date })
+            : date === null
+              ? t("partScopeUnknown", { count, total: sync.total, keys: f.keys.join(", ") })
+              : t("partScope", { count, total: sync.total, date, keys: f.keys.join(", ") });
+        const quoiFaire =
+          f.cause === "cle"
+            ? t("fixKey", { envVar: apiKeyEnvVar ?? t("envVarFallback") })
+            : f.cause === "autre"
+              ? null
+              : t("retry");
+        return (
+          <div key={f.cause} className={cn("space-y-0.5", !seul && i > 0 && "mt-2")}>
+            <p>
+              <strong>
+                {seul ? t("headline", { title: titre, cause }) : `${capitalize(cause)}.`}
+              </strong>
+              {WITH_WHY.has(f.cause) ? ` ${t(`why.${f.cause as "cle"}`)}` : null}
+            </p>
+            <p>
+              {portee}
+              {total && seul ? ` ${t("upToDate")}` : null}
+            </p>
+            {quoiFaire ? <p>{quoiFaire}</p> : null}
+            <p className="opacity-70">{t("response", { detail: f.detail })}</p>
+          </div>
+        );
+      })}
+      {total && !seul ? <p className="mt-2">{t("upToDate")}</p> : null}
     </HubNotice>
   );
 }

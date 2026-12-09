@@ -250,9 +250,44 @@ import {
 import { PLATEFORMES, plateformeValidator, type Plateforme } from "./platforms";
 import { marcheInactif, offresVendues, postsEssentiels } from "./mcpFormat";
 import { texteDeMission } from "./assignmentScriptText";
+import type { SyncCause, SyncStatus } from "./posthogSyncStatus";
 
 const jour = (ts: number | null | undefined): string | null =>
   typeof ts === "number" && ts > 0 ? parisDayKey(ts) : null;
+
+/** Cause d'un échec de synchro PostHog, et quoi faire (cf posthogSyncStatus). */
+const CAUSE_SYNCHRO_POSTHOG: Record<SyncCause, string> = {
+  cle: "PostHog refuse la clé API : révoquée, supprimée, expirée ou sans le droit Query : Read. À réparer : une nouvelle clé personnelle dans la variable d'env du projet.",
+  quota: "PostHog a limité les appels (trop de requêtes en même temps). La synchro de l'heure suivante réessaie.",
+  delai: "Requêtes trop longues chez PostHog. La synchro de l'heure suivante réessaie.",
+  reseau: "PostHog injoignable. La synchro de l'heure suivante réessaie.",
+  panne: "PostHog en panne (erreur de leur côté). La synchro de l'heure suivante réessaie.",
+  autre: "Erreur inattendue (voir la réponse).",
+};
+
+/**
+ * La synchro PostHog telle que l'en-tête du hub la montre : le dernier PASSAGE
+ * n'est pas l'âge des chiffres quand il a échoué (clé révoquée du 09/12 :
+ * « dernière synchro 09:45 » sur des chiffres de la veille).
+ */
+function synchroPosthog(dernierPassage: number | null, s: SyncStatus) {
+  if (s.state === "ok") return { etat: "complète", dernierPassage: instantParis(dernierPassage) };
+  const toutUneCause = s.state === "failed" && s.failures.length === 1;
+  return {
+    etat: s.state === "failed" ? "en échec" : "partielle",
+    dernierPassage: instantParis(dernierPassage),
+    agregatsEnEchec: s.failedCount,
+    surAgregats: s.total,
+    // null = inconnue (lignes écrites avant que la date du dernier succès existe).
+    chiffresEnEchecDu: instantParis(s.oldestOkAt),
+    causes: s.failures.map((f) => ({
+      cause: CAUSE_SYNCHRO_POSTHOG[f.cause],
+      agregats: toutUneCause ? "tous" : f.keys,
+      chiffresDu: instantParis(f.oldestOkAt),
+      reponsePostHog: f.detail,
+    })),
+  };
+}
 
 /** Un instant en heure de Paris, « AAAA-MM-JJ HH:MM » (fraîcheur d'une synchro). */
 const instantParis = (ts: number | null | undefined): string | null =>
@@ -3316,7 +3351,7 @@ export function jarviaServer(
         return json({
           projet: projet.slug,
           posthogConfigure: r.configured,
-          derniereSynchroPosthog: instantParis(r.computedAt),
+          synchroPosthog: synchroPosthog(r.computedAt, r.posthogSync),
           controles: controles.map((c) => ({ controle: c.label, etat: etatControle[c.status], detail: c.detail || null })),
           ecarts: controles.filter((c) => c.status === "violation").length,
           instrumentation: {
@@ -3373,6 +3408,7 @@ export function jarviaServer(
           lecture: [
             "Les contrôles de cohérence de l'onglet Fiabilité, composés par le même module que l'écran. Un « écart » suspend à l'écran les chiffres qui en dépendent.",
             "Une source est « périmée » sans synchro depuis plus que SON seuil (perimeeAuDelaDeHeures) : 12 h pour PostHog et Whop, synchronisés plusieurs fois par jour ; 30 h pour les vues, relevées une seule fois par nuit à 23 h 30. Lire les ruptures de série avant de comparer deux périodes qui les traversent.",
+            "synchroPosthog : « dernierPassage » est la dernière tentative, réussie ou non. Si l'état n'est pas « complète », les chiffres PostHog en échec datent de « chiffresEnEchecDu » (null = inconnu), et la fraîcheur PostHog suit cette date, pas le passage raté.",
             "Abonnements par personne : une personne peut avoir plusieurs abonnements Whop ; les identifiants ne sont pas donnés ici (voir l'écran).",
           ],
         });

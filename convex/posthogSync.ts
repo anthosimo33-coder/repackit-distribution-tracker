@@ -3760,7 +3760,14 @@ export const e2eSeedPosthogCache = e2eMutation({
   args: {
     projectId: v.id("projects"),
     entries: v.array(
-      v.object({ key: v.string(), json: v.string(), computedAt: v.number() }),
+      v.object({
+        key: v.string(),
+        json: v.string(),
+        computedAt: v.number(),
+        // Un agrégat EN ÉCHEC au dernier passage, et sa dernière lecture réussie.
+        error: v.optional(v.string()),
+        okAt: v.optional(v.number()),
+      }),
     ),
   },
   handler: async (ctx, { projectId, entries }): Promise<null> => {
@@ -3779,7 +3786,12 @@ export const e2eSeedPosthogCache = e2eMutation({
         )
         .unique();
       if (existing) {
-        await ctx.db.patch(existing._id, { json: e.json, computedAt: e.computedAt });
+        await ctx.db.patch(existing._id, {
+          json: e.json,
+          computedAt: e.computedAt,
+          error: e.error,
+          okAt: e.okAt,
+        });
       } else {
         await ctx.db.insert("posthogCache", { projectId, ...e });
       }

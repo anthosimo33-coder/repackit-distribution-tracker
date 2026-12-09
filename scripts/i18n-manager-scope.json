@@ -370,6 +370,7 @@
     "convex/postUnavailable.ts",
     "convex/posthogApi.ts",
     "convex/posthogSync.ts",
+    "convex/posthogSyncStatus.ts",
     "convex/pricing.ts",
     "convex/profitabilityMath.ts",
     "convex/projectLifecycleRules.ts",

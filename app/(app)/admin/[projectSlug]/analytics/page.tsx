@@ -54,7 +54,7 @@ import {
   SyncFailureNotice,
 } from "@/components/analytics/hub/HubPrimitives";
 import { PermissionGate } from "@/components/project/PermissionGate";
-import { syncStatus } from "@/lib/posthog-sync-status";
+import { syncStatus } from "@/convex/posthogSyncStatus";
 
 /**
  * HUB ANALYTICS (ADMIN) — données PRODUIT, distinct des surfaces créateurs.

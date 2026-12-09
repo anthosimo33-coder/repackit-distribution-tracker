@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { syncCause, syncNotice, syncStatus, type SyncErrorRow } from "./posthog-sync-status";
+import { syncCause, syncStatus, type SyncErrorRow } from "../convex/posthogSyncStatus";
 
 const KEY_403 = "HTTP 403: Personal API key found in request Authorization header is invalid.";
-const fmt = (ms: number) => `T${ms}`;
 
 describe("syncCause", () => {
   it.each([
@@ -22,10 +21,10 @@ describe("syncCause", () => {
 });
 
 describe("syncStatus", () => {
-  it("aucune erreur : ok, pas de bandeau", () => {
+  it("aucune erreur : ok", () => {
     const s = syncStatus([], 38);
     expect(s.state).toBe("ok");
-    expect(syncNotice(s, "POSTHOG_API_KEY_SNYTCH", fmt)).toBeNull();
+    expect(s.failures).toEqual([]);
   });
 
   it("cas du 09/12 : 38 agrégats en 403, dont 5 préfixés → UN groupe « clé », échec total", () => {
@@ -42,18 +41,10 @@ describe("syncStatus", () => {
     expect(s.failures).toHaveLength(1);
     expect(s.failures[0].cause).toBe("cle");
 
-    const n = syncNotice(s, "POSTHOG_API_KEY_SNYTCH", fmt)!;
-    expect(n.titre).toBe("Synchro PostHog en échec");
-    expect(n.groupes).toHaveLength(1);
-    expect(n.groupes[0].titre).toBe("PostHog refuse la clé API");
-    expect(n.groupes[0].portee).toBe("Les 38 agrégats PostHog datent du T1000.");
-    expect(n.groupes[0].pourquoi).toContain("Query : Read");
-    expect(n.groupes[0].quoiFaire).toBe(
-      "Pour réparer : une nouvelle clé personnelle dans POSTHOG_API_KEY_SNYTCH, puis Actualiser.",
-    );
+    expect(s.failures[0].keys).toHaveLength(38);
+    expect(s.failures[0].oldestOkAt).toBe(1000);
     // La réponse brute, sans le préfixe d'agrégat.
-    expect(n.groupes[0].detail).toBe(KEY_403);
-    expect(n.aJour).not.toBeNull();
+    expect(s.failures[0].detail).toBe(KEY_403);
   });
 
   it("échec partiel : nomme les agrégats touchés, sur combien, et leur date", () => {
@@ -65,11 +56,11 @@ describe("syncStatus", () => {
       38,
     );
     expect(s.state).toBe("partial");
-    const n = syncNotice(s, "POSTHOG_API_KEY_SNYTCH", fmt)!;
-    expect(n.titre).toBe("Synchro PostHog partielle");
+    expect(s.failures).toHaveLength(1);
+    expect(s.failures[0].keys).toEqual(["abArms", "abOffers"]);
     // La date la plus ANCIENNE du groupe : on ne rajeunit jamais un chiffre.
-    expect(n.groupes[0].portee).toBe("2 agrégats sur 38 datent du T1500 : abArms, abOffers.");
-    expect(n.aJour).toBeNull();
+    expect(s.failures[0].oldestOkAt).toBe(1500);
+    expect(s.total).toBe(38);
   });
 
   it("une date inconnue dans le groupe : on ne date pas le groupe", () => {
@@ -81,10 +72,7 @@ describe("syncStatus", () => {
       2,
     );
     expect(s.oldestOkAt).toBeNull();
-    const n = syncNotice(s, null, fmt)!;
-    expect(n.groupes[0].portee).toBe(
-      "Les 2 agrégats PostHog ne sont plus à jour (dernière lecture réussie inconnue).",
-    );
+    expect(s.failures[0].oldestOkAt).toBeNull();
   });
 
   it("deux causes : un groupe chacune, le plus gros d'abord", () => {
