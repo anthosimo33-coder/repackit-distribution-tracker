@@ -3889,8 +3889,14 @@ export default defineSchema({
     // Identifiant de l'agrégat (cf POSTHOG_CACHE_KEYS dans convex/posthogSync).
     key: v.string(),
     json: v.string(),
+    // Dernier PASSAGE de la synchro sur cette key, réussi ou non.
     computedAt: v.number(),
     error: v.optional(v.string()),
+    // Dernière synchro RÉUSSIE de cette key = l'âge réel de `json`. Sans elle,
+    // une key en échec affichait l'heure du passage raté comme celle de ses
+    // chiffres (clé API révoquée le 09/12 : « Dernière synchro 09:45 » sur des
+    // données de la veille). Absente sur les lignes écrites avant ce champ.
+    okAt: v.optional(v.number()),
   }).index("by_project_key", ["projectId", "key"]),
 
   /**

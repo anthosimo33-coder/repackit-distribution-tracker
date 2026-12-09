@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { Delta } from "@/lib/analytics-hub";
 import { MIN_SAMPLE_SIZE, daysUntil } from "@/lib/analytics-hub";
+import { syncNotice, type SyncStatus } from "@/lib/posthog-sync-status";
 import { HubTrendChart, type TrendPoint } from "./HubTrendChart";
 
 /**
@@ -163,18 +164,34 @@ export function ColLabel({
 /** Au-delà de ce délai depuis la dernière synchro, on le signale visiblement. */
 export const STALE_SYNC_MS = 12 * 60 * 60 * 1000;
 
+/** « 9 déc., 09:45 » — le format de l'en-tête, repris par le bandeau d'échec. */
+export function formatSyncInstant(ms: number): string {
+  return new Date(ms).toLocaleString("fr-FR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /**
  * « Dernière synchro : 28 juil., 19:58 » dans l'en-tête. Sans elle, impossible de
  * savoir si on lit des données de cinq minutes ou d'hier. Au-delà de 12 h, un
  * signalement ambre apparaît. Se met à jour d'elle-même après un Actualiser
  * (computedAt du cache est réactif).
+ *
+ * Quand la synchro a échoué, l'heure du passage raté n'est PAS celle des
+ * chiffres : l'en-tête dit alors l'âge des chiffres (échec total) ou que le
+ * passage était partiel. Le bandeau sous l'en-tête donne la cause.
  */
 export function LastSyncIndicator({
   computedAt,
   now,
+  sync,
 }: {
   computedAt: number | null;
   now: number;
+  sync?: SyncStatus;
 }) {
   if (computedAt === null) {
     return (
@@ -184,18 +201,25 @@ export function LastSyncIndicator({
       </span>
     );
   }
+  if (sync?.state === "failed") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700">
+        <AlertTriangleIcon className="size-3.5" />
+        Synchro en échec
+        {sync.oldestOkAt !== null
+          ? ` · chiffres du ${formatSyncInstant(sync.oldestOkAt)}`
+          : null}
+      </span>
+    );
+  }
+  const partial = sync?.state === "partial";
   const stale = now - computedAt > STALE_SYNC_MS;
-  const label = new Date(computedAt).toLocaleString("fr-FR", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const warn = partial || stale;
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 text-xs",
-        stale ? "font-medium text-amber-700" : "text-slate-500",
+        warn ? "font-medium text-amber-700" : "text-slate-500",
       )}
       title={
         stale
@@ -203,15 +227,70 @@ export function LastSyncIndicator({
           : undefined
       }
     >
-      {stale ? (
+      {warn ? (
         <AlertTriangleIcon className="size-3.5" />
       ) : (
         <ClockIcon className="size-3.5" />
       )}
-      Dernière synchro : {label}
-      {stale ? " · plus de 12 h" : null}
+      Dernière synchro : {formatSyncInstant(computedAt)}
+      {partial ? " · partielle" : stale ? " · plus de 12 h" : null}
     </span>
   );
+}
+
+/**
+ * Bandeau d'échec de la synchro PostHog : la cause, ce qui est touché, de quand
+ * datent les chiffres et quoi faire (cf lib/posthog-sync-status). Rien si la
+ * dernière synchro a tout lu.
+ */
+export function SyncFailureNotice({
+  sync,
+  apiKeyEnvVar,
+}: {
+  sync: SyncStatus;
+  apiKeyEnvVar: string | null;
+}) {
+  const notice = syncNotice(sync, apiKeyEnvVar, formatSyncInstant);
+  if (notice === null) return null;
+  const seul = notice.groupes.length === 1;
+  // Même ton que l'en-tête : rouge quand plus rien ne se lit, ambre sinon.
+  const total = sync.state === "failed";
+  return (
+    <HubNotice
+      className={
+        total
+          ? "border-red-200 bg-red-50/60 text-red-900"
+          : "border-amber-200 bg-amber-50/70 text-amber-900"
+      }
+    >
+      {seul ? null : (
+        <p>
+          <strong>{notice.titre}.</strong>
+        </p>
+      )}
+      {notice.groupes.map((g, i) => (
+        <div key={g.titre} className={cn("space-y-0.5", !seul && i > 0 && "mt-2")}>
+          <p>
+            <strong>
+              {seul ? `${notice.titre} : ${g.titre}.` : `${capitalize(g.titre)}.`}
+            </strong>
+            {g.pourquoi ? ` ${g.pourquoi}` : null}
+          </p>
+          <p>
+            {g.portee}
+            {seul && notice.aJour ? ` ${notice.aJour}` : null}
+          </p>
+          {g.quoiFaire ? <p>{g.quoiFaire}</p> : null}
+          <p className="opacity-70">Réponse : {g.detail}</p>
+        </div>
+      ))}
+      {!seul && notice.aJour ? <p className="mt-2">{notice.aJour}</p> : null}
+    </HubNotice>
+  );
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 // ─── États vides ─────────────────────────────────────────────────────────────

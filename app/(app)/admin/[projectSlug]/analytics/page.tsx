@@ -51,8 +51,10 @@ import {
   HubEmptyState,
   HubNotice,
   LastSyncIndicator,
+  SyncFailureNotice,
 } from "@/components/analytics/hub/HubPrimitives";
 import { PermissionGate } from "@/components/project/PermissionGate";
+import { syncStatus } from "@/lib/posthog-sync-status";
 
 /**
  * HUB ANALYTICS (ADMIN) — données PRODUIT, distinct des surfaces créateurs.
@@ -94,6 +96,15 @@ function AnalyticsPageContenu() {
     ["Pays de facturation", billingQ] as const,
   ].filter(([, q]) => q.status === "error");
   const analytics = analyticsQ.data;
+  // Cause et âge réel des chiffres quand la dernière synchro PostHog a échoué :
+  // l'en-tête et le bandeau lisent le même état.
+  const syncState = useMemo(
+    () =>
+      analytics?.configured
+        ? syncStatus(analytics.errors, analytics.aggregateCount)
+        : undefined,
+    [analytics],
+  );
   const attribution = attributionQ.data;
   const revenue = revenueQ.data;
   const reliability = reliabilityQ.data;
@@ -275,7 +286,11 @@ function AnalyticsPageContenu() {
             )}
             Actualiser
           </Button>
-          <LastSyncIndicator computedAt={analytics?.computedAt ?? null} now={now} />
+          <LastSyncIndicator
+            computedAt={analytics?.computedAt ?? null}
+            now={now}
+            sync={syncState}
+          />
         </div>
       </header>
 
@@ -345,12 +360,8 @@ function AnalyticsPageContenu() {
               page est à jour. Détail : {echecs[0].error}
             </HubNotice>
           ) : null}
-          {analytics.errors.length > 0 ? (
-            <HubNotice className="border-red-200 bg-red-50/60 text-red-900">
-              Dernière synchronisation partielle —{" "}
-              {analytics.errors.map((e) => e.key).join(", ")}. Les valeurs affichées
-              peuvent dater de la synchro précédente.
-            </HubNotice>
+          {syncState ? (
+            <SyncFailureNotice sync={syncState} apiKeyEnvVar={analytics.apiKeyEnvVar} />
           ) : null}
 
           <Tabs defaultValue="overview">

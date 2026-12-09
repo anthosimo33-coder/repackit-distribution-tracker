@@ -2540,6 +2540,7 @@ export const upsertPosthogCache = internalMutation({
           q.eq("projectId", projectId).eq("key", e.key),
         )
         .first();
+      const ok = e.error === undefined;
       if (!existing) {
         await ctx.db.insert("posthogCache", {
           projectId,
@@ -2547,6 +2548,7 @@ export const upsertPosthogCache = internalMutation({
           json: e.json ?? "",
           computedAt,
           error: e.error,
+          okAt: ok ? computedAt : undefined,
         });
         continue;
       }
@@ -2555,6 +2557,8 @@ export const upsertPosthogCache = internalMutation({
         json: e.json ?? existing.json,
         computedAt,
         error: e.error,
+        // …et avec lui l'heure à laquelle cette valeur a été lue.
+        okAt: ok ? computedAt : existing.okAt,
       });
     }
     return { written: entries.length };
@@ -3460,10 +3464,21 @@ function safeParse<T>(json: string, fallback: T): T {
 export interface ProductAnalytics {
   /** false ⇒ projet sans config PostHog : la section affiche « non configuré ». */
   configured: boolean;
-  /** Horodatage du dernier passage de sync (null = jamais synchronisé). */
+  /**
+   * Horodatage du dernier PASSAGE de sync, réussi ou non (null = jamais
+   * synchronisé). L'âge des chiffres en échec est dans `errors[].okAt`.
+   */
   computedAt: number | null;
-  /** Erreurs de la dernière sync, par clé d'agrégat (affichage discret). */
-  errors: { key: string; message: string }[];
+  /**
+   * Agrégats en échec au dernier passage. `okAt` = leur dernière lecture
+   * réussie, donc l'âge des chiffres affichés (null = inconnu : ligne écrite
+   * avant que ce champ existe, ou jamais lue).
+   */
+  errors: { key: string; message: string; okAt: number | null }[];
+  /** Nombre d'agrégats en cache — dit si l'échec est total ou partiel. */
+  aggregateCount: number;
+  /** Variable d'env de la clé PostHog du projet (son nom, jamais sa valeur). */
+  apiKeyEnvVar: string | null;
   overview: OverviewPayload;
   funnels: {
     /** Atteinte BRUTE par étape (peut être non monotone — information). */
@@ -3557,6 +3572,8 @@ export async function getProductAnalyticsCore(
       configured: project?.posthog !== undefined,
       computedAt: null,
       errors: [],
+      aggregateCount: 0,
+      apiKeyEnvVar: project?.posthog?.apiKeyEnvVar ?? null,
       overview: { daily: [] },
       funnels: {
         global: EMPTY_FUNNEL,
@@ -3625,7 +3642,9 @@ export async function getProductAnalyticsCore(
         rows.length > 0 ? Math.max(...rows.map((r) => r.computedAt)) : null,
       errors: rows
         .filter((r) => r.error !== undefined)
-        .map((r) => ({ key: r.key, message: r.error! })),
+        .map((r) => ({ key: r.key, message: r.error!, okAt: r.okAt ?? null })),
+      aggregateCount: rows.length,
+      apiKeyEnvVar: empty.apiKeyEnvVar,
       overview: read(POSTHOG_CACHE_KEYS.overview, empty.overview),
       funnels: {
         global: read(POSTHOG_CACHE_KEYS.funnelGlobal, EMPTY_FUNNEL),
