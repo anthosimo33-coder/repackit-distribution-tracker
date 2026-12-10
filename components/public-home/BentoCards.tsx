@@ -1,3 +1,4 @@
+import { BanknoteIcon, BellRingIcon, CheckIcon, TrendingUpIcon, TrophyIcon } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
@@ -21,9 +22,11 @@ import styles from "./home.module.css";
  * et le dépôt sont publics. Une capture par langue d'admin : française pour
  * `fr`, anglaise pour les autres langues de la vitrine.
  *
- * Les deux dernières (palier, notifications) restent des mini-interfaces
- * dessinées en HTML : ce sont des moments de l'espace créateur, qui n'a pas
- * encore la refonte.
+ * Les deux dernières (palier, notifications) sont des moments de l'espace
+ * créateur, que l'admin ne montre nulle part : elles restent dessinées en HTML,
+ * mais dans la langue visuelle des captures — même cadre noir, mêmes jetons que
+ * la refonte (`app/admin-theme.css`, thème noir) : carte en dégradé #121215 →
+ * #0c0c0f, tuiles #17171b, étiquettes `.tg`, barre de progression `.pg`.
  */
 
 const SHOTS = {
@@ -36,17 +39,28 @@ const SIZES_NARROW = "(min-width: 1024px) 345px, 280px";
 const SIZES_WIDE = "(min-width: 1024px) 767px, 280px";
 
 const INK = "text-[#0a0a0b]";
-const MOCK =
-  "rounded-[14px] border border-[#0a0a0b]/[.09] bg-white shadow-[0_12px_28px_rgba(10,10,11,.08)]";
 
-function Mono({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={cn(styles.mono, "text-[10px]", className)}>{children}</span>;
-}
+/** Le cadre de toutes les cartes : celui des captures, que les dessins reprennent. */
+const FRAME =
+  "overflow-hidden rounded-[22px] border border-white/[.07] bg-[#0f0f12] shadow-[0_24px_48px_rgba(10,10,11,.16)]";
+/** Une carte de l'admin noir (`.jv .card`) : son dégradé et son liseré du haut. */
+const PANEL = cn(
+  FRAME,
+  "bg-[linear-gradient(180deg,#121215_0%,#0c0c0f_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,.05),0_24px_48px_rgba(10,10,11,.16)]",
+);
 
 export async function BentoCards({ mobile = false }: { mobile?: boolean }) {
   const t = await getTranslations("home");
   const locale = await getLocale();
-  const n = new Intl.NumberFormat(locale);
+  const num = new Intl.NumberFormat(locale);
+  const pct = new Intl.NumberFormat(locale, { style: "percent" });
+  // Switzer n'a pas l'espace fine insécable (U+202F) d'Intl en français : elle
+  // sortirait à 0,1 em et « 192 000 » se lirait « 192000 ». Même remède que
+  // l'admin (`lib/admin-digit-groups.ts`) : l'espace insécable ordinaire.
+  const fmt = {
+    num: (v: number) => num.format(v).replace(/\u202F/g, "\u00A0"),
+    pct: (v: number) => pct.format(v).replace(/\u202F/g, "\u00A0"),
+  };
   const shots = locale === "fr" ? SHOTS.fr : SHOTS.en;
 
   const cards = [
@@ -54,7 +68,7 @@ export async function BentoCards({ mobile = false }: { mobile?: boolean }) {
     { key: "scripts", span: "lg:col-span-8", title: t("brief.scripts.title"), body: t("brief.scripts.body"), visual: <Shot src={shots.scripts} alt={t("brief.scripts.alt")} sizes={SIZES_WIDE} mobile={mobile} focus="0% 0%" /> },
     { key: "views", span: "lg:col-span-8", title: t("brief.views.title"), body: t("brief.views.body"), visual: <Shot src={shots.views} alt={t("brief.views.alt")} sizes={SIZES_WIDE} mobile={mobile} focus="57% 50%" /> },
     { key: "earnings", span: "lg:col-span-4", title: t("brief.earnings.title"), body: t("brief.earnings.body"), visual: <Shot src={shots.earnings} alt={t("brief.earnings.alt")} sizes={SIZES_NARROW} stage /> },
-    { key: "tiers", span: "lg:col-span-4", title: t("bento.tiers.title"), body: t("bento.tiers.body"), visual: <TiersVisual t={t} n={n} /> },
+    { key: "tiers", span: "lg:col-span-4", title: t("bento.tiers.title"), body: t("bento.tiers.body"), visual: <TiersVisual t={t} fmt={fmt} /> },
     { key: "notif", span: "lg:col-span-8", title: t("bento.notif.title"), body: t("bento.notif.body"), visual: <NotifVisual t={t} /> },
   ] as const;
 
@@ -120,8 +134,7 @@ function Shot({
   mobile?: boolean;
   focus?: string;
 }) {
-  const frame =
-    "overflow-hidden rounded-[22px] border border-white/[.07] bg-[#0f0f12] shadow-[0_24px_48px_rgba(10,10,11,.16)]";
+  const frame = FRAME;
   if (crop || (mobile && focus)) {
     return (
       <div className={cn(frame, "relative aspect-[4/5] w-full")}>
@@ -153,31 +166,38 @@ function Shot({
   );
 }
 
-/** Palier de bonus : la barre de progression et les deux pastilles. */
-function TiersVisual({ t, n }: { t: T; n: Intl.NumberFormat }) {
+/** Palier de bonus : l'objectif, la barre `.pg` de l'admin et les deux étiquettes. */
+function TiersVisual({ t, fmt }: { t: T; fmt: { num: (v: number) => string; pct: (v: number) => string } }) {
   return (
-    <div className={cn(MOCK, "flex flex-col gap-3.5 p-4")}>
-      <div className="flex items-center gap-2.5">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-[#7c5cbf]/10 text-lg">🏆</span>
-        <div className="flex flex-col gap-0.5">
-          <Mono className="text-[#0a0a0b]/45">{t("mock.nextTier")}</Mono>
-          <span className={cn(INK, "text-sm font-semibold")}>{t("mock.tierGoal")}</span>
+    <div className={cn(PANEL, "flex flex-1 flex-col justify-center gap-6 p-5 md:p-6")}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[rgba(157,127,232,.16)] text-[#c9b8f2]">
+          <TrophyIcon className="size-[18px]" strokeWidth={1.8} aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-medium tracking-[.08em] text-[#8a8a95] uppercase">
+            {t("mock.nextTier")}
+          </span>
+          <span className="text-[18px] leading-tight font-semibold tracking-[-0.02em] text-[#f4f4f5]">
+            {t("mock.tierGoal")}
+          </span>
         </div>
       </div>
-      <div className="flex flex-col gap-2">
-        <div className="h-2.5 overflow-hidden rounded-full bg-[#0a0a0b]/[.07]">
-          <span className="block h-full w-[64%] rounded-full bg-gradient-to-r from-[#7c5cbf] to-[#b39bef]" />
+      <div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-white/[.07]">
+          <span className="block h-full w-[64%] rounded-full bg-[linear-gradient(90deg,#4B2E9E_0%,#9D7FE8_62%,#E6DCFF_100%)] shadow-[0_0_14px_rgba(157,127,232,.55)]" />
         </div>
-        <div className="flex justify-between text-[11px] text-[#0a0a0b]/55">
-          <span>{n.format(192_000)}</span>
-          <span>{n.format(0.64 * 100)} %</span>
+        <div className="mt-2.5 flex justify-between gap-3 text-[13px] text-[#a6a6b0] tabular-nums">
+          <span className="font-semibold text-[#f4f4f5]">{fmt.num(192_000)}</span>
+          <span>{fmt.pct(0.64)}</span>
         </div>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        <span className={cn(styles.mono, "rounded-full border border-green-700/25 bg-green-700/[.08] px-2 py-1 text-[9px] text-green-700")}>
+      <div className="flex flex-wrap gap-2">
+        <span className="inline-flex items-center gap-1 rounded-[7px] bg-[rgba(74,222,128,.12)] px-2 py-[3px] text-[12px] font-semibold text-[#4ade80]">
+          <CheckIcon className="size-3.5" strokeWidth={2.4} aria-hidden />
           {t("mock.tierUnlocked")}
         </span>
-        <span className={cn(styles.mono, "rounded-full border border-[#7c5cbf]/25 bg-[#7c5cbf]/10 px-2 py-1 text-[9px] text-[#7c5cbf]")}>
+        <span className="rounded-[7px] bg-[rgba(157,127,232,.16)] px-2 py-[3px] text-[12px] font-semibold text-[#c9b8f2]">
           {t("mock.tierCurrent")}
         </span>
       </div>
@@ -185,26 +205,29 @@ function TiersVisual({ t, n }: { t: T; n: Intl.NumberFormat }) {
   );
 }
 
-/** Trois notifications empilées en escalier. */
+/** Trois notifications, la plus récente en haut, en tuiles de l'admin (`.jv .tile`). */
 function NotifVisual({ t }: { t: T }) {
   const notes = [
-    { icon: "🚀", bg: "bg-[#7c5cbf]/10", who: t("mock.notifSender"), at: "14:02", body: t("mock.notifViews"), offset: "ml-0" },
-    { icon: "✉️", bg: "bg-green-700/10", who: t("mock.reminderSender"), at: "07:30", body: t("mock.reminderBody"), offset: "ml-4" },
-    { icon: "💸", bg: "bg-amber-500/12", who: t("mock.paymentSender"), at: "09:00", body: t("mock.paymentBody"), offset: "ml-8" },
+    { Icon: TrendingUpIcon, tone: "bg-[rgba(74,222,128,.12)] text-[#4ade80]", who: t("mock.notifSender"), at: "14:02", body: t("mock.notifViews") },
+    { Icon: BellRingIcon, tone: "bg-[rgba(157,127,232,.16)] text-[#c9b8f2]", who: t("mock.reminderSender"), at: "11:30", body: t("mock.reminderBody") },
+    { Icon: BanknoteIcon, tone: "bg-[rgba(251,191,92,.13)] text-[#fbc064]", who: t("mock.paymentSender"), at: "09:00", body: t("mock.paymentBody") },
   ];
   return (
-    <div className="flex flex-col gap-3">
-      {notes.map((note) => (
-        <div key={note.who} className={cn(MOCK, "flex gap-2.5 px-3.5 py-3", note.offset)}>
-          <span className={cn("flex size-[30px] shrink-0 items-center justify-center rounded-[9px] text-sm", note.bg)}>
-            {note.icon}
+    <div className={cn(PANEL, "flex flex-1 flex-col justify-center gap-2.5 p-4 md:p-5")}>
+      {notes.map(({ Icon, tone, who, at, body }) => (
+        <div
+          key={who}
+          className="flex items-center gap-3 rounded-[16px] border border-white/[.06] bg-[#17171b] px-3.5 py-3"
+        >
+          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px]", tone)}>
+            <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />
           </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className={cn(INK, "text-xs font-semibold")}>{note.who}</span>
-              <Mono className="text-[9px] text-[#0a0a0b]/40">{note.at}</Mono>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[13.5px] font-semibold text-[#f4f4f5]">{who}</span>
+              <span className="text-[12px] text-[#8a8a95] tabular-nums">{at}</span>
             </div>
-            <span className="text-[12.5px] leading-snug text-[#0a0a0b]/70">{note.body}</span>
+            <span className="text-[13px] leading-snug text-[#a6a6b0]">{body}</span>
           </div>
         </div>
       ))}
