@@ -11,7 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SidebarItem } from "./SidebarItem";
+import { AdminSidebarItem } from "./AdminSidebarItem";
 import { VersMonEspace } from "./EspaceSwitch";
 import { NewButton } from "./NewButton";
 import { LanguageSelector } from "./LanguageSelector";
@@ -63,7 +63,7 @@ export function Sidebar({
   // i18n — le libellé d'un lien EXTERNE (project.sidebarLinks) reste tel quel :
   // c'est de la DONNÉE saisie par l'admin, pas du texte d'interface.
   const renderItem = (it: AdminNavItem) => (
-    <SidebarItem
+    <AdminSidebarItem
       key={it.href}
       {...it}
       isCollapsed={collapsed}
@@ -121,7 +121,7 @@ export function Sidebar({
           {externalLinkItems.length > 0 && (
             <SidebarSection collapsed={collapsed} label={t("section.outils")}>
               {externalLinkItems.map((it) => (
-                <SidebarItem
+                <AdminSidebarItem
                   key={it.href}
                   {...it}
                   isCollapsed={collapsed}

@@ -1108,6 +1108,7 @@
     "pages": "Pages",
     "createurs": "Créateurs",
     "aucun": "Aucun résultat",
-    "chargement": "Chargement…"
+    "chargement": "Chargement…",
+    "label": "Chercher une page ou un créateur"
   }
 }

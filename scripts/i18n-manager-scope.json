@@ -244,6 +244,7 @@
     "components/inspirations/ViewToggle.tsx",
     "components/layout/AdminPageHeader.tsx",
     "components/layout/AdminSearch.tsx",
+    "components/layout/AdminSidebarItem.tsx",
     "components/layout/NewButton.tsx",
     "components/layout/Sidebar.tsx",
     "components/layout/SidebarLayout.tsx",

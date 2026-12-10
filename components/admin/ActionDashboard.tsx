@@ -755,11 +755,14 @@ function DecideCard({
         kind: "row",
         key: `alarm:${a.compte}`,
         node: (
-          <div className="tx" title={tr("postsConsecutifsSousLesSeuils", { streak: a.streak })}>
+          <div className="tx">
             <Avatar name={nom} />
             <span className="txm">
               <span className="n">{nom}</span>
-              {a.creatorName ? <span className="s">{a.compte}</span> : null}
+              <span className="s">
+                {a.creatorName ? `${a.compte} · ` : ""}
+                {tr("postsConsecutifsSousLesSeuils", { streak: a.streak })}
+              </span>
             </span>
             <span
               className="streak"

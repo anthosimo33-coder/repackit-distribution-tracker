@@ -126,7 +126,7 @@ export function AdminSearch() {
           type="search"
           value={query}
           placeholder={t("placeholder")}
-          aria-label={t("placeholder")}
+          aria-label={t("label")}
           role="combobox"
           aria-expanded={showPanel}
           aria-controls={listId}
