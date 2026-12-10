@@ -122,7 +122,7 @@ test.describe("Vue détail compte", () => {
 
     // La fiche s'ouvre au clic sur le reste de la ligne…
     const ligne = page.getByRole("row").filter({ hasText: HANDLE });
-    await ligne.getByRole("cell").nth(2).click(); // colonne « État »
+    await ligne.getByRole("cell").nth(2).click(); // colonne « Repères »
     await expect(page).toHaveURL(/\/comptes\/[a-z0-9]+/i);
     await page.goBack();
     await expect(page).toHaveURL(/\/comptes$/);

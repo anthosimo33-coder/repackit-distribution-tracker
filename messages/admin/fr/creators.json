@@ -180,10 +180,8 @@
     "copierLesEMails": "Copier les e-mails",
     "exporterEnCsv": "Exporter en CSV",
     "toutDeselectionner": "Tout désélectionner",
-    "aucunCreateurInviteTonPremier": "Aucun créateur. Invite ton premier créateur — il sera opérationnel en deux minutes.",
     "inviterUnCreateur": "Inviter un créateur",
     "aucunCreateurNeCorrespondRetire": "Aucun créateur ne correspond. Retire un filtre ou vide la recherche.",
-    "nom": "Nom",
     "email": "Email",
     "population": "Population",
     "langue": "Langue",
@@ -227,7 +225,10 @@
       "gains": "Gains du cycle",
       "lastPost": "Dernier post",
       "publications": "Publications"
-    }
+    },
+    "createurCol": "Créateur",
+    "aucunCreateurPourLInstant": "Aucun créateur pour l’instant",
+    "inviteTonPremierCreateur": "Invite ton premier créateur : il reçoit un lien pour créer son espace."
   },
   "EnteteGroupe": {
     "createur": "{effectif} {effectif, plural, one {créateur} other {créateurs}}",
@@ -247,7 +248,8 @@
   "CycleLeaderStrip": {
     "teteDuCycle": "Tête du cycle",
     "replier": "Replier",
-    "classementComplet": "Classement complet"
+    "classementComplet": "Classement complet",
+    "posts": "{count, plural, one {# post} other {# posts}}"
   },
   "DeleteCreatorDialog": {
     "supprimer": "Supprimer {creatorName} ?",
@@ -367,5 +369,13 @@
     "activee": "{count, plural, =0 {Activé.} one {Activé — # mission passée à publier.} other {Activé — # missions passées à publier.}}",
     "desactivee": "{count, plural, =0 {Désactivé.} one {Désactivé — # mission remise dans son état d'avant.} other {Désactivé — # missions remises dans leur état d'avant.}}",
     "echec": "Réglage non enregistré"
+  },
+  "EquipeApercu": {
+    "titre": "L’équipe en un coup d’œil",
+    "actifs": "{count, plural, one {actif} other {actifs}}",
+    "onboarding": "onboarding",
+    "invites": "{count, plural, one {invité} other {invités}}",
+    "enPause": "en pause",
+    "partis": "{count, plural, one {parti} other {partis}}"
   }
 }

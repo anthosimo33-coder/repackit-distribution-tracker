@@ -7,7 +7,6 @@
     "mesureDedoublee": "Double-counted",
     "tousCreateurs": "All creators",
     "interne": "Internal",
-    "aucunComptePourCeFiltre": "No account for this filter.",
     "plateforme": "Platform",
     "etat": "State",
     "createur": "Creator",
@@ -22,34 +21,40 @@
     "filtrerParStatut": "Filter by status",
     "tous": "All",
     "grouperLesComptes": "Group the accounts",
-    "parCreateur": "By creator",
     "handle": "Handle",
     "vues": "Views",
     "posts": "Posts",
     "dernierPost": "Last post",
-    "archive": "{archived} archived",
     "vuesCumulees": "{value} total views",
-    "sansPublication": "{count} with no post",
     "collision": "— on {plateforme}, {handles} {count, plural, one {exists twice} other {differ only by case or punctuation}}. Their views are the same on both sides: this total is counted twice. To merge into a single account.",
     "et": " and ",
     "chargement": "Loading…",
-    "actifs": "{count} active",
-    "enWarmup": "{count} in warm-up",
-    "enShadowban": "{count} shadowbanned",
     "filtrerParPays": "Filter by target country",
     "tousPays": "All countries",
     "sansPays": "No country",
-    "pays": "Country"
+    "pays": "Country",
+    "nbComptes": "{count} {count, plural, one {account} other {accounts}}",
+    "compte": "Account",
+    "reperes": "Markers",
+    "videTitre": "No account matches this filter",
+    "videTexte": "Try another handle, or remove a filter.",
+    "reinitialiser": "Reset filters",
+    "comptesParEtat": "Accounts by state"
   },
   "LigneCompte": {
-    "jamaisPublie": "never published",
     "interne": "Internal",
     "paysCible": "Target country",
     "dernierCheck": "Last check {last}",
     "aucunCheckPose": "No check yet",
     "compteActifQuiNA": "Active account with no post yet",
     "gestionnaire": "Manager",
-    "ouvrirSur": "Open the account on {plateforme}"
+    "ouvrirSur": "Open the account on {plateforme}",
+    "jamaisPublieTag": "Never posted",
+    "gereePar": "Managed by {nom}",
+    "enSouffrance": "Overdue",
+    "aujourdhui": "today",
+    "hier": "yesterday",
+    "ilYA": "{n} d ago"
   },
   "EnteteGroupe": {
     "compte": "{effectif} {effectif, plural, one {account} other {accounts}}",
@@ -58,9 +63,21 @@
     "partDesVuesDuProjet": "{pct}% of the project's views",
     "pctPart": "{pct}%"
   },
+  "TuilesEtat": {
+    "warmup": "In warm-up",
+    "dontSansPublication": "{count} never posted",
+    "tousOntPublie": "all have posted",
+    "enSouffrance": "{count} overdue",
+    "aucuneEnSouffrance": "none overdue",
+    "aRemettreEnChauffe": "to warm up again",
+    "aucunSignale": "none flagged",
+    "grises": "greyed out in the list",
+    "repartition": "{plateformes} {plateformes, plural, one {platform} other {platforms}} · {pays} {pays, plural, one {country} other {countries}}"
+  },
   "EmptyState": {
-    "aucunCompteAjouteTonPremier": "No account. Add your first TikTok or Instagram account.",
-    "ajouterUnCompte": "Add an account"
+    "ajouterUnCompte": "Add an account",
+    "titre": "No accounts yet",
+    "texte": "Add the project's first account."
   },
   "ComptesAValiderSection": {
     "comptesAValider": "Accounts to approve",

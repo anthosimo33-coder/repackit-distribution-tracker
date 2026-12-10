@@ -19,6 +19,7 @@
     "admin.assignments.AssignmentDetailSheet.production",
     "admin.assignments.AssignmentRowMenu.actions",
     "admin.assignments.AssignmentRowMenu.instructions",
+    "admin.assignments.AssignmentsCalendar.motPosts",
     "admin.assignments.AssignmentsCalendar.post",
     "admin.assignments.AssignmentsCalendar.post2",
     "admin.assignments.AssignmentsFilters.kind.missions",

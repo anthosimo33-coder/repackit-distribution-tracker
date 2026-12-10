@@ -747,33 +747,34 @@ function DecideCard({
   // Les lignes de la famille choisie, intertitres compris.
   const items: DecideItem[] = [];
   if (selected === "alarms" && alarms.length > 0) {
-    items.push({ kind: "gp", key: "gp-alarms", label: tr("postsConsecutifsSousLesSeuilsCourt") });
+    // La consigne (stop promos, warmup prouvé) vaut pour TOUTES les lignes :
+    // elle est écrite une fois, en bandeau au-dessus de la liste, et chaque
+    // ligne garde sa phrase courte en entier — rien ne passe sous la série.
     for (const a of alarms) {
       const nom = a.creatorName ?? a.compte;
       const rouges = Math.min(a.streak, 8);
+      const phrase = tr("postsConsecutifsSousLesSeuils", { streak: a.streak });
       items.push({
         kind: "row",
         key: `alarm:${a.compte}`,
         node: (
-          <div className="tx">
+          <div className="jv-dashboard-alx">
             <Avatar name={nom} />
-            <span className="txm">
-              <span className="n">{nom}</span>
-              <span className="s">
-                {a.creatorName ? `${a.compte} · ` : ""}
-                {tr("postsConsecutifsSousLesSeuils", { streak: a.streak })}
+            <div className="mid">
+              <div className="l1">
+                <span className="n">{nom}</span>
+                {a.creatorName ? <span className="hd">{a.compte}</span> : null}
+              </div>
+              <div className="l2">{phrase}</div>
+            </div>
+            <div className="rt">
+              <span className="streak" role="img" aria-label={phrase}>
+                {Array.from({ length: 8 }, (_, k) => (
+                  <i key={k} className={k >= 8 - rouges ? "u" : undefined} />
+                ))}
               </span>
-            </span>
-            <span
-              className="streak"
-              role="img"
-              aria-label={tr("postsConsecutifsSousLesSeuils", { streak: a.streak })}
-            >
-              {Array.from({ length: 8 }, (_, k) => (
-                <i key={k} className={k >= 8 - rouges ? "u" : undefined} />
-              ))}
-            </span>
-            <span className="m neg">{tr("deSuite", { count: a.streak })}</span>
+              <span className="ct">{tr("deSuite", { count: a.streak })}</span>
+            </div>
           </div>
         ),
       });
@@ -945,6 +946,13 @@ function DecideCard({
       ) : items.length === 0 ? (
         <EmptyRow icon={<CheckCircle2Icon className="i s" />} label={tr("rienDansCeGroupe")} />
       ) : (
+        <>
+        {selected === "alarms" && alarms.length > 0 && (
+          <div className="jv-dashboard-cons">
+            <Ic d={IC.flame} className="i" />
+            <span>{tr("consigneAlarmes")}</span>
+          </div>
+        )}
         <div className="lst jv-dashboard-lst">
           {visibles.map((it) =>
             it.kind === "gp" ? (
@@ -956,6 +964,7 @@ function DecideCard({
             ),
           )}
         </div>
+        </>
       )}
       {lignes > DECIDE_VISIBLE && selected !== "recruits" && (
         <button type="button" className="more jv-dashboard-more" onClick={onToggleAll}>
@@ -1291,10 +1300,13 @@ function Views48Card({
                         ? `calc(${colonne(i / n, i)} - 14px)`
                         : `calc(${colonne((i + 1) / n, i)} + 14px)`,
                       transform: aGauche ? "translateX(-100%)" : undefined,
-                      bottom: `clamp(0px, calc(${hs.toFixed(1)}% - 60px), calc(100% - 100px))`,
+                      bottom: `clamp(0px, calc(${hs.toFixed(1)}% - 80px), calc(100% - 150px))`,
                     }}
                   >
-                    <b>{g.label}</b>
+                    <span className="th">
+                      <Avatar name={g.label} className="jv-dashboard-tip-av" />
+                      <b>{g.label}</b>
+                    </span>
                     <span className="r">
                       <i className="k-sel" />
                       {tr("nVues", { count: formatNumber(g.vues48, loc) })}
@@ -1306,19 +1318,38 @@ function Views48Card({
                         abonnes: g.followers === null ? "none" : signed(g.followers, loc),
                       })}
                     </span>
+                    {g.state === "alarm" && (
+                      <span className="r">
+                        <i className="jv-dashboard-k-neg" />
+                        {tr("compteEnAlarme")}
+                      </span>
+                    )}
                   </div>
                 </>
               )}
             </div>
           </div>
+          {/* Les VISAGES sous les barres : une photo par créatrice, le prénom
+              seulement pour la barre choisie, dans une pastille qui prend la
+              largeur du nom (elle peut déborder de sa colonne). Point rouge =
+              compte en alarme. Les barres portent déjà l'accessibilité. */}
           <div
-            className="xl jv-dashboard-xl"
+            className="jv-dashboard-w48"
             style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
             aria-hidden="true"
           >
             {groups.map((b, k) => (
-              <span key={b.key} className={k === i ? "on" : undefined} onMouseEnter={() => setSel(k)}>
-                {b.label.replace(/^@/, "").split(/\s+/)[0]}
+              <span
+                key={b.key}
+                className={cn("c48", k === i && "on")}
+                onMouseEnter={() => setSel(k)}
+                onClick={() => setSel(k)}
+              >
+                <span className="pw">
+                  <Avatar name={b.label} />
+                  {b.state === "alarm" && <span className="al" />}
+                </span>
+                {k === i && <span className="nm">{b.label.replace(/^@/, "").split(/\s+/)[0]}</span>}
               </span>
             ))}
           </div>

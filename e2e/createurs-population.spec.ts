@@ -8,13 +8,13 @@ const admin = createE2eClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
 const MARKER = "[E2E_TEST]";
 
 /**
- * COLONNE POPULATION et son filtre.
+ * POPULATION (étiquette à côté du nom) et son filtre.
  *
- * Deux moitiés, et la première est nouvelle : une colonne qui rend la MÊME
- * pastille sur toutes les lignes n'est pas une colonne, c'est du bruit. Sur un
- * projet 100 % partenaires elle occupait une colonne entière et un menu pour
- * zéro information. Elle DOIT donc disparaître — et DOIT revenir dès qu'une
- * seconde population existe, sinon on aurait juste supprimé une fonctionnalité.
+ * Deux moitiés. La première : une pastille identique sur toutes les lignes
+ * n'est pas une information, c'est du bruit. Sur un projet 100 % partenaires,
+ * ni étiquette ni menu. Ils DOIVENT revenir dès qu'une seconde population
+ * existe (Talent et Clippeur étiquetés, le partenaire restant la population
+ * par défaut), sinon on aurait juste supprimé une fonctionnalité.
  *
  * La seconde moitié est l'invariant historique : filtrer ne doit pas toucher aux
  * compteurs. S'ils se recalculaient sur la liste visible, le filtre effacerait en
@@ -25,7 +25,7 @@ const MARKER = "[E2E_TEST]";
  * second en sème. Les inverser rendrait le premier vert pour la mauvaise raison.
  */
 test.describe("Créateurs — population dans la liste", () => {
-  test("un projet d'une seule population n'affiche NI colonne NI filtre", async ({
+  test("un projet d'une seule population n'affiche NI étiquette NI filtre", async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -41,16 +41,17 @@ test.describe("Créateurs — population dans la liste", () => {
 
     // ASSERTION DE PRÉSENCE d'abord : sans elle, un écran vide ou en erreur
     // ferait passer les deux absences ci-dessous pour un succès.
-    await expect(page.getByRole("columnheader", { name: "Nom" })).toBeVisible({
-      timeout: 15_000,
-    });
     await expect(
-      page.getByRole("cell", { name: `${MARKER} solo-a ${ts}`, exact: true }),
+      page.getByRole("columnheader", { name: "Créateur", exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+    // Le nom est un lien dans la cellule Créateur (nom + e-mail dessous).
+    await expect(
+      page.getByRole("link", { name: `${MARKER} solo-a ${ts}`, exact: true }),
     ).toHaveCount(1);
 
-    await expect(
-      page.getByRole("columnheader", { name: "Population" }),
-    ).toHaveCount(0);
+    // La population n'a plus de colonne : elle s'affiche en étiquette à
+    // côté du nom, et seulement quand le projet en a plusieurs.
+    await expect(page.getByTestId("etiquette-population")).toHaveCount(0);
     await expect(page.getByTestId("filtre-population")).toHaveCount(0);
 
     // Et l'axe disparaît AUSSI du regroupement : proposer « grouper par
@@ -64,7 +65,7 @@ test.describe("Créateurs — population dans la liste", () => {
     ).toHaveCount(1);
   });
 
-  test("dès qu'une 2e population existe : colonne, menu, et compteurs intacts", async ({
+  test("dès qu'une 2e population existe : étiquettes, menu, et compteurs intacts", async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -78,18 +79,20 @@ test.describe("Créateurs — population dans la liste", () => {
     }
     await page.goto(adminPath("/createurs"));
 
-    await expect(
-      page.getByRole("columnheader", { name: "Population" }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("filtre-population")).toBeVisible({
+      timeout: 15_000,
+    });
     // Assertions portées sur LES LIGNES DE CE TEST, pas sur un compte global
     // de cellules : le test précédent du même fichier a déjà semé deux
     // partenaires (la fixture nettoie par FICHIER, pas par test), et un
     // `toHaveCount(1)` sur « Partenaire » compterait les siens.
     const ligne = (k: string) =>
       page.getByRole("row").filter({ hasText: `${MARKER} pop ${k} ${ts}` });
-    await expect(ligne("partner")).toContainText("Partenaire");
-    await expect(ligne("talent")).toContainText("Talent");
-    await expect(ligne("clipper")).toContainText("Clippeur");
+    // Le partenaire est la population par défaut : pas d'étiquette ; les
+    // deux autres portent la leur à côté du nom.
+    await expect(ligne("partner").getByTestId("etiquette-population")).toHaveCount(0);
+    await expect(ligne("talent").getByTestId("etiquette-population")).toHaveText("Talent");
+    await expect(ligne("clipper").getByTestId("etiquette-population")).toHaveText("Clippeur");
 
     // Le déclencheur du menu n'est PAS atteignable par `getByRole("combobox")`
     // (le `render` de base-ui écrase le rôle) et son libellé visible — « Toutes »

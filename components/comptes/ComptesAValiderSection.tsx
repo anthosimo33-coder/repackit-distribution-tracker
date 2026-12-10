@@ -24,7 +24,7 @@ import {
   Loader2Icon,
   ShieldCheckIcon,
 } from "lucide-react";
-import { PlatformIcon } from "@/components/portal/PlatformGlyph";
+import { PdpCompte, usePhotosComptes } from "@/components/comptes/PdpCompte";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
 import { handleWarning } from "@/convex/handleHygiene";
@@ -51,6 +51,7 @@ export function ComptesAValiderSection() {
   const tr = useTranslations("admin.accounts.ComptesAValiderSection");
   const tWarn = useTranslations("admin.accounts.handleWarning");
   const file = useProjectQuery(api.comptes.listComptesAValider, {});
+  const photos = usePhotosComptes();
   const updateCompte = useProjectMutation(api.comptes.updateCompte);
   const refuseCompte = useProjectMutation(api.comptes.refuseCompte);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -105,9 +106,12 @@ export function ComptesAValiderSection() {
           const avertissement = handleWarning(c.audit);
           return (
             <li key={c._id} className="tx flex-wrap py-2.5">
-              <span className="jv-createurs-ic">
-                <PlatformIcon plateforme={c.plateforme} />
-              </span>
+              <PdpCompte
+                handle={c.handle}
+                plateforme={c.plateforme}
+                url={photos.get(c._id)}
+                taille={40}
+              />
               <div className="txm min-w-[220px]">
                 <span className="n">{c.handle}</span>
                 <span className="s flex-wrap">

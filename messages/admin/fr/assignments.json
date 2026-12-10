@@ -297,11 +297,8 @@
     "scriptDeLaVideo": "Script de la vidéo"
   },
   "AssignmentsCalendar": {
-    "aujourdHui": "Aujourd'hui :",
-    "postAPublier": "{todayToPublish, plural, one {post} other {posts}} à publier",
     "rienAPublierAujourdHui": "Rien à publier aujourd'hui.",
     "tauxALHeure": "Taux à l'heure",
-    "aLHeure": "À l'heure",
     "horsDateManques": "Hors date + manqués",
     "horsDateManque": "{late} en retard{early, plural, =0 {} other { · # en avance}} · {missed} {missed, plural, one {manqué} other {manqués}}",
     "aVenir": "À venir",
@@ -310,7 +307,6 @@
     "compteGereTuPublies": "compte géré (tu publies)",
     "post": "{count} {count, plural, one {post} other {posts}}",
     "postPlanifie": "{count} {count, plural, one {post} other {posts}} {count, plural, one {planifié} other {planifiés}}",
-    "postPasse": "{onTime}/{past} {past, plural, one {post} other {posts}} {past, plural, one {passé} other {passés}}",
     "objectif": "objectif {value} %",
     "moisPrecedent": "Mois précédent",
     "moisSuivant": "Mois suivant",
@@ -320,14 +316,25 @@
     "sansDate": "{total} {total, plural, one {livrable} other {livrables}} sans date de publication {total, plural, one {n'est} other {ne sont}} dans aucun de ces compteurs{aFaire, plural, =0 {} other { — dont {aFaire} pas encore {aFaire, plural, one {publié} other {publiés}}, donc {aFaire, plural, one {invisible} other {invisibles}} du calendrier}}.",
     "visibleCount": "{count} {count, plural, one {post} other {posts}} {status} {count, plural, one {affiché} other {affichés}} (filtres appliqués). Les assignments sans date de publication n'apparaissent pas.",
     "abandonnees": "{total} {total, plural, one {mission abandonnée n'est} other {missions abandonnées ne sont}} plus au calendrier.",
-    "aujourdhuiTitre": "Aujourd'hui"
+    "aujourdhuiTitre": "Aujourd'hui",
+    "dejaPublies": "{count, number} déjà {count, plural, one {publié} other {publiés}}",
+    "voirLeJour": "Voir le jour",
+    "publiesALHeure": "Publiés à l'heure",
+    "postsPasses": "{onTime, number} / {past, number} {past, plural, one {post passé} other {posts passés}}",
+    "lgPublie": "Publié",
+    "lgAPublierAujourdhui": "À publier aujourd'hui",
+    "leCreateurPublie": "Le créateur publie",
+    "tuPublies": "Tu publies",
+    "legende": "Légende des couleurs",
+    "motPosts": "{count, plural, one {post} other {posts}}",
+    "aPublierSuffixe": "à publier"
   },
   "CalendarPost": {
-    "ouvrirLePost": "Ouvrir le post {platform}",
-    "ouvrirLePostPublie": "Ouvrir le post publié {platform}",
     "creneau": "· créneau {creneau}",
     "compteGereTuPublies": "compte géré (tu publies)",
-    "compteCreatriceEllePublie": "compte créateur (il publie)"
+    "compteCreatriceEllePublie": "compte créateur (il publie)",
+    "decalageRetard": "+{n} j",
+    "decalageAvance": "−{n} j"
   },
   "AssignmentsFilters": {
     "statut": "Statut",

@@ -180,10 +180,8 @@
     "copierLesEMails": "Copy the emails",
     "exporterEnCsv": "Export as CSV",
     "toutDeselectionner": "Deselect all",
-    "aucunCreateurInviteTonPremier": "No creator. Invite your first one — they'll be up and running in two minutes.",
     "inviterUnCreateur": "Invite a creator",
     "aucunCreateurNeCorrespondRetire": "No creator matches. Remove a filter or clear the search.",
-    "nom": "Name",
     "email": "Email",
     "population": "Population",
     "langue": "Language",
@@ -227,7 +225,10 @@
       "gains": "Cycle earnings",
       "lastPost": "Last post",
       "publications": "Posts"
-    }
+    },
+    "createurCol": "Creator",
+    "aucunCreateurPourLInstant": "No creators yet",
+    "inviteTonPremierCreateur": "Invite your first creator: they get a link to set up their space."
   },
   "EnteteGroupe": {
     "createur": "{effectif} {effectif, plural, one {creator} other {creators}}",
@@ -247,7 +248,8 @@
   "CycleLeaderStrip": {
     "teteDuCycle": "Cycle leader",
     "replier": "Collapse",
-    "classementComplet": "Full ranking"
+    "classementComplet": "Full ranking",
+    "posts": "{count, number} {count, plural, one {post} other {posts}}"
   },
   "DeleteCreatorDialog": {
     "supprimer": "Delete {creatorName}?",
@@ -367,5 +369,13 @@
     "activee": "{count, plural, =0 {Turned on.} one {Turned on — # mission moved to “to publish”.} other {Turned on — # missions moved to “to publish”.}}",
     "desactivee": "{count, plural, =0 {Turned off.} one {Turned off — # mission put back where it was.} other {Turned off — # missions put back where they were.}}",
     "echec": "Setting not saved"
+  },
+  "EquipeApercu": {
+    "titre": "The team at a glance",
+    "actifs": "{count, plural, other {active}}",
+    "onboarding": "in onboarding",
+    "invites": "{count, plural, other {invited}}",
+    "enPause": "paused",
+    "partis": "{count, plural, other {left}}"
   }
 }

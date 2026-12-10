@@ -55,9 +55,9 @@ test.describe("Créateurs — regroupement par région", () => {
     }
 
     await page.goto(adminPath("/createurs"));
-    await expect(page.getByRole("columnheader", { name: "Nom" })).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(
+      page.getByRole("columnheader", { name: "Créateur", exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
 
     // Le regroupement par région est le DÉFAUT : c'est la question qu'on se pose
     // devant la liste, pas une option à aller chercher.

@@ -74,6 +74,36 @@
   .jv .jv-dashboard-bars .bar:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
   .jv .jv-dashboard-bars .tip{pointer-events:none}
   .jv .jv-dashboard-xl span{cursor:pointer}
+  /* Les visages sous les barres (retouches du 10/12) : photo 44 px, prénom
+     seulement sur la barre choisie, dans une pastille à la largeur du nom ;
+     point rouge = compte en alarme. */
+  .jv .jv-dashboard-w48{display:grid;gap:var(--jv-dashboard-g);margin-left:56px;margin-top:2px}
+  .jv .jv-dashboard-w48 .c48{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;min-height:81px;cursor:pointer}
+  .jv .jv-dashboard-w48 .pw{position:relative;display:block}
+  .jv .jv-dashboard-w48 .av{width:44px;height:44px;transition:box-shadow .15s}
+  .jv .jv-dashboard-w48 .c48:hover .av{box-shadow:0 0 0 2px var(--jv-card-solid),0 0 0 4px var(--jv-ol-bd)}
+  .jv .jv-dashboard-w48 .c48.on .av{box-shadow:0 0 0 2px var(--jv-card-solid),0 0 0 4px var(--jv-tx),0 12px 26px -8px rgba(157,127,232,.7)}
+  .jv .jv-dashboard-w48 .al{position:absolute;right:-1px;top:-1px;width:12px;height:12px;border-radius:50%;background:var(--jv-neg);box-shadow:0 0 0 2px var(--jv-card-solid)}
+  .jv .jv-dashboard-w48 .nm{position:relative;z-index:2;height:28px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+  .jv .jv-dashboard-bars .tip .th{display:flex;align-items:center;gap:10px;padding-bottom:4px}
+  .jv .jv-dashboard-bars .tip .jv-dashboard-tip-av{width:32px;height:32px;font-size:13px;box-shadow:none}
+  .jv .jv-dashboard-bars .tip .jv-dashboard-k-neg{background:var(--jv-neg)}
+
+  /* « À décider » · alarmes compte : la consigne une fois en bandeau, puis
+     des lignes en grille photo | nom, @compte et phrase | série — la série a
+     SA colonne, rien ne passe dessous quelle que soit la longueur du nom. */
+  .jv .jv-dashboard-cons{display:flex;align-items:flex-start;gap:10px;margin:4px 0 6px;padding:11px 14px;border-radius:14px;background:var(--jv-warn-bg);color:var(--jv-warn);font-size:13.5px;font-weight:500;line-height:1.4}
+  .jv .jv-dashboard-cons .i{width:16px;height:16px;margin-top:1px;flex:none}
+  .jv .jv-dashboard-alx{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;column-gap:14px;padding:12px 0;border-top:1px solid var(--jv-line)}
+  .jv .jv-dashboard-lst > .jv-dashboard-alx:first-child{border-top:0}
+  .jv .jv-dashboard-alx .mid{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .jv .jv-dashboard-alx .l1{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .jv .jv-dashboard-alx .n{flex:0 1 auto;min-width:0;max-width:62%;font-size:15.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-dashboard-alx .hd{flex:1 1 0;min-width:0;font-size:13.5px;color:var(--jv-tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-dashboard-alx .l2{font-size:13.5px;color:var(--jv-tx2)}
+  .jv .jv-dashboard-alx .rt{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+  .jv .jv-dashboard-alx .ct{font-size:13.5px;font-weight:600;color:var(--jv-neg);white-space:nowrap}
+  .jv .jv-dashboard-alx .streak i{height:18px}
 
   /* ── Posts des 48 h ──────────────────────────────────────────────────── */
   .jv .ca.jv-dashboard-ca{gap:22px}

@@ -297,11 +297,8 @@
     "scriptDeLaVideo": "Video script"
   },
   "AssignmentsCalendar": {
-    "aujourdHui": "Today:",
-    "postAPublier": "{todayToPublish, plural, one {post} other {posts}} to publish",
     "rienAPublierAujourdHui": "Nothing to publish today.",
     "tauxALHeure": "On-time rate",
-    "aLHeure": "On time",
     "horsDateManques": "Off date + missed",
     "horsDateManque": "{late} late{early, plural, =0 {} other { · # early}} · {missed} missed",
     "aVenir": "Upcoming",
@@ -310,7 +307,6 @@
     "compteGereTuPublies": "managed account (you publish)",
     "post": "{count} {count, plural, one {post} other {posts}}",
     "postPlanifie": "{count} {count, plural, one {post} other {posts}} scheduled",
-    "postPasse": "{onTime}/{past} {past, plural, one {past post} other {past posts}}",
     "objectif": "target {value}%",
     "moisPrecedent": "Previous month",
     "moisSuivant": "Next month",
@@ -320,14 +316,25 @@
     "sansDate": "{total} {total, plural, one {deliverable} other {deliverables}} with no publish date {total, plural, one {isn't} other {aren't}} in any of these counters{aFaire, plural, =0 {} other { — including {aFaire} not published yet, so invisible on the calendar}}.",
     "visibleCount": "{count} {count, plural, one {post} other {posts}} {status} shown (filters applied). Assignments with no publish date don't appear.",
     "abandonnees": "{total} abandoned {total, plural, one {mission is} other {missions are}} no longer on the calendar.",
-    "aujourdhuiTitre": "Today"
+    "aujourdhuiTitre": "Today",
+    "dejaPublies": "{count, number} already published",
+    "voirLeJour": "See today",
+    "publiesALHeure": "Published on time",
+    "postsPasses": "{onTime, number} / {past, number} {past, plural, one {past post} other {past posts}}",
+    "lgPublie": "Published",
+    "lgAPublierAujourdhui": "To publish today",
+    "leCreateurPublie": "The creator publishes",
+    "tuPublies": "You publish",
+    "legende": "Colour key",
+    "motPosts": "{count, plural, one {post} other {posts}}",
+    "aPublierSuffixe": "to publish"
   },
   "CalendarPost": {
-    "ouvrirLePost": "Open the {platform} post",
-    "ouvrirLePostPublie": "Open the published {platform} post",
     "creneau": "· window {creneau}",
     "compteGereTuPublies": "managed account (you publish)",
-    "compteCreatriceEllePublie": "creator account (they publish)"
+    "compteCreatriceEllePublie": "creator account (they publish)",
+    "decalageRetard": "+{n} d",
+    "decalageAvance": "−{n} d"
   },
   "AssignmentsFilters": {
     "statut": "Status",

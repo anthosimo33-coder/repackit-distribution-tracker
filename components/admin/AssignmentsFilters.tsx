@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
 import type { FilterMultiSelectOption } from "@/components/filters/FilterMultiSelect";
-import type { CalendarStatusFilter } from "@/components/admin/AssignmentsCalendar";
+import type { CalendarStatusFilter } from "@/components/calendar/calendar-status-meta";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { STATUS_FILTER_OPTIONS } from "@/lib/assignment-status-filter";

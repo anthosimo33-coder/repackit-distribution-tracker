@@ -1,63 +1,38 @@
 "use client";
 
-import { ClockIcon, MailIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { creatorStatusBadge, type CreatorStatus } from "@/lib/creator-status";
+import { cn } from "@/lib/utils";
 
 /**
- * Statut d'une fiche créateur dans le langage de la refonte admin (`.st` de la
- * maquette) : un point quand tout va bien ou que la personne est sortie du
- * parc, une pastille teintée quand l'équipe attend quelque chose d'elle
- * (invitation pas encore acceptée, premiers pas en cours).
+ * Teinte de chaque statut dans la liste Créateurs (maquette du 10/12) : la
+ * pilule de statut, l'anneau autour du visage et la barre « L'équipe en un
+ * coup d'œil » parlent la MÊME couleur.
+ *
+ *   ok → actif (vert) · i → onboarding (bleu) · w → invité (ambre)
+ *   n  → en pause (gris) · r → parti (rouge)
+ */
+export const TEINTE_STATUT: Record<CreatorStatus, "ok" | "i" | "w" | "n" | "r"> = {
+  active: "ok",
+  onboarding: "i",
+  invited: "w",
+  paused: "n",
+  churned: "r",
+};
+
+/**
+ * Statut d'une fiche créateur : pilule teintée (`.pl` de la maquette, portée
+ * dans app/refonte/createurs.css sous `jv-createurs-statut`), un point puis le
+ * libellé.
  *
  * Admin uniquement : les classes n'agissent que sous `.jv`.
  */
-export function StatutCreateur({
-  status,
-  icone = true,
-}: {
-  status: CreatorStatus;
-  /** Icône dans les pastilles teintées — retirée dans le tableau de
-   *  l'annuaire, où chaque pixel de largeur compte. */
-  icone?: boolean;
-}) {
+export function StatutCreateur({ status }: { status: CreatorStatus }) {
   const tStatus = useTranslations("admin.creators.status");
-  const libelle = tStatus(creatorStatusBadge(status).key);
-  switch (status) {
-    case "active":
-      return (
-        <span className="st ok">
-          <i />
-          {libelle}
-        </span>
-      );
-    case "invited":
-      return (
-        <span className="st w">
-          {icone && <MailIcon className="i" aria-hidden />}
-          {libelle}
-        </span>
-      );
-    case "onboarding":
-      return (
-        <span className="st v">
-          {icone && <ClockIcon className="i" aria-hidden />}
-          {libelle}
-        </span>
-      );
-    case "churned":
-      return (
-        <span className="st jv-createurs-st-out">
-          <i />
-          {libelle}
-        </span>
-      );
-    default:
-      return (
-        <span className="st n">
-          <i />
-          {libelle}
-        </span>
-      );
-  }
+  return (
+    <span className={cn("jv-createurs-statut", TEINTE_STATUT[status] ?? "n")}>
+      <i aria-hidden />
+      {tStatus(creatorStatusBadge(status).key)}
+    </span>
+  );
 }

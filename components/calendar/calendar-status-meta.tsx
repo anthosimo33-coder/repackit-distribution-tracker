@@ -10,6 +10,9 @@ import type { CalendarStatus } from "@/lib/calendar-status";
 
 export type CalendarStatusVisual = Exclude<CalendarStatus, "none">;
 
+/** Filtre « Statut » du calendrier d'Assignments : un statut, ou tous. */
+export type CalendarStatusFilter = CalendarStatusVisual | "all";
+
 /**
  * Rendu PARTAGÉ du statut calendrier (couleur + icône + CLÉ de libellé). Source UNIQUE
  * des calendriers de l'équipe (AssignmentsCalendar, fiche de détail).

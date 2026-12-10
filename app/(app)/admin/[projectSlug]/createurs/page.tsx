@@ -39,10 +39,10 @@ export default function CreateursPage() {
         actions={
           <button
             type="button"
-            className="wp pp jv-createurs-h44"
+            className="wp pp"
             onClick={() => setInviteOpen(true)}
           >
-            <PlusIcon aria-hidden />
+            <PlusIcon className="i s" aria-hidden />
             {tr("inviterUnCreateur")}
           </button>
         }

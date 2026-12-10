@@ -51,7 +51,7 @@ import {
   sortieDeChauffeAt,
 } from "./clipperReadiness";
 import { countryValidator } from "./countries";
-import { purgeCompteAvatar } from "./compteAvatar";
+import { avatarUrlOf, purgeCompteAvatar } from "./compteAvatar";
 import { v, ConvexError } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -286,6 +286,33 @@ export const getProjectWarmupDays = permissionQuery("accounts.manage")({
   args: {},
   handler: (ctx): Promise<WarmupTargetDays> =>
     warmupDaysFor(ctx, ctx.projectId),
+});
+
+/**
+ * LA PHOTO DE CHAQUE COMPTE — `compteId` → photo de profil, pour l'écran
+ * Comptes. À part de `listComptes` : cette liste sert aussi aux fiches et à
+ * l'outil MCP, qui n'ont pas à payer une résolution d'URL par compte. Seuls
+ * les comptes AVEC photo sont rendus ; les autres gardent leur initiale. Même
+ * périmètre de manager que `listComptes`.
+ */
+export const listPhotosComptes = permissionQuery("accounts.manage")({
+  args: {},
+  handler: async (ctx) => {
+    const comptes = filterByCreatorScope(
+      await ctx.db
+        .query("comptes")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+      (c) => c.creatorId,
+      await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
+    );
+    const out: { compteId: Id<"comptes">; avatarUrl: string }[] = [];
+    for (const c of comptes) {
+      const avatarUrl = await avatarUrlOf(ctx, c);
+      if (avatarUrl) out.push({ compteId: c._id, avatarUrl });
+    }
+    return out;
+  },
 });
 
 /**
