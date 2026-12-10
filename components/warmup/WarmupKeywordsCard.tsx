@@ -200,7 +200,7 @@ export function WarmupKeywordsCard({ ajouterPays }: { ajouterPays?: string } = {
                         {c.handle}
                       </Link>
                       <span className="flex items-start gap-2 text-[13px] text-[var(--jv-tx2)]">
-                        <span className="rounded-md bg-[var(--jv-ctl)] px-1.5 py-px text-xs font-semibold">
+                        <span className="shrink-0 whitespace-nowrap rounded-md bg-[var(--jv-ctl)] px-1.5 py-px text-xs font-semibold">
                           {c.plateforme}
                         </span>
                         {c.country ? (
