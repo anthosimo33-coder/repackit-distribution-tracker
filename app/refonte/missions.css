@@ -162,6 +162,7 @@
     --jv-missions-late-tg:#B45309;--jv-missions-late-tgx:#FFFFFF;--jv-missions-early-tg:#6440B8;--jv-missions-early-tgx:#FFFFFF;
     --jv-missions-past-bg:rgba(10,10,11,.02);
     --jv-missions-today-bd:#0A0A0B;--jv-missions-today-glow:0 0 0 5px rgba(10,10,11,.06),0 22px 44px -20px rgba(24,16,48,.4);
+    --jv-missions-row:#FFFFFF;--jv-missions-row-bd:rgba(10,10,11,.085);--jv-missions-thumb:rgba(10,10,11,.24);--jv-missions-past-col:rgba(10,10,11,.028);
   }
   html.jv-admin.dark .jv{
     --jv-missions-ok-box:rgba(34,197,94,.20);--jv-missions-ok-bd:rgba(74,222,128,.58);--jv-missions-ok-tx:#EAFBF0;--jv-missions-ok-ic:#4ADE80;
@@ -171,6 +172,7 @@
     --jv-missions-late-tg:#FBC064;--jv-missions-late-tgx:#2E1C00;--jv-missions-early-tg:#C9B8F2;--jv-missions-early-tgx:#1E1240;
     --jv-missions-past-bg:rgba(255,255,255,.015);
     --jv-missions-today-bd:#FFFFFF;--jv-missions-today-glow:0 0 0 5px rgba(255,255,255,.07),0 22px 44px -18px rgba(234,242,245,.4);
+    --jv-missions-row:rgba(255,255,255,.045);--jv-missions-row-bd:rgba(255,255,255,.075);--jv-missions-thumb:rgba(255,255,255,.26);--jv-missions-past-col:rgba(255,255,255,.018);
   }
 
   /* Textes de la carte mesh : toujours sur fond sombre, même blanc translucide que `.mh p`. */
@@ -272,6 +274,126 @@
   .jv-missions-jdm .dots i.ko{background:var(--jv-missions-ko-ic)}
   .jv-missions-jdm .dots i.plan{box-shadow:inset 0 0 0 1.5px var(--jv-tx3)}
   .jv-missions-jdm .dots em{font-style:normal;font-size:10px;font-weight:600;line-height:1;color:var(--jv-tx3)}
+
+  /* ── VUE SEMAINE (piste A, maquette du 10/12) ──
+     Trois temps, trois largeurs : un jour PASSÉ est un bilan étroit qui défile
+     (problèmes en tête), AUJOURD'HUI est large et ne défile jamais, un jour À
+     VENIR est un planning intermédiaire en pointillés. Une semaine sans
+     aujourd'hui : sept colonnes égales. Règles pures : lib/calendrier-semaine. */
+  .jv .jv-missions-seg.sm button{font-size:13.5px;padding:0 14px}
+  /* Fenêtre qui défile en largeur quand la carte est plus étroite que la somme
+     des colonnes (petit écran d'ordinateur) ; ses marges intérieures gardent la
+     lueur d'aujourd'hui, que le défilement couperait sinon. */
+  .jv-missions-semx{overflow-x:auto;overflow-y:hidden;margin:-6px -6px -26px;padding:6px 6px 26px;scrollbar-width:thin;scrollbar-color:var(--jv-line) transparent}
+  .jv-missions-sem{display:flex;gap:10px;align-items:stretch}
+  .jv-missions-col{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;padding:8px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);transition:box-shadow .25s}
+  .jv-missions-col.past{flex:0 .2 108px;min-width:92px;background:var(--jv-missions-past-col)}
+  .jv-missions-col.next{flex:0 1 128px;min-width:100px}
+  .jv-missions-col.eq{flex:1 1 0;min-width:104px}
+  .jv-missions-col.today{flex:1 0 360px;padding:7px;border:2px solid var(--jv-missions-today-bd);background:var(--jv-card-solid);box-shadow:var(--jv-missions-today-glow);scroll-margin-top:calc(var(--assignments-sticky-top,0px) + 16px)}
+  .jv-missions-col.vise{box-shadow:0 0 0 2px var(--jv-tx)}
+
+  /* Corps qui défile (jours passés et à venir) : il ne pèse pas sur la hauteur
+     de la rangée — c'est aujourd'hui (ou le plancher) qui la donne. */
+  .jv-missions-sc{position:relative;flex:1 1 0;min-height:0;contain:size;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:none}
+  .jv-missions-sc::-webkit-scrollbar{display:none}
+  .jv-missions-sc.more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 46px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 46px),transparent 100%)}
+  .jv-missions-plus{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;height:24px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;background:var(--jv-card-solid);color:var(--jv-tx);box-shadow:inset 0 0 0 1px var(--jv-ol-bd),0 6px 16px -6px rgba(0,0,0,.45);white-space:nowrap;cursor:pointer}
+  .jv .jv-missions-plus svg.i{width:12px;height:12px;stroke-width:2.4}
+  .jv-missions-thumb{position:absolute;right:2px;width:3px;border-radius:3px;background:var(--jv-missions-thumb);pointer-events:none}
+
+  /* En-tête d'un jour compact : jour, compte, barre des statuts, verdict. */
+  .jv-missions-ch{flex:none;height:84px;display:flex;flex-direction:column;gap:7px;padding:4px 3px 0}
+  .jv-missions-dw{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv-missions-dw b{font-size:15px;letter-spacing:-0.01em;color:var(--jv-tx2);font-weight:600}
+  .jv-missions-n{font-size:13px;font-weight:600;color:var(--jv-tx);white-space:nowrap}
+  .jv-missions-n em{font-style:normal;font-weight:400;color:var(--jv-tx3)}
+  .jv-missions-sbar{display:flex;gap:2px;height:5px;border-radius:5px;overflow:hidden;background:var(--jv-line)}
+  .jv-missions-sbar i{display:block;height:100%}
+  .jv-missions-sbar .ok{background:var(--jv-missions-ok-ic)}
+  .jv-missions-sbar .late{background:var(--jv-missions-late-tg)}
+  .jv-missions-sbar .ko{background:var(--jv-missions-ko-ic)}
+  .jv-missions-sbar .plan{background:var(--jv-missions-plan-bd)}
+  .jv-missions-is{font-size:12px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:5px;min-width:0}
+  .jv-missions-is>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .jv-missions-is.ko{color:var(--jv-missions-ko-ic)}
+  .jv-missions-is.late{color:var(--jv-missions-due-ic)}
+  .jv-missions-is.ok{color:var(--jv-missions-ok-ic)}
+  .jv-missions-is.mu{color:var(--jv-tx3);font-weight:500}
+  .jv .jv-missions-is svg.i{width:13px;height:13px;stroke-width:2.4}
+
+  /* Ligne compacte : une mission = une ligne, bord gauche à la couleur du
+     statut ; quand ça coince, le statut prend la place du visage. */
+  .jv-missions-r{flex:none;height:30px;display:flex;align-items:center;gap:6px;width:100%;padding:0 6px 0 5px;border-radius:9px;background:var(--jv-missions-row);border:1px solid var(--jv-missions-row-bd);font:inherit;font-size:12px;font-weight:500;line-height:1;color:var(--jv-tx);text-align:left;min-width:0;cursor:pointer}
+  .jv-missions-r .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-missions-r svg.ic{width:13px;height:13px;flex:none;stroke-width:2.3}
+  .jv .jv-missions-r svg.own{width:12px;height:12px;flex:none;color:var(--jv-tx3)}
+  .jv-missions-r .jv-missions-dt{height:17px;min-width:20px;justify-content:center;padding:0 4px;font-size:11px;border-radius:5px}
+  .jv-missions-r.ok{box-shadow:inset 3px 0 0 var(--jv-missions-ok-ic)}
+  .jv-missions-r.late{box-shadow:inset 3px 0 0 var(--jv-missions-late-tg)}
+  .jv-missions-r.early{box-shadow:inset 3px 0 0 var(--jv-missions-early-tg)}
+  .jv-missions-r.ko{background:var(--jv-missions-ko-box);border-color:var(--jv-missions-ko-bd);color:var(--jv-missions-ko-tx);box-shadow:inset 3px 0 0 var(--jv-missions-ko-ic)}
+  .jv .jv-missions-r.ko svg.ic{color:var(--jv-missions-ko-ic)}
+  .jv-missions-r.plan{background:transparent;border:1px dashed var(--jv-missions-plan-bd)}
+  .jv-missions-r:hover,.jv-missions-r.hov,.jv-missions-r:focus-visible{outline:2px solid var(--jv-tx);outline-offset:-2px}
+
+  /* Aujourd'hui : en grand, sans défilement. */
+  .jv-missions-th{flex:none;height:84px;display:flex;flex-direction:column;gap:10px}
+  .jv-missions-th .jv-missions-tdh{height:34px;font-size:13.5px;padding:0 5px 0 14px}
+  .jv-missions-th .jv-missions-tdh b{height:26px;min-width:28px;font-size:13.5px}
+  .jv-missions-sum{display:flex;gap:6px;flex-wrap:wrap}
+  .jv-missions-sum>span{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px 0 9px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);color:var(--jv-tx);white-space:nowrap}
+  .jv-missions-sum .jv-missions-sw{width:14px;height:10px;border-radius:4px}
+  .jv-missions-grp{display:flex;flex-direction:column;gap:8px;padding:0 1px}
+  .jv-missions-grp+.jv-missions-grp{margin-top:6px}
+  .jv-missions-gl{height:22px;display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv-missions-gl b{color:var(--jv-tx);letter-spacing:0;font-size:12.5px}
+  .jv-missions-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+  .jv-missions-tc{height:84px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:8px 11px;border-radius:13px;border:1px solid transparent;font:inherit;font-size:13.5px;line-height:1.25;text-align:left;min-width:0;cursor:pointer;transition:box-shadow .15s}
+  .jv-missions-tc:hover{box-shadow:inset 0 0 0 1px currentColor}
+  .jv-missions-tc:focus-visible{outline:2px solid var(--jv-sel-bg);outline-offset:2px}
+  .jv-missions-tc .l1{display:flex;align-items:center;gap:7px;font-weight:600;min-width:0}
+  .jv-missions-tc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-tc .h{flex:none;font-size:12.5px;font-weight:600;opacity:.8}
+  .jv .jv-missions-tc svg.own{width:13px;height:13px;flex:none;opacity:.72}
+  .jv-missions-tc .l2{display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px}
+  .jv-missions-tc .l2 b{min-width:0;font-weight:400;opacity:.86;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-missions-tc .l2 svg.ic,.jv-missions-tc .l2 .jv-missions-dt{margin-left:auto}
+  .jv .jv-missions-tc .l2 svg.ic{width:15px;height:15px;flex:none;stroke-width:2.3}
+  .jv-missions-tc .l2 .emo{flex:none;font-size:12px;line-height:1}
+  .jv-missions-tc .l3{font-size:12px;opacity:.68;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-missions-tc .fl{width:16px;height:11px;border-radius:2px}
+  .jv-missions-tc .jv-missions-pdp{width:24px;height:24px;font-size:11px}
+  .jv-missions-tc.ok{background:var(--jv-missions-ok-box);border-color:var(--jv-missions-ok-bd);color:var(--jv-missions-ok-tx)}
+  .jv .jv-missions-tc.ok svg.ic{color:var(--jv-missions-ok-ic)}
+  .jv-missions-tc.due{background:var(--jv-missions-due-box);border-color:var(--jv-missions-due-bd);color:var(--jv-missions-due-tx)}
+  .jv .jv-missions-tc.due svg.ic{color:var(--jv-missions-due-ic)}
+  .jv-missions-tc.ko{background:var(--jv-missions-ko-box);border-color:var(--jv-missions-ko-bd);color:var(--jv-missions-ko-tx)}
+  .jv .jv-missions-tc.ko svg.ic{color:var(--jv-missions-ko-ic)}
+  .jv-missions-tc.plan{background:var(--jv-missions-plan-box);border:1px dashed var(--jv-missions-plan-bd);color:var(--jv-tx)}
+  .jv .jv-missions-tc.plan svg.ic{color:var(--jv-tx3)}
+  .jv-missions-vide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:28px 20px}
+  .jv-missions-vide .ei{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);color:var(--jv-tx2)}
+  .jv .jv-missions-vide .ei svg.i{width:24px;height:24px}
+  .jv-missions-vide b{font-size:18px;font-weight:600;letter-spacing:-0.01em;color:var(--jv-tx)}
+  .jv-missions-vide>span{color:var(--jv-tx2);font-size:14px;line-height:1.45;max-width:280px}
+
+  /* Survol d'une ligne compacte : la fiche courte, rendue dans un portail. */
+  .jv-missions-tip{position:fixed;z-index:60;width:262px;padding:14px 15px;border-radius:18px;background:var(--jv-tip-bg);color:var(--jv-tip-tx);box-shadow:0 22px 48px -14px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .jv-missions-tip .t1{display:flex;align-items:center;gap:9px;min-width:0;font-size:14px;font-weight:600}
+  .jv-missions-tip .t1 .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-tip .t1 .tg{margin-left:auto}
+  .jv-missions-tip .t1 .jv-missions-pdp{width:24px;height:24px;font-size:11px}
+  .jv-missions-tip .ln{display:flex;align-items:center;gap:8px;min-width:0;color:var(--jv-tip-tx2);font-size:13px;white-space:nowrap}
+  .jv-missions-tip .ln b{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--jv-tip-tx);font-weight:500;margin-left:auto}
+  .jv-missions-tip .ln .hd{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-missions-tip .fl{width:16px;height:11px;border-radius:2px}
+  .jv-missions-tip .ol{align-self:flex-start}
+
+  /* Filtres actifs : ce que la semaine montre, et comment l'effacer. */
+  .jv-missions-fs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--jv-tx2)}
+  .jv-missions-fs b{color:var(--jv-tx);font-weight:600}
+  .jv .jv-missions-fs .ol{height:34px;font-size:13.5px;padding:0 14px}
 
   /* ── Panneaux et fenêtres (racine `.jv` dans les portails) ── */
   .jv.jv-missions-dlg [data-slot="dialog-title"],.jv.jv-missions-dlg [data-slot="alert-dialog-title"],.jv.jv-missions-dlg [data-slot="sheet-title"]{font-size:22px;font-weight:500;line-height:1.2;letter-spacing:-0.02em;color:var(--jv-tx)}

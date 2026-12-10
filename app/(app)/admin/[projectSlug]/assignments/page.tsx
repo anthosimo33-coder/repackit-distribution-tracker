@@ -120,6 +120,8 @@ import {
   type AssignmentStatus,
 } from "@/lib/assignment-status";
 import { useTranslations } from "next-intl";
+import { CALENDAR_STATUS_META } from "@/components/calendar/calendar-status-meta";
+import { useLabel } from "@/lib/use-label";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useConvexError } from "@/lib/use-convex-error";
 import { sameContent } from "@/lib/same-content";
@@ -159,6 +161,8 @@ function AssignmentsPageInner() {
   const showError = useConvexError();
   const loc = useIntlLocale();
   const tr = useTranslations("admin.assignments.AssignmentsPageInner");
+  const tf = useTranslations("admin.assignments.AssignmentsFilters");
+  const tLabel = useLabel();
   // La liste en deux parts (cf lib/pilotage-parts) : une écriture ne relance
   // que la part de la mission touchée, presque toujours la récente.
   const [depuis] = useState(() => debutDesMissionsRecentes(Date.now()));
@@ -483,6 +487,25 @@ function AssignmentsPageInner() {
     (overdueOnly ? 1 : 0) +
     (kindFilter !== "all" ? 1 : 0) +
     (terms.length > 0 ? 1 : 0);
+
+  // Ce que retiennent les filtres actifs, en clair, pour l'en-tête de la
+  // semaine (« Filtré sur Léa : 9 posts cette semaine ») — deux noms au plus
+  // par filtre, puis « +N ».
+  const filtreLibelle = (() => {
+    const court = (noms: string[]) =>
+      noms.length <= 2 ? noms.join(", ") : `${noms.slice(0, 2).join(", ")} +${noms.length - 2}`;
+    const parts: string[] = [];
+    if (creatorIds.size > 0)
+      parts.push(court(creatorOptionsRaw.filter((o) => creatorIds.has(o.value)).map((o) => o.label)));
+    if (countryCodes.size > 0)
+      parts.push(court(countryOptions.filter((o) => countryCodes.has(o.value)).map((o) => o.label)));
+    if (campaignIds.size > 0) parts.push(campaignTrigger);
+    if (calStatusFilter !== "all") parts.push(tLabel(CALENDAR_STATUS_META[calStatusFilter].labelKey));
+    if (overdueOnly) parts.push(tf("enRetardSeulement"));
+    if (kindFilter !== "all") parts.push(tf(`kind.${kindFilter}`));
+    if (terms.length > 0) parts.push(tr("filtreRecherche", { q: search.trim() }));
+    return parts.join(" · ");
+  })();
 
   function resetFilters() {
     setCreatorIds(new Set());
@@ -843,6 +866,11 @@ function AssignmentsPageInner() {
           now={nowMs}
           onOpen={(id) => setDetailId(id)}
           statusFilter={calStatusFilter}
+          filtre={
+            activeFilterCount > 0 && filtreLibelle !== ""
+              ? { libelle: filtreLibelle, onEffacer: resetFilters }
+              : null
+          }
         />
       ) : rows.length === 0 ? (
         <section className="card">

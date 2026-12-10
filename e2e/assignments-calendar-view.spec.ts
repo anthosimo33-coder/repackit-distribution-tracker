@@ -78,11 +78,20 @@ test.describe("Admin — vue calendrier de publication", () => {
     await page.keyboard.press("Escape");
 
     // Le CALENDRIER est la vue par DÉFAUT (aucun choix mémorisé) : radio coché,
-    // stats + navigation mensuelle rendues, chip du post filtré trouvable.
+    // stats + navigation rendues, chip du post filtré trouvable. Sa période par
+    // défaut est la SEMAINE ; le mois reste à un clic.
     await expect(page.getByRole("radio", { name: "Calendrier" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
+    await expect(page.getByRole("radio", { name: "Semaine" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(
+      page.getByRole("button", { name: "Semaine suivante" }),
+    ).toBeVisible();
+    await page.getByRole("radio", { name: "Mois" }).click();
     await expect(
       page.getByRole("button", { name: "Mois suivant" }),
     ).toBeVisible();

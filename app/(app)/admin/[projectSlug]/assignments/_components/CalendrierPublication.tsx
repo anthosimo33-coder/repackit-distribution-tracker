@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   addMonths,
+  addWeeks,
   eachDayOfInterval,
   endOfMonth,
   endOfWeek,
@@ -11,6 +12,7 @@ import {
   startOfMonth,
   startOfWeek,
   subMonths,
+  subWeeks,
 } from "date-fns";
 import { useTranslations } from "next-intl";
 import {
@@ -25,7 +27,6 @@ import { classeDrapeau } from "@/components/analytics/hub/marketVerdictUi";
 import {
   CALENDAR_STATUS_META,
   type CalendarStatusFilter,
-  type CalendarStatusVisual,
 } from "@/components/calendar/calendar-status-meta";
 import {
   Sheet,
@@ -42,13 +43,32 @@ import {
   plannedDayKey,
   type CalendarStatus,
 } from "@/lib/calendar-status";
-import { teinteDePost, type TeinteCalendrier } from "@/lib/calendrier-teinte";
+import { cleJour, joursDeLaSemaine, prochainJourAvecPosts } from "@/lib/calendrier-semaine";
+import { teinteDePost } from "@/lib/calendrier-teinte";
 import { countryFlag } from "@/lib/countries";
 import { dateFnsLocale, WEEKDAY_KEYS } from "@/lib/date-fns-locale";
 import { useIsCompact } from "@/lib/use-media-query";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useLabel } from "@/lib/use-label";
 import { cn } from "@/lib/utils";
+import {
+  atHandle,
+  Ic,
+  initiale,
+  majuscule,
+  P_CALENDRIER,
+  P_CREATEUR,
+  P_CROIX,
+  P_EQUIPE,
+  P_PRECEDENT,
+  P_SUIVANT,
+  P_TEINTE,
+  rowLabel,
+  useTitrePost,
+  type CalendarAssignmentRow,
+  type Planifie,
+} from "./calendrier-commun";
+import { SemainePublication } from "./SemainePublication";
 
 /**
  * CALENDRIER DE PUBLICATION de la page Assignments (vue « Calendrier ») —
@@ -69,91 +89,18 @@ import { cn } from "@/lib/utils";
  *     qui publie ; puis drapeau, @compte, statut. La case ENTIÈRE ouvre le
  *     livrable (plus d'icône de lien externe : la fiche porte les liens).
  * Le taux à l'heure reste STRICT (statut calendrier, pas la teinte).
+ *
+ * Deux PÉRIODES (bascule « Semaine | Mois », semaine par défaut — piste A du
+ * 10/12/2026) : la semaine hiérarchise les jours (`SemainePublication`), le
+ * mois garde la grille. Sur téléphone, seule la grille du mois (dense) existe.
  */
 
-/** Ligne d'assignment minimale attendue par le calendrier (sous-ensemble du
- *  retour de la liste de pilotage — passer la row complète est compatible). */
-export type CalendarAssignmentRow = {
-  _id: Id<"assignments">;
-  creatorId: string;
-  creatorName: string;
-  /** Fuseau du créateur — `null`/absent = inconnu ⇒ repli sur Paris. */
-  creatorTimezone?: string | null;
-  formatName: string | null;
-  scriptCampaignName?: string | null;
-  postDate?: number;
-  /** Créneau horaire — heure de début sur la case, créneau complet au survol. */
-  postWindow?: { startMin: number; endMin: number };
-  postedAt: number | null;
-  /** Statut de PRODUCTION — une mission abandonnée ne figure plus au calendrier. */
-  status: string;
-  /** Compte GÉRÉ par l'équipe (dénormalisé) → marqueur « qui publie ». */
-  managedByAdmin?: boolean;
-  /** Cibles (1 vidéo → N posts) : plateforme + compte (handle + pays) + URL publiée. */
-  targets: {
-    platform: string;
-    accountHandle: string | null;
-    country?: string | null;
-    publishedUrl?: string | null;
-  }[];
-};
+export type { CalendarAssignmentRow };
 
 /** Filtre de STATUT CALENDRIER partagé depuis la page (statut strict). */
 export type { CalendarStatusFilter };
 
-type Planifie = {
-  row: CalendarAssignmentRow;
-  status: CalendarStatusVisual;
-  teinte: TeinteCalendrier;
-  decalage: number | null;
-};
-
 const ON_TIME_THRESHOLD = 0.8; // sous ce taux → le chiffre passe au rouge.
-
-function rowLabel(r: CalendarAssignmentRow): string {
-  return r.scriptCampaignName ?? r.formatName ?? "—";
-}
-
-/** Handle affiché préfixé « @ » (les handles sont stockés sans). */
-function atHandle(h: string | null): string | null {
-  if (!h) return null;
-  return h.startsWith("@") ? h : `@${h}`;
-}
-
-/** Première lettre en capitale (« décembre 2026 » → « Décembre 2026 »). */
-function majuscule(s: string): string {
-  return s.charAt(0).toLocaleUpperCase() + s.slice(1);
-}
-
-/** Initiale du rond, quand le créateur n'a pas de photo. */
-function initiale(nom: string): string {
-  const c = nom.trim().charAt(0);
-  return c ? c.toUpperCase() : "?";
-}
-
-// ── Pictogrammes de la maquette (traits 24 × 24, style `.jv svg.i`) ─────────
-function Ic({ d, className }: { d: string; className?: string }) {
-  return (
-    <svg className={cn("i", className)} viewBox="0 0 24 24" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-const P_CALENDRIER =
-  "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4";
-const P_PRECEDENT = "M15 6l-6 6 6 6";
-const P_SUIVANT = "M9 6l6 6-6 6";
-/** Qui publie : le créateur (silhouette) ou l'équipe (immeuble). */
-const P_CREATEUR = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0";
-const P_EQUIPE =
-  "M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18";
-/** Icône de statut, par teinte. */
-const P_TEINTE: Record<TeinteCalendrier, string> = {
-  ok: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.5l2.4 2.4 4.6-5",
-  due: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
-  ko: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01",
-  plan: `${P_CALENDRIER}M12 13v3l2 1`,
-};
 
 /** Le grain de la carte « mesh », tel que la maquette le pose. */
 function Grain() {
@@ -173,11 +120,14 @@ export function CalendrierPublication({
   now,
   onOpen,
   statusFilter = "all",
+  filtre = null,
 }: {
   rows: CalendarAssignmentRow[];
   now: number;
   onOpen: (id: Id<"assignments">) => void;
   statusFilter?: CalendarStatusFilter;
+  /** Filtres actifs de la page : ce qu'ils retiennent, et comment les effacer. */
+  filtre?: { libelle: string; onEffacer: () => void } | null;
 }) {
   const loc = useIntlLocale();
   const tA = useTranslations("admin.assignments.AssignmentsCalendar");
@@ -185,10 +135,19 @@ export function CalendrierPublication({
   const twd = useTranslations("calendar.weekday");
   const tLabel = useLabel();
   const [currentMonth, setCurrentMonth] = useState(() => new Date(now));
+  // Période affichée : la SEMAINE par défaut, le mois sur demande (non
+  // mémorisé : on revient à la semaine, le geste du jour).
+  const [periode, setPeriode] = useState<"semaine" | "mois">("semaine");
+  /** Un jour quelconque de la semaine affichée. */
+  const [ancreSemaine, setAncreSemaine] = useState(() => new Date(now));
+  /** Colonne mise en évidence après « Voir vendredi » (journée vide). */
+  const [vise, setVise] = useState<string | null>(null);
   // Sous 768 px, une case de la grille fait ~46 px de large : la case
   // détaillée y devient illisible. La grille passe alors en DENSITÉ (numéro +
   // pastilles de couleur) et le détail du jour s'ouvre dans un panneau.
   const compact = useIsCompact();
+  // Sur téléphone, sept colonnes ne tiennent pas : la grille dense du mois.
+  const vueSemaine = periode === "semaine" && !compact;
   const [dayKey, setDayKey] = useState<string | null>(null);
   const nf = useMemo(() => new Intl.NumberFormat(loc), [loc]);
 
@@ -307,14 +266,47 @@ export function CalendrierPublication({
   // « Voir le jour » amène la case du jour à l'écran (le panneau du jour sur
   // téléphone). Le défilement attend le rendu du mois quand il faut en changer.
   const thisMonth = isSameMonth(currentMonth, new Date(now));
+
+  // ── Semaine affichée ──────────────────────────────────────────────────────
+  const jours = useMemo(() => joursDeLaSemaine(ancreSemaine), [ancreSemaine]);
+  const clesSemaine = useMemo(() => jours.map(cleJour), [jours]);
+  const semaineCourante = clesSemaine.includes(todayKey);
+  const postsSemaine = clesSemaine.flatMap((k) => byDay.get(k) ?? []);
+  const manquesSemaine = postsSemaine.filter((p) => p.teinte === "ko").length;
+  const cleProchain = prochainJourAvecPosts(byDay.keys(), todayKey);
+  const prochain = cleProchain ? { cle: cleProchain, total: byDay.get(cleProchain)?.length ?? 0 } : null;
+
   useEffect(() => {
     if (!scrollAfterRender.current) return;
     scrollAfterRender.current = false;
     todayRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [currentMonth]);
+  }, [currentMonth, ancreSemaine]);
+  // « Voir vendredi » : la colonne visée s'éclaire un instant.
+  useEffect(() => {
+    if (!vise) return;
+    document
+      .querySelector(`[data-testid="semaine-jour-${vise}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    const t = setTimeout(() => setVise(null), 1600);
+    return () => clearTimeout(t);
+  }, [vise, ancreSemaine]);
+  function voirJour(cle: string) {
+    setAncreSemaine(new Date(`${cle}T00:00:00`));
+    setVise(cle);
+  }
+
   function voirLeJour() {
     if (compact && (byDay.get(todayKey)?.length ?? 0) > 0) {
       setDayKey(todayKey);
+      return;
+    }
+    if (vueSemaine) {
+      if (semaineCourante) {
+        todayRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        scrollAfterRender.current = true;
+        setAncreSemaine(new Date(now));
+      }
       return;
     }
     if (thisMonth) {
@@ -333,6 +325,28 @@ export function CalendrierPublication({
   // i18n-exempt: « EEEE d MMMM » est un MASQUE date-fns, pas du texte
   const todayLabel = format(new Date(now), "EEEE d MMMM", { locale: dateFnsLocale(loc) });
   const horsDate = stats.late + stats.early + stats.missed;
+
+  // « Semaine du 7 au 13 décembre » ; le mois de début n'apparaît que s'il
+  // change, l'année seulement hors de l'année en cours.
+  const titreSemaine = (() => {
+    const a = jours[0];
+    const b = jours[6];
+    const locale = dateFnsLocale(loc);
+    const memeAn = a.getFullYear() === b.getFullYear();
+    const memeMois = memeAn && a.getMonth() === b.getMonth();
+    const avecAn = !memeAn || b.getFullYear() !== new Date(now).getFullYear();
+    return tA("semaineDu", {
+      // i18n-exempt: masques date-fns, pas du texte
+      debut: format(a, memeMois ? "d" : memeAn ? "d MMMM" : "d MMMM yyyy", { locale }),
+      // i18n-exempt: masque date-fns, pas du texte
+      fin: format(b, avecAn ? "d MMMM yyyy" : "d MMMM", { locale }),
+    });
+  })();
+  const etiquetteSemaine = semaineCourante
+    ? null
+    : clesSemaine[6] < todayKey
+      ? tA("semainePassee")
+      : tA("semaineAVenir");
 
   return (
     <div className="flex flex-col gap-4">
@@ -426,35 +440,87 @@ export function CalendrierPublication({
         </article>
       </section>
 
-      {/* Grille mensuelle */}
+      {/* Calendrier : la semaine (par défaut) ou la grille du mois. */}
       <section className="card">
         <div className="ch">
           {/* Majuscule posée ici : `.cti` est en inline-flex, où `::first-letter`
               ne s'applique pas (« décembre 2026 » restait en minuscule). */}
-          <span className="cti">{majuscule(format(currentMonth, "MMMM yyyy", { locale: dateFnsLocale(loc) }))}</span>
+          <span className="cti">
+            {vueSemaine
+              ? titreSemaine
+              : majuscule(format(currentMonth, "MMMM yyyy", { locale: dateFnsLocale(loc) })) /* i18n-exempt: masque date-fns */}
+          </span>
+          {vueSemaine && etiquetteSemaine && <span className="tg v">{etiquetteSemaine}</span>}
           <div className="ca">
-            <button type="button" className="ol" onClick={() => setCurrentMonth(new Date(now))}>
+            {!compact && (
+              <div role="radiogroup" aria-label={tA("periode")} className="seg jv-missions-seg sm">
+                {(
+                  [
+                    ["semaine", tA("semaine")],
+                    ["mois", tA("mois")],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={periode === v}
+                    onClick={() => setPeriode(v)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              className="ol"
+              onClick={() => (vueSemaine ? setAncreSemaine(new Date(now)) : setCurrentMonth(new Date(now)))}
+            >
               <Ic d={P_CALENDRIER} className="s" />
               {tA("aujourdhuiTitre")}
             </button>
             <button
               type="button"
               className="ib sm"
-              aria-label={tA("moisPrecedent")}
-              onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
+              aria-label={vueSemaine ? tA("semainePrecedente") : tA("moisPrecedent")}
+              onClick={() =>
+                vueSemaine ? setAncreSemaine((d) => subWeeks(d, 1)) : setCurrentMonth((m) => subMonths(m, 1))
+              }
             >
               <Ic d={P_PRECEDENT} />
             </button>
             <button
               type="button"
               className="ib sm"
-              aria-label={tA("moisSuivant")}
-              onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
+              aria-label={vueSemaine ? tA("semaineSuivante") : tA("moisSuivant")}
+              onClick={() =>
+                vueSemaine ? setAncreSemaine((d) => addWeeks(d, 1)) : setCurrentMonth((m) => addMonths(m, 1))
+              }
             >
               <Ic d={P_SUIVANT} />
             </button>
           </div>
         </div>
+
+        {/* FILTRES ACTIFS : ce que la semaine montre, et le remède. */}
+        {vueSemaine && filtre && (
+          <div className="jv-missions-fs" data-testid="calendar-filter-summary">
+            <span>
+              {tA("filtreSur")} <b>{filtre.libelle}</b>
+              {tA("filtreSep")} <b>{tA("post", { count: postsSemaine.length })}</b> {tA("filtreCetteSemaine")}
+              {manquesSemaine > 0 && (
+                <>
+                  {tA("filtreDont")} <b>{tA("nManques", { count: manquesSemaine })}</b>
+                </>
+              )}
+            </span>
+            <button type="button" className="ol" onClick={filtre.onEffacer}>
+              <Ic d={P_CROIX} className="s" />
+              {tA("effacerFiltres")}
+            </button>
+          </div>
+        )}
 
         {/* LÉGENDE des couleurs, en tête — sur les deux formats. L'étiquette
             d'écart se lit avec son mot (« En retard », « En avance ») : c'est
@@ -501,6 +567,18 @@ export function CalendrierPublication({
           </span>
         </div>
 
+        {vueSemaine ? (
+          <SemainePublication
+            jours={jours}
+            byDay={byDay}
+            todayKey={todayKey}
+            onOpen={onOpen}
+            todayRef={todayRef}
+            prochain={prochain}
+            onVoirJour={voirJour}
+            vise={vise}
+          />
+        ) : (
         <div className={cn("jv-missions-grille", compact && "dense")}>
           {WEEKDAY_KEYS.map((w, i) => (
             <div key={w} className={cn("jv-missions-wdx", i === todayCol && "now")}>
@@ -579,6 +657,7 @@ export function CalendrierPublication({
             );
           })}
         </div>
+        )}
 
         <div className="flex flex-col gap-1.5 border-t border-[var(--jv-line)] pt-4">
           {/* Le jour de référence est épinglé sur Paris (dates de post posées à
@@ -654,14 +733,11 @@ function CasePost({
   large?: boolean;
 }) {
   const tr = useTranslations("admin.assignments.CalendarPost");
-  const tLabel = useLabel();
-  const { row, status, teinte, decalage } = p;
+  const titrePost = useTitrePost();
+  const { row, teinte, decalage } = p;
   const managed = row.managedByAdmin === true;
-  const creneau = formatPostWindow(row.postWindow);
-  const heure = large ? creneau : formatWindowStart(row.postWindow);
-  const title = `${row.creatorName} · ${rowLabel(row)} · ${tLabel(CALENDAR_STATUS_META[status].labelKey)}${
-    creneau !== null ? ` ${tr("creneau", { creneau })}` : ""
-  } · ${managed ? tr("compteGereTuPublies") : tr("compteCreatriceEllePublie")}`;
+  const heure = large ? formatPostWindow(row.postWindow) : formatWindowStart(row.postWindow);
+  const title = titrePost(p);
   const comptes = row.targets.map((t) => ({
     drapeau: classeDrapeau(t.country),
     emoji: countryFlag(t.country),
