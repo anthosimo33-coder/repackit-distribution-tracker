@@ -1222,11 +1222,15 @@ function Views48Card({
   const g = groups[i];
   const hs = g ? Math.max((g.vues48 / max) * 100, 0) : 0;
   const ecart = "var(--jv-dashboard-g)";
-  // Positions de la maquette (pastille au-dessus de la barre, infobulle à sa
-  // droite) ; sur les deux dernières barres, l'infobulle passe à gauche.
+  // Positions de la maquette : pastille au-dessus de la barre, infobulle à
+  // côté. L'infobulle va du côté où il reste le plus de place (passé le
+  // milieu, à gauche) et ne dépasse jamais cette place : elle ne sort plus de
+  // la carte, quel que soit le rang de la barre ou la longueur du nom.
   const colonne = (f: number, k: number) =>
     `calc((100% - ${n - 1} * ${ecart}) * ${f.toFixed(4)} + ${k} * ${ecart})`;
-  const aGauche = n > 2 && i >= n - 2;
+  const aGauche = 2 * i + 1 > n;
+  const bord = aGauche ? colonne(i / n, i) : colonne((i + 1) / n, i);
+  const place = aGauche ? `calc(${bord} - 14px)` : `calc(100% - ${bord} - 14px)`;
 
   return (
     <article className="card jv-dashboard-v48" style={{ flex: "7 1 520px" }}>
@@ -1296,10 +1300,9 @@ function Views48Card({
                     className="tip"
                     aria-hidden="true"
                     style={{
-                      left: aGauche
-                        ? `calc(${colonne(i / n, i)} - 14px)`
-                        : `calc(${colonne((i + 1) / n, i)} + 14px)`,
+                      left: aGauche ? `calc(${bord} - 14px)` : `calc(${bord} + 14px)`,
                       transform: aGauche ? "translateX(-100%)" : undefined,
+                      maxWidth: `max(180px, ${place})`,
                       bottom: `clamp(0px, calc(${hs.toFixed(1)}% - 80px), calc(100% - 150px))`,
                     }}
                   >
@@ -1309,19 +1312,21 @@ function Views48Card({
                     </span>
                     <span className="r">
                       <i className="k-sel" />
-                      {tr("nVues", { count: formatNumber(g.vues48, loc) })}
+                      <span>{tr("nVues", { count: formatNumber(g.vues48, loc) })}</span>
                     </span>
                     <span className="r">
                       <i className="k-hi" />
-                      {tr("nPostsAbonnes", {
-                        count: g.posts.length,
-                        abonnes: g.followers === null ? "none" : signed(g.followers, loc),
-                      })}
+                      <span>
+                        {tr("nPostsAbonnes", {
+                          count: g.posts.length,
+                          abonnes: g.followers === null ? "none" : signed(g.followers, loc),
+                        })}
+                      </span>
                     </span>
                     {g.state === "alarm" && (
                       <span className="r">
                         <i className="jv-dashboard-k-neg" />
-                        {tr("compteEnAlarme")}
+                        <span>{tr("compteEnAlarme")}</span>
                       </span>
                     )}
                   </div>
