@@ -3,6 +3,15 @@ import type { MarketVerdict } from "@/lib/market-decision";
 /**
  * Présentation d'un verdict — libellé et couleurs SÉMANTIQUES (jamais l'accent
  * du projet : une couleur de marque ne doit pas se lire « bon » ou « mauvais »).
+ *
+ * Refonte : les couleurs passent par les jetons de la maquette (`--jv-pos`,
+ * `--jv-warn`, `--jv-neg`, gris `--jv-tx*`), donc suivent les thèmes noir et
+ * blanc. Vert, ambre et rouge gardent leur sens ; ce qui n'est ni bon ni
+ * mauvais (surveiller, trop tôt, sans dépense) reste gris.
+ *  - `pill` : classes de l'étiquette `.tg` ;
+ *  - `text` : classe de texte d'un chiffre ;
+ *  - `dot`  : fond d'une pastille ;
+ *  - `stroke` : couleur CSS (jeton) d'un tracé SVG, à poser en `style`.
  */
 export const VERDICT_UI: Record<
   MarketVerdict,
@@ -10,54 +19,72 @@ export const VERDICT_UI: Record<
 > = {
   accelerer: {
     label: "Accélérer",
-    pill: "bg-emerald-50 text-emerald-700",
-    text: "text-emerald-700",
-    dot: "bg-emerald-500",
-    stroke: "#059669",
+    pill: "tg g",
+    text: "pos",
+    dot: "bg-[var(--jv-pos)]",
+    stroke: "var(--jv-pos)",
   },
   reparer: {
     label: "Réparer",
-    pill: "bg-amber-50 text-amber-700",
-    text: "text-amber-700",
-    dot: "bg-amber-500",
-    stroke: "#d97706",
+    pill: "tg a",
+    text: "text-[var(--jv-warn)]",
+    dot: "bg-[var(--jv-warn)]",
+    stroke: "var(--jv-warn)",
   },
   surveiller: {
     label: "Surveiller",
-    pill: "bg-sky-50 text-sky-700",
-    text: "text-sky-700",
-    dot: "bg-sky-500",
-    stroke: "#0284c7",
+    pill: "tg jv-analytics-n",
+    text: "text-[var(--jv-tx)]",
+    dot: "bg-[var(--jv-tx2)]",
+    stroke: "var(--jv-tx2)",
   },
   couper: {
     label: "Couper",
-    pill: "bg-rose-50 text-rose-700",
-    text: "text-rose-700",
-    dot: "bg-rose-500",
-    stroke: "#e11d48",
+    pill: "tg r",
+    text: "neg",
+    dot: "bg-[var(--jv-neg)]",
+    stroke: "var(--jv-neg)",
   },
   trop_tot: {
     label: "Trop tôt",
-    pill: "bg-slate-100 text-slate-600",
-    text: "text-slate-500",
-    dot: "bg-slate-400",
-    stroke: "#94a3b8",
+    pill: "tg jv-analytics-n",
+    text: "text-[var(--jv-tx2)]",
+    dot: "bg-[var(--jv-tx3)]",
+    stroke: "var(--jv-tx3)",
   },
   sans_depense: {
     label: "Sans dépense",
-    pill: "bg-slate-100 text-slate-500",
-    text: "text-slate-400",
-    dot: "bg-slate-300",
-    stroke: "#cbd5e1",
+    pill: "tg jv-analytics-n",
+    text: "dim2",
+    dot: "bg-[var(--jv-tx3)] opacity-50",
+    stroke: "var(--jv-tx3)",
   },
   inconnu: {
     label: "—",
-    pill: "bg-slate-100 text-slate-500",
-    text: "text-slate-400",
-    dot: "bg-slate-300",
-    stroke: "#cbd5e1",
+    pill: "tg jv-analytics-n",
+    text: "dim2",
+    dot: "bg-[var(--jv-tx3)] opacity-50",
+    stroke: "var(--jv-tx3)",
   },
 };
+
+/**
+ * Drapeaux DESSINÉS de la maquette (`.fl.f-xx`, app/admin-jarvia.css et
+ * app/refonte/analytics.css). Un pays hors de cette liste garde son drapeau
+ * emoji : on ne dessine pas un drapeau approximatif.
+ */
+const DRAPEAUX_DESSINES = new Set([
+  "FR", "ES", "MX", "BR", "BE", "DE", "IT", "IE", "NL", "AT", "PL", "RO", "RS",
+  "HR", "CO", "AR", "PE", "CA", "CI", "SN", "ML", "PT", "DZ", "MA", "TN", "CH",
+  "GB", "US", "CL",
+]);
+
+/** Classe `.fl` du drapeau dessiné d'un pays, ou null s'il n'y en a pas. */
+export function classeDrapeau(code: string | null | undefined): string | null {
+  if (!code) return null;
+  const cc = code.trim().toUpperCase();
+  return DRAPEAUX_DESSINES.has(cc) ? `fl f-${cc.toLowerCase()}` : null;
+}
 
 /** « 412 k », « 9,5 k », « 830 » — des vues lisibles d'un coup d'œil. */
 export function compactViews(n: number): string {

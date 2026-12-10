@@ -160,7 +160,7 @@ function FolderEditDialogForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[var(--jv-tx3)]">
           {tr("caracteres", { count: trimmed.length, MAX_NAME_LENGTH: MAX_NAME_LENGTH })}
         </p>
       </div>
@@ -187,10 +187,10 @@ function FolderEditDialogForm({
               aria-label={tr("couleur2", { label: c.label })}
               aria-pressed={color === c.key}
               className={cn(
-                "relative flex aspect-square items-center justify-center rounded-md border-2 transition-all",
+                "relative flex aspect-square items-center justify-center rounded-full border-2 transition-all",
                 color === c.key
-                  ? "border-slate-900 ring-2 ring-slate-300"
-                  : "border-transparent hover:border-slate-300",
+                  ? "border-[var(--jv-tx)]"
+                  : "border-transparent hover:border-[var(--jv-ol-bd)]",
               )}
             >
               <span className={cn("size-6 rounded-full", c.dotClass)} />

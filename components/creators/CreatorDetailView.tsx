@@ -18,17 +18,11 @@ import { formatMoney } from "@/lib/format-rate";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import {
   Select,
   SelectContent,
@@ -44,11 +38,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  ActivityIcon,
   EyeIcon,
   FolderPlusIcon,
   KeyRoundIcon,
+  LinkIcon,
   Loader2Icon,
+  RefreshCwIcon,
   Trash2Icon,
+  WalletIcon,
 } from "lucide-react";
 import {
   CREATOR_KINDS,
@@ -362,140 +360,174 @@ export function CreatorDetailView({
     }
   }
 
-  const badge = creatorStatusBadge(creator.status);
+  // Fuseau : une heure n'a d'autorité que si la personne l'a confirmée. Sinon
+  // la pastille passe en ambre et la provenance reste au survol (la fiche la
+  // détaille en toutes lettres dans le formulaire, plus bas).
+  const zoneConfirmee = zoneInfo?.source === "confirmed";
+  const zoneCourte = zoneInfo?.timezone
+    ? shortZoneLabel(
+        zoneInfo.timezone,
+        zoneLabelKey(zoneInfo.timezone) === null
+          ? undefined
+          : zoneLabelWith(tZone, zoneInfo.timezone),
+      )
+    : null;
 
   return (
-    <div className="space-y-6">
+    <>
       {/* ─── IDENTITÉ ───────────────────────────────────────────────────────
-          L'ordre d'avant ouvrait sur « Mot de passe », puis « Autres projets »,
-          et ne donnait le nom de la personne qu'en troisième. Deux actions rares
-          au-dessus de l'identité : elles sont maintenant dans l'onglet « Accès ».
-          « Voir son espace » — l'action la plus utilisée de cette page — passe en
-          bouton principal. */}
-      <div className="flex flex-wrap items-start gap-4">
-        <CreatorAvatar
-          name={creator.name}
-          avatarUrl={activite?.avatarUrl ?? null}
-          className="size-12"
-          textClassName="text-lg"
-        />
-        <div className="flex min-w-0 grow basis-56 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-              {creator.name}
-            </h1>
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold",
-                badge.className,
-              )}
-            >
-              {tStatus(badge.key)}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-0.5 text-xs font-semibold text-slate-600">
-              {tKind(kind)}
-            </span>
-          </div>
-          {/* Ligne d'état : ce qu'on veut savoir AVANT d'ouvrir un onglet. Le
-              fuseau y figure parce qu'il décide de la date de ses checks de
-              warmup, et sa PROVENANCE avec lui — « à confirmer » en ambre. */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+          Le nom en titre de page, l'adresse et l'ancienneté en ligne de
+          contexte. « Voir son espace » — l'action la plus utilisée de cette
+          page — vit sur la carte d'identité, comme le « Ouvrir » de la
+          maquette. Les actions rares (mot de passe, autres projets) sont dans
+          l'onglet « Accès ». */}
+      <AdminPageHeader
+        title={creator.name}
+        subtitle={
+          <span className="jv-createurs-sub">
             <span>{creator.email}</span>
-            <span className="text-slate-300">·</span>
-            <span>{LOCALE_LABELS[locale]}</span>
-            <span className="text-slate-300">·</span>
-            {zoneInfo?.timezone ? (
-              <span
-                className={cn(zoneInfo.source === "confirmed" ? "" : "text-amber-700")}
-                title={
-                  zoneInfo.source === "confirmed"
-                    ? zoneInfo.timezone + ` ${tA("confirmeParElle2")}`
-                    : zoneInfo.timezone + ` ${tA("aConfirmer")}`
-                }
-              >
-                {shortZoneLabel(
-                  zoneInfo.timezone,
-                  zoneLabelKey(zoneInfo.timezone) === null
-                    ? undefined
-                    : zoneLabelWith(tZone, zoneInfo.timezone),
-                )}
-                {heureLocale ? tA("heureChezElle", { heure: heureLocale }) : ""}
-              </span>
-            ) : (
-              <span className="text-amber-700">{tA("fuseauNonRenseigne")}</span>
-            )}
-            <span className="text-slate-300">·</span>
+            <span className="sep">·</span>
             <span>{tA("ajouteLe", { date: formatDateFr(creator.createdAt, loc) })}</span>
+          </span>
+        }
+      />
+
+      <section className="row">
+        <article className="mesh jv-createurs-hero">
+          <svg className="grain" aria-hidden="true">
+            <filter id="jvCreateurGrain">
+              <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves={3} stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+            <rect width="100%" height="100%" filter="url(#jvCreateurGrain)" />
+          </svg>
+          <div className="mh">
+            <span className="mic jv-createurs-face">
+              <CreatorAvatar
+                name={creator.name}
+                avatarUrl={activite?.avatarUrl ?? null}
+                className="size-full bg-transparent text-current"
+              />
+            </span>
+            <div className="min-w-0">
+              <h2>{tStatus(creatorStatusBadge(creator.status).key)}</h2>
+              <p>
+                {tKind(kind)} · {LOCALE_LABELS[locale]}
+                {heureLocale ? tA("heureChezElle", { heure: heureLocale }) : ""}
+              </p>
+            </div>
           </div>
-        </div>
-        {/* Voir l'espace du créateur tel qu'il le voit, en LECTURE SEULE (scopé
-            projet, vérifié serveur). N'agit jamais en son nom.
+          <div className="mb">
+            {/* Ligne d'état : l'heure qu'il est CHEZ LUI. Le fuseau décide de
+                la date de ses checks de warmup — sa PROVENANCE l'accompagne,
+                en ambre tant qu'il ne l'a pas confirmé. */}
+            <div>
+              <div className="mbig">
+                {heureLocale ?? "—"}
+                {zoneCourte && <em>{zoneCourte}</em>}
+              </div>
+              <div className="jv-createurs-tags mt-2.5">
+                {zoneInfo?.timezone ? (
+                  <span
+                    className={cn("mchip", !zoneConfirmee && "w")}
+                    title={
+                      zoneConfirmee
+                        ? zoneInfo.timezone + ` ${tA("confirmeParElle2")}`
+                        : zoneInfo.timezone + ` ${tA("aConfirmer")}`
+                    }
+                  >
+                    {zoneConfirmee ? tA("heureLocale") : tA("fuseauAConfirmer")}
+                  </span>
+                ) : (
+                  <span className="mchip w">{tA("fuseauNonRenseigne")}</span>
+                )}
+              </div>
+            </div>
+            {/* Voir l'espace du créateur tel qu'il le voit, en LECTURE SEULE
+                (scopé projet, vérifié serveur). N'agit jamais en son nom.
 
-            Affiché à qui peut l'ouvrir : `creators.read`, le MÊME bloc que la
-            garde serveur (`requireCreatorObservable`). Avant le 12/09/2026 la
-            garde lisait le RÔLE et le bouton n'avait aucune condition — une
-            manageuse cliquait et tombait sur un refus. Les écrans de GAINS de
-            l'espace observé restent, eux, derrière `payments.manage`. */}
-        {peutObserver && (
-          <Link
-            href={viewAsBase(projectSlug, creator._id)}
-            className={cn(buttonVariants(), "shrink-0")}
-            data-testid="view-as-creator"
-          >
-            <EyeIcon className="mr-2 size-4" />
-            {tA("voirSonEspace")}
-          </Link>
-        )}
-      </div>
+                Affiché à qui peut l'ouvrir : `creators.read`, le MÊME bloc que
+                la garde serveur (`requireCreatorObservable`). Avant le
+                12/09/2026 la garde lisait le RÔLE et le bouton n'avait aucune
+                condition — une manageuse cliquait et tombait sur un refus. Les
+                écrans de GAINS de l'espace observé restent, eux, derrière
+                `payments.manage`. */}
+            {peutObserver && (
+              <Link
+                href={viewAsBase(projectSlug, creator._id)}
+                className="wp"
+                data-testid="view-as-creator"
+              >
+                <EyeIcon aria-hidden className="size-[18px]" />
+                {tA("voirSonEspace")}
+              </Link>
+            )}
+          </div>
+        </article>
 
-      {/* ─── CE QU'ELLE FAIT ────────────────────────────────────────────────
-          La fiche ne disait rien du travail de la personne : c'était un
-          formulaire de réglages. Ces chiffres viennent de `getCreatorActivity`
-          (comptes, publications, dernier post) et de `getCreatorCurrentCycle`
-          (gains du cycle, sous `payments.manage`). */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4">
-        <Chiffre
-          libelle={tA("comptes")}
-          valeur={stats === undefined ? null : String(stats.comptes)}
-        />
-        <Chiffre
-          libelle={tA("publications")}
-          valeur={stats === undefined ? null : String(stats.publications)}
-        />
-        <Chiffre
-          libelle={tA("dernierPost")}
-          valeur={
-            stats === undefined
-              ? null
-              : stats.lastPostAt === null
-                ? "—"
-                : formatDateFr(stats.lastPostAt, loc)
-          }
-          detail={stats?.lastPostAt === null ? tA("jamaisPublie") : undefined}
-        />
-        {peutVoirGains && (
-          <Chiffre
-            libelle={tA("cycleEnCours")}
-            valeur={
-              cycle === undefined
-                ? null
-                : cycle === null
-                  ? "—"
-                  : formatMoney(cycle.totalDue, cycle.currency ?? payCurrency, loc)
-            }
-            detail={
-              cycle
-                ? formatDateFr(cycle.cycleStart, loc) + " → " + formatDateFr(cycle.cycleEnd, loc)
-                : cycle === null
-                  ? tA("aucunCycle")
-                  : undefined
-            }
-          />
-        )}
-      </div>
+        {/* ─── CE QU'IL FAIT ────────────────────────────────────────────────
+            Ces chiffres viennent de `getCreatorActivity` (comptes,
+            publications, dernier post) et de `getCreatorCurrentCycle` (gains
+            du cycle, sous `payments.manage`) : le montant du cycle domine
+            quand on a le droit de le voir. `null` = encore en chargement : un
+            gabarit gris plutôt qu'un zéro, qui se lirait comme une réponse. */}
+        <article className="card jv-createurs-stats">
+          <div className="ch">
+            <span className="cti">
+              {peutVoirGains ? (
+                <WalletIcon className="i" aria-hidden />
+              ) : (
+                <ActivityIcon className="i" aria-hidden />
+              )}
+              {peutVoirGains ? tA("cycleEnCours") : tA("activite")}
+            </span>
+          </div>
+          {peutVoirGains && (
+            <div className="kl">
+              {cycle === undefined ? (
+                <Skeleton className="h-14 w-56 rounded-2xl" />
+              ) : (
+                <span className="big">
+                  {cycle === null
+                    ? "—"
+                    : formatMoney(cycle.totalDue, cycle.currency ?? payCurrency, loc)}
+                </span>
+              )}
+              {cycle !== undefined && (
+                <span className="mut">
+                  {cycle
+                    ? formatDateFr(cycle.cycleStart, loc) + " → " + formatDateFr(cycle.cycleEnd, loc)
+                    : tA("aucunCycle")}
+                </span>
+              )}
+            </div>
+          )}
+          <div className="tiles">
+            <Chiffre
+              libelle={tA("comptes")}
+              valeur={stats === undefined ? null : String(stats.comptes)}
+            />
+            <Chiffre
+              libelle={tA("publications")}
+              valeur={stats === undefined ? null : String(stats.publications)}
+            />
+            <Chiffre
+              libelle={tA("dernierPost")}
+              valeur={
+                stats === undefined
+                  ? null
+                  : stats.lastPostAt === null
+                    ? "—"
+                    : formatDateFr(stats.lastPostAt, loc)
+              }
+              detail={stats?.lastPostAt === null ? tA("jamaisPublie") : undefined}
+            />
+          </div>
+        </article>
+      </section>
 
-      <Tabs defaultValue="profil">
-        <TabsList variant="line" className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+      <Tabs defaultValue="profil" className="jv-createurs-tabs">
+        <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
           <TabsTrigger value="profil">{tA("profil")}</TabsTrigger>
           <TabsTrigger value="activite">{tA("activite")}</TabsTrigger>
           {canEditPayTerms && (
@@ -505,344 +537,312 @@ export function CreatorDetailView({
         </TabsList>
 
         {/* ── PROFIL ──────────────────────────────────────────────────────
-            Colonne PLAFONNÉE : sur un écran large, le champ « Nom » faisait
-            plus de 850 px pour une valeur de treize caractères. */}
-        <TabsContent value="profil" className="mt-6 space-y-6">
-          <div className="max-w-3xl space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{tA("informations")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="name">{tA("nom")}</Label>
+            Deux colonnes : l'identité et ses notes à gauche, les réglages de
+            flux (population, validation, @ à créer) à droite. Un seul
+            « Enregistrer » pour les deux, sous la grille. */}
+        <TabsContent value="profil" className="flex flex-col gap-4">
+          <div className="row">
+            <div className="jv-createurs-col jv-createurs-c1">
+              <section className="card">
+                <div className="ch">
+                  <h2 className="cti">{tA("informations")}</h2>
+                </div>
+                <div className="jv-createurs-form">
+                  <div className="jv-createurs-f">
+                    <Label htmlFor="name">{tA("nom")}</Label>
+                    <Input
+                      id="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+                  <div className="jv-createurs-f">
+                    <Label htmlFor="email">{tA("email")}</Label>
+                    <Input id="email" value={creator.email} readOnly disabled />
+                  </div>
+                  <div className="jv-createurs-f">
+                    <Label htmlFor="phone">{tA("telephone")}</Label>
+                    <Input
+                      id="phone"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+                  <div className="jv-createurs-f">
+                    <Label htmlFor="status">{tA("statut")}</Label>
+                    <Select
+                      value={status}
+                      onValueChange={(v) => v && setStatus(v as CreatorStatus)}
+                    >
+                      <SelectTrigger id="status" className="w-full" aria-label={tA("statut")}>
+                        <SelectValue>
+                          {tStatus(creatorStatusBadge(status).key)}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CREATOR_STATUS_ORDER.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {tStatus(creatorStatusBadge(s).key)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {/*
+                      Dit l'automatisme AVANT qu'il se produise : sans cette ligne,
+                      un statut qu'on vient de poser à la main change tout seul
+                      quelques minutes plus tard, et rien à l'écran ne dit pourquoi.
+                      Affichée seulement en onboarding — c'est le seul statut que
+                      la validation d'un compte fait bouger.
+                    */}
+                    {status === "onboarding" && (
+                      <p className="jv-createurs-help">
+                        {tA("passeEnActifAutomatiquementDes")}
+                      </p>
+                    )}
+                  </div>
+                  {/*
+                    Langue de la fiche — le FILET quand une invitation est partie dans
+                    la mauvaise langue. `updateCreator` acceptait déjà l'argument ;
+                    aucun formulaire ne l'exposait, si bien qu'un créateur invité en
+                    français par erreur ne pouvait être corrigé que par lui-même.
+
+                    Elle sert AVANT que le compte existe (l'e-mail d'invitation part
+                    quand `creators.userId` est encore undefined). Une fois le compte
+                    créé, la changer ici change AUSSI la langue de son espace
+                    (`updateCreator` réécrit `users.locale`). Le champ part de la
+                    langue réellement servie (`getCreator`), si bien qu'enregistrer
+                    un autre champ ne touche pas la langue qu'elle s'est choisie.
+                  */}
+                  <div className="jv-createurs-f">
+                    <Label htmlFor="creator-locale">{tA("langue")}</Label>
+                    <Select
+                      value={locale}
+                      onValueChange={(v) => v && setLocale(v as Locale)}
+                    >
+                      <SelectTrigger id="creator-locale" className="w-full" aria-label={tA("langue")}>
+                        <SelectValue>{LOCALE_LABELS[locale]}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {LOCALES.map((l) => (
+                          <SelectItem key={l} value={l}>
+                            {LOCALE_LABELS[l]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="jv-createurs-help">{tA("langueDesEMailsDe")}</p>
+                  </div>
+                  {/*
+                    FUSEAU HORAIRE — « quel jour est-il pour elle ? ».
+
+                    Ce champ ne décore pas : il décide de la date des checks de warmup,
+                    donc du compteur de jours manqués. Avant lui, tout tournait sur la
+                    journée UTC et une créatrice qui cochait à 21 h à New York perdait
+                    un jour de chauffe (cf docs/diagnostic-fuseaux.md).
+
+                    La PROVENANCE est affichée à côté de la valeur, exprès : dans six
+                    mois, il faut pouvoir lire une fiche et savoir si America/New_York
+                    est un FAIT (elle l'a confirmé) ou une SUPPOSITION (déduit du pays
+                    de ses comptes). « à confirmer » tant que ce n'est pas elle.
+                  */}
+                  <div className="jv-createurs-f">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Label htmlFor="creator-timezone">{tA("fuseauHoraire")}</Label>
+                      {zoneInfo && zoneInfo.timezone !== null && (
+                        <span className={cn("tg", zoneConfirmee ? "g" : "a")}>
+                          {zoneInfo.source === "confirmed"
+                            ? tA("confirmeParElle")
+                            : zoneInfo.source === "admin"
+                              ? tA("saisiAConfirmer")
+                              : zoneInfo.stored
+                                ? tA("deduitPuisFigeAConfirmer")
+                                : tA("deduitDuPaysAConfirmer")}
+                        </span>
+                      )}
+                      {zoneInfo && zoneInfo.timezone === null && (
+                        <span className="tg jv-createurs-tn">{tA("aDefinir")}</span>
+                      )}
+                    </div>
+                    <TimezonePicker
+                      id="creator-timezone"
+                      value={timezone === "" ? TZ_NONE : timezone}
+                      onChange={(v) => setTimezone(v === TZ_NONE ? "" : v)}
+                    />
+                    <p className="jv-createurs-help">
+                      {tA("sertDeReferenceAuxDates")}
+                      {/*
+                        DEUX états très différents sous le même mot « déduit », et
+                        l'admin doit savoir lequel : une valeur FIGÉE ne se corrigera
+                        plus toute seule, il faut agir. Sans cette distinction, une
+                        fiche gelée sur un mauvais fuseau ressemble à une fiche en
+                        attente, et personne n'y touche jamais.
+                      */}
+                      {zoneInfo?.stored && zoneInfo.source === "inferred" && (
+                        <>
+                          {" "}
+                          <strong>{zoneInfo.timezone}</strong>{" "}{tA("aEteDeduitDuPays")}{" "}<strong>{tA("fige")}</strong>{" "}{tA("aSonPremierCheckDe")}
+                        </>
+                      )}
+                      {zoneInfo?.timezone && !zoneInfo.stored && (
+                        <>
+                          {" "}{tA("enAttendant")}{" "}<strong>{zoneInfo.timezone}</strong>{" "}{tA("estDeduitDuPaysDe")}
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <section className="card">
+                <div className="ch">
+                  <h2 className="cti">{tA("attributionSnytchCo")}</h2>
+                </div>
+                <div className="jv-createurs-f">
+                  <Label htmlFor="ref-slug">{tA("refDuCheminCourt")}</Label>
                   <Input
-                    id="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    id="ref-slug"
+                    maxLength={64}
+                    placeholder={tA("refPlaceholder")}
+                    value={refSlug}
+                    onChange={(e) => setRefSlug(e.target.value)}
                   />
+                  <p className="jv-createurs-help">{tA("laCleDAttributionDes")}</p>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="email">{tA("email")}</Label>
-                  <Input id="email" value={creator.email} readOnly disabled />
+              </section>
+
+              <section className="card">
+                <div className="ch">
+                  <h2 className="cti">{tA("notesAdmin")}</h2>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="phone">{tA("telephone")}</Label>
-                  <Input
-                    id="phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
+                <Textarea
+                  value={adminNotes}
+                  onChange={(e) => setAdminNotes(e.target.value)}
+                  rows={4}
+                  placeholder={tA("notesInternesNonVisiblesPar")}
+                />
+              </section>
+            </div>
+
+            <div className="jv-createurs-col jv-createurs-c2">
+              <section className="card">
+                <div className="ch">
+                  <h2 className="cti">{tA("population")}</h2>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="status">{tA("statut")}</Label>
+                <p className="jv-createurs-desc">{tA("corrigeUneInvitationFaiteAvec")}</p>
+                <div className="jv-createurs-f">
+                  <Label htmlFor="population">{tA("population")}</Label>
                   <Select
-                    value={status}
-                    onValueChange={(v) => v && setStatus(v as CreatorStatus)}
+                    value={population}
+                    onValueChange={(v) => v && setPopulation(v)}
                   >
-                    <SelectTrigger id="status" aria-label={tA("statut")}>
-                      <SelectValue>
-                        {tStatus(creatorStatusBadge(status).key)}
-                      </SelectValue>
+                    <SelectTrigger id="population" className="w-full" aria-label={tA("population")}>
+                      <SelectValue>{tKind(population as CreatorKind)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {CREATOR_STATUS_ORDER.map((s) => (
-                        <SelectItem key={s} value={s}>
-                          {tStatus(creatorStatusBadge(s).key)}
+                      {CREATOR_KINDS.map((k) => (
+                        <SelectItem key={k} value={k}>
+                          {tKind(k)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  {/*
-                    Dit l'automatisme AVANT qu'il se produise : sans cette ligne,
-                    un statut qu'on vient de poser à la main change tout seul
-                    quelques minutes plus tard, et rien à l'écran ne dit pourquoi.
-                    Affichée seulement en onboarding — c'est le seul statut que
-                    la validation d'un compte fait bouger.
-                  */}
-                  {status === "onboarding" && (
-                    <p className="text-xs text-muted-foreground">
-                      {tA("passeEnActifAutomatiquementDes")}
+                  {population !== kind && (
+                    <p className="jv-createurs-help w">
+                      {tA("changeraAussiLEspaceAuquel")}
                     </p>
                   )}
                 </div>
-                {/*
-                  Langue de la fiche — le FILET quand une invitation est partie dans
-                  la mauvaise langue. `updateCreator` acceptait déjà l'argument ;
-                  aucun formulaire ne l'exposait, si bien qu'un créateur invité en
-                  français par erreur ne pouvait être corrigé que par lui-même.
+              </section>
 
-                  Elle sert AVANT que le compte existe (l'e-mail d'invitation part
-                  quand `creators.userId` est encore undefined). Une fois le compte
-                  créé, la changer ici change AUSSI la langue de son espace
-                  (`updateCreator` réécrit `users.locale`). Le champ part de la
-                  langue réellement servie (`getCreator`), si bien qu'enregistrer
-                  un autre champ ne touche pas la langue qu'elle s'est choisie.
-                */}
-                <div className="space-y-1.5">
-                  <Label htmlFor="creator-locale">{tA("langue")}</Label>
-                  <Select
-                    value={locale}
-                    onValueChange={(v) => v && setLocale(v as Locale)}
-                  >
-                    <SelectTrigger id="creator-locale" aria-label={tA("langue")}>
-                      <SelectValue>{LOCALE_LABELS[locale]}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {LOCALES.map((l) => (
-                        <SelectItem key={l} value={l}>
-                          {LOCALE_LABELS[l]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-slate-500">
-                    {tA("langueDesEMailsDe")}
-                  </p>
-                </div>
-                {/*
-                  FUSEAU HORAIRE — « quel jour est-il pour elle ? ».
-              
-                  Ce champ ne décore pas : il décide de la date des checks de warmup,
-                  donc du compteur de jours manqués. Avant lui, tout tournait sur la
-                  journée UTC et une créatrice qui cochait à 21 h à New York perdait
-                  un jour de chauffe (cf docs/diagnostic-fuseaux.md).
+              {/* Publier sans validation : flux partenaire, et réservé à qui peut
+                  valider (le serveur garde `review.manage` de toute façon). */}
+              {kind === "partner" && peutGererValidation && (
+                <VideoReviewSkipCard
+                  creatorId={creator._id}
+                  enabled={creator.skipVideoReview}
+                />
+              )}
 
-                  La PROVENANCE est affichée à côté de la valeur, exprès : dans six
-                  mois, il faut pouvoir lire une fiche et savoir si America/New_York
-                  est un FAIT (elle l'a confirmé) ou une SUPPOSITION (déduit du pays
-                  de ses comptes). « à confirmer » tant que ce n'est pas elle.
-                */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <Label htmlFor="creator-timezone">{tA("fuseauHoraire")}</Label>
-                    {zoneInfo && zoneInfo.timezone !== null && (
-                      <span
-                        className={
-                          zoneInfo.source === "confirmed"
-                            ? "rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
-                            : "rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700"
-                        }
-                      >
-                        {zoneInfo.source === "confirmed"
-                          ? tA("confirmeParElle")
-                          : zoneInfo.source === "admin"
-                            ? tA("saisiAConfirmer")
-                            : zoneInfo.stored
-                              ? tA("deduitPuisFigeAConfirmer")
-                              : tA("deduitDuPaysAConfirmer")}
-                      </span>
-                    )}
-                    {zoneInfo && zoneInfo.timezone === null && (
-                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                        {tA("aDefinir")}
-                      </span>
-                    )}
+              {/*
+                BLOCS PARTENAIRE. Les @ à créer et la grille de paliers relèvent du flux
+                partenaire : un talent ne crée aucun compte, un clippeur est payé au clip.
+                Les afficher chez eux donnait des champs qui ne servent à rien et qui
+                laissent croire qu'ils comptent.
+              */}
+              {kind === "partner" && (
+                <section className="card">
+                  <div className="ch">
+                    <h2 className="cti">{tA("aCreerParReseau")}</h2>
                   </div>
-                  <TimezonePicker
-                    id="creator-timezone"
-                    value={timezone === "" ? TZ_NONE : timezone}
-                    onChange={(v) => setTimezone(v === TZ_NONE ? "" : v)}
-                  />
-                  <p className="text-xs text-slate-500">
-                    {tA("sertDeReferenceAuxDates")}
-                    {/*
-                      DEUX états très différents sous le même mot « déduit », et
-                      l'admin doit savoir lequel : une valeur FIGÉE ne se corrigera
-                      plus toute seule, il faut agir. Sans cette distinction, une
-                      fiche gelée sur un mauvais fuseau ressemble à une fiche en
-                      attente, et personne n'y touche jamais.
-                    */}
-                    {zoneInfo?.stored && zoneInfo.source === "inferred" && (
-                      <>
-                        {" "}
-                        <strong>{zoneInfo.timezone}</strong>{" "}{tA("aEteDeduitDuPays")}{" "}<strong>{tA("fige")}</strong>{" "}{tA("aSonPremierCheckDe")}
-                      </>
-                    )}
-                    {zoneInfo?.timezone && !zoneInfo.stored && (
-                      <>
-                        {" "}{tA("enAttendant")}{" "}<strong>{zoneInfo.timezone}</strong>{" "}{tA("estDeduitDuPaysDe")}
-                      </>
-                    )}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{tA("population")}</CardTitle>
-              <CardDescription>
-                {tA("corrigeUneInvitationFaiteAvec")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="max-w-xs space-y-1.5">
-                <Label htmlFor="population">{tA("population")}</Label>
-                <Select
-                  value={population}
-                  onValueChange={(v) => v && setPopulation(v)}
-                >
-                  <SelectTrigger id="population" aria-label={tA("population")}>
-                    <SelectValue>{tKind(population as CreatorKind)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CREATOR_KINDS.map((k) => (
-                      <SelectItem key={k} value={k}>
-                        {tKind(k)}
-                      </SelectItem>
+                  <p className="jv-createurs-desc">{tA("leOuLesQueCe")}</p>
+                  <div className="jv-createurs-form">
+                    {(
+                      [
+                        ["handle-tiktok", tA("tiktokACreer"), handleTiktok, setHandleTiktok],
+                        ["handle-youtube", tA("youtubeACreer"), handleYoutube, setHandleYoutube],
+                        ["handle-instagram", tA("instagramACreer"), handleInstagram, setHandleInstagram],
+                        ["handle-facebook", tA("facebookACreer"), handleFacebook, setHandleFacebook],
+                        ["handle-snapchat", tA("snapchatACreer"), handleSnapchat, setHandleSnapchat],
+                      ] as const
+                    ).map(([id, libelle, valeur, poser]) => (
+                      <div key={id} className="jv-createurs-f">
+                        <Label htmlFor={id}>{libelle}</Label>
+                        <Input
+                          id={id}
+                          maxLength={64}
+                          placeholder="@…"
+                          value={valeur}
+                          onChange={(e) => poser(e.target.value)}
+                        />
+                      </div>
                     ))}
-                  </SelectContent>
-                </Select>
-                {population !== kind && (
-                  <p className="text-xs text-amber-700">
-                    {tA("changeraAussiLEspaceAuquel")}
+                  </div>
+                </section>
+              )}
+
+              {/* Zone de danger — suppression définitive (cascade opérationnelle,
+                  historique conservé sous le nom du créateur). */}
+              {peutSupprimer && (
+                <section className="card jv-createurs-danger">
+                  <div className="ch">
+                    <h2 className="cti">{tA("zoneDeDanger")}</h2>
+                  </div>
+                  <p className="jv-createurs-desc">
+                    {tA("supprimeDefinitivementCeCreateurSes")}
                   </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-          {/* Publier sans validation : flux partenaire, et réservé à qui peut
-              valider (le serveur garde `review.manage` de toute façon). */}
-          {kind === "partner" && peutGererValidation && (
-            <VideoReviewSkipCard
-              creatorId={creator._id}
-              enabled={creator.skipVideoReview}
-            />
-          )}
-          {/*
-            BLOCS PARTENAIRE. Les @ à créer et la grille de paliers relèvent du flux
-            partenaire : un talent ne crée aucun compte, un clippeur est payé au clip.
-            Les afficher chez eux donnait des champs qui ne servent à rien et qui
-            laissent croire qu'ils comptent.
-          */}
-          {kind === "partner" && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{tA("aCreerParReseau")}</CardTitle>
-              <CardDescription>
-                {tA("leOuLesQueCe")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="handle-tiktok">{tA("tiktokACreer")}</Label>
-                <Input
-                  id="handle-tiktok"
-                  maxLength={64}
-                  placeholder="@…"
-                  value={handleTiktok}
-                  onChange={(e) => setHandleTiktok(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="handle-youtube">{tA("youtubeACreer")}</Label>
-                <Input
-                  id="handle-youtube"
-                  maxLength={64}
-                  placeholder="@…"
-                  value={handleYoutube}
-                  onChange={(e) => setHandleYoutube(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="handle-instagram">{tA("instagramACreer")}</Label>
-                <Input
-                  id="handle-instagram"
-                  maxLength={64}
-                  placeholder="@…"
-                  value={handleInstagram}
-                  onChange={(e) => setHandleInstagram(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="handle-facebook">{tA("facebookACreer")}</Label>
-                <Input
-                  id="handle-facebook"
-                  maxLength={64}
-                  placeholder="@…"
-                  value={handleFacebook}
-                  onChange={(e) => setHandleFacebook(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="handle-snapchat">{tA("snapchatACreer")}</Label>
-                <Input
-                  id="handle-snapchat"
-                  maxLength={64}
-                  placeholder="@…"
-                  value={handleSnapchat}
-                  onChange={(e) => setHandleSnapchat(e.target.value)}
-                />
-              </div>
-            </CardContent>
-          </Card>
-          )}
-          <Card>
-            <CardHeader>
-              <CardTitle>{tA("attributionSnytchCo")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1.5">
-              <Label htmlFor="ref-slug">{tA("refDuCheminCourt")}</Label>
-              <Input
-                id="ref-slug"
-                maxLength={64}
-                placeholder={tA("refPlaceholder")}
-                value={refSlug}
-                onChange={(e) => setRefSlug(e.target.value)}
-              />
-              <p className="text-xs text-slate-400">
-                {tA("laCleDAttributionDes")}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{tA("notesAdmin")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Textarea
-                value={adminNotes}
-                onChange={(e) => setAdminNotes(e.target.value)}
-                rows={4}
-                placeholder={tA("notesInternesNonVisiblesPar")}
-              />
-            </CardContent>
-          </Card>
-          <div className="flex justify-end">
-            <Button onClick={handleSave} disabled={saving}>
-              {saving && <Loader2Icon className="mr-2 size-4 animate-spin" />}
-              {tA("enregistrer")}
-            </Button>
-          </div>
+                  <div>
+                    <button
+                      type="button"
+                      className="ol jv-createurs-neg"
+                      onClick={() => setDeleteOpen(true)}
+                    >
+                      <Trash2Icon aria-hidden />
+                      {tA("supprimerLeCreateur")}
+                    </button>
+                  </div>
+                </section>
+              )}
+            </div>
           </div>
 
-        {/* Zone de danger — suppression définitive (cascade opérationnelle,
-            historique conservé sous le nom du créateur). */}
-        {peutSupprimer && (
-        <Card className="border-rose-200">
-          <CardHeader>
-            <CardTitle className="text-rose-700">{tA("zoneDeDanger")}</CardTitle>
-            <CardDescription>
-              {tA("supprimeDefinitivementCeCreateurSes")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2Icon className="mr-2 size-4" />
-              {tA("supprimerLeCreateur")}
-            </Button>
-          </CardContent>
-        </Card>
-        )}
+          <div className="jv-createurs-save">
+            <button
+              type="button"
+              className="wp pp"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
+              {tA("enregistrer")}
+            </button>
+          </div>
         </TabsContent>
 
         {/* ── ACTIVITÉ ────────────────────────────────────────────────────
             Ses comptes, sous son nom. Les deux cartes « Bientôt disponible »
             (Assignments, Paiements) sont retirées : l'en-tête chiffré ci-dessus
             répond à ce qu'elles promettaient depuis des mois. */}
-        <TabsContent value="activite" className="mt-6 space-y-6">
+        <TabsContent value="activite" className="flex flex-col gap-4">
           <CreatorComptesSection creatorId={creator._id} />
         </TabsContent>
 
@@ -851,187 +851,185 @@ export function CreatorDetailView({
             sa propre query serveur. Sans le droit, il n'existe pas — plutôt
             qu'une carte manquante au milieu d'une pile. */}
         {canEditPayTerms && (
-          <TabsContent value="remuneration" className="mt-6 space-y-6">
-            <div className="max-w-3xl space-y-6">
-            {canEditPayTerms && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{tA("moyenDePaiement")}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="paymentMethod">{tA("methode")}</Label>
-                    <Select
-                      value={paymentMethod}
-                      onValueChange={(v) => v && setPaymentMethod(v)}
-                    >
-                      <SelectTrigger id="paymentMethod" aria-label={tA("methodeDePaiement")}>
-                        <SelectValue>
-                          {paymentMethod === NONE
-                            ? tA("nonDefini")
-                            : tPayment(PAYMENT_METHOD_KEYS[paymentMethod])}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NONE}>{tA("nonDefini")}</SelectItem>
-                        {PAYMENT_METHODS.map((m) => (
-                          <SelectItem key={m} value={m}>
-                            {tPayment(PAYMENT_METHOD_KEYS[m])}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+          <TabsContent value="remuneration" className="flex flex-col gap-4">
+            <div className="row">
+              <div className="jv-createurs-col jv-createurs-c1">
+                <section className="card">
+                  <div className="ch">
+                    <h2 className="cti">{tA("moyenDePaiement")}</h2>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="paymentDetails">{tA("coordonnees")}</Label>
-                    <Input
-                      id="paymentDetails"
-                      placeholder={tA("ibanEmailPaypalAdresseUsdt")}
-                      value={paymentDetails}
-                      onChange={(e) => setPaymentDetails(e.target.value)}
-                    />
-                  </div>
-                </div>
-                {/*
-                  TARIF — par personne, donc ici, à côté de la façon dont ON LA PAIE.
-                  Un seul champ, celui de sa population : un partenaire n'en a aucun
-                  (il est au fixe/CPM/paliers, réglés par une grille de pricing).
-                */}
-                {(kind === "clipper" || kind === "talent") && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="tarif">
-                        {kind === "clipper"
-                          ? tA("tarifParClip")
-                          : tA("forfaitMensuel")}
-                      </Label>
-                      <Input
-                        id="tarif"
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        inputMode="decimal"
-                        placeholder={tA("nonDefini")}
-                        value={tarif}
-                        onChange={(e) => setTarif(e.target.value)}
-                      />
-                      {/* La RÈGLE, écrite là où on règle le montant — pour pouvoir la
-                          montrer à quelqu'un qui la conteste, sans avoir à retrouver
-                          une conversation. Elle est vraie contre le moteur : les mois
-                          dus se calculent dans convex/talentRetainer.monthsDue. */}
-                      <p className="text-xs text-slate-500">
-                        {kind === "clipper"
-                          ? tA("figeSurChaqueClipAu")
-                          : tA("forfaitMensuelMoisDEntree")}
-                      </p>
+                  <div className="jv-createurs-form">
+                    <div className="jv-createurs-f">
+                      <Label htmlFor="paymentMethod">{tA("methode")}</Label>
+                      <Select
+                        value={paymentMethod}
+                        onValueChange={(v) => v && setPaymentMethod(v)}
+                      >
+                        <SelectTrigger id="paymentMethod" className="w-full" aria-label={tA("methodeDePaiement")}>
+                          <SelectValue>
+                            {paymentMethod === NONE
+                              ? tA("nonDefini")
+                              : tPayment(PAYMENT_METHOD_KEYS[paymentMethod])}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NONE}>{tA("nonDefini")}</SelectItem>
+                          {PAYMENT_METHODS.map((m) => (
+                            <SelectItem key={m} value={m}>
+                              {tPayment(PAYMENT_METHOD_KEYS[m])}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
+                    <div className="jv-createurs-f">
+                      <Label htmlFor="paymentDetails">{tA("coordonnees")}</Label>
+                      <Input
+                        id="paymentDetails"
+                        placeholder={tA("ibanEmailPaypalAdresseUsdt")}
+                        value={paymentDetails}
+                        onChange={(e) => setPaymentDetails(e.target.value)}
+                      />
+                    </div>
+                    {/*
+                      TARIF — par personne, donc ici, à côté de la façon dont ON LA PAIE.
+                      Un seul champ, celui de sa population : un partenaire n'en a aucun
+                      (il est au fixe/CPM/paliers, réglés par une grille de pricing).
+                    */}
+                    {(kind === "clipper" || kind === "talent") && (
+                      <div className="jv-createurs-f">
+                        <Label htmlFor="tarif">
+                          {kind === "clipper"
+                            ? tA("tarifParClip")
+                            : tA("forfaitMensuel")}
+                        </Label>
+                        <Input
+                          id="tarif"
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          inputMode="decimal"
+                          placeholder={tA("nonDefini")}
+                          value={tarif}
+                          onChange={(e) => setTarif(e.target.value)}
+                        />
+                        {/* La RÈGLE, écrite là où on règle le montant — pour pouvoir la
+                            montrer à quelqu'un qui la conteste, sans avoir à retrouver
+                            une conversation. Elle est vraie contre le moteur : les mois
+                            dus se calculent dans convex/talentRetainer.monthsDue. */}
+                        <p className="jv-createurs-help">
+                          {kind === "clipper"
+                            ? tA("figeSurChaqueClipAu")
+                            : tA("forfaitMensuelMoisDEntree")}
+                        </p>
+                      </div>
+                    )}
                   </div>
+                </section>
+                {kind === "partner" && peutLireBaremesGrille && (
+                  <BonusGridSection
+                    creatorId={creator._id}
+                    current={payTerms?.bonusPricingId ?? null}
+                    currency={payCurrency}
+                  />
                 )}
-              </CardContent>
-            </Card>
-            )}
-            {/* P5 — Comptes du créateur (alimenté). Assignments / Paiements restent
-                des emplacements réservés (chantiers suivants). */}
-            {kind === "partner" && canEditPayTerms && peutLireBaremesGrille && (
-              <BonusGridSection
-                creatorId={creator._id}
-                current={payTerms?.bonusPricingId ?? null}
-                currency={payCurrency}
-              />
-            )}
-            {/* Le contrat signé — rangé avec les conditions, pas avec l'identité :
-                il énonce le tarif négocié, il relève donc du même droit
-                (`creators.pay_terms`) que le reste de cet onglet. Toutes
-                populations : un talent et un clippeur signent aussi. */}
-            {canEditPayTerms && (
-              <CreatorContractsSection creatorId={creator._id} />
-            )}
+              </div>
+              {/* Le contrat signé — rangé avec les conditions, pas avec l'identité :
+                  il énonce le tarif négocié, il relève donc du même droit
+                  (`creators.pay_terms`) que le reste de cet onglet. Toutes
+                  populations : un talent et un clippeur signent aussi. */}
+              <div className="jv-createurs-col jv-createurs-c2">
+                <CreatorContractsSection creatorId={creator._id} />
+              </div>
             </div>
           </TabsContent>
         )}
 
         {/* ── ACCÈS & PROJETS ─────────────────────────────────────────────
             Trois actions RARES rangées ensemble : lien d'activation, remise à
-            zéro du mot de passe, rattachement à un autre projet. Elles ouvraient
-            la page ; elles la ferment. */}
-        <TabsContent value="acces" className="mt-6 space-y-6">
-          <div className="max-w-3xl space-y-6">
-          {/* Lien d'invitation — uniquement tant que le créateur est "invited". */}
-          {creator.invitation && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{tA("lienDActivation")}</CardTitle>
-                <CardDescription>
+            zéro du mot de passe, rattachement à un autre projet. */}
+        <TabsContent value="acces" className="flex flex-col gap-4">
+          <div className="row">
+            {/* Lien d'invitation — uniquement tant que le créateur est "invited". */}
+            {creator.invitation && (
+              <section className="card jv-createurs-acc">
+                <div className="ch">
+                  <h2 className="cti">
+                    <LinkIcon className="i" aria-hidden />
+                    {tA("lienDActivation")}
+                  </h2>
+                </div>
+                <p className="jv-createurs-desc">
                   {tA("expireLeRegenereLeS", { date: new Date(creator.invitation.expiresAt).toLocaleDateString(
                     loc,
                   ) })}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
+                </p>
                 <CopyableLink token={creator.invitation.token} />
-                <Button variant="outline" onClick={handleRegenerate}>
-                  {tA("regenererLeLien")}
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-          {/* Reset mot de passe — uniquement pour un compte DÉJÀ finalisé (userId
-              posé). Pour un compte encore "invited", c'est le lien d'activation
-              ci-dessus qui s'applique. Les deux sont des actions de récupération
-              d'accès mais distinctes. */}
-          {creator.userId && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{tA("motDePasse")}</CardTitle>
-                <CardDescription>
-                  {tA("leCreateurAPerduSon")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  variant="outline"
-                  onClick={handleGenerateReset}
-                  disabled={generatingReset}
-                >
-                  {generatingReset ? (
-                    <Loader2Icon className="mr-2 size-4 animate-spin" />
-                  ) : (
-                    <KeyRoundIcon className="mr-2 size-4" />
-                  )}
-                  {tA("reinitialiserLeMotDePasse")}
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-          {/* Multi-projets — rattacher CE compte créateur à un autre projet (même
-              login). Uniquement pour un compte DÉJÀ finalisé (userId posé) : pour un
-              créateur jamais inscrit, c'est le lien d'invitation /join qui crée le
-              compte. */}
-          {creator.userId && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{tA("autresProjets")}</CardTitle>
-                <CardDescription>
-                  {tA("rattacheCeCreateurMemeCompte")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+                <div>
+                  <button type="button" className="ol" onClick={handleRegenerate}>
+                    <RefreshCwIcon aria-hidden />
+                    {tA("regenererLeLien")}
+                  </button>
+                </div>
+              </section>
+            )}
+            {/* Reset mot de passe — uniquement pour un compte DÉJÀ finalisé (userId
+                posé). Pour un compte encore "invited", c'est le lien d'activation
+                ci-dessus qui s'applique. */}
+            {creator.userId && (
+              <section className="card jv-createurs-acc">
+                <div className="ch">
+                  <h2 className="cti">
+                    <KeyRoundIcon className="i" aria-hidden />
+                    {tA("motDePasse")}
+                  </h2>
+                </div>
+                <p className="jv-createurs-desc">{tA("leCreateurAPerduSon")}</p>
+                <div className="mt-auto">
+                  <button
+                    type="button"
+                    className="ol"
+                    onClick={handleGenerateReset}
+                    disabled={generatingReset}
+                  >
+                    {generatingReset ? (
+                      <Loader2Icon className="animate-spin" aria-hidden />
+                    ) : (
+                      <KeyRoundIcon aria-hidden />
+                    )}
+                    {tA("reinitialiserLeMotDePasse")}
+                  </button>
+                </div>
+              </section>
+            )}
+            {/* Multi-projets — rattacher CE compte créateur à un autre projet (même
+                login). Uniquement pour un compte DÉJÀ finalisé (userId posé) : pour un
+                créateur jamais inscrit, c'est le lien d'invitation /join qui crée le
+                compte. */}
+            {creator.userId && (
+              <section className="card jv-createurs-acc">
+                <div className="ch">
+                  <h2 className="cti">
+                    <FolderPlusIcon className="i" aria-hidden />
+                    {tA("autresProjets")}
+                  </h2>
+                </div>
+                <p className="jv-createurs-desc">{tA("rattacheCeCreateurMemeCompte")}</p>
                 {addableProjects === undefined ? (
-                  <p className="text-sm text-slate-400">{tA("chargement")}</p>
+                  <p className="text-[14.5px] text-[var(--jv-tx3)]">{tA("chargement")}</p>
                 ) : addableProjects.length === 0 ? (
-                  <p className="text-sm text-slate-500">
+                  <p className="text-[14.5px] text-[var(--jv-tx3)]">
                     {tA("aucunAutreProjetDisponibleDeja")}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="flex-1 space-y-1.5">
+                    <div className="jv-createurs-f flex-1">
                       <Label htmlFor="add-project">{tA("projet")}</Label>
                       <Select
                         value={addTarget}
                         onValueChange={(v) => v && setAddTarget(v)}
                       >
-                        <SelectTrigger id="add-project" aria-label={tA("projetCible")}>
+                        <SelectTrigger id="add-project" className="w-full" aria-label={tA("projetCible")}>
                           <SelectValue placeholder={tA("choisirUnProjet")}>
                             {addTarget
                               ? addableProjects.find(
@@ -1049,23 +1047,23 @@ export function CreatorDetailView({
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button
+                    <button
+                      type="button"
+                      className="wp pp jv-createurs-h44 shrink-0"
                       onClick={handleAddToProject}
                       disabled={adding || !addTarget}
-                      className="shrink-0"
                     >
                       {adding ? (
-                        <Loader2Icon className="mr-2 size-4 animate-spin" />
+                        <Loader2Icon className="animate-spin" aria-hidden />
                       ) : (
-                        <FolderPlusIcon className="mr-2 size-4" />
+                        <FolderPlusIcon aria-hidden />
                       )}
                       {tA("ajouterAuProjet")}
-                    </Button>
+                    </button>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          )}
+              </section>
+            )}
           </div>
         </TabsContent>
       </Tabs>
@@ -1101,7 +1099,7 @@ export function CreatorDetailView({
         onOpenChange={setDeleteOpen}
         onDeleted={() => router.push(projectPath("/createurs"))}
       />}
-    </div>
+    </>
   );
 }
 
@@ -1131,7 +1129,6 @@ function BonusGridSection({
   // Sans cette garde, un manager qui aurait `creators.pay_terms` sans
   // `pricing.manage` verrait la fiche entière tomber.
   const droitsBonus = usePermissions();
-  const peutLireBaremes = droitsBonus.has("pricing.manage");
   const pricings = useProjectQuery(
     api.pricing.listPricings,
     droitsBonus.skipUnless("pricing.manage", {}),
@@ -1161,78 +1158,74 @@ function BonusGridSection({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{tr("bonusPaliersSurCumulDe")}</CardTitle>
-        <CardDescription>
-          {tr("lesPaliersDuPricingChoisi")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-1.5">
-          <Label>{tr("grilleDePaliers")}</Label>
-          <Select
-            value={current ?? NO_GRID}
-            onValueChange={(v) => v && !saving && setGrid(v)}
-          >
-            <SelectTrigger aria-label={tr("grilleDeBonus")}>
-              <SelectValue>
-                {current
-                  ? ((pricings ?? []).find((p) => p._id === current)?.name ??
-                    tr("pricing"))
-                  : tr("aucune")}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_GRID}>{tr("aucune")}</SelectItem>
-              {(pricings ?? []).map((p) => (
-                <SelectItem key={p._id} value={p._id}>
-                  {/* Une grille dans une AUTRE devise que la créatrice se
-                      signale : le serveur la refusera (une devise par
-                      créatrice, cf convex/creatorPayCurrency). */}
-                  {p.currency && p.currency !== currency
-                    ? `${p.name} · ${p.currency.toUpperCase()}`
-                    : p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {bonus && bonus.tiers.length > 0 && (
-          <div className="space-y-1 text-sm">
-            <p className="text-slate-600">
-              {tr("cumul")}{" "}
-              <span className="font-semibold tabular-nums">
-                {tr("vues", { value: bonus.cumulViews.toLocaleString(loc) })}
-              </span>
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">{tr("bonusPaliersSurCumulDe")}</h2>
+      </div>
+      <p className="jv-createurs-desc">{tr("lesPaliersDuPricingChoisi")}</p>
+      <div className="jv-createurs-f">
+        <Label>{tr("grilleDePaliers")}</Label>
+        <Select
+          value={current ?? NO_GRID}
+          onValueChange={(v) => v && !saving && setGrid(v)}
+        >
+          <SelectTrigger className="w-full" aria-label={tr("grilleDeBonus")}>
+            <SelectValue>
+              {current
+                ? ((pricings ?? []).find((p) => p._id === current)?.name ??
+                  tr("pricing"))
+                : tr("aucune")}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_GRID}>{tr("aucune")}</SelectItem>
+            {(pricings ?? []).map((p) => (
+              <SelectItem key={p._id} value={p._id}>
+                {/* Une grille dans une AUTRE devise que la créatrice se
+                    signale : le serveur la refusera (une devise par
+                    créatrice, cf convex/creatorPayCurrency). */}
+                {p.currency && p.currency !== currency
+                  ? `${p.name} · ${p.currency.toUpperCase()}`
+                  : p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {bonus && bonus.tiers.length > 0 && (
+        <div className="jv-createurs-bonus">
+          <p>
+            {tr("cumul")}{" "}
+            <b className="tabular-nums">
+              {tr("vues", { value: bonus.cumulViews.toLocaleString(loc) })}
+            </b>
+          </p>
+          {bonus.cashUnlockedTotal > 0 && (
+            <p className="pos">
+              {tr("cashDebloque", { amount: formatMoney(bonus.cashUnlockedTotal, currency, loc) })}
             </p>
-            {bonus.cashUnlockedTotal > 0 && (
-              <p className="text-emerald-700">
-                {tr("cashDebloque", { amount: formatMoney(bonus.cashUnlockedTotal, currency, loc) })}
-              </p>
-            )}
-            {bonus.natureUnlocked.length > 0 && (
-              <p className="text-violet-700">
-                {tr("recompensesNatureDues", { value: bonus.natureUnlocked.map((r) => r.libelle).join(", ") })}
-              </p>
-            )}
-            {bonus.nextTier && (
-              <p className="text-slate-500">
-                {tr("prochainPalierDansVues", { value: (bonus.viewsToNext ?? 0).toLocaleString(loc), value2: bonus.nextTier.rewardType === "cash"
-                  ? formatMoney(bonus.nextTier.montant ?? 0, currency, loc)
-                  : (bonus.nextTier.libelle ?? "") })}
-              </p>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          )}
+          {bonus.natureUnlocked.length > 0 && (
+            <p className="v">
+              {tr("recompensesNatureDues", { value: bonus.natureUnlocked.map((r) => r.libelle).join(", ") })}
+            </p>
+          )}
+          {bonus.nextTier && (
+            <p>
+              {tr("prochainPalierDansVues", { value: (bonus.viewsToNext ?? 0).toLocaleString(loc), value2: bonus.nextTier.rewardType === "cash"
+                ? formatMoney(bonus.nextTier.montant ?? 0, currency, loc)
+                : (bonus.nextTier.libelle ?? "") })}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
 
 /**
- * Une case de l'en-tête chiffré. `valeur === null` = encore en chargement : on
+ * Une tuile de l'en-tête chiffré. `valeur === null` = encore en chargement : on
  * rend un gabarit gris plutôt qu'un zéro, qui se lirait comme une réponse.
  */
 function Chiffre({
@@ -1245,18 +1238,16 @@ function Chiffre({
   detail?: string;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 bg-white px-4 py-3">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-        {libelle}
-      </span>
+    <div className="tile">
+      <span className="tl">{libelle}</span>
       {valeur === null ? (
-        <span className="mt-1 h-5 w-16 animate-pulse rounded bg-slate-100" />
+        <Skeleton className="h-7 w-16 rounded-lg" />
       ) : (
-        <span className="text-lg font-semibold tabular-nums tracking-tight text-slate-900">
+        <span className="tv">
           {valeur}
+          {detail && <span className="tg jv-createurs-tn">{detail}</span>}
         </span>
       )}
-      {detail && <span className="text-[11px] text-slate-400">{detail}</span>}
     </div>
   );
 }

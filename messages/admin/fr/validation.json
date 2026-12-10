@@ -207,5 +207,9 @@
     "dansAppli": "dans {appli}",
     "arrivee": "Vidéo arrivée depuis",
     "pasArrivee": "Toujours pas arrivée"
+  },
+  "DeletedVideosScreen": {
+    "aRecuperer": "À récupérer",
+    "nVideos": "{count, plural, one {# vidéo} other {# vidéos}}"
   }
 }

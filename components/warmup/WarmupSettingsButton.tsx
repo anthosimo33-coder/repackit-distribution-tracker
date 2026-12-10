@@ -40,7 +40,7 @@ export function WarmupSettingsButton() {
         }
       />
       <SheetContent side="right" className="w-full gap-0 p-0 data-[side=right]:sm:max-w-lg">
-        <SheetHeader className="border-b border-slate-100 p-4">
+        <SheetHeader className="border-b border-[var(--jv-line)] p-4">
           <SheetTitle>{tr("dureesDeWarmupCeProjet")}</SheetTitle>
           <SheetDescription>
             {tr("combienDeChecksAvantQu")}

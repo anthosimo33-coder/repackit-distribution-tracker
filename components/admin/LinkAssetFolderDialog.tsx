@@ -90,10 +90,10 @@ export function LinkAssetFolderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6 max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{tr("dossiersDAssets", { creatorName: creatorName })}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("dossiersDAssets", { creatorName: creatorName })}</DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
             {tr("lieUnOuPlusieursDossiers")}
           </DialogDescription>
         </DialogHeader>
@@ -101,7 +101,7 @@ export function LinkAssetFolderDialog({
         {folders === undefined ? (
           <Skeleton className="h-32 w-full" />
         ) : folders.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-400">
+          <p className="py-6 text-center text-sm text-[var(--jv-tx3)]">
             {tr("aucunDossierDAssetsCrees")}
           </p>
         ) : (
@@ -109,16 +109,16 @@ export function LinkAssetFolderDialog({
             {folders.map((f) => (
               <label
                 key={f._id}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-2.5 hover:bg-slate-50"
+                className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[var(--jv-line)] p-2.5 hover:bg-[var(--jv-row-hov)]"
               >
                 <Checkbox
                   checked={selected.has(f._id)}
                   onCheckedChange={() => toggle(f._id)}
                 />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--jv-tx)]">
                   {f.name}
                 </span>
-                <span className="shrink-0 text-xs text-slate-400">
+                <span className="shrink-0 text-xs text-[var(--jv-tx3)]">
                   {tr("fichier", { assetCount: f.assetCount })}
                 </span>
               </label>
@@ -126,7 +126,7 @@ export function LinkAssetFolderDialog({
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}

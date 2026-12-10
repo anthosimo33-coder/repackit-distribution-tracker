@@ -1,0 +1,222 @@
+/* Refonte admin — styles propres au groupe « reglages » (classes préfixées `jv-reglages-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans (Pricings, Notifications,
+   Rôles et droits, fenêtres de projet et « Connecter Claude »). Mesures de la
+   maquette : pilules de 44 px en en-tête, 40 px dans les formulaires, 34 px
+   dans les lignes ; sous-blocs à 18 px ; capitales 12 px / .07em.
+   Rien ici ne retouche une classe commune : un état s'ajoute par une classe
+   `jv-reglages-…` posée à côté de la classe de la maquette. */
+@layer components {
+  /* ─── Commun ─────────────────────────────────────────────────────────── */
+  /* Pilule d'en-tête (hauteur de la recherche) ; `.go` = action principale. */
+  .jv .jv-reglages-hb{height:44px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-ctl-tx);font-size:14.5px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s,opacity .15s}
+  .jv .jv-reglages-hb:hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-reglages-hb.go{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh);font-weight:600}
+  .jv .jv-reglages-hb.go:hover{opacity:.9}
+  .jv .jv-reglages-hb:disabled{opacity:.45;cursor:default;pointer-events:none}
+  .jv .jv-reglages-hb svg{width:17px;height:17px;flex:none}
+  /* Pilule de ligne (`.sp` de la maquette) rendue interactive. */
+  .jv .jv-reglages-i{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;cursor:pointer;transition:background-color .15s,opacity .15s,color .15s}
+  .jv .jv-reglages-i:not(.go):not(:disabled):hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-reglages-i.go:not(:disabled):hover{opacity:.9}
+  .jv .jv-reglages-i:disabled{opacity:.45;cursor:default}
+  .jv .jv-reglages-i svg{width:15px;height:15px;flex:none}
+  .jv .ib.jv-reglages-i svg{width:18px;height:18px}
+  .jv .jv-reglages-i.neg{color:var(--jv-neg)}
+  .jv .sp.jv-reglages-i.neg:not(:disabled):hover{background:var(--jv-neg-bg)}
+  /* Bouton texte discret (Détacher, Enregistrer comme modèle…). */
+  .jv .jv-reglages-lnk{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--jv-tx2);text-decoration:underline;text-decoration-color:var(--jv-line);text-underline-offset:3px;cursor:pointer;transition:color .15s}
+  .jv .jv-reglages-lnk:hover{color:var(--jv-tx);text-decoration-color:currentColor}
+  /* Libellé de groupe en petites capitales (comme l'en-tête de `.tb`). */
+  .jv .jv-reglages-cap{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .jv-reglages-cap svg{width:14px;height:14px}
+  /* Étiquettes : neutre et petite. */
+  .jv .jv-reglages-tg0{color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-reglages-tgs{font-size:12px;padding:2px 7px;border-radius:6px}
+  .jv .jv-reglages-tgs svg{display:inline;width:12px;height:12px;margin:-2px 4px 0 0;vertical-align:middle}
+  /* Sous-bloc arrondi (tuile de la maquette, sans la grille). */
+  .jv .jv-reglages-sub{background:var(--jv-sub);border:1px solid var(--jv-sub-bd);border-radius:18px;padding:14px 16px;min-width:0}
+  /* Texte d'appoint (14 px, gris de la maquette). */
+  .jv .jv-reglages-hint{font-size:14px;line-height:1.5;color:var(--jv-tx2)}
+  .jv .jv-reglages-hint b,.jv .jv-reglages-hint strong{font-weight:600;color:var(--jv-tx)}
+  .jv .jv-reglages-hint code,.jv .jv-reglages-note code{font-family:var(--font-mono);font-size:12.5px;padding:1px 5px;border-radius:6px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  /* Avertissement (ambre), refus (rouge), information (violet). */
+  .jv .jv-reglages-note{display:block;padding:12px 14px;border-radius:16px;background:var(--jv-warn-bg);color:var(--jv-tx);font-size:14px;line-height:1.5}
+  .jv .jv-reglages-note:has(>svg){display:flex;align-items:flex-start;gap:10px}
+  .jv .jv-reglages-note>svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--jv-warn)}
+  .jv .jv-reglages-note b,.jv .jv-reglages-note strong{font-weight:600}
+  .jv .jv-reglages-note.r{background:var(--jv-neg-bg)}
+  .jv .jv-reglages-note.r>svg{color:var(--jv-neg)}
+  .jv .jv-reglages-note.v{background:var(--jv-v-bg)}
+  .jv .jv-reglages-note.v>svg{color:var(--jv-v-tx)}
+  /* Champ de recherche pilule. */
+  .jv .jv-reglages-srch{display:flex;align-items:center;gap:10px;height:40px;min-width:0;flex:0 1 260px;padding:0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3);cursor:text}
+  .jv .jv-reglages-srch:focus-within{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-reglages-srch svg{width:16px;height:16px;flex:none}
+  .jv .jv-reglages-srch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;color:var(--jv-tx)}
+  .jv .jv-reglages-srch input::placeholder{color:var(--jv-tx3)}
+  /* Filtres `.fc` en boutons (aria-pressed). */
+  .jv .jv-reglages-fc{height:36px;padding:0 14px;font-size:13.5px;cursor:pointer;transition:color .15s}
+  .jv .jv-reglages-fc[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:none}
+  .jv .jv-reglages-fc[aria-pressed="true"] b{color:var(--jv-sel-tx)}
+  .jv .jv-reglages-fc:not([aria-pressed="true"]):hover{color:var(--jv-tx)}
+  /* Contrôle segmenté piloté par aria-pressed / role=radio. */
+  .jv .jv-reglages-seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-reglages-seg>button{height:32px;padding:0 15px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--jv-tx2);white-space:nowrap;cursor:pointer;transition:color .15s}
+  .jv .jv-reglages-seg>button[aria-pressed="true"],.jv .jv-reglages-seg>button[aria-checked="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .jv-reglages-seg>button:not([aria-pressed="true"]):not([aria-checked="true"]):hover{color:var(--jv-tx)}
+  .jv .jv-reglages-seg>button:disabled{opacity:.45;cursor:default}
+  /* Liste à séparateurs fins. */
+  .jv .jv-reglages-lines>*+*{border-top:1px solid var(--jv-line)}
+  /* État vide d'une carte. */
+  .jv .jv-reglages-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:36px 16px;text-align:center;color:var(--jv-tx2);font-size:15px;line-height:1.5}
+  .jv .jv-reglages-empty>svg{width:36px;height:36px;stroke-width:1.4;color:var(--jv-tx3)}
+  /* Pastille ronde à icône (tête de ligne `.tx`, à la place de `.av`). */
+  .jv .jv-reglages-ic{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv .jv-reglages-ic svg{width:18px;height:18px}
+  .jv .jv-reglages-ic.n{background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx2)}
+
+  /* ─── Formulaires (cartes et fenêtres) ──────────────────────────────── */
+  .jv .jv-reglages-form{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .jv .jv-reglages-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .jv .jv-reglages-field>label,.jv .jv-reglages-field>legend{color:var(--jv-tx2)}
+  .jv .jv-reglages-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .jv .jv-reglages-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  /* Section d'une fenêtre : titre 15 px + actions à droite, séparée par un filet. */
+  .jv .jv-reglages-sec{display:flex;flex-direction:column;gap:12px;min-width:0;padding-top:18px;border-top:1px solid var(--jv-line)}
+  .jv .jv-reglages-sech{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .jv .jv-reglages-secti{font-size:15.5px;font-weight:600;letter-spacing:-0.01em;color:var(--jv-tx)}
+  .jv .jv-reglages-sech .sp{height:32px;padding:0 13px;font-size:13px}
+  /* Ligne réglage : libellé + aide à gauche, contrôle aligné à droite. */
+  .jv .jv-reglages-sw{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:20px;row-gap:4px;padding:14px 0;min-width:0}
+  .jv .jv-reglages-sw>label,.jv .jv-reglages-sw .n{font-size:15px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-reglages-sw .s{grid-column:1;font-size:14px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-reglages-sw>[data-slot="switch"],.jv .jv-reglages-sw>.jv-reglages-ctl{grid-column:2;grid-row:1 / span 2;justify-self:end}
+
+  /* Sélecteur natif en pilule (heure d'envoi…). */
+  .jv .jv-reglages-native{height:40px;padding:0 14px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx);font-size:14.5px;font-variant-numeric:tabular-nums;border:0;cursor:pointer}
+  /* Barre d'enregistrement : dans le flux au repos, collée en bas dès qu'il y a
+     des modifications (le bouton reste à portée sur un long formulaire). */
+  .jv .jv-reglages-save{display:flex;align-items:center;justify-content:flex-end;gap:16px;align-self:flex-end;max-width:100%}
+  .jv .jv-reglages-save[data-dirty]{position:sticky;bottom:16px;z-index:5;padding:6px 6px 6px 22px;border-radius:999px;background:var(--jv-card-solid);box-shadow:0 0 0 1px var(--jv-card-bd),0 22px 44px -16px rgba(0,0,0,.45)}
+
+  /* ─── /pricings ─────────────────────────────────────────────────────── */
+  /* Grille par défaut : une bande sous l'en-tête de la carte. */
+  .jv .jv-reglages-defbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:10px 10px 10px 18px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-reglages-defbar .jv-reglages-hint{flex:1 1 220px;text-align:right}
+  /* Tableau des barèmes. */
+  .jv .jv-reglages-bt tbody th{white-space:normal;min-width:300px}
+  .jv .jv-reglages-bt tbody th,.jv .jv-reglages-bt tbody td{padding-top:14px;padding-bottom:14px;vertical-align:top;border-top:1px solid var(--jv-line)}
+  .jv .jv-reglages-bt tbody tr:first-child>*{border-top:0}
+  .jv .jv-reglages-bt tbody td:last-child{padding-top:6px;padding-bottom:6px}
+  .jv .jv-reglages-bt tr.jv-reglages-def{background:color-mix(in oklab,var(--jv-v-bg) 55%,transparent)}
+  .jv .jv-reglages-bt tr.jv-reglages-def:hover{background:var(--jv-v-bg)}
+  .jv .jv-reglages-bt tr.jv-reglages-off .jv-reglages-nm,.jv .jv-reglages-bt tr.jv-reglages-off .jv-reglages-amt{color:var(--jv-tx2)}
+  .jv .jv-reglages-nm{font-size:15.5px;font-weight:500;color:var(--jv-tx);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+  .jv .jv-reglages-nm:hover{text-decoration:underline;text-underline-offset:3px}
+  .jv .jv-reglages-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px;font-size:13.5px;color:var(--jv-tx2)}
+  .jv .jv-reglages-amt{display:block;font-size:18px;font-weight:600;letter-spacing:-0.02em;color:var(--jv-tx)}
+  .jv .jv-reglages-amt.x{color:var(--jv-tx3);font-weight:500}
+  .jv .jv-reglages-unit{display:block;margin-top:3px;font-size:13px;color:var(--jv-tx3)}
+  .jv .jv-reglages-drift{display:inline-flex;margin-top:8px;padding:4px 10px;border-radius:8px;background:var(--jv-warn-bg);color:var(--jv-warn);font-size:13px;font-weight:500;text-align:left;cursor:pointer;transition:opacity .15s}
+  .jv .jv-reglages-drift:hover{opacity:.8}
+  /* Échelle de paliers : micro-histogramme + sommet. */
+  .jv .jv-reglages-lad{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--jv-tx2)}
+  .jv .jv-reglages-lad b{font-weight:600;color:var(--jv-tx)}
+  .jv .jv-reglages-bars{display:flex;align-items:flex-end;gap:3px;height:20px;flex:none}
+  .jv .jv-reglages-bars i{width:5px;border-radius:2px;background:color-mix(in oklab,var(--primary) 45%,transparent)}
+  .jv .jv-reglages-bars i:last-child{background:var(--primary)}
+  .jv .jv-reglages-ladw+.jv-reglages-ladw{margin-top:10px}
+  .jv .jv-reglages-lad .tg{font-size:12px;padding:2px 7px;border-radius:6px}
+  .jv .jv-reglages-div{display:block;margin-top:6px;font-size:13px;color:var(--jv-warn)}
+  .jv .jv-reglages-same{display:block;margin-top:4px;font-size:13px;color:var(--jv-tx3)}
+  /* Modèles : ligne `.tx` (nom-bouton, nature, résumé) + actions. */
+  .jv .jv-reglages-tpl{flex-wrap:wrap;padding:10px 0}
+  .jv .jv-reglages-tpl .txm .s{flex-wrap:wrap;white-space:normal}
+  .jv .jv-reglages-tpl .ca{margin-left:auto}
+  /* Fenêtre : simulation (montant dominant + curseur). */
+  .jv .jv-reglages-sim{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-reglages-sim .big{font-size:34px;line-height:1.05;letter-spacing:-0.03em;font-weight:600;color:var(--jv-tx)}
+  .jv .jv-reglages-sim input[type="range"]{width:100%;margin-top:6px;accent-color:var(--primary)}
+  .jv .jv-reglages-ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--jv-tx3)}
+  /* Exemple de bonus par vidéo : tableau compact à filets. */
+  .jv .jv-reglages-vbt{font-size:14.5px}
+  .jv .jv-reglages-vbt tbody td{padding-top:7px;padding-bottom:7px;border-top:1px solid var(--jv-line)}
+  .jv .jv-reglages-vbt tbody tr:hover{background:transparent}
+  /* Lignes de paliers saisis : champs alignés, sous-bloc par palier. */
+  .jv .jv-reglages-tier{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:12px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);min-width:0}
+  .jv .jv-reglages-tier>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .jv .jv-reglages-tier label{font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  /* Choix du type de modèle : deux cartes-radio. */
+  .jv .jv-reglages-kind{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);cursor:pointer;transition:box-shadow .15s}
+  .jv .jv-reglages-kind:has(input:checked){box-shadow:inset 0 0 0 1.5px var(--jv-tx)}
+  .jv .jv-reglages-kind input{margin-top:3px;accent-color:var(--primary)}
+  .jv .jv-reglages-kind .n{display:block;font-size:15px;font-weight:600;color:var(--jv-tx)}
+  .jv .jv-reglages-kind .s{display:block;margin-top:3px;font-size:13.5px;line-height:1.45;color:var(--jv-tx2)}
+  /* Liste à cocher d'une fenêtre (barèmes, créateurs). */
+  .jv .jv-reglages-chk{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:14px;min-width:0;cursor:pointer;transition:background-color .15s}
+  .jv .jv-reglages-chk:hover{background:var(--jv-row-hov)}
+  .jv .jv-reglages-chk .n{display:block;font-size:15px;font-weight:500;color:var(--jv-tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-reglages-chk .s{display:block;margin-top:2px;font-size:13.5px;color:var(--jv-tx2)}
+
+  /* ─── /equipe ───────────────────────────────────────────────────────── */
+  /* Pastille d'initiale (tête de ligne, à la place de `.av` coloré). */
+  .jv .jv-reglages-ini{font-size:15px;font-weight:600;color:var(--jv-tx)}
+  /* Ligne « Autres membres » : les gestes passent à la ligne sur téléphone. */
+  .jv .jv-reglages-mb{flex-wrap:wrap;padding:12px 0;row-gap:10px}
+  .jv .jv-reglages-mb .txm{flex:1 1 220px}
+  .jv .jv-reglages-mb .txm .s{white-space:normal}
+  /* Matrice des droits : un groupe de lignes par section du catalogue. */
+  .jv .jv-reglages-mx tbody th,.jv .jv-reglages-mx tbody td{vertical-align:top;padding-top:13px;padding-bottom:13px;border-top:1px solid var(--jv-line)}
+  .jv .jv-reglages-mx tbody th{width:100%;white-space:normal}
+  .jv .jv-reglages-mx tbody td:first-child{width:1%;padding-right:6px}
+  .jv .jv-reglages-mx tr.jv-reglages-mxs>th{padding:26px 10px 12px;border-top:0}
+  .jv .jv-reglages-mx tbody:first-child tr.jv-reglages-mxs>th{padding-top:0}
+  .jv .jv-reglages-mx tbody tr.jv-reglages-mxs:hover{background:transparent}
+  .jv .jv-reglages-mx tr[data-on]{background:color-mix(in oklab,var(--jv-v-bg) 50%,transparent)}
+  .jv .jv-reglages-mx tbody tr[data-on]:hover{background:var(--jv-v-bg)}
+  .jv .jv-reglages-mx label{display:block;cursor:pointer}
+  .jv .jv-reglages-mx .n{font-size:15px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-reglages-mx .s{display:block;margin-top:4px;font-size:13.5px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-reglages-mx .tg{display:inline-flex;align-items:center}
+  .jv .jv-reglages-mxm{display:none}
+  /* Droit qui modifie : même étiquette neutre, texte plein (la lecture reste grise). */
+  .jv .jv-reglages-tg0.jv-reglages-w{color:var(--jv-tx)}
+  /* Taux CPM d'un créateur : sous-bloc, violet quand un taux est posé. */
+  .jv .jv-reglages-cpm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);min-width:0}
+  .jv .jv-reglages-cpm[data-on]{background:color-mix(in oklab,var(--jv-v-bg) 60%,var(--jv-sub));border-color:transparent}
+  .jv .jv-reglages-cpm .n{display:block;font-size:15px;font-weight:500;color:var(--jv-tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-reglages-cpm .s{display:block;font-size:12.5px;color:var(--jv-tx3)}
+
+  /* ─── Fenêtres de projet ────────────────────────────────────────────── */
+  /* Pastille de couleur native, ronde, à la hauteur des champs. */
+  .jv .jv-reglages-color{width:40px;height:40px;flex:none;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;box-shadow:0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-reglages-color::-webkit-color-swatch-wrapper{padding:0}
+  .jv .jv-reglages-color::-webkit-color-swatch{border:0;border-radius:50%}
+  .jv .jv-reglages-color::-moz-color-swatch{border:0;border-radius:50%}
+  /* Zone de danger : sous-bloc à fond rouge pâle, geste à droite. */
+  .jv .jv-reglages-danger{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 14px 14px 18px;border-radius:18px;background:var(--jv-neg-bg)}
+  .jv .jv-reglages-danger .sp{background:var(--jv-card-solid)}
+  /* Ce que la suppression efface : deux colonnes de compteurs. */
+  .jv .jv-reglages-impact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:8px;font-variant-numeric:tabular-nums}
+
+  /* ─── « Connecter Claude » ──────────────────────────────────────────── */
+  /* Adresse ou clé à copier : rail de contrôle, code tronqué + bouton. */
+  .jv .jv-reglages-code{display:flex;align-items:center;gap:10px;min-width:0;padding:5px 5px 5px 14px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-reglages-code code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono);font-size:12.5px;color:var(--jv-tx)}
+  /* Bloc de commande à coller. */
+  .jv .jv-reglages-pre{padding:12px 14px;border-radius:16px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-family:var(--font-mono);font-size:12.5px;line-height:1.55;color:var(--jv-tx)}
+  /* Domaine modifiable : pastille interrupteur + nom, violette quand ouverte. */
+  .jv .jv-reglages-dom{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 11px 0 7px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:13px;font-weight:500;color:var(--jv-tx2);cursor:pointer;white-space:nowrap}
+  .jv .jv-reglages-dom[data-on]{background:var(--jv-v-bg);box-shadow:none;color:var(--jv-v-tx)}
+
+  @media (max-width:760px){
+    .jv .jv-reglages-g2,.jv .jv-reglages-g3{grid-template-columns:minmax(0,1fr)}
+    .jv .jv-reglages-defbar .jv-reglages-hint{text-align:left}
+    .jv .jv-reglages-srch{flex:1 1 100%}
+    .jv .jv-reglages-caw{margin-left:0;width:100%}
+    .jv .jv-reglages-bt tbody th{min-width:230px}
+    .jv .jv-reglages-mx td.jv-reglages-mxt{display:none}
+    .jv .jv-reglages-mxm{display:block;margin-top:6px}
+  }
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format";
 import { formatMoney } from "@/lib/format-rate";
 import { computePromoRpm, promoCostWithPrimes } from "@/lib/analytics-hub";
@@ -13,7 +12,7 @@ import {
   type CurrencyContext,
 } from "@/lib/currency-display";
 import { cn } from "@/lib/utils";
-import { HubCardHeader } from "./HubPrimitives";
+import { HubCard, HubCardHeader } from "./HubPrimitives";
 import { EXPLAIN } from "./explanations";
 import type { AttributionData, RevenueData, ViewCountersData } from "./types";
 
@@ -51,17 +50,10 @@ function RpmMetric({
   valueClass?: string;
 }) {
   return (
-    <div className="space-y-0.5">
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div
-        className={cn(
-          "text-2xl font-semibold tabular-nums text-slate-900",
-          valueClass,
-        )}
-      >
-        {value}
-      </div>
-      <div className="text-[11px] leading-relaxed text-slate-400">{hint}</div>
+    <div className="tile">
+      <span className="tl">{label}</span>
+      <span className={cn("tv", valueClass)}>{value}</span>
+      <span className="jv-analytics-hint">{hint}</span>
     </div>
   );
 }
@@ -126,27 +118,26 @@ export function PromoRpmCard({
       : "aucun taux de change réglé sur le projet : écart non calculé";
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4">
+    <HubCard>
         <HubCardHeader
           title="RPM promo"
           subtitle="Ce que mille vues promo rapportent, ce qu'elles coûtent, et l'écart entre les deux."
           info={EXPLAIN.rpmPromo}
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="tiles">
           {/* Un tiret reste NEUTRE : la couleur porte un sens (argent gagné,
               marge négative) et ne doit pas colorer une valeur absente. */}
           <RpmMetric
             label="RPM revenu"
             value={rpm.revenue === null ? "—" : formatMoney(rpm.revenue, currency)}
             hint="revenu net Whop cumulé, pour 1 000 vues promo"
-            valueClass={rpm.revenue === null ? "text-slate-400" : "text-emerald-700"}
+            valueClass={rpm.revenue === null ? "dim2" : "pos"}
           />
           <RpmMetric
             label="RPM coût"
             value={costValue}
             hint={costHint}
-            valueClass={rpm.cost === null ? "text-slate-400" : undefined}
+            valueClass={rpm.cost === null ? "dim2" : undefined}
           />
           <RpmMetric
             label="Écart"
@@ -154,14 +145,14 @@ export function PromoRpmCard({
             hint="marge par millier de vues promo"
             valueClass={
               rpm.margin === null
-                ? "text-slate-400"
+                ? "dim2"
                 : marginPositive
-                  ? "text-emerald-700"
-                  : "text-rose-600"
+                  ? "pos"
+                  : "neg"
             }
           />
         </div>
-        <p className="text-xs text-slate-400">
+        <p className="jv-analytics-foot">
           {rpm.promoViews === 0
             ? "Aucune vue promo cumulée : les trois valeurs restent à un tiret plutôt qu'à un RPM indéfini."
             : `${formatNumber(rpm.promoViews)} vues promo cumulées, hors warmup`}
@@ -170,13 +161,12 @@ export function PromoRpmCard({
         </p>
         {/* Le périmètre, écrit : c'est ce qui rend l'écart lisible (numérateur et
             dénominateur portent sur les mêmes publications). */}
-        <p className="text-xs text-slate-400">
+        <p className="jv-analytics-foot">
           Le RPM coût ne porte que sur les publications promo : le warmup est exclu
           des deux côtés, parce qu&apos;il n&apos;est pas rémunéré — hors exception
           historique, traitée par le champ « rémunéré », dont la paie est retirée du
           numérateur puisque ses vues le sont du dénominateur.
         </p>
-      </CardContent>
-    </Card>
+    </HubCard>
   );
 }

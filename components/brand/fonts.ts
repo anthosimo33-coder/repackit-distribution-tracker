@@ -28,3 +28,20 @@ export const switzer = localFont({
   variable: "--font-switzer",
   display: "swap",
 });
+
+/**
+ * Switzer pour l'app interne (`/admin/<projet>/…`), déclarée par le layout
+ * racine de l'app. `preload: false` : ce layout sert aussi le portail
+ * créateur, qui n'utilise pas Switzer — il ne doit pas la télécharger. Le
+ * navigateur ne la charge que là où `app/admin-theme.css` la demande.
+ */
+export const switzerApp = localFont({
+  src: [
+    { path: "./fonts/Switzer-Regular.woff", weight: "400" },
+    { path: "./fonts/Switzer-Medium.woff", weight: "500" },
+    { path: "./fonts/Switzer-Semibold.woff", weight: "600" },
+  ],
+  variable: "--font-switzer-app",
+  display: "swap",
+  preload: false,
+});

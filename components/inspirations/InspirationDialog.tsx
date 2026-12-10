@@ -37,7 +37,6 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ImageUploader } from "@/components/ImageUploader";
-import { PlatformBadge } from "@/components/VerdictBadge";
 import { FolderCombobox } from "./FolderCombobox";
 import { TagsInput } from "./TagsInput";
 import {
@@ -454,15 +453,15 @@ function InspirationDialogForm({
           onBlur={handleUrlBlur}
         />
         {url.trim().length > 0 && !manualOverride && detected !== null && (
-          <div className="flex items-center gap-2 text-xs text-slate-600">
+          <div className="flex items-center gap-2 text-xs text-[var(--jv-tx2)]">
             <span>{tr("detection")}</span>
-            <PlatformBadge plateforme={detected.plateforme} />
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-600">
+            <span className="rounded-[7px] bg-[var(--jv-ctl)] px-2 py-0.5 font-semibold text-[var(--jv-tx)]">{detected.plateforme}</span>
+            <span className="rounded-[7px] bg-[var(--jv-ctl)] px-2 py-0.5 font-semibold text-[var(--jv-tx)]">
               {tType(detected.type)}
             </span>
             <button
               type="button"
-              className="text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline"
+              className="font-medium text-[var(--jv-tx2)] underline-offset-2 hover:text-[var(--jv-tx)] hover:underline"
               onClick={() => {
                 setManualOverride(true);
                 setManualPlateforme(detected.plateforme);
@@ -474,8 +473,8 @@ function InspirationDialogForm({
           </div>
         )}
         {url.trim().length > 0 && (manualOverride || detected === null) && (
-          <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/50 p-3">
-            <p className="text-xs text-slate-600">
+          <div className="space-y-2 rounded-[18px] bg-[var(--jv-sub)] p-3.5">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {detected === null && !manualOverride
                 ? tr("plateformeNonDetecteeSelectionneManuelle")
                 : tr("overrideManuel")}
@@ -546,7 +545,7 @@ function InspirationDialogForm({
           placeholder={tr("ceQuiTAMarque")}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          className="font-mono text-xs"
+          className="text-sm"
         />
       </div>
 
@@ -573,19 +572,19 @@ function InspirationDialogForm({
             suggestions={tagSuggestions}
             disabled={submitting}
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--jv-tx3)]">
             {tr("entreeVirguleOuTabPour")}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50/50 px-3 py-2">
+      <div className="flex items-center justify-between rounded-[18px] bg-[var(--jv-sub)] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <StarIcon
             className={
               isFavorite
-                ? "size-4 fill-amber-400 stroke-amber-500"
-                : "size-4 text-slate-400"
+                ? "size-4 fill-current text-[var(--jv-v-tx)]"
+                : "size-4 text-[var(--jv-tx3)]"
             }
           />
           <Label htmlFor="insp-favorite" className="cursor-pointer">
@@ -615,7 +614,7 @@ function InspirationDialogForm({
         {isEdit && (
           <Button
             variant="ghost"
-            className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 sm:mr-auto"
+            className="text-[var(--jv-neg)] hover:bg-[var(--jv-neg-bg)] hover:text-[var(--jv-neg)] sm:mr-auto"
             onClick={() => setConfirmDeleteOpen(true)}
             disabled={submitting}
           >

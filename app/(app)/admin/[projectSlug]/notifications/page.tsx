@@ -1,6 +1,7 @@
 "use client";
 
 import { NotificationSettings } from "@/components/admin/NotificationSettings";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { PermissionGate } from "@/components/project/PermissionGate";
 
 /**
@@ -9,16 +10,11 @@ import { PermissionGate } from "@/components/project/PermissionGate";
  */
 function NotificationsPageContenu() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          Notifications
-        </h1>
-        <p className="text-sm text-slate-500">
-          Ce que Jarvia t&apos;envoie sur Telegram, et à qui. Réglable sans
-          redéploiement, et propre à ce projet.
-        </p>
-      </header>
+    <div className="main">
+      <AdminPageHeader
+        title="Notifications"
+        subtitle="Ce que Jarvia t'envoie sur Telegram, et à qui. Réglable sans redéploiement, et propre à ce projet."
+      />
       <NotificationSettings />
     </div>
   );

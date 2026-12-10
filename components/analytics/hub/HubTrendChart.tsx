@@ -67,7 +67,10 @@ export function HubTrendChart({
   if (!geo || points.length === 0) {
     return (
       <div
-        className={cn("flex items-center justify-center text-xs text-slate-300", className)}
+        className={cn(
+          "flex items-center justify-center rounded-2xl bg-[var(--jv-sub)] text-[13px] text-[var(--jv-tx3)]",
+          className,
+        )}
         style={{ height }}
       >
         pas encore de données
@@ -105,7 +108,7 @@ export function HubTrendChart({
     act === null ? "-50%" : act.x < 16 ? "0%" : act.x > 84 ? "-100%" : "-50%";
 
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className={cn("flex flex-col gap-1.5", className)}>
       <div
         className="relative w-full"
         style={{ height }}
@@ -128,19 +131,17 @@ export function HubTrendChart({
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+              <stop offset="0%" stopColor="#9D7FE8" stopOpacity={0.26} />
+              <stop offset="100%" stopColor="#9D7FE8" stopOpacity={0} />
             </linearGradient>
           </defs>
           <polygon points={area} fill={`url(#${gradientId})`} />
+          {/* Trait de la maquette (`.ln`) : lilas en noir, violet en blanc. */}
           <polyline
             points={line}
-            fill="none"
-            stroke="var(--primary)"
-            strokeWidth={1.75}
+            className="ln"
+            strokeWidth={2.2}
             vectorEffect="non-scaling-stroke"
-            strokeLinecap="round"
-            strokeLinejoin="round"
           />
           {act ? (
             <line
@@ -148,11 +149,10 @@ export function HubTrendChart({
               y1={0}
               x2={act.x}
               y2={100}
-              stroke="var(--primary)"
-              strokeWidth={1}
-              strokeDasharray="2 2"
+              stroke="var(--jv-avg)"
+              strokeWidth={1.5}
+              strokeDasharray="3 3"
               vectorEffect="non-scaling-stroke"
-              opacity={0.45}
             />
           ) : null}
         </svg>
@@ -161,29 +161,34 @@ export function HubTrendChart({
         {act ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow"
-            style={{ left: `${act.x}%`, top: `${act.y}%` }}
+            className="mk pointer-events-none"
+            style={{ left: `${act.x}%`, top: `${act.y}%`, marginTop: -6 }}
           />
         ) : null}
 
         {/* Infobulle : date + valeur au survol. */}
         {act ? (
           <div
-            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white shadow-lg"
+            className="tip pointer-events-none"
             style={{
               left: `${act.x}%`,
               top: `${act.y}%`,
-              transform: `translate(${tipShift}, -140%)`,
+              transform: `translate(${tipShift}, calc(-100% - 14px))`,
+              padding: "8px 11px",
+              gap: 3,
+              borderRadius: 12,
             }}
           >
-            <span className="tabular-nums text-slate-300">{parisShortDate(act.p.ts)}</span>{" "}
-            <span className="tabular-nums">{formatValue(act.p.value)}</span>
+            <span className="r">
+              <em>{parisShortDate(act.p.ts)}</em>
+            </span>
+            <b className="text-[14px]">{formatValue(act.p.value)}</b>
           </div>
         ) : null}
       </div>
 
       {/* Abscisse : dates lisibles. */}
-      <div className="relative h-3.5 w-full text-[10px] text-slate-400">
+      <div className="relative h-4 w-full text-[12px] text-[var(--jv-tx3)]">
         {tickIdx.map((i) => (
           <span
             key={i}

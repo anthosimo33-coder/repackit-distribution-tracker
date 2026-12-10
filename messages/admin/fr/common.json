@@ -1102,5 +1102,12 @@
     "voirMoins": "Replier",
     "apercuMessage": "Le message qui partira par email :",
     "apercuFiche": "Ce qui sera écrit dans la fiche du playbook :"
+  },
+  "AdminSearch": {
+    "placeholder": "Rechercher",
+    "pages": "Pages",
+    "createurs": "Créateurs",
+    "aucun": "Aucun résultat",
+    "chargement": "Chargement…"
   }
 }

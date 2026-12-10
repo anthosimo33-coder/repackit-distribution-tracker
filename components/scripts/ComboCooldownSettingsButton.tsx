@@ -1,7 +1,6 @@
 "use client";
 
 import { SlidersHorizontalIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -32,23 +31,27 @@ export function ComboCooldownSettingsButton() {
     <Sheet>
       <SheetTrigger
         render={
-          <Button variant="outline" data-testid="combo-cooldown-button">
-            <SlidersHorizontalIcon className="mr-2 size-4" />
+          <button
+            type="button"
+            className="jv-scripts-hb"
+            data-testid="combo-cooldown-button"
+          >
+            <SlidersHorizontalIcon />
             {tr("cooldown")}
-          </Button>
+          </button>
         }
       />
       <SheetContent
         side="right"
-        className="w-full gap-0 p-0 data-[side=right]:sm:max-w-lg"
+        className="jv jv-scripts-dlg w-full gap-0 p-0 data-[side=right]:sm:max-w-lg"
       >
-        <SheetHeader className="border-b border-slate-100 p-4">
+        <SheetHeader className="border-b border-[var(--jv-line)] p-6">
           <SheetTitle>{tr("cooldownDesScriptsCeProjet")}</SheetTitle>
           <SheetDescription>
             {tr("aQuelEcartUnMeme")}
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-6">
           <ComboCooldownSettingsCard />
           {/* Même panneau : ce sont les deux réglages de PROJET des scripts, et
               le dépôt n'a pas de route « réglages du projet ». */}

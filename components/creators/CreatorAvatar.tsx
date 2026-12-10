@@ -28,6 +28,7 @@ export function CreatorAvatar({
   avatarUrl,
   className,
   textClassName,
+  jv = false,
 }: {
   name: string;
   avatarUrl: string | null | undefined;
@@ -35,6 +36,12 @@ export function CreatorAvatar({
   className?: string;
   /** Taille du texte des initiales, qui suit celle du rond. */
   textClassName?: string;
+  /**
+   * Rond `.av` de la refonte admin : fond teinté propre à la personne (la
+   * palette sourde de la maquette), au lieu de l'accent du projet. La taille
+   * vient alors de `.av` (40 px) ou de son conteneur (`.who` : 36 px).
+   */
+  jv?: boolean;
 }) {
   const [casse, setCasse] = useState(false);
   const montrerPhoto = Boolean(avatarUrl) && !casse;
@@ -47,10 +54,13 @@ export function CreatorAvatar({
       // moitié : « pas d'image » ressemble à « page pas encore chargée ».
       data-avatar={montrerPhoto ? "photo" : "initiales"}
       className={cn(
-        "grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary font-semibold text-primary-foreground",
+        jv
+          ? "av overflow-hidden"
+          : "grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary font-semibold text-primary-foreground",
         className,
         !montrerPhoto && textClassName,
       )}
+      style={jv ? { background: teinteAvatar(name) } : undefined}
     >
       {montrerPhoto ? (
         // Un rond de 28 à 48 px, déjà servi à la bonne taille par le CDN
@@ -70,6 +80,26 @@ export function CreatorAvatar({
       )}
     </span>
   );
+}
+
+/**
+ * Teinte du rond d'une personne — la palette sourde des avatars de la maquette,
+ * choisie par le nom (stable d'un écran et d'un rendu à l'autre).
+ */
+const TEINTES = [
+  "#4E5D7A",
+  "#7C5CBF",
+  "#8A5A78",
+  "#2F6D8C",
+  "#3F7468",
+  "#5B4E9E",
+  "#8C6A3E",
+  "#6E6E7A",
+];
+export function teinteAvatar(nom: string): string {
+  let h = 0;
+  for (let i = 0; i < nom.length; i++) h = (h * 31 + nom.charCodeAt(i)) | 0;
+  return TEINTES[Math.abs(h) % TEINTES.length];
 }
 
 /** Initiales d'un nom — « Ladidi / Sam » → « LS », « Kelly » → « KE ». */

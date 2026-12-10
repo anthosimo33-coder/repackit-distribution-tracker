@@ -9,12 +9,18 @@ import {
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { AssetUploader } from "@/components/admin/AssetUploader";
 import { toast } from "sonner";
-import { ArrowLeftIcon, SparklesIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  FilmIcon,
+  ImageIcon,
+  ImagesIcon,
+  SparklesIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 
@@ -39,94 +45,127 @@ export default function AssetFolderDetailPage() {
     }
   }
 
+  // Refonte : en-tête commun (retour en pilule), bandeau `.ban` si le dossier
+  // nettoie ses images, puis une rangée : la zone d'envoi (carte `.mesh`,
+  // collante à gauche) et la carte des fichiers en vignettes carrées.
   return (
-    <div className="space-y-6">
-      <Link
-        href={projectPath("/assets")}
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeftIcon className="size-4" />
-        {tr("assets")}
-      </Link>
-
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          {folders === undefined ? "…" : (folder?.name ?? tr("dossierIntrouvable"))}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {tr("imagesJpgPngWebp10")}
-        </p>
-      </header>
+    <div className="main">
+      <AdminPageHeader
+        className="jv-bibliotheque-top"
+        title={
+          folders === undefined
+            ? "…"
+            : (folder?.name ?? tr("dossierIntrouvable"))
+        }
+        subtitle={tr("imagesJpgPngWebp10")}
+        actions={
+          <Link href={projectPath("/assets")} className="ol">
+            <ArrowLeftIcon className="size-[18px]" />
+            {tr("assets")}
+          </Link>
+        }
+      />
 
       {folder?.postprocessImages === true && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <SparklesIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="ban" role="status">
+          <span className="bic">
+            <SparklesIcon className="size-3.5" />
+          </span>
           <p>
-            <span className="font-medium">{tr("contenuAPublier")}</span>{" "}{tr("lesImagesDeposeesIciSont")}
+            {tr("contenuAPublier")} {tr("lesImagesDeposeesIciSont")}
           </p>
         </div>
       )}
 
-      {folder && (
-        <AssetUploader
-          folderId={folderId}
-          postprocess={folder.postprocessImages === true}
-        />
-      )}
+      <section className="row">
+        {folder && (
+          <AssetUploader
+            folderId={folderId}
+            postprocess={folder.postprocessImages === true}
+            className="jv-bibliotheque-sticky flex-[1_1_320px]"
+          />
+        )}
 
-      {assets === undefined ? (
-        <Skeleton className="h-48 w-full" />
-      ) : assets.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-400">
-            {tr("aucunFichierDansCeDossier")}
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {assets.map((a) => (
-            <Card key={a._id} className="overflow-hidden">
-              <div className="relative aspect-square bg-slate-50">
-                {a.url &&
-                  (a.contentType.startsWith("video/") ? (
-                    <video
-                      src={a.url}
-                      controls
-                      preload="metadata"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={a.url}
-                      alt={a.fileName}
-                      className="size-full object-cover"
-                    />
-                  ))}
-                {a.contentType.startsWith("video/") && (
-                  <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                    {tr("video")}
-                  </span>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-1 top-1 size-7 bg-white/80 p-0 text-rose-600 hover:bg-white hover:text-rose-700"
-                  onClick={() => onDelete(a._id)}
-                  aria-label={tr("supprimer", { fileName: a.fileName })}
-                >
-                  <Trash2Icon className="size-4" />
-                </Button>
-              </div>
-              <CardContent className="p-2">
-                <p className="truncate text-xs text-slate-600" title={a.fileName}>
-                  {a.fileName}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+        <article className="card flex-[3_1_560px]">
+          <div className="ch">
+            <span className="cti">{tr("fichiers")}</span>
+            {assets !== undefined && assets.length > 0 && (
+              <span className="mut">
+                {tr("nFichiers", { count: assets.length })}
+              </span>
+            )}
+          </div>
+
+          {assets === undefined ? (
+            <div className="jv-bibliotheque-grid">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton
+                  key={i}
+                  className="aspect-square rounded-[20px] bg-[var(--jv-sub)]"
+                />
+              ))}
+            </div>
+          ) : assets.length === 0 ? (
+            <div className="jv-bibliotheque-empty">
+              <span className="jv-bibliotheque-eic">
+                <ImagesIcon />
+              </span>
+              <p>{tr("aucunFichierDansCeDossier")}</p>
+            </div>
+          ) : (
+            <div className="jv-bibliotheque-grid">
+              {assets.map((a) => (
+                <div key={a._id} className="jv-bibliotheque-vig">
+                  <div className="jv-bibliotheque-th sq">
+                    {/* Sous l'image : la trame et le glyphe, visibles tant que
+                        le fichier ne s'affiche pas (URL absente, chargement). */}
+                    <div className="jv-bibliotheque-fb" aria-hidden>
+                      <span className="jv-bibliotheque-fbi">
+                        {a.contentType.startsWith("video/") ? (
+                          <FilmIcon />
+                        ) : (
+                          <ImageIcon />
+                        )}
+                      </span>
+                    </div>
+                    {a.url &&
+                      (a.contentType.startsWith("video/") ? (
+                        <video src={a.url} controls preload="metadata" />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={a.url}
+                          alt={a.fileName}
+                          onError={(e) => {
+                            e.currentTarget.style.visibility = "hidden";
+                          }}
+                        />
+                      ))}
+                    {a.contentType.startsWith("video/") && (
+                      <span className="jv-bibliotheque-pill corner">
+                        {tr("video")}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="jv-bibliotheque-ov r del"
+                      onClick={() => onDelete(a._id)}
+                      aria-label={tr("supprimer", { fileName: a.fileName })}
+                    >
+                      <Trash2Icon />
+                    </button>
+                  </div>
+                  <div className="jv-bibliotheque-vm">
+                    <p className="jv-bibliotheque-vs" title={a.fileName}>
+                      <span>{a.fileName}</span>
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      </section>
     </div>
   );
 }

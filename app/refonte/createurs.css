@@ -1,0 +1,201 @@
+/* Refonte admin — styles propres au groupe « createurs » (classes préfixées `jv-createurs-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans.
+
+   Les retouches des classes de la maquette (survol, icône dans `.ol`…) sont
+   bornées à la racine `.jv-createurs` des pages du groupe : elles ne débordent
+   jamais sur les écrans des autres groupes. */
+@layer components {
+  /* ─── Contrôles ─────────────────────────────────────────────────────────── */
+  /* Pilule d'action de l'en-tête : `.wp.pp` ramenée à 44 px, la hauteur de la
+     recherche et des boutons ronds posés à côté. */
+  .jv .jv-createurs-h44{height:44px;padding:0 20px}
+  .jv .jv-createurs-h44 svg{width:18px;height:18px}
+  .jv .jv-createurs .ol svg,.jv .jv-createurs .sp svg{width:16px;height:16px;flex:none}
+  .jv .jv-createurs .sp{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+  .jv .jv-createurs :is(.ol,.wp,.sp,.ib):disabled{opacity:.5;cursor:default}
+  .jv .jv-createurs :is(.wp,.ol,.sp,.ib,.lnk,.more){transition:opacity .15s,background-color .15s,color .15s}
+  .jv .jv-createurs .ol:not(:disabled):hover{color:var(--jv-tx)}
+  .jv .jv-createurs :is(.wp,.sp.go):not(:disabled):hover{opacity:.88}
+  .jv .jv-createurs .sp:not(.go):not(:disabled):hover,.jv .jv-createurs .ib:hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-createurs .ib svg{width:18px;height:18px}
+  .jv .jv-createurs .ib.sm svg{width:16px;height:16px}
+  .jv .jv-createurs .ib[aria-expanded="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:none}
+  .jv .jv-createurs :is(.lnk,.more):hover{opacity:.7}
+  .jv .ol.jv-createurs-neg,.jv .sp.jv-createurs-neg{color:var(--jv-neg);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--jv-neg) 35%,transparent)}
+  .jv .ol.jv-createurs-neg:not(:disabled):hover,.jv .sp.jv-createurs-neg:not(:disabled):hover{background:var(--jv-neg-bg);color:var(--jv-neg)}
+
+  /* Recherche dans une carte : la `.srch` de la maquette, en champ réel. */
+  .jv .jv-createurs-q{display:flex;align-items:center;gap:10px;height:40px;min-width:0;padding:0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3);font-size:14.5px;cursor:text}
+  .jv .jv-createurs-q svg{width:16px;height:16px;flex:none}
+  .jv .jv-createurs-q input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;color:var(--jv-tx)}
+  .jv .jv-createurs-q input::placeholder{color:var(--jv-tx3)}
+  .jv .jv-createurs-q input::-webkit-search-cancel-button{display:none}
+  .jv .jv-createurs-q:focus-within{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+
+  /* Menu déroulant en pilule (`.dd`) : libellé gris, valeur en clair. Sert au
+     `<select>` natif (le libellé est à nous) … */
+  .jv .jv-createurs-pill{display:inline-flex;align-items:center;gap:2px;height:40px;padding:0 2px 0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:14px;color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-createurs-pill select{color:var(--jv-ctl-tx)}
+  /* … et au filtre multiple partagé (FilterMultiSelect), dont la racine est une
+     colonne libellé + bouton : on la couche en une seule pilule. `!important`
+     parce que ses classes utilitaires passent devant cette couche. */
+  .jv .jv-createurs-fms>div{flex-direction:row !important;align-items:center;gap:0 !important;height:40px;padding:0 4px 0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-createurs-fms>div>label{font-size:14px !important;font-weight:400 !important;color:var(--jv-tx3) !important;white-space:nowrap}
+  /* FilterMultiSelect dessine désormais sa propre pilule (variante `admin:`) :
+     dans la nôtre, son déclencheur redevient nu et son libellé reste en bas de
+     casse, sinon la pilule s'emboîte dans une autre. */
+  .jv .jv-createurs-fms>div>label{text-transform:none !important;letter-spacing:0 !important;padding-left:0 !important}
+  .jv .jv-createurs-fms>div>button{height:32px !important;background:transparent !important;box-shadow:none !important}
+
+  /* Contrôle segmenté d'icônes (`.seg`), état porté par aria-pressed. */
+  .jv .jv-createurs-seg button{display:grid;place-items:center;width:44px;padding:0}
+  .jv .jv-createurs-seg button svg{width:17px;height:17px}
+  .jv .jv-createurs-seg button[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+
+  /* Barre d'actions groupées (sélection). */
+  .jv .jv-createurs-sel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:56px;padding:8px 8px 8px 18px;border-radius:20px;background:var(--jv-v-bg);font-size:14.5px;font-weight:600;color:var(--jv-v-tx)}
+  .jv .jv-createurs-sel .lnk{margin-left:auto;padding:0 10px;color:var(--jv-tx2)}
+
+  /* Case à cocher des lignes. */
+  .jv .jv-createurs-cb{width:16px;height:16px;margin:0;accent-color:var(--jv-v-tx);cursor:pointer;vertical-align:middle}
+
+  /* Texte d'état vide d'une carte. */
+  .jv .jv-createurs-empty{display:flex;flex-direction:column;align-items:center;gap:16px;padding:44px 16px;text-align:center;font-size:14.5px;color:var(--jv-tx2)}
+  .jv .jv-createurs-empty>svg{width:40px;height:40px;color:var(--jv-tx3);stroke-width:1.5}
+
+  /* Petit libellé en capitales (titre de sous-bloc, comme les en-têtes .tb). */
+  .jv .jv-createurs-cap{font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+
+  /* Étiquette neutre (plateforme, pays, gestionnaire) — `.tg` sans teinte de sens. */
+  .jv .tg.jv-createurs-tn{color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-weight:500}
+
+  /* ─── Annuaire ──────────────────────────────────────────────────────────── */
+  .jv .jv-createurs-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .jv .jv-createurs-dir>.jv-createurs-tools{margin-top:-6px}
+  .jv .jv-createurs-dir .ch>.jv-createurs-q{flex:1 1 260px;max-width:400px}
+  /* Le tableau de l'annuaire porte douze colonnes : gouttières resserrées pour
+     qu'il tienne dans la carte à 1440 px sans défilement. */
+  .jv .jv-createurs-dir .tw{margin:0 -7px}
+  .jv .jv-createurs-dir .tb{font-size:14.5px}
+  .jv .jv-createurs-dir .tb :is(th,td){padding-left:7px;padding-right:7px}
+  .jv .jv-createurs-dir .tb .jv-createurs-mail{max-width:150px}
+  /* Ligne de groupe du tableau. */
+  .jv .tb tbody tr.jv-createurs-grp:hover{background:none}
+  .jv .tb tbody tr.jv-createurs-grp td{padding:24px 10px 10px;border-bottom:1px solid var(--jv-line)}
+  .jv .tb tbody tr.jv-createurs-grp:first-child td{padding-top:6px}
+  .jv .jv-createurs-gh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--jv-tx3)}
+  .jv .jv-createurs-gh b{font-size:15.5px;font-weight:600;color:var(--jv-tx)}
+  .jv .jv-createurs-gh b.w{color:var(--jv-warn)}
+  .jv .jv-createurs-gh .m{margin-left:auto;color:var(--jv-tx2)}
+  .jv .tb .jv-createurs-mail{max-width:230px;overflow:hidden;text-overflow:ellipsis;color:var(--jv-tx2);font-size:14.5px}
+  .jv .tb .jv-createurs-d{color:var(--jv-tx2);font-size:14.5px}
+  .jv .jv-createurs-nil{color:var(--jv-tx3)}
+  .jv .jv-createurs .txm a.n{color:var(--jv-tx)}
+  .jv .jv-createurs :is(.who a,.jv-createurs-name):hover{text-decoration:underline;text-underline-offset:3px}
+  .jv .jv-createurs .tb tbody tr{transition:background-color .12s}
+  /* Statut « parti » : sorti du parc, pas une alarme. */
+  .jv .st.jv-createurs-st-out{color:var(--jv-tx3)}
+  .jv .st.jv-createurs-st-out i{background:var(--jv-neg);opacity:.8}
+  /* Heure locale : la ville, puis l'heure en gris ; pastille ambre = à confirmer. */
+  .jv .jv-createurs-hl{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:14.5px}
+  .jv .jv-createurs-hl em{font-style:normal;color:var(--jv-tx3)}
+  .jv .jv-createurs-hl i{width:7px;height:7px;border-radius:50%;background:var(--jv-warn);flex:none}
+  .jv .jv-createurs-hl.w{color:var(--jv-warn);font-weight:500;font-size:14px}
+  .jv .jv-createurs-hl.w svg{width:14px;height:14px}
+  /* Vue cartes : un sous-bloc par créateur. */
+  .jv .jv-createurs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+  .jv .jv-createurs-cc{display:flex;flex-direction:column;gap:14px;min-width:0;padding:16px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);transition:border-color .15s}
+  .jv .jv-createurs-cc.on{border-color:color-mix(in oklab,var(--jv-v-tx) 45%,transparent)}
+  .jv .jv-createurs-cc .hd{display:flex;align-items:center;gap:12px;min-width:0}
+  .jv .jv-createurs-cc .hd .jv-createurs-cb{align-self:flex-start;margin-top:3px}
+  .jv .jv-createurs-cc .txm .s{display:block;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-createurs-cc .mt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--jv-tx2)}
+  .jv .jv-createurs-cc .ft{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--jv-line);font-size:14px;color:var(--jv-tx2)}
+  .jv .jv-createurs-cc .g{font-size:20px;font-weight:600;letter-spacing:-0.02em}
+  .jv .jv-createurs-cc .g em{font-style:normal;margin-left:8px;font-size:13.5px;font-weight:400;letter-spacing:0;color:var(--jv-tx3)}
+  .jv .jv-createurs-sec{display:flex;flex-direction:column;gap:12px}
+  .jv .jv-createurs-sec+.jv-createurs-sec{margin-top:12px}
+  .jv .jv-createurs-sec>.jv-createurs-gh{padding-bottom:10px;border-bottom:1px solid var(--jv-line)}
+
+  /* Tête du cycle : rang en pastille ronde. */
+  .jv .jv-createurs-rk{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:600;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx2)}
+  .jv .jv-createurs-rk.on{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:none}
+  .jv .jv-createurs-lead .tile{flex-direction:row;align-items:center;gap:12px;padding:12px 16px}
+  .jv .jv-createurs-lead .tile .txm .n{font-size:15px}
+  .jv .jv-createurs-lead .tile .tv{margin-left:auto;font-size:20px}
+  .jv .jv-createurs-lead .av,.jv .jv-createurs-board .av{width:36px;height:36px;font-size:13px}
+  .jv .jv-createurs-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
+  .jv .jv-createurs-board .tx{min-height:58px;border-top:1px solid var(--jv-line)}
+  .jv .jv-createurs-me{color:var(--jv-v-tx)}
+
+  /* ─── Fiches (créateur, compte) ─────────────────────────────────────────── */
+  .jv .jv-createurs-back{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;height:30px;margin:0 0 -10px;padding:0 6px;font-size:14px;font-weight:500;color:var(--jv-tx2)}
+  .jv .jv-createurs-back:hover{color:var(--jv-tx)}
+  .jv .jv-createurs-back svg{width:16px;height:16px}
+  .jv .jv-createurs-sub{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .jv .jv-createurs-sub .sep{color:var(--jv-tx3)}
+  /* Carte d'identité sur le fond « mesh » : le visage tient la place de `.mic`. */
+  .jv .mesh .mic.jv-createurs-face{overflow:hidden;padding:0;font-size:17px;font-weight:600}
+  .jv .mesh .mic.jv-createurs-face img{width:100%;height:100%;object-fit:cover}
+  .jv .mesh .jv-createurs-tags{display:flex;gap:6px;flex-wrap:wrap}
+  .jv .mesh .jv-createurs-tags .mchip{margin-top:0}
+  .jv .mesh .mchip.w{background:rgba(251,191,36,.2);color:#FDE68A;box-shadow:inset 0 0 0 1px rgba(251,191,36,.3)}
+  .jv .mesh .mbig em{font-style:normal;margin-left:10px;font-size:17px;font-weight:500;letter-spacing:-0.01em;color:rgba(255,255,255,.72)}
+  .jv .jv-createurs-hero{flex:1 1 360px;min-height:300px}
+  .jv .jv-createurs-stats{flex:1.7 1 560px}
+  /* Formulaires des fiches : grille de champs, aide en gris. */
+  .jv .jv-createurs-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+  .jv .jv-createurs-form.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .jv .jv-createurs-f{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .jv .jv-createurs-full{grid-column:1/-1}
+  /* Fiche d'un compte : six contrôles en tête (recherche, période, relance,
+     modifier, menu) — ils passent sur leur propre ligne, sous le handle,
+     plutôt que de laisser le menu seul sur une troisième. */
+  .jv .top.jv-createurs-top>.tr{flex:1 1 100%;justify-content:flex-start}
+  .jv .tiles.jv-createurs-t2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* Sélecteur de période (radiogroup) dessiné en `.seg` compact. */
+  .jv .seg.jv-createurs-age{flex-wrap:wrap}
+  .jv .seg.jv-createurs-age button{height:32px;padding:0 8px;font-size:13px}
+  .jv .seg.jv-createurs-age button[aria-checked="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .jv-createurs-f>label,.jv .jv-createurs-f .lb{font-size:14px;font-weight:500;color:var(--jv-tx2)}
+  .jv .jv-createurs-help{font-size:13.5px;line-height:1.45;color:var(--jv-tx3)}
+  .jv .jv-createurs-help strong{font-weight:600;color:var(--jv-tx2)}
+  .jv .jv-createurs-help.w{color:var(--jv-warn)}
+  .jv .jv-createurs-desc{margin-top:-6px;font-size:14.5px;line-height:1.5;color:var(--jv-tx2)}
+  .jv .jv-createurs-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .jv .jv-createurs-c1{flex:1.35 1 520px}
+  .jv .jv-createurs-c2{flex:1 1 380px}
+  .jv .jv-createurs-save{display:flex;justify-content:flex-end}
+  .jv .jv-createurs-acc{flex:1 1 340px}
+  .jv .jv-createurs-tabs{gap:16px}
+  .jv .jv-createurs-danger .cti{color:var(--jv-neg)}
+  /* Ligne de réglage (libellé + interrupteur). */
+  .jv .jv-createurs-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);font-size:15px;font-weight:500}
+  /* Dépôt de PDF. */
+  .jv .jv-createurs-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:26px 16px;border-radius:20px;border:1.5px dashed var(--jv-ol-bd);background:var(--jv-sub);text-align:center;font-size:14.5px;color:var(--jv-tx2);transition:border-color .15s,background-color .15s}
+  .jv .jv-createurs-drop.on{border-color:var(--jv-v-tx);background:var(--jv-v-bg)}
+  .jv .jv-createurs-drop>svg{width:20px;height:20px;color:var(--jv-tx3)}
+  .jv .jv-createurs-ic{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx2)}
+  .jv .jv-createurs-ic svg{width:18px;height:18px}
+  .jv .jv-createurs-ic.sm{width:32px;height:32px}
+  .jv .jv-createurs-ic.sm svg{width:15px;height:15px}
+  /* Série de jours d'une chauffe (`.streak`) : check posé en plein. */
+  .jv .streak i.jv-createurs-ok{background:var(--jv-tx2)}
+  /* Part des vues d'un groupe : la barre `.pg` de la maquette, en ligne. */
+  .jv .pg.jv-createurs-part{display:inline-block;width:72px;height:6px}
+  .jv .jv-createurs .lst>.tx+.tx{border-top:1px solid var(--jv-line)}
+  .jv .jv-createurs-bonus{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);font-size:14.5px;color:var(--jv-tx2)}
+  .jv .jv-createurs-bonus b{font-weight:600;color:var(--jv-tx)}
+  .jv .jv-createurs-bonus .pos{color:var(--jv-pos)}
+  .jv .jv-createurs-bonus .v{color:var(--jv-v-tx)}
+
+  @media (max-width:760px){
+    .jv .seg.jv-createurs-age{border-radius:22px}
+    .jv .jv-createurs-form,.jv .jv-createurs-form.c3{grid-template-columns:minmax(0,1fr)}
+    .jv .jv-createurs-board{grid-template-columns:minmax(0,1fr)}
+    .jv .jv-createurs-tools .jv-createurs-q{flex-basis:100%;max-width:none}
+    .jv .jv-createurs-sel .lnk{margin-left:0}
+    .jv .jv-createurs-hero{min-height:0}
+  }
+}

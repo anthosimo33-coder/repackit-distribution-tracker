@@ -30,7 +30,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { buildComptaRecap, netShares, previousPeriod, type ComptaRecap, type RecapRow } from "@/lib/compta-recap";
+import { cn } from "@/lib/utils";
 import { useComptaFormat, type ComptaFormat } from "./compta-format";
+import { COMPTA_DD, DIALOG_JV, LABEL } from "./compta-ui";
 import type { ComptaOverview } from "./ComptaPage";
 
 type Treasury = FunctionReturnType<typeof api.compta.getComptaTreasury>;
@@ -102,7 +104,7 @@ function RecapBody({ data, defaultMonth, onClose }: { data: ComptaOverview; defa
   const shownTreasury = withTreasury && treasury && treasury.available !== null ? treasury : null;
 
   return (
-    <DialogContent className="sm:max-w-3xl" initialFocus={false}>
+    <DialogContent className={cn(DIALOG_JV, "sm:max-w-3xl")} initialFocus={false}>
       <DialogHeader>
         <DialogTitle>{t("title")}</DialogTitle>
         <DialogDescription>{t("description")}</DialogDescription>
@@ -111,14 +113,14 @@ function RecapBody({ data, defaultMonth, onClose }: { data: ComptaOverview; defa
       <div className="flex flex-wrap items-end gap-3">
         <MonthSelect label={t("from")} value={from} months={months} f={f} onChange={(m) => { setFrom(m); if (m > to) setTo(m); }} />
         <MonthSelect label={t("to")} value={to} months={months.filter((m) => m >= from)} f={f} onChange={setTo} />
-        <label className="flex items-center gap-2 pb-2 text-sm text-slate-700">
+        <label className="flex h-11 items-center gap-2.5 text-[14.5px] font-medium">
           <Checkbox checked={withTreasury} onCheckedChange={(v) => setWithTreasury(v === true)} />
           {t("withTreasury")}
         </label>
       </div>
 
       {recap === null ? (
-        <p className="py-10 text-center text-sm text-slate-500">{t("loading")}</p>
+        <p className="mut py-10 text-center text-[14.5px]">{t("loading")}</p>
       ) : (
         <RecapEditor
           // Une autre période, d'autres points : l'éditeur repart des points calculés.
@@ -147,14 +149,14 @@ function MonthSelect({
   onChange: (m: string) => void;
 }) {
   return (
-    <div className="grid gap-1">
-      <Label className="text-xs text-slate-600">{label}</Label>
+    <div className="grid gap-1.5">
+      <Label className={LABEL}>{label}</Label>
       <Select
         value={value}
         onValueChange={(v) => v !== null && onChange(v)}
         items={Object.fromEntries(months.map((m) => [m, f.month(m)]))}
       >
-        <SelectTrigger className="w-44" aria-label={label}>
+        <SelectTrigger className={cn(COMPTA_DD, "w-48")} aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="start" alignItemWithTrigger={false}>
@@ -231,10 +233,10 @@ function RecapEditor({
 
   return (
     <>
-      <div className="space-y-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <Label className="text-xs text-slate-600">{t("pointsTitle")}</Label>
-          <span className="text-[11px] text-slate-400">{t("pointsHint")}</span>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <Label className={LABEL}>{t("pointsTitle")}</Label>
+          <span className="mut3 text-[12.5px]">{t("pointsHint")}</span>
         </div>
         {points.map((p, i) => (
           <div key={i} className="flex items-start gap-2">
@@ -243,27 +245,31 @@ function RecapEditor({
               rows={2}
               aria-label={t("pointLabel", { n: i + 1 })}
               onChange={(e) => setPoints((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))}
-              className="min-h-0 text-sm"
+              className="min-h-0 rounded-[16px] text-[14px]"
             />
-            <Button
-              size="icon-sm"
-              variant="ghost"
+            <button
+              type="button"
+              className="ib jv-argent-c-ibx jv-argent-c-b mt-1 shrink-0"
               aria-label={t("removePoint", { n: i + 1 })}
               onClick={() => setPoints((cur) => cur.filter((_, j) => j !== i))}
             >
-              <XIcon className="size-3.5" />
-            </Button>
+              <XIcon className="i s" />
+            </button>
           </div>
         ))}
-        <Button size="sm" variant="outline" onClick={() => setPoints((cur) => [...cur, ""])}>
-          <PlusIcon className="size-3.5" />
+        <button
+          type="button"
+          className="sp jv-argent-c-b jv-argent-c-spi self-start"
+          onClick={() => setPoints((cur) => [...cur, ""])}
+        >
+          <PlusIcon className="i s" />
           {t("addPoint")}
-        </Button>
+        </button>
       </div>
 
-      <div className="space-y-1.5">
-        <Label className="text-xs text-slate-600">{t("preview")}</Label>
-        <div className="max-h-[50vh] overflow-auto rounded-lg border border-slate-200 bg-slate-50">
+      <div className="flex flex-col gap-1.5">
+        <Label className={LABEL}>{t("preview")}</Label>
+        <div className="jv-argent-c-box max-h-[50vh] overflow-auto">
           <div style={{ width: SHEET_WIDTH * PREVIEW_SCALE }} className="mx-auto">
             <div style={{ transform: `scale(${PREVIEW_SCALE})`, transformOrigin: "top left", width: SHEET_WIDTH }} aria-hidden>
               <RecapSheet recap={recap} treasury={treasury} points={points} s={s} />

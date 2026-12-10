@@ -58,7 +58,7 @@ export function DayDetailSheet({
         className="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg"
         data-testid="day-detail-sheet"
       >
-        <SheetHeader className="border-b border-slate-100 p-4">
+        <SheetHeader className="border-b border-[color:var(--jv-line)] p-4">
           <SheetTitle>{day === null ? "" : jourLisible(day, loc)}</SheetTitle>
           <SheetDescription>
             {detail === undefined
@@ -75,23 +75,23 @@ export function DayDetailSheet({
               <Skeleton className="h-8 w-full" />
             </div>
           ) : detail.rows.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[color:var(--jv-tx3)]">
               {tr("aucuneVueGagneeCeJour")}
             </p>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-[color:var(--jv-line)]">
               {detail.rows.map((r) => (
                 <li key={r.publicationId as string}>
                   <button
                     type="button"
                     onClick={() => onSelectPost(r.publicationId)}
-                    className="flex w-full items-start gap-3 py-2.5 text-left transition-colors hover:bg-slate-50"
+                    className="flex w-full items-start gap-3 py-2.5 text-left transition-colors hover:bg-[color:var(--jv-sub)]"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-slate-900">
+                      <span className="block truncate text-sm text-[color:var(--jv-tx)]">
                         {r.titre?.trim() || tr("sansTitre")}
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-slate-500">
+                      <span className="mt-0.5 block truncate text-xs text-[color:var(--jv-tx3)]">
                         {[
                           r.compte,
                           r.creatorName,
@@ -104,7 +104,7 @@ export function DayDetailSheet({
                         {r.isWarmup ? ` ${tr("chauffe")}` : ""}
                       </span>
                     </span>
-                    <span className="shrink-0 pt-0.5 text-right font-mono text-sm tabular-nums text-slate-900">
+                    <span className="shrink-0 pt-0.5 text-right font-mono text-sm tabular-nums text-[color:var(--jv-tx)]">
                       {formatNumber(r.value, loc)}
                     </span>
                   </button>
@@ -112,7 +112,7 @@ export function DayDetailSheet({
               ))}
             </ul>
           )}
-          <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-400">
+          <p className="mt-3 border-t border-[color:var(--jv-line)] pt-3 text-xs leading-relaxed text-[color:var(--jv-tx3)]">
             {tr("lesVuesDUnReleve")}
           </p>
         </div>

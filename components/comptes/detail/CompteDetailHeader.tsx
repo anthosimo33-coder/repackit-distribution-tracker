@@ -7,25 +7,22 @@ import {
   ChevronLeftIcon,
   PencilIcon,
   CheckIcon,
-  TriangleAlertIcon,
   ExternalLinkIcon,
 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { PlatformBadge } from "@/components/VerdictBadge";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { PlatformIcon } from "@/components/portal/PlatformGlyph";
+import { StatutCompte } from "@/components/comptes/StatutCompte";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { SnapshotAgeSelector } from "@/components/snapshot-age-selector/SnapshotAgeSelector";
 import CompteDialog, { type Compte } from "@/components/comptes/CompteDialog";
 import { CompteAdminActions } from "@/components/comptes/CompteAdminActions";
 import {
   getEffectiveStatus,
-  getStatusBadge,
   isWarmupCompleteForCompte,
 } from "@/lib/compte-status";
 import { RestartWarmupButton } from "./RestartWarmupButton";
 import { countryLabel } from "@/lib/countries";
 import { compteProfileUrl } from "@/lib/compte-profile-url";
-import { cn } from "@/lib/utils";
-import { useLabel } from "@/lib/use-label";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 
@@ -39,13 +36,11 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
 export function CompteDetailHeader({ compte }: { compte: Compte }) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.accounts.CompteDetailHeader");
-  const tLabel = useLabel();
   const [editOpen, setEditOpen] = useState(false);
   const projectPath = useProjectPath();
   const router = useRouter();
 
   const effStatus = getEffectiveStatus(compte);
-  const badge = getStatusBadge(compte);
   // Même lien que la table /comptes : le handle ouvre le VRAI compte.
   const profilUrl = compteProfileUrl(compte);
   const warmupComplete =
@@ -59,116 +54,114 @@ export function CompteDetailHeader({ compte }: { compte: Compte }) {
     effStatus === "actif" || effStatus === "shadowban" || warmupComplete;
 
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="space-y-2">
-        <Link
-          href={projectPath("/comptes")}
-          aria-label={tr("retourAuxComptes")}
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "sm" }),
-            "-ml-2 h-7 gap-1 px-2 text-slate-500",
-          )}
-        >
-          <ChevronLeftIcon className="size-4" />
-          {tr("comptes")}
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-3xl font-semibold tracking-tight text-slate-900">
-            {profilUrl === null ? (
-              compte.handle
-            ) : (
-              <a
-                href={profilUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={tr("ouvrirSur", { plateforme: compte.plateforme })}
-                className="group inline-flex items-center gap-2 transition-colors hover:text-primary"
-              >
-                {compte.handle}
-                <ExternalLinkIcon
-                  aria-hidden
-                  className="size-5 text-slate-300 transition-colors group-hover:text-primary"
-                />
-              </a>
-            )}
-          </h1>
-          <PlatformBadge plateforme={compte.plateforme} />
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-semibold",
-              badge.className,
-            )}
-          >
-            {effStatus === "shadowban" && (
-              <TriangleAlertIcon className="size-3.5" />
-            )}
-            {tLabel(badge.labelKey, badge.params)}
-          </span>
-          {compte.targetCountry && (
-            <span
-              data-testid="compte-country-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-0.5 text-xs font-semibold text-slate-600"
-              title={tr("paysCibleLabelInterneInformatif")}
+    <>
+      <Link
+        href={projectPath("/comptes")}
+        aria-label={tr("retourAuxComptes")}
+        className="jv-createurs-back"
+      >
+        <ChevronLeftIcon aria-hidden />
+        {tr("comptes")}
+      </Link>
+      <AdminPageHeader
+        className="jv-createurs-top"
+        title={
+          profilUrl === null ? (
+            compte.handle
+          ) : (
+            <a
+              href={profilUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={tr("ouvrirSur", { plateforme: compte.plateforme })}
+              className="group inline-flex max-w-full items-center gap-2.5 hover:underline hover:decoration-2 hover:underline-offset-[6px]"
             >
-              {countryLabel(compte.targetCountry, loc)}
+              <span className="truncate">{compte.handle}</span>
+              <ExternalLinkIcon
+                aria-hidden
+                className="size-6 shrink-0 text-[var(--jv-tx3)] transition-colors group-hover:text-[var(--jv-tx)]"
+              />
+            </a>
+          )
+        }
+        subtitle={
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="tg jv-createurs-tn gap-1.5">
+              <PlatformIcon plateforme={compte.plateforme} size={13} />
+              {compte.plateforme}
             </span>
-          )}
-          {warmupComplete && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7"
+            <StatutCompte compte={compte} />
+            {compte.targetCountry && (
+              <span
+                data-testid="compte-country-badge"
+                className="tg jv-createurs-tn"
+                title={tr("paysCibleLabelInterneInformatif")}
+              >
+                {countryLabel(compte.targetCountry, loc)}
+              </span>
+            )}
+            {/* Rattachement : propriétaire (créateur ou interne) + gestionnaire.
+                Rendu lisible ici parce que c'est ce que « Réassigner… » (menu ⋯)
+                modifie. */}
+            <span className="ml-1" data-testid="compte-owner">
+              {compte.creator ? (
+                <>
+                  {tr("creatrice")}{" "}
+                  <span className="font-medium text-[var(--jv-tx)]">
+                    {compte.creator.name}
+                  </span>
+                </>
+              ) : (
+                tr("compteInterne")
+              )}
+            </span>
+            {compte.personne && (
+              <span>
+                · {tr("gerePar")}{" "}
+                <span className="font-medium text-[var(--jv-tx)]">
+                  {compte.personne.prenom} {compte.personne.nom}
+                </span>
+              </span>
+            )}
+            {warmupComplete && (
+              <button
+                type="button"
+                className="sp go"
+                onClick={() => setEditOpen(true)}
+              >
+                <CheckIcon aria-hidden />
+                {tr("passerEnActif")}
+              </button>
+            )}
+          </span>
+        }
+        actions={
+          <>
+            <SnapshotAgeSelector compact />
+            {canRestartWarmup && (
+              <RestartWarmupButton
+                compteId={compte._id}
+                plateforme={compte.plateforme}
+              />
+            )}
+            <button
+              type="button"
+              className="ol"
               onClick={() => setEditOpen(true)}
             >
-              <CheckIcon className="mr-1.5 size-3.5" />
-              {tr("passerEnActif")}
-            </Button>
-          )}
-          {/* Rattachement : propriétaire (créatrice ou interne) + gestionnaire.
-              Rendu lisible ici parce que c'est ce que « Réassigner… » (menu ⋯)
-              modifie. */}
-          <span className="text-sm text-slate-500" data-testid="compte-owner">
-            {compte.creator ? (
-              <>
-                {tr("creatrice")}{" "}
-                <span className="font-medium text-slate-700">
-                  {compte.creator.name}
-                </span>
-              </>
-            ) : (
-              tr("compteInterne")
-            )}
-          </span>
-          {compte.personne && (
-            <span className="text-sm text-slate-500">
-              {tr("gerePar")}{" "}
-              <span className="font-medium text-slate-700">
-                {compte.personne.prenom} {compte.personne.nom}
-              </span>
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <SnapshotAgeSelector compact />
-        {canRestartWarmup && (
-          <RestartWarmupButton
-            compteId={compte._id}
-            plateforme={compte.plateforme}
-          />
-        )}
-        <Button variant="outline" onClick={() => setEditOpen(true)}>
-          <PencilIcon className="mr-2 size-4" />
-          {tr("modifierLeCompte")}
-        </Button>
-        {/* Réassigner / Archiver / Supprimer — même menu que la table /comptes.
-            Après suppression la fiche n'existe plus → retour à la liste. */}
-        <CompteAdminActions
-          compte={compte}
-          onEdit={() => setEditOpen(true)}
-          onDeleted={() => router.replace(projectPath("/comptes"))}
-        />
-      </div>
+              <PencilIcon aria-hidden />
+              {tr("modifierLeCompte")}
+            </button>
+            {/* Réassigner / Archiver / Supprimer — même menu que la table /comptes.
+                Après suppression la fiche n'existe plus → retour à la liste. */}
+            <CompteAdminActions
+              compte={compte}
+              onEdit={() => setEditOpen(true)}
+              onDeleted={() => router.replace(projectPath("/comptes"))}
+            />
+          </>
+        }
+      />
 
       <CompteDialog
         mode="edit"
@@ -176,6 +169,6 @@ export function CompteDetailHeader({ compte }: { compte: Compte }) {
         open={editOpen}
         onOpenChange={setEditOpen}
       />
-    </header>
+    </>
   );
 }

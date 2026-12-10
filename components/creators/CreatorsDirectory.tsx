@@ -12,18 +12,8 @@ import { useProject, useProjectPath, useProjectSlug } from "@/components/project
 import { usePermissions } from "@/components/project/use-permissions";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,11 +28,15 @@ import {
 import { NativeSelect } from "@/components/ui/native-select";
 import {
   ClockIcon,
+  CopyIcon,
+  DownloadIcon,
   LayoutGridIcon,
   ListIcon,
   MoreHorizontalIcon,
+  PlusIcon,
   SearchIcon,
   Trash2Icon,
+  UsersIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { creatorStatusBadge, CREATOR_STATUS_ORDER, type CreatorStatus } from "@/lib/creator-status";
@@ -55,6 +49,7 @@ import {
 } from "@/lib/money-by-currency";
 import { formatDateFr } from "@/convex/dateFr";
 import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
+import { StatutCreateur } from "@/components/creators/StatutCreateur";
 import { cn } from "@/lib/utils";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import {
@@ -187,9 +182,16 @@ function joursDepuis(ts: number, maintenant: number): number {
 }
 
 export function CreatorsDirectory({
+  title,
+  actions,
   onInvite,
   onDelete,
 }: {
+  /** Titre de la page (`AdminPageHeader`), rendu ici : la ligne de contexte
+   *  sous le titre porte l'effectif, que seul l'annuaire connaît. */
+  title: ReactNode;
+  /** Actions de l'en-tête (invitation). */
+  actions?: ReactNode;
   onInvite: () => void;
   onDelete: (cible: { id: Id<"creators">; name: string }) => void;
 }) {
@@ -209,7 +211,7 @@ export function CreatorsDirectory({
   const droits = usePermissions();
   const projectPath = useProjectPath();
   const projectSlug = useProjectSlug();
-  const payCurrency = useProject().project.payCurrency;
+  const { payCurrency, name: projectName } = useProject().project;
 
   const creators = useProjectQuery(api.creators.listCreators, {});
   const activite = useProjectQuery(api.creators.listCreatorActivity, {});
@@ -578,7 +580,32 @@ export function CreatorsDirectory({
     }
   }
 
-  if (creators === undefined) return <Skeleton className="h-96 w-full" />;
+  // Ligne de contexte de l'en-tête : le projet, puis l'effectif (« 38
+  // créateurs », ou « 12 sur 38 créateurs » quand un filtre retient).
+  const effectif =
+    creators === undefined
+      ? null
+      : visibles.length === lignes.length
+        ? tr("createur", { count: lignes.length })
+        : tr("surCreateur", { count: visibles.length, count2: lignes.length });
+  const entete = (
+    <AdminPageHeader
+      title={title}
+      subtitle={
+        effectif === null ? projectName : `${projectName} · ${effectif}`
+      }
+      actions={actions}
+    />
+  );
+
+  if (creators === undefined) {
+    return (
+      <>
+        {entete}
+        <Skeleton className="h-[460px] w-full rounded-[28px]" />
+      </>
+    );
+  }
 
   // Colonnes FIXES : case, Nom, Email, Langue, Statut, Heure locale, Comptes,
   // Publis, Dernier post, actions. Les deux conditionnelles s'y ajoutent. Ce
@@ -586,419 +613,425 @@ export function CreatorsDirectory({
   // n'occupe plus toute la largeur et la grille se désaligne.
   const colonnes = 10 + (montrerPopulation ? 1 : 0) + (montrerGains ? 1 : 0);
 
+  const totauxDe = (g: { lignes: Ligne[] }) =>
+    montrerGains
+      ? sumByCurrency(
+          g.lignes.map((l) => ({
+            amount: l.gains ?? 0,
+            currency: l.gainsCurrency,
+          })),
+        )
+      : null;
+
   return (
-    <div className="space-y-4">
+    <>
+      {entete}
+
       {montrerGains && (
-        <CycleLeaderStrip data={classement} currency={payCurrency} />
+        <CycleLeaderStrip
+          data={classement}
+          currency={payCurrency}
+          avatarDe={(id) => activiteParId.get(id)?.avatarUrl ?? null}
+        />
       )}
 
-      {/* ── Barre d'outils : une seule rangée, alignée sur la ligne de base des
-             menus (FilterMultiSelect rend son propre libellé au-dessus). ── */}
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="relative min-w-[220px] flex-1 sm:max-w-[340px]">
-          <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
-          <Input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder={tr("chercherUnNomUnE")}
-            aria-label={tr("chercherUnCreateur")}
-            className="h-9 pl-8"
-          />
+      <section className="card jv-createurs-dir">
+        {/* ── En-tête de carte : la recherche à gauche ; regroupement, tri et
+               vue à droite. Les quatre axes de filtre en dessous, en pilules. ── */}
+        <div className="ch">
+          <label className="jv-createurs-q">
+            <SearchIcon aria-hidden />
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder={tr("chercherUnNomUnE")}
+              aria-label={tr("chercherUnCreateur")}
+            />
+          </label>
+
+          <div className="ca flex-wrap">
+            <label className="jv-createurs-pill">
+              <span>{tr("grouperPar")}</span>
+              <NativeSelect
+                value={groupe}
+                onChange={(e) => changerGroupe(e.target.value as Groupe)}
+                data-testid="grouper-par"
+                className={SELECT_PILULE}
+              >
+                {GROUPES.filter((g) => g !== "kind" || montrerPopulation).map((g) => (
+                  <option key={g} value={g}>
+                    {tGroup(g)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="jv-createurs-pill">
+              <span>{tr("trierPar")}</span>
+              <NativeSelect
+                value={tri}
+                onChange={(e) => changerTri(e.target.value as Tri)}
+                className={SELECT_PILULE}
+              >
+                {TRIS.filter((t) => t !== "gains" || montrerGains).map((t) => (
+                  <option key={t} value={t}>
+                    {tSort(t)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            {/* Sur téléphone, la liste n'est pas proposée : douze colonnes ne
+                tiennent pas, les cartes s'imposent (cf `vueEffective`). */}
+            <div className="seg jv-createurs-seg max-md:!hidden">
+              <ViewButton actif={vue === "list"} onClick={() => changerVue("list")} label={tr("vueListe")}>
+                <ListIcon />
+              </ViewButton>
+              <ViewButton actif={vue === "cards"} onClick={() => changerVue("cards")} label={tr("vueCartes")}>
+                <LayoutGridIcon />
+              </ViewButton>
+            </div>
+          </div>
+        </div>
+        <div className="jv-createurs-tools">
+          {/* Enveloppes `data-testid` : le déclencheur de FilterMultiSelect
+              n'est pas atteignable par `getByRole("combobox")` (le `render`
+              de base-ui écrase le rôle), et son libellé visible est le même
+              pour plusieurs menus (« Toutes »). Sans ancre stable, les specs
+              visent au jugé. */}
+          {montrerPopulation && (
+            <div data-testid="filtre-population" className="jv-createurs-fms">
+              <FilterMultiSelect
+                label={tr("population")}
+                allLabel={tr("toutes")}
+                selectedValues={filtres.kind}
+                onChange={(v) => changerFiltre("kind", v)}
+                options={optionsDe(CREATOR_KINDS, effectifs("kind"), (k) => tKind(k))}
+                width={DECLENCHEUR_PILULE}
+              />
+            </div>
+          )}
+          <div data-testid="filtre-langue" className="jv-createurs-fms">
+            <FilterMultiSelect
+              label={tr("langue")}
+              allLabel={tr("toutes")}
+              selectedValues={filtres.locale}
+              onChange={(v) => changerFiltre("locale", v)}
+              options={optionsDe(LOCALES, effectifs("locale"), (l) => LOCALE_LABELS[l])}
+              width={DECLENCHEUR_PILULE}
+            />
+          </div>
+          <div data-testid="filtre-region" className="jv-createurs-fms">
+            <FilterMultiSelect
+              label={tr("region")}
+              allLabel={tr("toutes")}
+              selectedValues={filtres.region}
+              onChange={(v) => changerFiltre("region", v)}
+              options={optionsDe(REGION_ORDER, effectifs("region"), (r) => tRegion(REGION_LABEL_KEYS[r]))}
+              width={DECLENCHEUR_PILULE}
+            />
+          </div>
+          <div data-testid="filtre-statut" className="jv-createurs-fms">
+            <FilterMultiSelect
+              label={tr("statut")}
+              allLabel={tr("tous")}
+              selectedValues={filtres.status}
+              onChange={(v) => changerFiltre("status", v)}
+              options={optionsDe(
+                CREATOR_STATUS_ORDER,
+                effectifs("status"),
+                (s) => tStatus(creatorStatusBadge(s).key),
+              )}
+              width={DECLENCHEUR_PILULE}
+            />
+          </div>
         </div>
 
-        {/* Enveloppes `data-testid` : le déclencheur de FilterMultiSelect
-            n'est pas atteignable par `getByRole("combobox")` (le `render` de
-            base-ui écrase le rôle), et son libellé visible est le même pour
-            plusieurs menus (« Toutes »). Sans ancre stable, les specs visent au
-            jugé. */}
-        {montrerPopulation && (
-          <div data-testid="filtre-population">
-          <FilterMultiSelect
-            label={tr("population")}
-            allLabel={tr("toutes")}
-            selectedValues={filtres.kind}
-            onChange={(v) => changerFiltre("kind", v)}
-            options={optionsDe(CREATOR_KINDS, effectifs("kind"), (k) => tKind(k))}
-          />
+        {/* ── Barre d'actions groupées — n'apparaît qu'avec une sélection. ── */}
+        {selectionnees.length > 0 && (
+          <div className="jv-createurs-sel">
+            <span>{tr("selectionne", { count: selectionnees.length })}</span>
+            <button type="button" className="ol" onClick={copierEmails}>
+              <CopyIcon aria-hidden />
+              {tr("copierLesEMails")}
+            </button>
+            <button type="button" className="ol" onClick={exporterCsv}>
+              <DownloadIcon aria-hidden />
+              {tr("exporterEnCsv")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelection(new Set())}
+              className="lnk"
+            >
+              {tr("toutDeselectionner")}
+            </button>
           </div>
         )}
-        <div data-testid="filtre-langue">
-        <FilterMultiSelect
-          label={tr("langue")}
-          allLabel={tr("toutes")}
-          selectedValues={filtres.locale}
-          onChange={(v) => changerFiltre("locale", v)}
-          options={optionsDe(LOCALES, effectifs("locale"), (l) => LOCALE_LABELS[l])}
-        />
-        </div>
-        <div data-testid="filtre-region">
-        <FilterMultiSelect
-          label={tr("region")}
-          allLabel={tr("toutes")}
-          selectedValues={filtres.region}
-          onChange={(v) => changerFiltre("region", v)}
-          options={optionsDe(REGION_ORDER, effectifs("region"), (r) => tRegion(REGION_LABEL_KEYS[r]))}
-        />
-        </div>
-        <div data-testid="filtre-statut">
-        <FilterMultiSelect
-          label={tr("statut")}
-          allLabel={tr("tous")}
-          selectedValues={filtres.status}
-          onChange={(v) => changerFiltre("status", v)}
-          options={optionsDe(
-            CREATOR_STATUS_ORDER,
-            effectifs("status"),
-            (s) => tStatus(creatorStatusBadge(s).key),
-          )}
-        />
-        </div>
 
-        <div className="ml-auto flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-slate-600">{tr("grouperPar")}</span>
-            <NativeSelect
-              value={groupe}
-              onChange={(e) => changerGroupe(e.target.value as Groupe)}
-              data-testid="grouper-par"
-            >
-              {GROUPES.filter((g) => g !== "kind" || montrerPopulation).map((g) => (
-                <option key={g} value={g}>
-                  {tGroup(g)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-slate-600">{tr("trierPar")}</span>
-            <NativeSelect
-              value={tri}
-              onChange={(e) => changerTri(e.target.value as Tri)}
-            >
-              {TRIS.filter((t) => t !== "gains" || montrerGains).map((t) => (
-                <option key={t} value={t}>
-                  {tSort(t)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          {/* Sur téléphone, la liste n'est pas proposée : douze colonnes ne
-              tiennent pas, les cartes s'imposent (cf `vueEffective`). */}
-          <div className="hidden gap-0.5 rounded-md bg-slate-100 p-0.5 md:flex">
-            <ViewButton actif={vue === "list"} onClick={() => changerVue("list")} label={tr("vueListe")}>
-              <ListIcon className="size-4" />
-            </ViewButton>
-            <ViewButton actif={vue === "cards"} onClick={() => changerVue("cards")} label={tr("vueCartes")}>
-              <LayoutGridIcon className="size-4" />
-            </ViewButton>
+        {lignes.length === 0 ? (
+          <div className="jv-createurs-empty">
+            <UsersIcon aria-hidden />
+            <p>{tr("aucunCreateurInviteTonPremier")}</p>
+            <button type="button" className="wp pp" onClick={onInvite}>
+              <PlusIcon aria-hidden className="size-[18px]" />
+              {tr("inviterUnCreateur")}
+            </button>
           </div>
-        </div>
-      </div>
-
-      {/* ── Barre d'actions groupées — n'apparaît qu'avec une sélection. ── */}
-      {selectionnees.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2">
-          <span className="text-sm font-medium text-slate-800">
-            {tr("selectionne", { count: selectionnees.length })}
-          </span>
-          <Button variant="outline" size="sm" onClick={copierEmails}>
-            {tr("copierLesEMails")}
-          </Button>
-          <Button variant="outline" size="sm" onClick={exporterCsv}>
-            {tr("exporterEnCsv")}
-          </Button>
-          <button
-            type="button"
-            onClick={() => setSelection(new Set())}
-            className="ml-auto text-xs font-medium text-slate-500 hover:text-slate-900"
-          >
-            {tr("toutDeselectionner")}
-          </button>
-        </div>
-      )}
-
-      <p className="text-sm text-slate-500">
-        {visibles.length === lignes.length
-          ? tr("createur", { count: lignes.length })
-          : tr("surCreateur", { count: visibles.length, count2: lignes.length })}
-      </p>
-
-      {lignes.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 py-14 text-center">
-            <p className="text-sm text-slate-500">
-              {tr("aucunCreateurInviteTonPremier")}
-            </p>
-            <Button onClick={onInvite}>{tr("inviterUnCreateur")}</Button>
-          </CardContent>
-        </Card>
-      ) : visibles.length === 0 ? (
-        <Card>
-          <CardContent className="py-14 text-center text-sm text-slate-500">
-            {tr("aucunCreateurNeCorrespondRetire")}
-          </CardContent>
-        </Card>
-      ) : vueEffective === "list" ? (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-9">
+        ) : visibles.length === 0 ? (
+          <div className="jv-createurs-empty">
+            <SearchIcon aria-hidden />
+            <p>{tr("aucunCreateurNeCorrespondRetire")}</p>
+          </div>
+        ) : vueEffective === "list" ? (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th className="w-9">
                     <input
                       type="checkbox"
                       checked={toutSelectionne}
                       onChange={basculerTout}
                       aria-label={tr("toutSelectionner")}
-                      className="size-3.5 accent-primary"
+                      className="jv-createurs-cb"
                     />
-                  </TableHead>
-                  <TableHead>{tr("nom")}</TableHead>
-                  <TableHead>{tr("email")}</TableHead>
-                  {montrerPopulation && <TableHead>{tr("population")}</TableHead>}
-                  <TableHead className="whitespace-nowrap">{tr("langue")}</TableHead>
-                  <TableHead className="whitespace-nowrap">{tr("statut")}</TableHead>
-                  <TableHead className="whitespace-nowrap">{tr("heureLocale")}</TableHead>
-                  <TableHead className="text-right">{tr("comptes")}</TableHead>
-                  <TableHead className="text-right">{tr("publis")}</TableHead>
-                  <TableHead className="whitespace-nowrap">{tr("dernierPost")}</TableHead>
-                  {montrerGains && (
-                    <TableHead className="text-right">{tr("gainsDuCycle")}</TableHead>
-                  )}
-                  <TableHead className="w-12" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  </th>
+                  <th>{tr("nom")}</th>
+                  <th>{tr("email")}</th>
+                  {montrerPopulation && <th>{tr("population")}</th>}
+                  <th>{tr("langue")}</th>
+                  <th>{tr("statut")}</th>
+                  <th>{tr("heureLocale")}</th>
+                  <th className="nu">{tr("comptes")}</th>
+                  <th className="nu">{tr("publis")}</th>
+                  <th>{tr("dernierPost")}</th>
+                  {montrerGains && <th className="nu">{tr("gainsDuCycle")}</th>}
+                  <th className="w-12" />
+                </tr>
+              </thead>
+              <tbody>
                 {groupes.map((g) => (
                   <Fragment key={g.clef}>
                     {g.titre && (
-                      <TableRow className="hover:bg-transparent">
-                        <TableCell
-                          colSpan={colonnes}
-                          className="bg-slate-50 py-2 text-xs"
-                        >
+                      <tr className="jv-createurs-grp">
+                        <td colSpan={colonnes}>
                           <EnteteGroupe
                             titre={g.titre}
                             alerte={groupe === "region" && g.clef === "unknown"}
                             effectif={g.lignes.length}
-                            totals={
-                              montrerGains
-                                ? sumByCurrency(
-                                    g.lignes.map((l) => ({
-                                      amount: l.gains ?? 0,
-                                      currency: l.gainsCurrency,
-                                    })),
-                                  )
-                                : null
-                            }
+                            totals={totauxDe(g)}
                           />
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     )}
-                    {g.lignes.map((l) => {
-                      const badge = creatorStatusBadge(l.status);
-                      return (
-                        <TableRow key={String(l._id)}>
-                          <TableCell>
-                            <input
-                              type="checkbox"
-                              checked={selection.has(String(l._id))}
-                              onChange={() => basculerUn(String(l._id))}
-                              // ⚠️ JAMAIS le nom de la ligne dans un aria-label :
-                              // le nom accessible remonte sur la CELLULE, et
-                              // `getByRole("cell", { name })` — qui matche par
-                              // sous-chaîne — en trouve alors trois au lieu
-                              // d'une. Les specs visent le testid, scopé à la
-                              // ligne.
-                              aria-label={tr("selectionnerCeCreateur")}
-                              data-testid="row-select"
-                              className="size-3.5 accent-primary"
+                    {g.lignes.map((l) => (
+                      <tr key={String(l._id)}>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={selection.has(String(l._id))}
+                            onChange={() => basculerUn(String(l._id))}
+                            // ⚠️ JAMAIS le nom de la ligne dans un aria-label :
+                            // le nom accessible remonte sur la CELLULE, et
+                            // `getByRole("cell", { name })` — qui matche par
+                            // sous-chaîne — en trouve alors trois au lieu
+                            // d'une. Les specs visent le testid, scopé à la
+                            // ligne.
+                            aria-label={tr("selectionnerCeCreateur")}
+                            data-testid="row-select"
+                            className="jv-createurs-cb"
+                          />
+                        </td>
+                        <td>
+                          <span className="who">
+                            <CreatorAvatar
+                              name={l.name}
+                              avatarUrl={l.activite.avatarUrl}
+                              jv
                             />
-                          </TableCell>
-                          <TableCell className="font-medium whitespace-nowrap text-slate-900">
-                            <span className="flex items-center gap-2.5">
-                              <CreatorAvatar
-                                name={l.name}
-                                avatarUrl={l.activite.avatarUrl}
-                                className="size-7"
-                                textClassName="text-[11px]"
-                              />
-                              <Link
-                                href={projectPath(`/createurs/${l._id}`)}
-                                prefetch={false}
-                                className="transition-colors hover:text-primary hover:underline"
-                              >
-                                {l.name}
-                              </Link>
-                            </span>
-                          </TableCell>
-                          {/* TRONQUÉE, et volontairement : un e-mail de
-                              créatrice fait facilement quarante caractères et
-                              poussait « Dernier post » et « Gains du cycle »
-                              hors de l'écran. La contrainte est sur la CELLULE
-                              (un `max-width` sur un enfant ne borne pas la
-                              colonne, qui se dimensionne sur son contenu). La
-                              valeur entière reste au survol. */}
-                          <TableCell
-                            className="max-w-[210px] truncate text-sm text-slate-500"
-                            title={l.email}
-                          >
-                            {l.email}
-                          </TableCell>
-                          {montrerPopulation && (
-                            <TableCell>
-                              <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-0.5 text-xs font-semibold text-indigo-700">
-                                {tKindShort(resolveCreatorKind(l.kind))}
-                              </span>
-                            </TableCell>
-                          )}
-                          {/* Langue RÉSOLUE (users.locale → creators.locale → fr),
-                              servie par le serveur. Sans cette colonne, on filtre
-                              à l'aveugle : rien ne dirait que le filtre a raison. */}
-                          <TableCell className="text-sm text-slate-600">
-                            {LOCALE_LABELS[l.locale as Locale] ?? l.locale}
-                          </TableCell>
-                          <TableCell>
-                            <span
-                              className={cn(
-                                "inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold",
-                                badge.className,
-                              )}
+                            <Link
+                              href={projectPath(`/createurs/${l._id}`)}
+                              prefetch={false}
                             >
-                              {tStatus(badge.key)}
+                              {l.name}
+                            </Link>
+                          </span>
+                        </td>
+                        {/* TRONQUÉE, et volontairement : un e-mail de
+                            créatrice fait facilement quarante caractères et
+                            poussait « Dernier post » et « Gains du cycle »
+                            hors de l'écran. La contrainte est sur la CELLULE
+                            (un `max-width` sur un enfant ne borne pas la
+                            colonne, qui se dimensionne sur son contenu). La
+                            valeur entière reste au survol. */}
+                        <td className="jv-createurs-mail" title={l.email}>
+                          {l.email}
+                        </td>
+                        {montrerPopulation && (
+                          <td>
+                            <span className="tg v">
+                              {tKindShort(resolveCreatorKind(l.kind))}
                             </span>
-                          </TableCell>
-                          <TableCell>
-                            <HeureLocale
-                              zone={l.activite.zone}
-                              source={l.activite.zoneSource}
-                              maintenant={maintenant}
-                            />
-                          </TableCell>
-                          <TableCell
-                            data-testid="cell-comptes"
-                            className="text-right text-sm tabular-nums text-slate-700"
-                          >
-                            {l.activite.comptes === 0 ? (
-                              <span className="text-slate-300">—</span>
-                            ) : (
-                              l.activite.comptes
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right text-sm tabular-nums text-slate-700">
-                            {l.activite.publications === 0 ? (
-                              <span className="text-slate-300">—</span>
-                            ) : (
-                              l.activite.publications
-                            )}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap text-sm text-slate-500">
-                            {l.activite.lastPostAt === null ? (
-                              <span className="text-slate-400">{tr("jamaisPublie")}</span>
-                            ) : (
-                              <span title={formatDateFr(l.activite.lastPostAt, loc)}>
-                                {tCreators("anciennete", { n: joursDepuis(l.activite.lastPostAt, maintenant) })}
-                              </span>
-                            )}
-                          </TableCell>
-                          {montrerGains && (
-                            <TableCell className="text-right text-sm font-semibold tabular-nums text-slate-900">
-                              {l.gains === null ? (
-                                <span className="font-normal text-slate-300">—</span>
-                              ) : (
-                                formatMoney(l.gains, l.gainsCurrency ?? payCurrency, loc)
-                              )}
-                            </TableCell>
+                          </td>
+                        )}
+                        {/* Langue RÉSOLUE (users.locale → creators.locale → fr),
+                            servie par le serveur. Sans cette colonne, on filtre
+                            à l'aveugle : rien ne dirait que le filtre a raison. */}
+                        <td className="jv-createurs-d">
+                          {LOCALE_LABELS[l.locale as Locale] ?? l.locale}
+                        </td>
+                        <td>
+                          <StatutCreateur status={l.status} icone={false} />
+                        </td>
+                        <td>
+                          <HeureLocale
+                            zone={l.activite.zone}
+                            source={l.activite.zoneSource}
+                            maintenant={maintenant}
+                          />
+                        </td>
+                        <td data-testid="cell-comptes" className="nu">
+                          {l.activite.comptes === 0 ? (
+                            <span className="jv-createurs-nil">—</span>
+                          ) : (
+                            l.activite.comptes
                           )}
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="size-8 p-0"
-                                    aria-label={tr("actions")}
-                                    data-testid="row-actions"
-                                  >
-                                    <MoreHorizontalIcon className="size-4" />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent align="end">
-                                {l.invitation ? (
-                                  <>
-                                    <DropdownMenuItem
-                                      onClick={() => copierLien(l.invitation!.token)}
-                                    >
-                                      {tr("copierLeLien")}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => regenerer(l._id)}>
-                                      {tr("regenererLeLien")}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                  </>
-                                ) : null}
-                                <DropdownMenuItem
-                                  onClick={() => onDelete({ id: l._id, name: l.name })}
-                                  className="text-rose-600 focus:bg-rose-50 focus:text-rose-700"
-                                >
-                                  <Trash2Icon className="mr-2 size-4" />
-                                  {tr("supprimerLeCreateur")}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                        </td>
+                        <td className="nu">
+                          {l.activite.publications === 0 ? (
+                            <span className="jv-createurs-nil">—</span>
+                          ) : (
+                            l.activite.publications
+                          )}
+                        </td>
+                        <td className="jv-createurs-d">
+                          {l.activite.lastPostAt === null ? (
+                            <span className="jv-createurs-nil">{tr("jamaisPublie")}</span>
+                          ) : (
+                            <span title={formatDateFr(l.activite.lastPostAt, loc)}>
+                              {tCreators("anciennete", { n: joursDepuis(l.activite.lastPostAt, maintenant) })}
+                            </span>
+                          )}
+                        </td>
+                        {montrerGains && (
+                          <td className="nu font-semibold">
+                            {l.gains === null ? (
+                              <span className="jv-createurs-nil font-normal">—</span>
+                            ) : (
+                              formatMoney(l.gains, l.gainsCurrency ?? payCurrency, loc)
+                            )}
+                          </td>
+                        )}
+                        <td className="nu">
+                          <ActionsLigne
+                            ligne={l}
+                            onCopier={copierLien}
+                            onRegenerer={regenerer}
+                            onDelete={onDelete}
+                          />
+                        </td>
+                      </tr>
+                    ))}
                   </Fragment>
                 ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-6">
-          {groupes.map((g) => (
-            <section key={g.clef} className="space-y-2.5">
-              {g.titre && (
-                <EnteteGroupe
-                  titre={g.titre}
-                  alerte={groupe === "region" && g.clef === "unknown"}
-                  effectif={g.lignes.length}
-                  totals={
-                    montrerGains
-                      ? sumByCurrency(
-                          g.lignes.map((l) => ({
-                            amount: l.gains ?? 0,
-                            currency: l.gainsCurrency,
-                          })),
-                        )
-                      : null
-                  }
-                />
-              )}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {g.lignes.map((l) => (
-                  <CarteCreatrice
-                    key={String(l._id)}
-                    ligne={l}
-                    href={projectPath(`/createurs/${l._id}`)}
-                    maintenant={maintenant}
-                    currency={payCurrency}
-                    montrerGains={montrerGains}
-                    selectionnee={selection.has(String(l._id))}
-                    onToggle={() => basculerUn(String(l._id))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div>
+            {groupes.map((g) => (
+              <section key={g.clef} className="jv-createurs-sec">
+                {g.titre && (
+                  <EnteteGroupe
+                    titre={g.titre}
+                    alerte={groupe === "region" && g.clef === "unknown"}
+                    effectif={g.lignes.length}
+                    totals={totauxDe(g)}
                   />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-    </div>
+                )}
+                <div className="jv-createurs-cards">
+                  {g.lignes.map((l) => (
+                    <CarteCreatrice
+                      key={String(l._id)}
+                      ligne={l}
+                      href={projectPath(`/createurs/${l._id}`)}
+                      maintenant={maintenant}
+                      currency={payCurrency}
+                      montrerGains={montrerGains}
+                      selectionnee={selection.has(String(l._id))}
+                      onToggle={() => basculerUn(String(l._id))}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+/**
+ * Déclencheur des filtres partagés (FilterMultiSelect), posé DANS la pilule
+ * `.jv-createurs-fms` : transparent, sans bordure — la pilule porte le fond.
+ * Passé par la prop `width`, seule entrée de classes du composant partagé.
+ */
+const DECLENCHEUR_PILULE =
+  "h-8 gap-1.5 rounded-full border-transparent bg-transparent px-2.5 text-[14.5px] font-medium text-[var(--jv-ctl-tx)] shadow-none hover:bg-transparent aria-expanded:bg-transparent dark:border-transparent dark:bg-transparent dark:hover:bg-transparent";
+
+/** `<select>` natif dans sa pilule `.jv-createurs-pill`. */
+const SELECT_PILULE =
+  "h-9 border-0 bg-transparent pr-8 pl-2 text-[14.5px] font-medium shadow-none hover:bg-transparent dark:bg-transparent dark:hover:bg-transparent";
+
+/** Menu « … » d'une ligne : lien d'invitation, suppression. */
+function ActionsLigne({
+  ligne: l,
+  onCopier,
+  onRegenerer,
+  onDelete,
+}: {
+  ligne: Ligne;
+  onCopier: (token: string) => void;
+  onRegenerer: (id: Id<"creators">) => void;
+  onDelete: (cible: { id: Id<"creators">; name: string }) => void;
+}) {
+  const tr = useTranslations("admin.creators.CreatorsDirectory");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className="ib sm"
+            aria-label={tr("actions")}
+            data-testid="row-actions"
+          >
+            <MoreHorizontalIcon aria-hidden />
+          </button>
+        }
+      />
+      <DropdownMenuContent align="end">
+        {l.invitation ? (
+          <>
+            <DropdownMenuItem onClick={() => onCopier(l.invitation!.token)}>
+              {tr("copierLeLien")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onRegenerer(l._id)}>
+              {tr("regenererLeLien")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
+        <DropdownMenuItem
+          onClick={() => onDelete({ id: l._id, name: l.name })}
+          className="text-[var(--jv-neg)] focus:bg-[var(--jv-neg-bg)] focus:text-[var(--jv-neg)]"
+        >
+          <Trash2Icon className="mr-2 size-4" />
+          {tr("supprimerLeCreateur")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -1056,24 +1089,11 @@ function EnteteGroupe({
   const loc = useIntlLocale();
   const tr = useTranslations("admin.creators.EnteteGroupe");
   return (
-    <div
-      data-testid="entete-groupe"
-      className="flex flex-wrap items-center gap-x-2.5 gap-y-1"
-    >
-      <span
-        className={cn(
-          "text-xs font-semibold tracking-tight",
-          alerte ? "text-amber-700" : "text-slate-800",
-        )}
-      >
-        {titre}
-      </span>
-      <span className="text-slate-300">·</span>
-      <span className="text-xs tabular-nums text-slate-500">
-        {tr("createur", { effectif: effectif })}
-      </span>
+    <div data-testid="entete-groupe" className="jv-createurs-gh">
+      <b className={cn(alerte && "w")}>{titre}</b>
+      <span>{tr("createur", { effectif: effectif })}</span>
       {totals !== null && hasAmount(totals) && (
-        <span className="ml-auto text-xs tabular-nums text-slate-500">
+        <span className="m">
           {tr("ceCycle", {
             amount: formatMoneyByCurrency(
               totals.filter((t) => t.amount > 0),
@@ -1109,8 +1129,8 @@ function HeureLocale({
   const tZone = (key: string) => tZoneNs(key as Parameters<typeof tZoneNs>[0]);
   if (!zone) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">
-        <ClockIcon className="size-3" />
+      <span className="jv-createurs-hl w">
+        <ClockIcon aria-hidden />
         {tr("nonRenseigne")}
       </span>
     );
@@ -1119,7 +1139,7 @@ function HeureLocale({
   const confirme = source === "confirmed";
   return (
     <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-slate-600"
+      className="jv-createurs-hl"
       title={
         confirme
           ? tr("confirmeParElle", { zone: zone })
@@ -1129,15 +1149,11 @@ function HeureLocale({
             })
       }
     >
-      {!confirme && (
-        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber-400" />
-      )}
-      <span className="text-slate-700">
+      {!confirme && <i aria-hidden />}
+      <span>
         {shortZoneLabel(zone, zoneLabelKey(zone) === null ? undefined : tZone(zoneLabelKey(zone)!))}
       </span>
-      {heure && (
-        <span className="tabular-nums text-slate-400">{heure}</span>
-      )}
+      {heure && <em>{heure}</em>}
     </span>
   );
 }
@@ -1159,12 +1175,6 @@ function ViewButton({
       onClick={onClick}
       aria-pressed={actif}
       aria-label={label}
-      className={cn(
-        "grid size-8 place-items-center rounded transition-colors",
-        actif
-          ? "bg-white text-slate-900 shadow-sm"
-          : "text-slate-500 hover:text-slate-900",
-      )}
     >
       {children}
     </button>
@@ -1191,53 +1201,32 @@ function CarteCreatrice({
   const loc = useIntlLocale();
   const tr = useTranslations("admin.creators.CarteCreatrice");
   const tCreators = useTranslations("admin.creators");
-  const tStatus = useTranslations("admin.creators.status");
-  const badge = creatorStatusBadge(ligne.status);
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-white p-3.5 transition-colors",
-        selectionnee ? "border-primary/40 bg-primary/5" : "border-slate-200 hover:border-slate-300",
-      )}
-    >
-      <div className="flex items-start gap-2.5">
+    <div className={cn("jv-createurs-cc", selectionnee && "on")}>
+      <div className="hd">
         <input
           type="checkbox"
           checked={selectionnee}
           onChange={onToggle}
           aria-label={tr("selectionnerCeCreateur")}
-          className="mt-1 size-3.5 shrink-0 accent-primary"
+          className="jv-createurs-cb"
         />
         <CreatorAvatar
           name={ligne.name}
           avatarUrl={ligne.activite.avatarUrl}
-          className="size-8"
-          textClassName="text-xs"
+          jv
         />
-        <span className="flex min-w-0 flex-col">
-          <Link
-            href={href}
-            className="truncate text-sm font-medium text-slate-900 hover:text-primary hover:underline"
-          >
+        <span className="txm">
+          <Link href={href} className="n jv-createurs-name">
             {ligne.name}
           </Link>
-          <span className="truncate text-xs text-slate-400">{ligne.email}</span>
+          <span className="s">{ligne.email}</span>
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span
-          className={cn(
-            "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
-            badge.className,
-          )}
-        >
-          {tStatus(badge.key)}
-        </span>
-        <span className="text-[11px] font-medium text-slate-500">
-          {LOCALE_LABELS[ligne.locale as Locale] ?? ligne.locale}
-        </span>
-        <span className="text-slate-300">·</span>
+      <div className="mt">
+        <StatutCreateur status={ligne.status} />
+        <span>{LOCALE_LABELS[ligne.locale as Locale] ?? ligne.locale}</span>
         <HeureLocale
           zone={ligne.activite.zone}
           source={ligne.activite.zoneSource}
@@ -1245,22 +1234,20 @@ function CarteCreatrice({
         />
       </div>
 
-      <div className="flex items-baseline justify-between gap-2 border-t border-slate-100 pt-2.5">
-        <span className="text-xs text-slate-500 tabular-nums">
+      <div className="ft">
+        <span>
           {tr("comptePubli", { comptes: ligne.activite.comptes, publications: ligne.activite.publications })}
         </span>
-        <span className="text-xs text-slate-400">
+        <span className="dim2">
           {ligne.activite.lastPostAt === null
             ? tr("jamaisPublie")
             : tCreators("anciennete", { n: joursDepuis(ligne.activite.lastPostAt, maintenant) })}
         </span>
       </div>
       {montrerGains && ligne.gains !== null && (
-        <div className="text-sm font-semibold tabular-nums text-slate-900">
+        <div className="g">
           {formatMoney(ligne.gains, ligne.gainsCurrency ?? currency, loc)}
-          <span className="ml-1.5 text-xs font-normal text-slate-400">
-            {tr("ceCycle")}
-          </span>
+          <em>{tr("ceCycle")}</em>
         </div>
       )}
     </div>

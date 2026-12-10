@@ -1,28 +1,58 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { FolderIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { ViewToggle } from "./ViewToggle";
-import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 /**
- * Batch F → G → H — header de la page /inspirations. Étendu avec ViewToggle
- * Grid/List (masqué en mode folders), badge count filtres, et bouton
- * Dossiers qui navigue vers ?view=folders.
+ * Batch F → G → H — en-tête de la page /inspirations (refonte : `.top` de la
+ * maquette via AdminPageHeader). À droite, après la recherche : « Dossiers »
+ * (navigue vers ?view=folders) et l'action principale, en pilule.
+ *
+ * La bascule grille / liste et le bouton Filtres vivent dans la tête de la
+ * carte de la bibliothèque (`InspirationsToolbar`) : ils agissent sur elle.
  */
 export function InspirationsHeader({
   onCreate,
-  onToggleFilters,
   onOpenFolders,
+}: {
+  onCreate: () => void;
+  onOpenFolders: () => void;
+}) {
+  const tr = useTranslations("admin.library.InspirationsHeader");
+  return (
+    <AdminPageHeader
+      title={tr("inspirations")}
+      subtitle={tr("bibliothequeDeVideosEtComptes")}
+      actions={
+        <>
+          <button type="button" className="dd px-4" onClick={onOpenFolders}>
+            <FolderIcon className="size-[18px]" />
+            {tr("dossiers")}
+          </button>
+          <button type="button" className="wp pp h-11 px-5" onClick={onCreate}>
+            <PlusIcon className="size-[18px]" />
+            {tr("nouvelleInspiration")}
+          </button>
+        </>
+      }
+    />
+  );
+}
+
+/**
+ * Tête de la carte bibliothèque : pilule « Filtres » (avec le nombre de
+ * filtres actifs) et bascule grille / liste.
+ */
+export function InspirationsToolbar({
+  onToggleFilters,
   filtersOpen,
   activeFilterCount,
   view,
   onViewChange,
 }: {
-  onCreate: () => void;
   onToggleFilters: () => void;
-  onOpenFolders: () => void;
   filtersOpen: boolean;
   activeFilterCount: number;
   view: "grid" | "list";
@@ -30,40 +60,18 @@ export function InspirationsHeader({
 }) {
   const tr = useTranslations("admin.library.InspirationsHeader");
   return (
-    <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          {tr("inspirations")}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {tr("bibliothequeDeVideosEtComptes")}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <ViewToggle value={view} onChange={onViewChange} />
-        <Button
-          variant="outline"
-          onClick={onToggleFilters}
-          aria-expanded={filtersOpen}
-          className={cn(filtersOpen && "bg-slate-100")}
-        >
-          <SlidersHorizontalIcon className="size-4" />
-          {tr("filtres")}
-          {activeFilterCount > 0 && (
-            <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-xs font-semibold text-white">
-              {activeFilterCount}
-            </span>
-          )}
-        </Button>
-        <Button variant="outline" onClick={onOpenFolders}>
-          <FolderIcon className="size-4" />
-          {tr("dossiers")}
-        </Button>
-        <Button onClick={onCreate}>
-          <PlusIcon className="size-4" />
-          {tr("nouvelleInspiration")}
-        </Button>
-      </div>
-    </div>
+    <>
+      <button
+        type="button"
+        className="sp dd2 jv-bibliotheque-fbtn"
+        onClick={onToggleFilters}
+        aria-expanded={filtersOpen}
+      >
+        <SlidersHorizontalIcon />
+        {tr("filtres")}
+        {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+      </button>
+      <ViewToggle value={view} onChange={onViewChange} />
+    </>
   );
 }

@@ -2,8 +2,6 @@
 
 import { useEffect } from "react";
 import { AlertTriangleIcon, RotateCcwIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 
 /**
@@ -46,37 +44,41 @@ export default function AdminProjectError({
     console.error("[admin] rendu interrompu :", error);
   }, [error]);
 
+  // Carte de la refonte (`.card`, `.ban`-like icône ronde, pilule d'action) :
+  // la page d'erreur est dans le conteneur `.jv` du layout.
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
-      <Card className="max-w-lg">
-        <CardContent className="space-y-4 p-6">
-          <div className="flex items-start gap-3">
-            <AlertTriangleIcon className="mt-0.5 size-5 shrink-0 text-amber-600" />
-            <div className="space-y-1">
-              <h1 className="text-lg font-semibold text-slate-900">
-                {tr("cettePageNAPas")}
-              </h1>
-              <p className="text-sm text-slate-600">
-                {tr("leChargementDesDonneesS")}
-              </p>
-            </div>
-          </div>
-
-          {error.message && (
-            <p className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs break-words text-slate-600">
-              {error.message}
+      <article className="card w-full max-w-lg">
+        <div className="flex items-start gap-3.5">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--jv-warn-bg)] text-[var(--jv-warn)]">
+            <AlertTriangleIcon className="size-5" strokeWidth={1.8} />
+          </span>
+          <div className="min-w-0 space-y-1.5">
+            <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.02em]">
+              {tr("cettePageNAPas")}
+            </h1>
+            <p className="text-[15px] text-[var(--jv-tx2)]">
+              {tr("leChargementDesDonneesS")}
             </p>
-          )}
-          {error.digest && (
-            <p className="text-xs text-slate-400">{tr("reference", { digest: error.digest })}</p>
-          )}
-
-          <Button type="button" onClick={() => unstable_retry()} className="gap-1.5">
-            <RotateCcwIcon className="size-4" />
+          </div>
+        </div>
+        {error.message && (
+          <p className="rounded-[18px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)] px-4 py-3 font-mono text-xs break-words text-[var(--jv-tx2)]">
+            {error.message}
+          </p>
+        )}
+        {error.digest && (
+          <p className="text-[13px] text-[var(--jv-tx3)]">
+            {tr("reference", { digest: error.digest })}
+          </p>
+        )}
+        <div>
+          <button type="button" onClick={() => unstable_retry()} className="wp pp">
+            <RotateCcwIcon className="size-4" strokeWidth={2} />
             {tr("reessayer")}
-          </Button>
-        </CardContent>
-      </Card>
+          </button>
+        </div>
+      </article>
     </div>
   );
 }

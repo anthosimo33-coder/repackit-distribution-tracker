@@ -1,27 +1,11 @@
 "use client";
 
-import { useQuery } from "convex/react";
-import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import { useProjectQuery } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { KpiGrid } from "./KpiGrid";
 import { MetricChart } from "./MetricChart";
 import { TopHooksTable } from "./TopHooksTable";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import {
   RECORDING_DEVICE_ICONS,
   RECORDING_DEVICE_LABELS,
@@ -66,9 +50,14 @@ export function AnalyticsSection({
   const isSR = mediaType === "screenrecorder";
   const isShort = mediaType === "short";
   return (
-    <section className="space-y-6">
-      <h2 className="text-lg font-semibold text-slate-900">Analytics</h2>
-      <KpiGrid publications={publications} mediaType={mediaType} />
+    <section className="flex flex-col gap-4">
+      {/* Les KPI du format : tuiles `.tile` dans une carte de la maquette. */}
+      <div className="card">
+        <div className="ch">
+          <h2 className="cti">Analytics</h2>
+        </div>
+        <KpiGrid publications={publications} mediaType={mediaType} />
+      </div>
       <MetricChart mode="aggregate" mediaType={mediaType} />
       {isSR ? (
         <ScreenRecorderAnalytics publications={publications} />
@@ -99,24 +88,26 @@ function IcpAnalytics({ publications }: { publications: Publication[] }) {
     (icps ?? []).map((i) => [i._id as string, i] as const),
   );
   return (
+    <div className="row">
     <SimpleDimensionTable
       title="Performance par ICP"
       rows={rows}
       renderKey={(key) => {
         const icp = icpMap.get(key);
         if (!icp) {
-          return <span className="text-slate-400">ICP supprimé</span>;
+          return <span className="dim2">ICP supprimé</span>;
         }
         const color = getFolderColor(icp.color);
         return (
-          <Badge variant="outline" className="gap-1.5 text-slate-700">
+          <span className="tg jv-analytics-n inline-flex items-center gap-1.5">
             <span className={cn("size-2 rounded-full", color.dotClass)} />
             {icp.nom}
-          </Badge>
+          </span>
         );
       }}
       emptyLabel="Aucun Short avec ICP assigné."
     />
+    </div>
   );
 }
 
@@ -128,7 +119,7 @@ function ScreenRecorderAnalytics({
   const byDevice = aggregateByRecordingDevice(publications);
   const byType = aggregateByRepackaging(publications);
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="row">
       <SimpleDimensionTable
         title="Performances par Appareil"
         rows={byDevice}
@@ -136,10 +127,10 @@ function ScreenRecorderAnalytics({
           const device = key as RecordingDevice;
           const Icon = RECORDING_DEVICE_ICONS[device];
           return (
-            <Badge variant="outline" className="gap-1 text-slate-700">
-              <Icon className="size-3" />
+            <span className="tg jv-analytics-n jv-analytics-d">
+              <Icon aria-hidden="true" />
               {RECORDING_DEVICE_LABELS[device]}
-            </Badge>
+            </span>
           );
         }}
         emptyLabel="Aucun SR avec appareil renseigné."
@@ -149,13 +140,9 @@ function ScreenRecorderAnalytics({
         rows={byType}
         renderKey={(key) =>
           key === "Repackaging" ? (
-            <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
-              Repackaging
-            </Badge>
+            <span className="tg v">Repackaging</span>
           ) : (
-            <Badge variant="outline" className="text-slate-600">
-              Autre capture
-            </Badge>
+            <span className="tg jv-analytics-n">Autre capture</span>
           )
         }
         emptyLabel="Aucun SR avec type renseigné."
@@ -176,52 +163,42 @@ function SimpleDimensionTable({
   emptyLabel: string;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-400">
-            {emptyLabel}
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Catégorie</TableHead>
-                <TableHead className="text-right">Pubs</TableHead>
-                <TableHead className="text-right">Vues</TableHead>
-                <TableHead className="text-right">Likes</TableHead>
-                <TableHead className="text-right">Subs</TableHead>
-                <TableHead className="text-right">Ratio</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+    <section className="card" style={{ flex: "1 1 440px" }}>
+      <div className="ch">
+        <h3 className="cti">{title}</h3>
+      </div>
+      {rows.length === 0 ? (
+        <p className="jv-analytics-foot py-6 text-center">{emptyLabel}</p>
+      ) : (
+        <div className="tw">
+          <table className="tb">
+            <thead>
+              <tr>
+                <th scope="col">Catégorie</th>
+                <th scope="col" className="nu">Pubs</th>
+                <th scope="col" className="nu">Vues</th>
+                <th scope="col" className="nu">Likes</th>
+                <th scope="col" className="nu">Subs</th>
+                <th scope="col" className="nu">Ratio</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((r) => (
-                <TableRow key={r.key}>
-                  <TableCell>{renderKey(r.key)}</TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">
-                    {r.count}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">
-                    {formatNumber(r.totalVues)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">
-                    {formatNumber(r.totalLikes)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">
-                    {formatNumber(r.totalSubsGained)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs font-medium">
+                <tr key={r.key}>
+                  <td>{renderKey(r.key)}</td>
+                  <td className="nu">{r.count}</td>
+                  <td className="nu">{formatNumber(r.totalVues)}</td>
+                  <td className="nu">{formatNumber(r.totalLikes)}</td>
+                  <td className="nu">{formatNumber(r.totalSubsGained)}</td>
+                  <td className="nu font-semibold">
                     {formatPercent(r.avgRatioSubsViews, 2)}
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

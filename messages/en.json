@@ -13,7 +13,8 @@
       "outils": "Tools",
       "administration": "Administration",
       "production": "Production",
-      "argent": "Money"
+      "argent": "Money",
+      "navigation": "Navigation"
     },
     "item": {
       "dashboard": "Dashboard",
@@ -60,6 +61,13 @@
         "admin": "Administrator",
         "manager": "Manager"
       }
+    },
+    "theme": {
+      "label": "Theme",
+      "blanc": "Light",
+      "noir": "Dark",
+      "toNoir": "Switch to dark",
+      "toBlanc": "Switch to light"
     }
   },
   "settings": {

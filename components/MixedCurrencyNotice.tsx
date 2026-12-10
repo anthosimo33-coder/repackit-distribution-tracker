@@ -61,15 +61,18 @@ export function MixedCurrencyNotice({
     currencies && currencies.length > 0
       ? currencies.map((c) => c.toUpperCase()).join(", ")
       : null;
+  // Hors de l'app interne (aucun écran aujourd'hui), les teintes d'origine ;
+  // dans l'admin (`admin:`), les jetons de la refonte noir/blanc : rouge, gris
+  // ou ambre selon la gravité, jamais d'autre couleur.
   const tone = mixed
-    ? "border-red-200 bg-red-50/70 text-red-900"
+    ? "border-red-200 bg-red-50/70 text-red-900 admin:border-transparent admin:bg-[var(--jv-neg-bg)] admin:text-[var(--jv-neg)]"
     : converted
-      ? "border-slate-200 bg-slate-50 text-slate-600"
-      : "border-amber-200 bg-amber-50/70 text-amber-900";
+      ? "border-slate-200 bg-slate-50 text-slate-600 admin:border-[var(--jv-sub-bd)] admin:bg-[var(--jv-sub)] admin:text-[var(--jv-tx2)]"
+      : "border-amber-200 bg-amber-50/70 text-amber-900 admin:border-transparent admin:bg-[var(--jv-warn-bg)] admin:text-[var(--jv-warn)]";
   return (
     <div
       className={
-        `flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed ${tone}` +
+        `flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed admin:gap-2.5 admin:rounded-[14px] admin:px-3.5 admin:py-2.5 admin:text-[13.5px] ${tone}` +
         (className ? ` ${className}` : "")
       }
     >

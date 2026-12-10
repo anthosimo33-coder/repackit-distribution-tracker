@@ -1,15 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import {
@@ -27,6 +18,7 @@ import {
 } from "@/lib/analytics-hub";
 import { FunnelChart } from "./HubCharts";
 import {
+  HubCard,
   HubCardHeader,
   HubNotice,
   RecalculRetryButton,
@@ -167,9 +159,9 @@ export function ParcoursTab({
   const hasRecent = activation.recent.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       {windowed.error !== null ? (
-        <HubNotice className="border-red-200 bg-red-50/70 text-red-900">
+        <HubNotice tone="r">
           <strong>Recalcul sur la période impossible.</strong> {windowed.error}{" "}
           Les chiffres ci-dessous portent donc sur toute la profondeur, pas sur la
           période choisie. <RecalculRetryButton onClick={windowed.retry} />
@@ -179,8 +171,8 @@ export function ParcoursTab({
           (429) : ils sont vrais, mais datés. Le dire — un chiffre périmé qu'on
           croit frais est pire qu'une erreur franche. */}
       {windowed.data?.stale === true && windowed.data.cachedAt !== null ? (
-        <HubNotice className="border-amber-200 bg-amber-50/70 text-amber-900">
-          <strong>PostHog a refusé le recalcul</strong> (trop de requêtes). Les
+        <HubNotice tone="w">
+          <strong>PostHog a refusé le recalcul</strong>{" "}(trop de requêtes). Les
           chiffres de cette période sont ceux calculés le{" "}
           {new Date(windowed.data.cachedAt).toLocaleString("fr-FR", {
             day: "2-digit",
@@ -195,60 +187,57 @@ export function ParcoursTab({
           effacés : un écran vide se lit comme « aucune donnée », et la volée
           coûte une seconde en usage courant, dix à froid. */}
       <div
-        className={
-          windowed.loading ? "space-y-6 opacity-50 transition-opacity" : "space-y-6"
-        }
+        className={cn(
+          "flex flex-col gap-4",
+          windowed.loading && "opacity-50 transition-opacity",
+        )}
         aria-busy={windowed.loading}
       >
       <HubNoticeStack items={[webhookFixItem(now), posthogOutageItem(now)]} />
-      <HubNotice className="border-sky-200 bg-sky-50/70 text-sky-900">
-        <strong>Tunnel corrigé le 29/07.</strong> L&apos;ordre des étapes était faux
+      <HubNotice tone="i">
+        <strong>Tunnel corrigé le 29/07.</strong>{" "}L&apos;ordre des étapes était faux
         (les cibles et la 1re alerte étaient placées avant l&apos;offre) : les taux
         séquentiels d&apos;avant cette date ne sont pas comparables à ceux
         d&apos;après. L&apos;activation a désormais sa propre carte, hors du tunnel
         de paiement.
       </HubNotice>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="row">
         {/* Tunnel séquentiel (taux) */}
-        <Card className="lg:col-span-2">
-          <CardContent className="space-y-4 p-4">
-            <HubCardHeader
-              title="Tunnel de conversion"
-              subtitle="Chemin de paiement, sous-ensemble strict : chaque taux porte sur l'étape juste au-dessus. Monotone par construction."
-              info={EXPLAIN.tunnelVsAtteinte}
-            />
-            {funnel.length > 0 ? (
-              <FunnelChart steps={funnel} labels={FUNNEL_LABELS} />
-            ) : (
-              <p className="text-sm text-slate-400">
-                — en attente de la synchro PostHog.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+        <HubCard style={{ flex: "2 1 600px" }}>
+          <HubCardHeader
+            title="Tunnel de conversion"
+            subtitle="Chemin de paiement, sous-ensemble strict : chaque taux porte sur l'étape juste au-dessus. Monotone par construction."
+            info={EXPLAIN.tunnelVsAtteinte}
+          />
+          {funnel.length > 0 ? (
+            <FunnelChart steps={funnel} labels={FUNNEL_LABELS} />
+          ) : (
+            <p className="jv-analytics-foot">— en attente de la synchro PostHog.</p>
+          )}
+        </HubCard>
 
         {/* Atteinte brute à côté */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Atteinte brute (comptage large)"
-              subtitle="Personnes distinctes par étape, quel que soit l'ordre. Peut dépasser le tunnel (visiteurs anonymes, étapes non mesurées)."
-              info={EXPLAIN.tunnelVsAtteinte}
-            />
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Étape</TableHead>
-                  <TableHead className="text-right">
+        <HubCard style={{ flex: "1 1 360px" }}>
+          <HubCardHeader
+            title="Atteinte brute (comptage large)"
+            subtitle="Personnes distinctes par étape, quel que soit l'ordre. Peut dépasser le tunnel (visiteurs anonymes, étapes non mesurées)."
+            info={EXPLAIN.tunnelVsAtteinte}
+          />
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Étape</th>
+                  <th scope="col" className="nu">
                     <ColLabel
                       label="Atteint, tous chemins"
                       info={EXPLAIN.tunnelVsAtteinte}
                     />
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
                 {seqSteps.map((s) => {
                   const reach = reachByKey.get(s.key) ?? null;
                   const seq = seqByKey.get(s.key) ?? null;
@@ -259,16 +248,14 @@ export function ParcoursTab({
                     seq !== null &&
                     reach !== seq;
                   return (
-                    <TableRow key={s.key}>
-                      <TableCell className="text-xs text-slate-600">
-                        {REACH_LABELS[s.key] ?? s.key}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums font-medium">
-                        <span className="inline-flex items-center justify-end gap-1">
+                    <tr key={s.key}>
+                      <td className="jv-analytics-wrap">{REACH_LABELS[s.key] ?? s.key}</td>
+                      <td className="nu font-semibold">
+                        <span className="inline-flex items-center justify-end gap-1.5">
                           {dash(reach)}
                           {gap ? (
                             <>
-                              <span className="font-normal text-slate-400">
+                              <span className="dim2 font-normal">
                                 (vs {formatNumber(seq)} au tunnel)
                               </span>
                               <InfoDot label="Écart avec le tunnel" side="left">
@@ -277,211 +264,169 @@ export function ParcoursTab({
                             </>
                           ) : null}
                         </span>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   );
                 })}
-              </TableBody>
-            </Table>
-            <p className="text-xs text-slate-400">
-              L&apos;écart avec le tunnel = les personnes qui atteignent une étape
-              sans que les précédentes soient mesurées dans la période (souvent
-              anonymes, ou inscrites avant son début).
-            </p>
-          </CardContent>
-        </Card>
+              </tbody>
+            </table>
+          </div>
+          <p className="jv-analytics-foot">
+            L&apos;écart avec le tunnel = les personnes qui atteignent une étape
+            sans que les précédentes soient mesurées dans la période (souvent
+            anonymes, ou inscrites avant son début).
+          </p>
+        </HubCard>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="row">
         {/* Où se perdent les checkouts */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Où se perdent les checkouts"
-              subtitle="Ventilation des personnes qui ouvrent le checkout sans payer. Chaque personne dans une seule ligne."
-              info={EXPLAIN.ouSePerdentCheckouts}
-            />
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Motif</TableHead>
-                  <TableHead className="text-right">Personnes</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    Détournés vers le gratuit
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-medium">
-                    {formatNumber(loss.divertedFree)}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    Échec de paiement resté sans suite
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-medium">
-                    {formatNumber(loss.failedPayment)}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    Disparition sans aucune tentative
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-medium">
-                    {formatNumber(loss.disappeared)}
-                  </TableCell>
-                </TableRow>
-                <TableRow className="border-t-2">
-                  <TableCell className="text-xs font-semibold text-slate-700">
-                    Total (n&apos;ont pas payé)
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {formatNumber(loss.total)}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-            <p className="text-xs text-slate-400">
-              Le détail des échecs (timeout de confirmation contre refus de carte
-              réel) n&apos;est pas mesurable : la propriété <code>cause</code>{" "}
-              n&apos;est pas émise sur <code>payment_failed</code>. Motif non
-              ventilé plutôt qu&apos;inventé.
-            </p>
-          </CardContent>
-        </Card>
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Où se perdent les checkouts"
+            subtitle="Ventilation des personnes qui ouvrent le checkout sans payer. Chaque personne dans une seule ligne."
+            info={EXPLAIN.ouSePerdentCheckouts}
+          />
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Motif</th>
+                  <th scope="col" className="nu">Personnes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Détournés vers le gratuit</td>
+                  <td className="nu">{formatNumber(loss.divertedFree)}</td>
+                </tr>
+                <tr>
+                  <td>Échec de paiement resté sans suite</td>
+                  <td className="nu">{formatNumber(loss.failedPayment)}</td>
+                </tr>
+                <tr>
+                  <td>Disparition sans aucune tentative</td>
+                  <td className="nu">{formatNumber(loss.disappeared)}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total (n&apos;ont pas payé)</td>
+                  <td className="nu">{formatNumber(loss.total)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="jv-analytics-foot">
+            Le détail des échecs (timeout de confirmation contre refus de carte
+            réel) n&apos;est pas mesurable : la propriété <code>cause</code>{" "}
+            n&apos;est pas émise sur <code>payment_failed</code>. Motif non
+            ventilé plutôt qu&apos;inventé.
+          </p>
+        </HubCard>
 
         {/* Par appareil + couverture */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Par appareil"
-              subtitle="Le webview convertit-il moins que le navigateur natif ?"
-              info={EXPLAIN.parAppareil}
-            />
-            {coverage !== null && coverage < 100 ? (
-              <HubNotice>
-                Cette comparaison porte sur <strong>{formatNumber(coverage)} %</strong>{" "}
-                des checkouts : <code>is_webview</code> est absent sur le reste, rangé
-                en « inconnu » (jamais « natif » par défaut).
-              </HubNotice>
-            ) : null}
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Contexte</TableHead>
-                  <TableHead className="text-right">Checkouts</TableHead>
-                  <TableHead className="text-right">Payés</TableHead>
-                  <TableHead className="text-right">Taux</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Par appareil"
+            subtitle="Le webview convertit-il moins que le navigateur natif ?"
+            info={EXPLAIN.parAppareil}
+          />
+          {coverage !== null && coverage < 100 ? (
+            <HubNotice tone="w">
+              Cette comparaison porte sur <strong>{formatNumber(coverage)} %</strong>{" "}
+              des checkouts : <code>is_webview</code>{" "}est absent sur le reste, rangé
+              en « inconnu » (jamais « natif » par défaut).
+            </HubNotice>
+          ) : null}
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Contexte</th>
+                  <th scope="col" className="nu">Checkouts</th>
+                  <th scope="col" className="nu">Payés</th>
+                  <th scope="col" className="nu">Taux</th>
+                </tr>
+              </thead>
+              <tbody>
                 {devices.map((d) => (
-                  <TableRow key={d.key}>
-                    <TableCell className="text-xs text-slate-600">{d.label}</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(d.n)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(d.converted)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums font-semibold">
-                      {pct(d.rate)}
-                    </TableCell>
-                  </TableRow>
+                  <tr key={d.key}>
+                    <td>{d.label}</td>
+                    <td className="nu">{formatNumber(d.n)}</td>
+                    <td className="nu">{formatNumber(d.converted)}</td>
+                    <td className="nu font-semibold">{pct(d.rate)}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+              </tbody>
+            </table>
+          </div>
+        </HubCard>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="row">
         {/* Délai jusqu'au paiement */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Délai jusqu'au paiement"
-              subtitle="Chez ceux qui aboutissent, comparé à l'ancien seuil de timeout de l'app."
-              info={EXPLAIN.delaiPaiement}
-            />
-            <Table>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    <ColLabel label="Médiane" info={EXPLAIN.medianeP90} />
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {formatDuration(delay.medMs)}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    <ColLabel label="9 sur 10 sous" info={EXPLAIN.medianeP90} />
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {formatDuration(delay.p90Ms)}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    Ancien seuil de timeout
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums text-red-600">
-                    {formatDuration(APP_TIMEOUT_MS)}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-            <p className="text-xs text-slate-400">
-              Un seuil réglé sous la médiane de succès annonce un échec à la majorité
-              des paiements encore en cours.
-            </p>
-          </CardContent>
-        </Card>
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Délai jusqu'au paiement"
+            subtitle="Chez ceux qui aboutissent, comparé à l'ancien seuil de timeout de l'app."
+            info={EXPLAIN.delaiPaiement}
+          />
+          <div className="tiles">
+            <div className="tile">
+              <span className="tl">
+                <ColLabel label="Médiane" info={EXPLAIN.medianeP90} />
+              </span>
+              <span className="tv">{formatDuration(delay.medMs)}</span>
+            </div>
+            <div className="tile">
+              <span className="tl">
+                <ColLabel label="9 sur 10 sous" info={EXPLAIN.medianeP90} />
+              </span>
+              <span className="tv">{formatDuration(delay.p90Ms)}</span>
+            </div>
+            <div className="tile">
+              <span className="tl jv-analytics-wrap">Ancien seuil de timeout</span>
+              <span className="tv neg">{formatDuration(APP_TIMEOUT_MS)}</span>
+            </div>
+          </div>
+          <p className="jv-analytics-foot">
+            Un seuil réglé sous la médiane de succès annonce un échec à la majorité
+            des paiements encore en cours.
+          </p>
+        </HubCard>
 
         {/* Whop sans accès app — contrôle permanent */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Paiements Whop sans accès applicatif"
-              subtitle="Contrôle permanent : tout paiement encaissé doit avoir sa contrepartie dans l'app."
-              info={EXPLAIN.whopSansAcces}
-            />
-            {whopGap === null ? (
-              <p className="text-sm text-slate-400">
-                — en attente de PostHog et/ou Whop.
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Paiements Whop sans accès applicatif"
+            subtitle="Contrôle permanent : tout paiement encaissé doit avoir sa contrepartie dans l'app."
+            info={EXPLAIN.whopSansAcces}
+          />
+          {whopGap === null ? (
+            <p className="jv-analytics-foot">— en attente de PostHog et/ou Whop.</p>
+          ) : (
+            <>
+              <div className="kl">
+                <span className={cn("big m", whopGap.gap > 0 ? "neg" : "pos")}>
+                  {formatNumber(Math.max(0, whopGap.gap))}
+                </span>
+                <span className="mut text-[14px]">
+                  client(s) Whop ({formatNumber(whopGap.whop)} personnes) sans
+                  abonnement applicatif ({formatNumber(whopGap.app)} personnes)
+                </span>
+              </div>
+              <p className="jv-analytics-foot">
+                Un écart positif veut dire un paiement encaissé sans abonnement
+                applicatif correspondant sur la fenêtre. Ce n&apos;est pas forcément
+                la faute du webhook : les 12 derniers accès se sont ouverts en 3 à 4
+                secondes. Un petit écart vient plutôt d&apos;un décalage de synchro
+                ou d&apos;un paiement tout récent. C&apos;est un contrôle de
+                cohérence à garder, pas une alarme.
               </p>
-            ) : (
-              <>
-                <div className="flex items-baseline gap-3">
-                  <span
-                    className={
-                      whopGap.gap > 0
-                        ? "text-3xl font-bold tabular-nums text-red-600"
-                        : "text-3xl font-bold tabular-nums text-emerald-600"
-                    }
-                  >
-                    {formatNumber(Math.max(0, whopGap.gap))}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    client(s) Whop ({formatNumber(whopGap.whop)} personnes) sans
-                    abonnement applicatif ({formatNumber(whopGap.app)} personnes)
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400">
-                  Un écart positif veut dire un paiement encaissé sans abonnement
-                  applicatif correspondant sur la fenêtre. Ce n&apos;est pas forcément
-                  la faute du webhook : les 12 derniers accès se sont ouverts en 3 à 4
-                  secondes. Un petit écart vient plutôt d&apos;un décalage de synchro
-                  ou d&apos;un paiement tout récent. C&apos;est un contrôle de
-                  cohérence à garder, pas une alarme.
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+            </>
+          )}
+        </HubCard>
       </div>
 
       {/* ── D'où vient le trafic ──────────────────────────────────────────
@@ -489,8 +434,9 @@ export function ParcoursTab({
           d'une propriété d'EVENT (GeoIP, posée à l'ingestion) ; la langue d'une
           propriété de PERSONNE, posée par l'app à l'inscription — d'où sa part
           d'« inconnu » massive, affichée en tête de chaque tableau plutôt que
-          noyée dans les lignes. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          noyée dans les lignes. Hauteurs libres : le tableau des pays est
+          bien plus long que celui des langues. */}
+      <div className="row items-start">
         <SegmentFunnelCard
           title="Trafic par pays de connexion"
           subtitle="Le tunnel, coupé par le pays d'où le VISITEUR SE CONNECTE — lu sur l'event PostHog, donc sur l'adresse IP."
@@ -519,70 +465,65 @@ export function ParcoursTab({
       <BillingCountriesCard billing={billing} />
 
       {/* Activation — hors tunnel de paiement, séparée par type d'inscrit */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Activation (hors tunnel de paiement)"
-            subtitle="Recherche, cible, alerte ne sont PAS sur le chemin de paiement. Un gratuit et un payant ne s'activent pas pareil."
-            info={EXPLAIN.activation}
-            action={
-              <div className="flex items-center gap-1">
-                {[
-                  { key: false, label: "Tous les inscrits" },
-                  { key: true, label: "Depuis le 28/07" },
-                ].map((opt) => (
-                  <button
-                    key={String(opt.key)}
-                    type="button"
-                    onClick={() => setRecentOnly(opt.key)}
-                    disabled={opt.key && !hasRecent}
-                    className={cn(
-                      "rounded-md border px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                      recentOnly === opt.key
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            }
-          />
-          <HubNotice>
-            Chiffres d&apos;activation à lire avec prudence. La recherche de compte
-            n&apos;existe que depuis le 28/07 (vers 1 h) et le plan gratuit depuis le
-            27/07 (vers 16 h) : la plupart des « inscrits sans accès » se sont
-            inscrits AVANT, donc leurs 2 recherches sur des centaines de personnes ne
-            reflètent pas leur comportement réel. La vue « depuis le 28/07 » ne garde
-            que la période où les trois groupes sont comparables.
-          </HubNotice>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Type</TableHead>
-                <TableHead className="text-right">Personnes</TableHead>
-                <TableHead className="text-right">A cherché</TableHead>
-                <TableHead className="text-right">A ajouté une cible</TableHead>
-                <TableHead className="text-right">1re alerte reçue</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+      <HubCard>
+        <HubCardHeader
+          title="Activation (hors tunnel de paiement)"
+          subtitle="Recherche, cible, alerte ne sont PAS sur le chemin de paiement. Un gratuit et un payant ne s'activent pas pareil."
+          info={EXPLAIN.activation}
+          action={
+            <div className="seg jv-analytics-seg" role="group">
+              {[
+                { key: false, label: "Tous les inscrits" },
+                { key: true, label: "Depuis le 28/07" },
+              ].map((opt) => (
+                <button
+                  key={String(opt.key)}
+                  type="button"
+                  onClick={() => setRecentOnly(opt.key)}
+                  disabled={opt.key && !hasRecent}
+                  aria-pressed={recentOnly === opt.key}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          }
+        />
+        <HubNotice tone="w">
+          Chiffres d&apos;activation à lire avec prudence. La recherche de compte
+          n&apos;existe que depuis le 28/07 (vers 1 h) et le plan gratuit depuis le
+          27/07 (vers 16 h) : la plupart des « inscrits sans accès » se sont
+          inscrits AVANT, donc leurs 2 recherches sur des centaines de personnes ne
+          reflètent pas leur comportement réel. La vue « depuis le 28/07 » ne garde
+          que la période où les trois groupes sont comparables.
+        </HubNotice>
+        <div className="tw">
+          <table className="tb">
+            <thead>
+              <tr>
+                <th scope="col">Type</th>
+                <th scope="col" className="nu">Personnes</th>
+                <th scope="col" className="nu">A cherché</th>
+                <th scope="col" className="nu">A ajouté une cible</th>
+                <th scope="col" className="nu">1re alerte reçue</th>
+              </tr>
+            </thead>
+            <tbody>
               {activationRows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-xs text-slate-400">
+                <tr>
+                  <td colSpan={5} className="jv-analytics-mute">
                     {recentOnly
                       ? "— aucun inscrit depuis le 28/07 sur la fenêtre."
                       : "— en attente de la synchro PostHog."}
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ) : (
                 activationRows.map((r) => {
                   const sansAcces = r.segment === "sans_acces" || r.segment === "autre";
                   return (
-                    <TableRow key={r.segment}>
-                      <TableCell className="text-xs font-medium text-slate-700">
-                        <span className="inline-flex items-center gap-1">
+                    <tr key={r.segment}>
+                      <td className="font-medium">
+                        <span className="inline-flex items-center gap-1.5">
                           {ACTIVATION_SEGMENT_LABELS[r.segment] ?? r.segment}
                           {sansAcces ? (
                             <InfoDot label="Inscrits sans accès">
@@ -590,27 +531,19 @@ export function ParcoursTab({
                             </InfoDot>
                           ) : null}
                         </span>
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums font-medium">
-                        {formatNumber(r.persons)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.usernameEntered)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.targetAdded)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.firstAlert)}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                      <td className="nu font-semibold">{formatNumber(r.persons)}</td>
+                      <td className="nu">{formatNumber(r.usernameEntered)}</td>
+                      <td className="nu">{formatNumber(r.targetAdded)}</td>
+                      <td className="nu">{formatNumber(r.firstAlert)}</td>
+                    </tr>
                   );
                 })
               )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            </tbody>
+          </table>
+        </div>
+      </HubCard>
     </div>
     </div>
   );
@@ -697,120 +630,108 @@ function SegmentFunnelCard({
   );
   const nommes = rows.filter((r) => r.key !== UNKNOWN_SEGMENT);
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <HubCardHeader title={title} subtitle={subtitle} />
-        {rows.length === 0 ? (
-          <p className="text-sm text-slate-400">
-            — en attente de la synchro PostHog.
-          </p>
-        ) : (
-          <>
-            {unknownShare !== null && unknownShare > 0 ? (
-              <p className="text-xs text-slate-500">
-                <strong className="tabular-nums">{pctFromFraction(unknownShare)}</strong> des
-                visiteurs ne sont pas attribués (
-                {formatNumber(unknownVisitors)} en « inconnu ») — ce
-                classement ne décrit que le reste.
-              </p>
-            ) : null}
-            {nommes.length === 0 ? (
-              /* Tout est en « inconnu » — cas réel de `source`, à 100 %. Un
-                 tableau vide sous ses en-têtes se lit comme une panne ; la
-                 phrase dit ce qui se passe. */
-              <p className="text-sm text-slate-400">
-                Aucun segment identifié : la totalité du trafic est en
-                « inconnu ».
-              </p>
-            ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{colonne}</TableHead>
-                    <TableHead className="text-right">Visiteurs</TableHead>
-                    <TableHead className="text-right">Inscrits</TableHead>
-                    <TableHead className="text-right">Checkouts</TableHead>
+    <HubCard style={{ flex: "1 1 460px" }}>
+      <HubCardHeader title={title} subtitle={subtitle} />
+      {rows.length === 0 ? (
+        <p className="jv-analytics-foot">— en attente de la synchro PostHog.</p>
+      ) : (
+        <>
+          {unknownShare !== null && unknownShare > 0 ? (
+            <p className="text-[14px] leading-relaxed text-[var(--jv-tx2)]">
+              <strong className="font-semibold text-[var(--jv-tx)] tabular-nums">
+                {pctFromFraction(unknownShare)}
+              </strong>{" "}
+              des visiteurs ne sont pas attribués (
+              {formatNumber(unknownVisitors)} en « inconnu ») — ce
+              classement ne décrit que le reste.
+            </p>
+          ) : null}
+          {nommes.length === 0 ? (
+            /* Tout est en « inconnu » — cas réel de `source`, à 100 %. Un
+               tableau vide sous ses en-têtes se lit comme une panne ; la
+               phrase dit ce qui se passe. */
+            <p className="jv-analytics-foot">
+              Aucun segment identifié : la totalité du trafic est en
+              « inconnu ».
+            </p>
+          ) : (
+            <div className="tw">
+              <table className="tb">
+                <thead>
+                  <tr>
+                    <th scope="col">{colonne}</th>
+                    <th scope="col" className="nu">Visiteurs</th>
+                    <th scope="col" className="nu">Inscrits</th>
+                    <th scope="col" className="nu">Checkouts</th>
                     {sansVentes ? null : (
                       <>
-                        <TableHead className="text-right">Clients</TableHead>
-                        <TableHead className="text-right">Taux</TableHead>
+                        <th scope="col" className="nu">Clients</th>
+                        <th scope="col" className="nu">Taux</th>
                       </>
                     )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                  </tr>
+                </thead>
+                <tbody>
                   {nommes.map((r) => (
-                    <TableRow key={r.key}>
-                      <TableCell className="text-xs font-medium text-slate-700">
-                        {libelle ? libelle(r.key) : r.key}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.visit)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.signup)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.checkout)}
-                      </TableCell>
+                    <tr key={r.key}>
+                      <td className="font-medium">{libelle ? libelle(r.key) : r.key}</td>
+                      <td className="nu">{formatNumber(r.visit)}</td>
+                      <td className="nu">{formatNumber(r.signup)}</td>
+                      <td className="nu">{formatNumber(r.checkout)}</td>
                       {sansVentes ? null : (
                         <>
-                          <TableCell className="text-right text-xs tabular-nums font-medium">
-                            {formatNumber(r.subs)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums text-slate-500">
+                          <td className="nu font-semibold">{formatNumber(r.subs)}</td>
+                          <td className="nu dim2">
                             {r.rate === null ? "—" : pctFromFraction(r.rate)}
-                          </TableCell>
+                          </td>
                         </>
                       )}
-                    </TableRow>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
-            )}
-            <p className="text-xs text-slate-400">{note}</p>
-            {sansVentes ? (
-              <p className="text-xs text-slate-400">
-                Pas de colonne « clients » ici, volontairement. Ce pays vient de
-                l&apos;adresse IP, or l&apos;event de souscription part
-                {ventesCouverture !== null
-                  ? ` à ${pctFromFraction(1 - ventesCouverture)} `
-                  : " majoritairement "}
-                du serveur, dont l&apos;adresse est celle du datacenter :
-                {ventesCouverture !== null
-                  ? ` seuls ${pctFromFraction(ventesCouverture)} des clients y seraient visibles.`
-                  : " la colonne ne couvrirait qu'une fraction des clients."}{" "}
-                Les ventes se lisent dans « Ventes par pays de facturation », qui
-                les couvre presque toutes — et les deux tableaux ne se comparent
-                pas, ce ne sont pas les mêmes personnes.
-              </p>
-            ) : null}
-            {vides.length > 0 ? (
-              <p className="text-xs text-amber-700">
-                Non mesurable par {colonne.toLowerCase()} :{" "}
-                {vides.map((c) => STEP_LABELS[c.event] ?? c.event).join(", ")} —
-                ces étapes ne sont émises que côté serveur, dont l&apos;adresse
-                est celle du datacenter. La colonne reste vide plutôt que fausse.
-              </p>
-            ) : null}
-            {partielles.length > 0 ? (
-              <p className="text-xs text-slate-400">
-                Mesuré côté navigateur :{" "}
-                {partielles
-                  .map(
-                    (c) =>
-                      `${STEP_LABELS[c.event] ?? c.event} ${pctFromFraction(c.share)}`,
-                  )
-                  .join(" · ")}{" "}
-                — le reste part du serveur et est exclu du découpage.
-              </p>
-            ) : null}
-          </>
-        )}
-      </CardContent>
-    </Card>
+          )}
+          <p className="jv-analytics-foot">{note}</p>
+          {sansVentes ? (
+            <p className="jv-analytics-foot">
+              Pas de colonne « clients » ici, volontairement. Ce pays vient de
+              l&apos;adresse IP, or l&apos;event de souscription part
+              {ventesCouverture !== null
+                ? ` à ${pctFromFraction(1 - ventesCouverture)} `
+                : " majoritairement "}
+              du serveur, dont l&apos;adresse est celle du datacenter :
+              {ventesCouverture !== null
+                ? ` seuls ${pctFromFraction(ventesCouverture)} des clients y seraient visibles.`
+                : " la colonne ne couvrirait qu'une fraction des clients."}{" "}
+              Les ventes se lisent dans « Ventes par pays de facturation », qui
+              les couvre presque toutes — et les deux tableaux ne se comparent
+              pas, ce ne sont pas les mêmes personnes.
+            </p>
+          ) : null}
+          {vides.length > 0 ? (
+            <HubNotice tone="w">
+              Non mesurable par {colonne.toLowerCase()} :{" "}
+              {vides.map((c) => STEP_LABELS[c.event] ?? c.event).join(", ")} —
+              ces étapes ne sont émises que côté serveur, dont l&apos;adresse
+              est celle du datacenter. La colonne reste vide plutôt que fausse.
+            </HubNotice>
+          ) : null}
+          {partielles.length > 0 ? (
+            <p className="jv-analytics-foot">
+              Mesuré côté navigateur :{" "}
+              {partielles
+                .map(
+                  (c) =>
+                    `${STEP_LABELS[c.event] ?? c.event} ${pctFromFraction(c.share)}`,
+                )
+                .join(" · ")}{" "}
+              — le reste part du serveur et est exclu du découpage.
+            </p>
+          ) : null}
+        </>
+      )}
+    </HubCard>
   );
 }
 
@@ -828,85 +749,75 @@ function SegmentFunnelCard({
 function BillingCountriesCard({ billing }: { billing: BillingCountriesData | undefined }) {
   if (billing === undefined || billing.rows.length === 0) {
     return (
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Ventes par pays de facturation"
-            subtitle="Clients, renouvellements et revenu, par pays de l'adresse de facturation Whop."
-          />
-          <p className="text-sm text-slate-400">
-            — en attente de la synchro Whop.
-          </p>
-        </CardContent>
-      </Card>
+      <HubCard>
+        <HubCardHeader
+          title="Ventes par pays de facturation"
+          subtitle="Clients, renouvellements et revenu, par pays de l'adresse de facturation Whop."
+        />
+        <p className="jv-analytics-foot">— en attente de la synchro Whop.</p>
+      </HubCard>
     );
   }
   const couverture =
     billing.clients > 0 ? billing.clientsWithCountry / billing.clients : null;
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <HubCardHeader
-          title="Ventes par pays de facturation"
-          subtitle="Clients, renouvellements et revenu, par pays de l'adresse que Whop collecte pour la TVA — pas par pays de connexion."
-        />
-        {couverture !== null ? (
-          <p className="text-xs text-slate-500">
-            <strong className="tabular-nums">{pctFromFraction(couverture)}</strong>{" "}
-            des clients ont un pays de facturation (
-            {formatNumber(billing.clientsWithCountry)} sur{" "}
-            {formatNumber(billing.clients)}) ·{" "}
-            {formatNumber(billing.withCountry)} paiements sur{" "}
-            {formatNumber(billing.payments)}.
-          </p>
-        ) : null}
-        {/* Montants ramenés à la devise du revenu au taux du projet : le dire. */}
-        <MixedCurrencyNotice
-          mixed={billing.mixedCurrency}
-          conversions={billing.conversions}
-          currency={billing.currency}
-          currencies={billing.currencies}
-        />
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Pays de facturation</TableHead>
-                <TableHead className="text-right">Clients</TableHead>
-                <TableHead className="text-right">Renouvellements</TableHead>
-                <TableHead className="text-right">Échecs</TableHead>
-                <TableHead className="text-right">Revenu net</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {billing.rows.map((r) => (
-                <TableRow key={r.country ?? "(sans pays)"}>
-                  <TableCell className="text-xs font-medium text-slate-700">
-                    {isoCountryLabel(r.country)}
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatNumber(r.clients)}
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatNumber(r.renewals)}
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatNumber(r.failures)}
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-medium">
-                    {r.net === null ? "—" : formatMoney(r.net, billing.currency ?? undefined)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <p className="text-xs text-slate-400">
-          Un client est rattaché au pays de son PREMIER paiement encaissé — la
-          même ancre que « client acquis » ailleurs dans le hub. Ces lignes ne se
-          comparent pas à celles du trafic : ce ne sont pas les mêmes personnes.
+    <HubCard>
+      <HubCardHeader
+        title="Ventes par pays de facturation"
+        subtitle="Clients, renouvellements et revenu, par pays de l'adresse que Whop collecte pour la TVA — pas par pays de connexion."
+      />
+      {couverture !== null ? (
+        <p className="text-[14px] leading-relaxed text-[var(--jv-tx2)]">
+          <strong className="font-semibold text-[var(--jv-tx)] tabular-nums">
+            {pctFromFraction(couverture)}
+          </strong>{" "}
+          des clients ont un pays de facturation (
+          {formatNumber(billing.clientsWithCountry)} sur{" "}
+          {formatNumber(billing.clients)}) ·{" "}
+          {formatNumber(billing.withCountry)} paiements sur{" "}
+          {formatNumber(billing.payments)}.
         </p>
-      </CardContent>
-    </Card>
+      ) : null}
+      {/* Montants ramenés à la devise du revenu au taux du projet : le dire. */}
+      <MixedCurrencyNotice
+        mixed={billing.mixedCurrency}
+        conversions={billing.conversions}
+        currency={billing.currency}
+        currencies={billing.currencies}
+      />
+      <div className="tw">
+        <table className="tb">
+          <thead>
+            <tr>
+              <th scope="col">Pays de facturation</th>
+              <th scope="col" className="nu">Clients</th>
+              <th scope="col" className="nu">Renouvellements</th>
+              <th scope="col" className="nu">Échecs</th>
+              <th scope="col" className="nu">Revenu net</th>
+            </tr>
+          </thead>
+          <tbody>
+            {billing.rows.map((r) => (
+              <tr key={r.country ?? "(sans pays)"}>
+                <td className="font-medium">{isoCountryLabel(r.country)}</td>
+                <td className="nu">{formatNumber(r.clients)}</td>
+                <td className="nu">{formatNumber(r.renewals)}</td>
+                <td className={cn("nu", r.failures === 0 && "dim2")}>
+                  {formatNumber(r.failures)}
+                </td>
+                <td className="nu font-semibold">
+                  {r.net === null ? "—" : formatMoney(r.net, billing.currency ?? undefined)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="jv-analytics-foot">
+        Un client est rattaché au pays de son PREMIER paiement encaissé — la
+        même ancre que « client acquis » ailleurs dans le hub. Ces lignes ne se
+        comparent pas à celles du trafic : ce ne sont pas les mêmes personnes.
+      </p>
+    </HubCard>
   );
 }

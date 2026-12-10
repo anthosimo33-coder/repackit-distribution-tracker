@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   useProjectMutation,
   useProjectQuery,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
 import { ModelVideosDialog } from "@/components/admin/AssignmentModelVideosDialog";
 import { AssignmentAttachments } from "@/components/admin/AssignmentAttachments";
 import type { ModelVideo } from "@/lib/model-videos";
 import { toast } from "sonner";
-import { Loader2Icon } from "lucide-react";
+import { FilmIcon, Loader2Icon } from "lucide-react";
+import { InfoHint } from "@/components/scripts/InfoHint";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 
@@ -39,29 +40,31 @@ export function CampaignModelVideos({
   const count = modelVideos.length;
 
   return (
-    <div className="space-y-1 pt-1" data-testid="campaign-model-videos">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-        <span aria-hidden>🎬</span>
+    // Une tuile de la carte « Réglages de la campagne » (page de la campagne).
+    <div className="tile" data-testid="campaign-model-videos">
+      <span className="tl">
+        <FilmIcon className="!size-[15px] !text-[var(--jv-tx2)]" aria-hidden />
         {tr("videosExemples")}
-        <span className="tabular-nums text-xs text-slate-400">{count}</span>
-        {/* Jamais « Ajouter » : des specs de la page visent le premier bouton
-            « Ajouter » — celui de la liste des briques, plus bas. */}
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7"
-          onClick={() => setOpen(true)}
-        >
-          {count > 0 ? tr("videosExemplesGerer") : tr("videosExemplesAjouter")}
-        </Button>
-      </div>
-      <p className="text-xs text-slate-400">{tr("videosExemplesHint")}</p>
+        <InfoHint text={tr("videosExemplesHint")} />
+      </span>
       <AssignmentAttachments
         variant="list"
         assetFolderNames={[]}
         assetFolderCount={0}
         modelVideos={modelVideos}
       />
+      <div className="jv-scripts-sw">
+        <span className="tv tabular-nums">{count}</span>
+        {/* Jamais « Ajouter » : des specs de la page visent le premier bouton
+            « Ajouter » — celui de la liste des briques, plus bas. */}
+        <button
+          type="button"
+          className="sp jv-scripts-i"
+          onClick={() => setOpen(true)}
+        >
+          {count > 0 ? tr("videosExemplesGerer") : tr("videosExemplesAjouter")}
+        </button>
+      </div>
       <ModelVideosDialog
         open={open}
         onOpenChange={setOpen}
@@ -116,8 +119,8 @@ function ModelVideosBackfill({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <p className="text-xs text-slate-500">
+    <div className="flex flex-col items-start gap-3 rounded-[18px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)] p-4">
+      <p className="text-[13.5px] leading-[1.45] text-[var(--jv-tx2)]">
         {tr("videosExemplesRattrapageExplication")}
       </p>
       <Button

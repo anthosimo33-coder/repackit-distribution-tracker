@@ -7,8 +7,6 @@ import {
   useProjectQuery,
 } from "@/components/project/use-project-convex";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -19,6 +17,7 @@ import {
 import { AlertTriangleIcon } from "lucide-react";
 import { toast } from "sonner";
 import { resolveCreatorKind } from "@/convex/roles";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 
@@ -90,100 +89,88 @@ export function AppariementSection() {
   const nonApparies = talents.filter((t) => !t.clipperId).length;
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-          {tr("appariementClippeurTalent")}
-        </h2>
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">{tr("appariementClippeurTalent")}</h2>
         {nonApparies > 0 && (
-          <Badge className="gap-1" variant="outline">
-            <AlertTriangleIcon className="size-3" />
+          <span className="st w">
+            <AlertTriangleIcon className="i" aria-hidden />
             {tr("talentNonApparie", { nonApparies: nonApparies })}
-          </Badge>
+          </span>
         )}
       </div>
 
-      <Card>
-        <CardContent className="space-y-4 pt-6">
-          {talents.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              {tr("aucunTalentPourLInstant")}
-            </p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {talents.map((t) => (
-                <div
-                  key={t._id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0"
+      {talents.length === 0 ? (
+        <p className="text-[14.5px] text-[var(--jv-tx2)]">
+          {tr("aucunTalentPourLInstant")}
+        </p>
+      ) : (
+        <ul className="lst">
+          {talents.map((t) => (
+            <li key={t._id} className="tx flex-wrap py-2.5">
+              <CreatorAvatar name={t.name} avatarUrl={null} jv />
+              <div className="txm">
+                <span className="n">{t.name}</span>
+                {!t.clipperId && (
+                  <span className="s text-[var(--jv-warn)]">
+                    {tr("nonApparieSesRushesNe")}
+                  </span>
+                )}
+              </div>
+              <Select
+                value={t.clipperId ?? AUCUN}
+                onValueChange={(v) => v !== null && apparier(t._id, v)}
+                disabled={busyId === t._id || clippeurs.length === 0}
+              >
+                <SelectTrigger
+                  className="h-10 w-56 rounded-full px-4"
+                  aria-label={tr("clippeurDe", { name: t.name })}
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="truncate text-sm font-medium text-slate-900">
-                      {t.name}
-                    </p>
-                    {!t.clipperId && (
-                      <p className="text-xs text-amber-700">
-                        {tr("nonApparieSesRushesNe")}
-                      </p>
-                    )}
-                  </div>
-                  <Select
-                    value={t.clipperId ?? AUCUN}
-                    onValueChange={(v) => v !== null && apparier(t._id, v)}
-                    disabled={busyId === t._id || clippeurs.length === 0}
-                  >
-                    <SelectTrigger
-                      className="w-52"
-                      aria-label={tr("clippeurDe", { name: t.name })}
-                    >
-                      <SelectValue>
-                        {t.clipperId
-                          ? (clippeurs.find((c) => c._id === t.clipperId)?.name ??
-                            tr("clippeurInconnu"))
-                          : tr("aucunClippeur")}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={AUCUN}>{tr("aucunClippeur")}</SelectItem>
-                      {clippeurs.map((c) => (
-                        <SelectItem key={c._id} value={c._id}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              ))}
-            </div>
-          )}
+                  <SelectValue>
+                    {t.clipperId
+                      ? (clippeurs.find((c) => c._id === t.clipperId)?.name ??
+                        tr("clippeurInconnu"))
+                      : tr("aucunClippeur")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={AUCUN}>{tr("aucunClippeur")}</SelectItem>
+                  {clippeurs.map((c) => (
+                    <SelectItem key={c._id} value={c._id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </li>
+          ))}
+        </ul>
+      )}
 
-          {clippeurs.length > 0 && (
-            <div className="space-y-1 border-t border-slate-100 pt-3">
-              <p className="text-xs font-medium text-slate-600">
-                {tr("coteClippeurs")}
-              </p>
-              <ul className="space-y-0.5 text-xs text-slate-500">
-                {clippeurs.map((c) => {
-                  const n = talentsParClippeur.get(c._id) ?? 0;
-                  return (
-                    <li key={c._id} className="flex justify-between gap-3">
-                      <span className="truncate">{c.name}</span>
-                      <span
-                        className={
-                          n === 0 ? "shrink-0 text-amber-700" : "shrink-0"
-                        }
-                      >
-                        {n === 0
-                          ? tr("aucunTalent")
-                          : tr("talent", { n: n })}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {clippeurs.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-[var(--jv-line)] pt-4">
+          <p className="jv-createurs-cap">{tr("coteClippeurs")}</p>
+          <ul className="flex flex-col gap-1.5 text-[14.5px]">
+            {clippeurs.map((c) => {
+              const n = talentsParClippeur.get(c._id) ?? 0;
+              return (
+                <li key={c._id} className="flex justify-between gap-3">
+                  <span className="truncate">{c.name}</span>
+                  <span
+                    className={
+                      n === 0
+                        ? "shrink-0 text-[var(--jv-warn)]"
+                        : "shrink-0 text-[var(--jv-tx2)]"
+                    }
+                  >
+                    {n === 0 ? tr("aucunTalent") : tr("talent", { n: n })}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

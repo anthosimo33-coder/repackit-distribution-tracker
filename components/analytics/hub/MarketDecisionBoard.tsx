@@ -1,13 +1,12 @@
 "use client";
 
 import { AlertTriangleIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format-rate";
 import { pctFromFraction } from "@/lib/percent";
 import { DECISION, type MarketVerdict } from "@/lib/market-decision";
 import { VERDICT_UI, compactViews, returnLabel } from "./marketVerdictUi";
-import { InfoDot } from "./HubPrimitives";
+import { Fleche, HubCard, InfoDot } from "./HubPrimitives";
 import { EXPLAIN } from "./explanations";
 
 // Défini dans convex/marketDerive.ts (partagé avec l'outil MCP `marches`).
@@ -82,9 +81,10 @@ export function MarketDecisionBoard({
   const tropTot = parVerdict("trop_tot");
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardContent className="grid grid-cols-2 gap-y-4 p-0 lg:grid-cols-4">
+    <div className="flex flex-col gap-4">
+      {/* Le résumé : quatre tuiles, le retour seul porte une couleur de sens. */}
+      <HubCard>
+        <div className="tiles c4">
           <Tuile
             label="Coût / 1 000 vues"
             value={argent(pour1000(cout))}
@@ -110,24 +110,20 @@ export function MarketDecisionBoard({
             hint="renouvellements compris, pour 1 000 vues promo"
             info={EXPLAIN.paysResumeRpmEncaisse}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </HubCard>
 
       {parVerdict("reparer").map((m) => (
-        <div
-          key={m.key}
-          className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 sm:flex-row sm:items-center"
-          role="status"
-        >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
-            <AlertTriangleIcon className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-sm font-semibold text-slate-900">
-              {m.label} : {m.checkouts.toLocaleString("fr-FR")} checkouts,{" "}
-              {m.trafficClients.toLocaleString("fr-FR")} clients.
+        <div key={m.key} className="jv-analytics-note w jv-analytics-pays-alerte" role="status">
+          <AlertTriangleIcon />
+          <div>
+            <p>
+              <strong>
+                {m.label} : {m.checkouts.toLocaleString("fr-FR")} checkouts,{" "}
+                {m.trafficClients.toLocaleString("fr-FR")} clients.
+              </strong>
             </p>
-            <p className="text-xs text-amber-900">
+            <p>
               {pctFromFraction(m.decision.checkoutToClient)} des checkouts
               aboutissent
               {repere
@@ -140,19 +136,20 @@ export function MarketDecisionBoard({
               : c&apos;est le paiement qui casse, pas le marché.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => onOpen(m.key)}>
+          <button type="button" className="ol self-center" onClick={() => onOpen(m.key)}>
             Voir le marché
-          </Button>
+            <Fleche up className="s" />
+          </button>
         </div>
       ))}
 
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-base font-semibold text-slate-900">
+      <HubCard>
+        <div className="ch">
+          <h3 className="cti">
             Décision
             <InfoDot label="Décision">{EXPLAIN.paysDecision}</InfoDot>
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="jv-analytics-sub">
             Retour = valeur à 30 j des clients gagnés ÷ coût promo · pas de verdict
             sous {formatMoney(DECISION.minSpend, devise ?? undefined)} dépensés
           </p>
@@ -165,37 +162,37 @@ export function MarketDecisionBoard({
               <section
                 key={lane.verdict}
                 aria-label={ui.label}
-                className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3"
+                className="jv-analytics-pays-lane"
               >
-                <header className="flex flex-wrap items-baseline justify-between gap-x-2">
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <span className={`size-2 rounded-full ${ui.dot}`} />
+                <header className="flex flex-col gap-1">
+                  <h4 className="flex items-center gap-2 text-[15px] font-semibold">
+                    <span className={cn("size-2.5 rounded-full", ui.dot)} />
                     {ui.label}
                   </h4>
-                  <span className="text-[11px] text-slate-500">{lane.rule}</span>
+                  <span className="text-[13px] text-[var(--jv-tx3)]">{lane.rule}</span>
                 </header>
                 {items.length === 0 ? (
-                  <p className="px-1 py-2 text-xs text-slate-400">{lane.empty}</p>
+                  <p className="py-2 text-[13.5px] text-[var(--jv-tx3)]">{lane.empty}</p>
                 ) : (
                   items.map((m) => (
                     <button
                       key={m.key}
                       type="button"
                       onClick={() => onOpen(m.key)}
-                      className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 rounded-lg border border-transparent bg-slate-50 px-3 py-2 text-left hover:border-slate-200 focus-visible:outline-2 focus-visible:outline-primary"
+                      className="jv-analytics-pays-mk"
                     >
-                      <span className="truncate text-sm font-semibold text-slate-800">
+                      <span className="truncate text-[14.5px] font-semibold">
                         {m.label}
                       </span>
-                      <span className={`font-mono text-sm font-semibold tabular-nums ${ui.text}`}>
+                      <span className={cn("text-[14.5px] font-semibold tabular-nums", ui.text)}>
                         {returnLabel(m.acquisitionReturn)}
                         {m.acquisitionValue?.estimated ? (
-                          <span className="ml-0.5 align-super text-[9px] font-normal text-slate-400">
+                          <span className="ml-0.5 align-super text-[10px] font-normal text-[var(--jv-tx3)]">
                             est.
                           </span>
                         ) : null}
                       </span>
-                      <span className="col-span-2 text-xs text-slate-500">
+                      <span className="col-span-2 text-[13px] leading-snug text-[var(--jv-tx2)]">
                         {m.clients.toLocaleString("fr-FR")} client
                         {m.clients > 1 ? "s" : ""} · 1 000 vues valent{" "}
                         {argent(m.rpmAcquisition)} et coûtent {argent(m.costPer1000)}
@@ -208,21 +205,21 @@ export function MarketDecisionBoard({
           })}
         </div>
         {tropTot.length > 0 ? (
-          <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-            Trop tôt pour juger :
+          <div className="chips items-center">
+            <span className="text-[13.5px] text-[var(--jv-tx2)]">Trop tôt pour juger :</span>
             {tropTot.map((m) => (
               <button
                 key={m.key}
                 type="button"
                 onClick={() => onOpen(m.key)}
-                className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600 hover:bg-slate-200"
+                className="fc"
               >
                 {m.label} · {argent(m.promoCostComparable)}
               </button>
             ))}
-          </p>
+          </div>
         ) : null}
-      </div>
+      </HubCard>
     </div>
   );
 }
@@ -242,23 +239,20 @@ function Tuile({
   info: string;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 border-slate-100 px-4 py-3 even:border-l lg:border-l lg:first:border-l-0">
-      <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+    <div className="tile">
+      <span className="tl">
         {label}
         <InfoDot label={label}>{info}</InfoDot>
       </span>
       <span
-        className={`font-mono text-2xl font-semibold tabular-nums ${
-          tone === "good"
-            ? "text-emerald-600"
-            : tone === "bad"
-              ? "text-rose-600"
-              : "text-slate-900"
-        }`}
+        className={cn(
+          "tv",
+          tone === "good" ? "pos" : tone === "bad" ? "neg" : undefined,
+        )}
       >
         {value}
       </span>
-      <span className="text-xs text-slate-400">{hint}</span>
+      <span className="jv-analytics-hint">{hint}</span>
     </div>
   );
 }

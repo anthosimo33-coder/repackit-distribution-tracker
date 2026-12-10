@@ -43,7 +43,9 @@
     "defiClos": "Défi clos",
     "videoRetireeDuDefiElle": "Vidéo retirée du défi (elle reste publiée)",
     "videoReintegreeAuDefi": "Vidéo réintégrée au défi",
-    "videosDuDefiAide": "Seules celles-ci comptent dans le score. Elles sont par ailleurs payées dans le cycle normal, au barème « {pricing} »."
+    "videosDuDefiAide": "Seules celles-ci comptent dans le score. Elles sont par ailleurs payées dans le cycle normal, au barème « {pricing} ».",
+    "objectif": "Objectif",
+    "nVideos": "{count, plural, one {# vidéo} other {# vidéos}}"
   },
   "BackLink": {
     "defis": "Défis"

@@ -40,7 +40,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Loader2Icon, MoreHorizontalIcon, PlusIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  Layers3Icon,
+  Loader2Icon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  SearchIcon,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { formatMoney } from "@/lib/format-rate";
@@ -146,11 +156,28 @@ function formToTiers(tiers: TierForm[]): BonusTier[] {
   }));
 }
 
+/**
+ * Fenêtres à la maquette : carte de 28 px et 26 px d'air. Ce sont des classes
+ * UTILITAIRES — seules à passer devant celles du composant (`p-4`, `gap-4`…) ;
+ * une règle de app/refonte/reglages.css, rangée dans la couche `components`,
+ * perdrait face à elles.
+ */
+const FEN =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]";
+const FEN_TITRE = "pr-10 text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]";
+const FEN_DESC = "text-[14.5px] leading-relaxed text-[var(--jv-tx2)]";
+const FEN_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+const CHAMP = "h-10 px-4 text-[15px] md:text-[14.5px]";
+const SELECT = "h-10 data-[size=default]:h-10 rounded-full pl-4 pr-3 text-[14.5px]";
+
+/** Nature du barème : étiquette neutre (aucune nature n'est « bonne » ou « mauvaise »). */
 const KIND_CLASS: Record<PricingKind, string> = {
-  cpm: "bg-blue-50 text-blue-700",
-  fixe: "bg-emerald-50 text-emerald-700",
-  mixte: "bg-violet-50 text-violet-700",
-  aucun: "bg-slate-100 text-slate-600",
+  cpm: "jv-reglages-tg0",
+  fixe: "jv-reglages-tg0",
+  mixte: "jv-reglages-tg0",
+  aucun: "jv-reglages-tg0",
 };
 
 /** Type d'un modèle — absent = cumulatif (tous les modèles d'avant). */
@@ -194,6 +221,7 @@ function PricingsPageContenu() {
   // SA devise (`p.currency`, résolue serveur) : un barème en euros ne se lit
   // jamais en dollars (cf convex/payCurrency).
   const payCurrency = useProject().project.payCurrency;
+  const t = useTranslations("admin.money.PricingsPage");
   const money = useMemo(
     () => (n: number) => formatMoney(n, payCurrency),
     [payCurrency],
@@ -416,155 +444,167 @@ function PricingsPageContenu() {
     new Set((pricings ?? []).map((p) => p.currency ?? payCurrency)).size > 1;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="main">
       <PayCurrencyWarning payCurrency={payCurrency} />
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Pricings
-          </h1>
-          <p className="text-sm text-slate-500">
-            Fixe mensuel par vidéo, CPM aux vues, paliers de bonus au cumul à vie,
-            bonus par vidéo.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {/* Un barème dans une autre devise que celle du projet attend son
-              taux : il se règle ici (bloc « Réglages du projet »). */}
-          <FxRatesButton />
-          <Button onClick={openCreate}>
-            <PlusIcon className="mr-2 size-4" />
-            Nouveau pricing
-          </Button>
-        </div>
-      </header>
-
-      {/* Grille de bonus par défaut — UNE ligne, sur la même surface que ce
-          qu'elle désigne. C'était une carte de 200 px avec quatre lignes
-          d'explication, qui repoussait la liste sous la ligne de flottaison. */}
-      {grillesDispo.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
-          <span className="text-slate-500">Grille de bonus par défaut</span>
-          <Select
-            value={defaultPricing?._id ?? "none"}
-            onValueChange={handleSetDefaultBonus}
-            items={[
-              { value: "none", label: "Aucune (grille par créateur)" },
-              ...grillesDispo.map((p) => ({ value: p._id, label: p.name })),
-            ]}
-          >
-            <SelectTrigger
-              className="h-8 w-full min-w-0 sm:w-80"
-              aria-label="Grille de bonus par défaut du projet"
-            >
-              {/* Sans SelectValue, le déclencheur ne rend RIEN ; sans `items`
-                  sur la racine, il rend la valeur brute (un id Convex). */}
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Aucune (grille par créateur)</SelectItem>
-              {grillesDispo.map((p) => (
-                <SelectItem key={p._id} value={p._id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="text-xs text-slate-400 sm:ml-auto">
-            {defaultPricing
-              ? `${defaultPricing.bonusCreatorCount} créateur${defaultPricing.bonusCreatorCount > 1 ? "s" : ""} en héritent · une grille perso prime${
-                  plusieursDevises && defaultPricing.currency
-                    ? ` · seulement les créateurs payés en ${defaultPricing.currency.toUpperCase()}`
-                    : ""
-                }`
-              : "Chaque créateur n'a que sa grille perso, s'il y en a une"}
-          </span>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher un barème…"
-          aria-label="Rechercher un barème"
-          className="h-9 w-full sm:max-w-64"
-        />
-        <div className="ml-auto flex overflow-hidden rounded-lg border border-slate-200 bg-white">
-          {(
-            [
-              ["active", `Actifs${activeCount ? ` · ${activeCount}` : ""}`],
-              [
-                "archived",
-                `Archivés${archivedCount ? ` · ${archivedCount}` : ""}`,
-              ],
-              ["all", "Tous"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setScope(key)}
-              aria-pressed={scope === key}
-              className={`px-3 py-1.5 text-xs ${
-                scope === key
-                  ? "bg-slate-100 font-medium text-slate-900"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              {label}
+      <AdminPageHeader
+        title="Pricings"
+        subtitle="Fixe mensuel par vidéo, CPM aux vues, paliers de bonus au cumul à vie, bonus par vidéo."
+        actions={
+          <>
+            {/* Un barème dans une autre devise que celle du projet attend son
+                taux : il se règle ici (bloc « Réglages du projet »). */}
+            <FxRatesButton />
+            <button type="button" onClick={openCreate} className="jv-reglages-hb go">
+              <PlusIcon aria-hidden />
+              Nouveau pricing
             </button>
-          ))}
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {pricings === undefined ? (
-        <Skeleton className="h-56 w-full" />
-      ) : visible.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white py-12 text-center text-sm text-slate-500">
-          {pricings.length === 0
-            ? "Aucun barème. Crée ton premier barème de paie."
-            : "Aucun barème ne correspond."}
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          {/* Sous 768 px, la ligne se replie en carte (cf `PricingRow`) : les
-              en-têtes de colonnes n'ont plus de colonnes à nommer. */}
-          <div className="md:min-w-3xl">
-            <div className="hidden md:grid-cols-[minmax(13rem,1.4fr)_6rem_6.5rem_minmax(13rem,1.3fr)_2.25rem] items-center gap-4 md:grid border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[10.5px] font-medium tracking-wider text-slate-400 uppercase">
-              <span>Barème</span>
-              <span className="text-right">Fixe / vidéo</span>
-              <span className="text-right">CPM</span>
-              <span>Bonus</span>
-              <span className="sr-only">Actions</span>
-            </div>
-            {visible.map((p) => (
-              <PricingRow
-                key={p._id}
-                pricing={p}
-                money={moneyIn(p.currency)}
-                isDefaultRow={p.isDefaultBonus}
-                templates={templates ?? []}
-                driftCount={
-                  drift?.find((x) => x.pricingId === p._id)?.driftCount ?? 0
-                }
-                onEdit={() => openEdit(p)}
-                onDuplicate={() => openDuplicate(p)}
-                onShowDrift={() => setDriftFor(p._id)}
-                onSetDefault={() => handleSetDefaultBonus(p._id)}
-                onEditCreators={
-                  peutPoserLesGrilles ? () => setCreatorsFor(p) : null
-                }
-                onApplyToVideos={() => setApplyFor(p)}
-                onSaveAsTemplate={() => saveAsTemplate(p)}
-                onArchive={() => toggleArchive(p)}
-                onDelete={() => handleDelete(p)}
-              />
+      <section className="card" aria-labelledby="pricings-baremes">
+        <div className="ch">
+          <h2 id="pricings-baremes" className="cti">
+            {t("baremes")}
+          </h2>
+          <div className="chips">
+            {(
+              [
+                ["active", "Actifs", activeCount],
+                ["archived", "Archivés", archivedCount],
+                ["all", "Tous", 0],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setScope(key)}
+                aria-pressed={scope === key}
+                className="fc jv-reglages-fc"
+              >
+                {label}
+                {count ? (
+                  <>
+                    {" · "}
+                    <b>{count}</b>
+                  </>
+                ) : null}
+              </button>
             ))}
           </div>
+          <div className="ca jv-reglages-caw">
+            <label className="jv-reglages-srch">
+              <SearchIcon aria-hidden />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher un barème…"
+                aria-label="Rechercher un barème"
+              />
+            </label>
+          </div>
         </div>
-      )}
+
+        {/* Grille de bonus par défaut — UNE ligne, sur la même surface que ce
+            qu'elle désigne. C'était une carte de 200 px avec quatre lignes
+            d'explication, qui repoussait la liste sous la ligne de flottaison. */}
+        {grillesDispo.length > 0 && (
+          <div className="jv-reglages-defbar">
+            <span className="mut text-[14.5px] font-medium">Grille de bonus par défaut</span>
+            <Select
+              value={defaultPricing?._id ?? "none"}
+              onValueChange={handleSetDefaultBonus}
+              items={[
+                { value: "none", label: "Aucune (grille par créateur)" },
+                ...grillesDispo.map((p) => ({ value: p._id, label: p.name })),
+              ]}
+            >
+              <SelectTrigger
+                className={cn(SELECT, "w-full min-w-0 sm:w-80")}
+                aria-label="Grille de bonus par défaut du projet"
+              >
+                {/* Sans SelectValue, le déclencheur ne rend RIEN ; sans `items`
+                    sur la racine, il rend la valeur brute (un id Convex). */}
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Aucune (grille par créateur)</SelectItem>
+                {grillesDispo.map((p) => (
+                  <SelectItem key={p._id} value={p._id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="jv-reglages-hint">
+              {defaultPricing
+                ? `${defaultPricing.bonusCreatorCount} créateur${defaultPricing.bonusCreatorCount > 1 ? "s" : ""} en héritent · une grille perso prime${
+                    plusieursDevises && defaultPricing.currency
+                      ? ` · seulement les créateurs payés en ${defaultPricing.currency.toUpperCase()}`
+                      : ""
+                  }`
+                : "Chaque créateur n'a que sa grille perso, s'il y en a une"}
+            </span>
+          </div>
+        )}
+
+        {pricings === undefined ? (
+          <Skeleton className="h-56 w-full rounded-[18px]" />
+        ) : visible.length === 0 ? (
+          <div className="jv-reglages-empty">
+            <Layers3Icon aria-hidden />
+            {pricings.length === 0
+              ? "Aucun barème. Crée ton premier barème de paie."
+              : "Aucun barème ne correspond."}
+          </div>
+        ) : (
+          <div className="tw">
+            <table className="tb jv-reglages-bt">
+              <thead>
+                <tr>
+                  <th scope="col">Barème</th>
+                  <th scope="col" className="nu">
+                    Fixe / vidéo
+                  </th>
+                  <th scope="col" className="nu">
+                    CPM
+                  </th>
+                  <th scope="col">Bonus</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((p) => (
+                  <PricingRow
+                    key={p._id}
+                    pricing={p}
+                    money={moneyIn(p.currency)}
+                    isDefaultRow={p.isDefaultBonus}
+                    templates={templates ?? []}
+                    driftCount={
+                      drift?.find((x) => x.pricingId === p._id)?.driftCount ?? 0
+                    }
+                    onEdit={() => openEdit(p)}
+                    onDuplicate={() => openDuplicate(p)}
+                    onShowDrift={() => setDriftFor(p._id)}
+                    onSetDefault={() => handleSetDefaultBonus(p._id)}
+                    onEditCreators={
+                      peutPoserLesGrilles ? () => setCreatorsFor(p) : null
+                    }
+                    onApplyToVideos={() => setApplyFor(p)}
+                    onSaveAsTemplate={() => saveAsTemplate(p)}
+                    onArchive={() => toggleArchive(p)}
+                    onDelete={() => handleDelete(p)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <TemplatesSection
         templates={templates}
@@ -596,7 +636,7 @@ function PricingsPageContenu() {
         open={driftFor !== null}
         onOpenChange={(o) => !o && setDriftFor(null)}
       >
-        <DialogContent className="max-h-[80vh] overflow-y-auto">
+        <DialogContent className={cn(FEN, "max-h-[80vh] overflow-y-auto sm:max-w-lg")}>
           {(() => {
             const d = drift?.find((x) => x.pricingId === driftFor);
             if (!d) return null;
@@ -624,8 +664,10 @@ function PricingsPageContenu() {
             return (
               <>
                 <DialogHeader>
-                  <DialogTitle>Barèmes figés — {d.pricingName}</DialogTitle>
-                  <DialogDescription>
+                  <DialogTitle className={FEN_TITRE}>
+                    Barèmes figés — {d.pricingName}
+                  </DialogTitle>
+                  <DialogDescription className={FEN_DESC}>
                     Le barème est figé à l&apos;attribution : ces assignations
                     gardent les termes en vigueur ce jour-là, et leur paie ne
                     changera pas si tu modifies le barème. Termes actuels :{" "}
@@ -642,28 +684,30 @@ function PricingsPageContenu() {
                 {/* min-w-0 : DialogContent est une GRILLE — sans lui, l'enfant
                     prend sa largeur de contenu et le `truncate` plus bas ne
                     s'applique jamais (le dialogue déborde à l'horizontale). */}
-                <div className="min-w-0 space-y-4">
+                <div className="flex min-w-0 flex-col gap-3">
                   {d.generations.map((g) => (
                     <div
                       key={`${g.montantFixe}-${g.nbVideosCible}-${g.tauxCPM}-${g.seuilVuesFixe}-${g.minVuesParVideo}-${g.currency ?? ""}`}
-                      className="space-y-1.5 rounded-md border border-slate-200 p-3"
+                      className="jv-reglages-sub flex flex-col gap-2.5"
                     >
-                      <p className="text-sm font-medium text-slate-900">
+                      <p className="text-[15px] leading-snug font-medium">
                         {g.count} assignation{g.count > 1 ? "s" : ""} à{" "}
                         {terms(g.montantFixe, g.nbVideosCible, g.tauxCPM, g.currency, g)}
                       </p>
-                      <ul className="space-y-0.5 text-xs text-slate-500">
+                      <ul className="flex flex-col gap-1 text-[13.5px] text-[var(--jv-tx2)]">
                         {g.sample.map((a) => (
-                          <li key={a.assignmentId} className="flex min-w-0 gap-2">
-                            <span className="w-20 shrink-0 tabular-nums">
+                          <li key={a.assignmentId} className="flex min-w-0 gap-3">
+                            <span className="w-24 shrink-0 tabular-nums text-[var(--jv-tx3)]">
                               {formatDate(a.createdAt)}
                             </span>
-                            <span className="flex-1 truncate">{a.creatorName}</span>
+                            <span className="flex-1 truncate text-[var(--jv-tx)]">
+                              {a.creatorName}
+                            </span>
                             <span className="shrink-0">{a.status}</span>
                           </li>
                         ))}
                         {g.count > g.sample.length && (
-                          <li className="italic">
+                          <li className="text-[var(--jv-tx3)]">
                             … et {g.count - g.sample.length} autre
                             {g.count - g.sample.length > 1 ? "s" : ""} (échantillon
                             borné)
@@ -743,37 +787,26 @@ function PricingRow({
   const canDelete = p.assignmentCount === 0;
 
   return (
-    <div
-      // Mobile : nom + menu sur la 1re ligne, fixe et CPM côte à côte, paliers
-      // en dessous. ≥ md : les cinq colonnes du tableau.
-      className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(13rem,1.4fr)_6rem_6.5rem_minmax(13rem,1.3fr)_2.25rem] md:gap-4 border-b border-slate-100 px-4 py-3 last:border-b-0 ${
-        p.status === "archived" ? "bg-slate-50/40" : ""
-      } ${isDefaultRow ? "bg-violet-50/30" : ""}`}
+    <tr
+      className={cn(
+        p.status === "archived" && "jv-reglages-off",
+        isDefaultRow && "jv-reglages-def",
+      )}
     >
-      <div className="col-span-2 row-start-1 min-w-0 md:col-span-1 md:row-start-auto">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onEdit}
-            className="truncate text-left text-sm font-semibold text-slate-900 hover:underline"
-          >
+      <th scope="row">
+        <span className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onEdit} className="jv-reglages-nm">
             {p.name}
           </button>
           {isDefaultRow && (
-            <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-violet-800">
-              Grille par défaut
-            </span>
+            <span className="tg v jv-reglages-tgs">Grille par défaut</span>
           )}
           {p.status === "archived" && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-500">
-              Archivé
-            </span>
+            <span className="tg jv-reglages-tg0 jv-reglages-tgs">Archivé</span>
           )}
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-          <span
-            className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold uppercase ${KIND_CLASS[kind]}`}
-          >
+        </span>
+        <span className="jv-reglages-meta">
+          <span className={`tg jv-reglages-tgs ${KIND_CLASS[kind]}`}>
             {PRICING_KIND_LABEL[kind]}
           </span>
           {/* CONDITION DE VUES — à côté de la nature du barème, parce qu'elle en
@@ -782,7 +815,7 @@ function PricingRow({
               les huit barèmes existants ne bougent pas. */}
           {p.seuilVuesFixe > 0 && (
             <span
-              className="rounded bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-amber-800"
+              className="tg a jv-reglages-tgs"
               title={`Le fixe n'est dû que si les vidéos du mois cumulent au moins ${new Intl.NumberFormat("fr-FR").format(p.seuilVuesFixe)} vues.`}
             >
               conditionné · {formatSeuil(p.seuilVuesFixe)} vues
@@ -792,7 +825,7 @@ function PricingRow({
               change ce que paie le fixe, donc il se lit à côté de la nature. */}
           {p.minVuesParVideo > 0 && (
             <span
-              className="rounded bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-amber-800"
+              className="tg a jv-reglages-tgs"
               title={`Une vidéo sous ${new Intl.NumberFormat("fr-FR").format(p.minVuesParVideo)} vues ne touche pas son fixe.`}
             >
               min. {formatSeuil(p.minVuesParVideo)} vues / vidéo
@@ -805,18 +838,14 @@ function PricingRow({
               {p.bonusCreatorCount > 1 ? "s" : ""} sur cette grille
             </span>
           )}
-        </div>
+        </span>
         {driftCount > 0 && (
-          <button
-            type="button"
-            onClick={onShowDrift}
-            className="mt-1.5 w-fit rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-left text-[11.5px] text-amber-900 hover:bg-amber-100"
-          >
+          <button type="button" onClick={onShowDrift} className="jv-reglages-drift">
             {driftCount} assignation{driftCount > 1 ? "s" : ""} sur un barème figé
             différent
           </button>
         )}
-      </div>
+      </th>
 
       <NumCell
         value={kind === "cpm" || kind === "aucun" ? null : money(perVideo)}
@@ -831,7 +860,7 @@ function PricingRow({
         unit={kind === "fixe" || kind === "aucun" ? "pas de CPM" : "/ 1 000 vues"}
       />
 
-      <div className="col-span-3 min-w-0 md:col-span-1">
+      <td>
         <LadderCell
           tiers={tiers}
           money={money}
@@ -843,17 +872,18 @@ function PricingRow({
           money={money}
           template={templates.find((t) => t._id === p.videoBonusTemplateId) ?? null}
         />
-      </div>
+      </td>
 
+      <td className="nu">
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <button
               type="button"
               aria-label={`Actions du barème ${p.name}`}
-              className="col-start-3 row-start-1 grid size-7 place-items-center justify-self-end rounded-md md:col-start-auto md:row-start-auto text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="ib sm jv-reglages-i"
             >
-              <MoreHorizontalIcon className="size-4" />
+              <MoreHorizontalIcon aria-hidden />
             </button>
           }
         />
@@ -907,7 +937,7 @@ function PricingRow({
             <span className="flex w-full items-baseline justify-between gap-2">
               Supprimer
               {!canDelete && (
-                <small className="text-[11px] text-slate-400">
+                <small className="text-[12px] text-[var(--jv-tx3)]">
                   {p.assignmentCount} vidéo{p.assignmentCount > 1 ? "s" : ""}
                 </small>
               )}
@@ -915,7 +945,8 @@ function PricingRow({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+      </td>
+    </tr>
   );
 }
 
@@ -926,18 +957,12 @@ function PricingRow({
  */
 function NumCell({ value, unit }: { value: string | null; unit: string }) {
   return (
-    <div className="tabular-nums md:text-right">
-      <span
-        className={`text-sm font-semibold tracking-tight ${
-          value === null ? "text-slate-300" : "text-slate-900"
-        }`}
-      >
+    <td className="nu">
+      <span className={cn("jv-reglages-amt", value === null && "x")}>
         {value ?? "—"}
       </span>
-      <span className="block text-[11px] font-normal text-slate-400">
-        {unit}
-      </span>
-    </div>
+      <span className="jv-reglages-unit">{unit}</span>
+    </td>
   );
 }
 
@@ -957,8 +982,10 @@ function LadderCell({
   const summary = ladderSummary(tiers, money);
   if (summary.count === 0) {
     if (quietWhenEmpty) return null;
-    return <span className="text-xs text-slate-300">Aucun palier</span>;
+    return <span className="text-[14px] text-[var(--jv-tx3)]">Aucun palier</span>;
   }
+  // Chaque barre se lit au survol : « 100 k vues → 50 € ».
+  const ordre = sortedTiers(tiers);
 
   // On ne compare QU'À UN MODÈLE — une provenance que quelqu'un a posée.
   //
@@ -970,36 +997,43 @@ function LadderCell({
   const cmp = template ? compareLadders(tiers, template.tiers) : null;
 
   return (
-    <div className="min-w-0">
-      <div className="flex items-center gap-2">
-        <span className="flex h-4 items-end gap-0.5">
-          {summary.steps.map((h, i) => (
-            <span
-              key={i}
-              style={{ height: `${Math.round(h * 16)}px` }}
-              className={`w-1 rounded-[1px] ${
-                i === summary.steps.length - 1 ? "bg-violet-600" : "bg-violet-300"
-              }`}
-            />
-          ))}
+    <div className="jv-reglages-ladw">
+      <div className="jv-reglages-lad">
+        <span className="jv-reglages-bars">
+          {summary.steps.map((h, i) => {
+            const palier = ordre[i];
+            return (
+              <i
+                key={i}
+                style={{ height: `${Math.round(h * 20)}px` }}
+                title={
+                  palier
+                    ? `${formatSeuil(palier.seuilVues)} vues → ${
+                        palier.rewardType === "cash"
+                          ? money(palier.montant ?? 0)
+                          : (palier.libelle ?? "")
+                      }`
+                    : undefined
+                }
+              />
+            );
+          })}
         </span>
-        <span className="min-w-0 truncate text-xs text-slate-600">
-          <b className="font-semibold text-slate-900">
+        <span className="min-w-0">
+          <b>
             {summary.count} palier{summary.count > 1 ? "s" : ""}
           </b>
-          {summary.topLabel && (
-            <span className="text-slate-500"> · jusqu&apos;à {summary.topLabel}</span>
-          )}
+          {summary.topLabel && <> · jusqu&apos;à {summary.topLabel}</>}
         </span>
       </div>
       {cmp && !cmp.identical && (
-        <span className="mt-1 inline-block rounded-md border border-amber-200 bg-amber-50/70 px-1.5 py-0.5 text-[11px] text-amber-900">
+        <span className="jv-reglages-div">
           ≠ du modèle « {template!.name} » — {cmp.differing} palier
           {cmp.differing > 1 ? "s divergent" : " diverge"}
         </span>
       )}
       {cmp?.identical && (
-        <span className="mt-1 block text-[11px] text-slate-400">
+        <span className="jv-reglages-same">
           Identique au modèle « {template!.name} »
         </span>
       )}
@@ -1024,24 +1058,19 @@ function VideoBonusCell({
   const summary = videoBonusSummary(grid);
   const identical = template ? sameVideoBonus(grid, templateVideoBonus(template)) : null;
   return (
-    <div className="min-w-0 [&:not(:first-child)]:mt-1">
-      <span className="min-w-0 truncate text-xs text-slate-600">
-        <span className="mr-1 rounded bg-orange-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-orange-700 uppercase">
-          Par vidéo
-        </span>
-        <b className="font-semibold text-slate-900">
-          {summary.count} seuil{summary.count > 1 ? "s" : ""}
-        </b>
-        <span className="text-slate-500">
-          {" "}
+    <div className="jv-reglages-ladw">
+      <div className="jv-reglages-lad">
+        <span className="tg v">Par vidéo</span>
+        <span className="min-w-0">
+          <b>
+            {summary.count} seuil{summary.count > 1 ? "s" : ""}
+          </b>{" "}
           · jusqu&apos;à {money(summary.topAmount)}/vidéo ·{" "}
           {summary.cumulative ? "cumulables" : "non cumulables"}
         </span>
-      </span>
+      </div>
       {template && identical === false && (
-        <span className="mt-1 inline-block rounded-md border border-amber-200 bg-amber-50/70 px-1.5 py-0.5 text-[11px] text-amber-900">
-          ≠ du modèle « {template.name} »
-        </span>
+        <span className="jv-reglages-div">≠ du modèle « {template.name} »</span>
       )}
     </div>
   );
@@ -1083,35 +1112,42 @@ function TemplatesSection({
   }
 
   return (
-    <section className="space-y-2 pt-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">
-            Modèles de bonus
-          </h2>
-          <p className="text-xs text-slate-500">
-            Cumulatifs (paliers sur le total des vues du créateur) ou par
-            vidéo (seuils sur les vues d&apos;une vidéo), saisis une fois, à
-            piquer dans n&apos;importe quel barème. Un modèle ne paie rien :
-            l&apos;appliquer recopie sa grille dans le barème.
-          </p>
+    <section className="card" aria-labelledby="pricings-modeles">
+      <div className="ch">
+        <h2 id="pricings-modeles" className="cti">
+          Modèles de bonus
+        </h2>
+        <div className="ca">
+          <button
+            type="button"
+            className="ol jv-reglages-i"
+            onClick={() => setEditorFor("new")}
+          >
+            <PlusIcon aria-hidden />
+            Nouveau modèle
+          </button>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setEditorFor("new")}>
-          <PlusIcon className="mr-1.5 size-3.5" />
-          Nouveau modèle
-        </Button>
       </div>
+      <p className="jv-reglages-hint -mt-1.5 max-w-3xl">
+        Cumulatifs (paliers sur le total des vues du créateur) ou par
+        vidéo (seuils sur les vues d&apos;une vidéo), saisis une fois, à
+        piquer dans n&apos;importe quel barème. Un modèle ne paie rien :
+        l&apos;appliquer recopie sa grille dans le barème.
+      </p>
 
       {templates === undefined ? (
-        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full rounded-[18px]" />
       ) : templates.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
-          Aucun modèle. Le plus court : sur un barème dont l&apos;échelle te
-          convient, menu «&nbsp;···&nbsp;» → «&nbsp;Enregistrer l&apos;échelle
-          comme modèle&nbsp;». Sinon, pars d&apos;une page blanche.
+        <div className="jv-reglages-empty">
+          <Layers3Icon aria-hidden />
+          <span className="max-w-md">
+            Aucun modèle. Le plus court : sur un barème dont l&apos;échelle te
+            convient, menu «&nbsp;···&nbsp;» → «&nbsp;Enregistrer l&apos;échelle
+            comme modèle&nbsp;». Sinon, pars d&apos;une page blanche.
+          </span>
         </div>
       ) : (
-        <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="lst jv-reglages-lines">
           {templates.map((t) => {
             const perVideo = templateKind(t) === "per_video";
             const users = pricings.filter((p) =>
@@ -1124,57 +1160,67 @@ function TemplatesSection({
             );
             const summary = ladderSummary(t.tiers, money);
             const vbSummary = perVideo ? videoBonusSummary(templateVideoBonus(t)) : null;
+            // ⚠️ Le plus petit `div` qui contient le bouton du nom doit aussi
+            // contenir la nature et « Appliquer… » (e2e pricing-video-bonus) :
+            // tout ce qui est dans la ligne est en `span`.
             return (
-              <div
-                key={t._id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => setEditorFor(t)}
-                  className="text-sm font-medium text-slate-900 hover:underline"
-                >
-                  {t.name}
-                </button>
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold uppercase ${
-                    perVideo ? "bg-orange-50 text-orange-700" : "bg-violet-50 text-violet-700"
-                  }`}
-                >
-                  {perVideo ? "Par vidéo" : "Cumulatif"}
+              <div key={t._id} className="tx jv-reglages-tpl">
+                <span className="jv-reglages-ic" aria-hidden>
+                  <Layers3Icon />
                 </span>
-                <span className="text-xs text-slate-500">
-                  {vbSummary
-                    ? `${vbSummary.count} seuil${vbSummary.count > 1 ? "s" : ""} · jusqu'à ${money(vbSummary.topAmount)}/vidéo · ${vbSummary.cumulative ? "cumulables" : "non cumulables"}`
-                    : `${summary.count} palier${summary.count > 1 ? "s" : ""}${summary.topLabel ? ` · jusqu'à ${summary.topLabel}` : ""}`}
+                <span className="txm">
+                  <span className="n">
+                    <button
+                      type="button"
+                      onClick={() => setEditorFor(t)}
+                      className="jv-reglages-nm"
+                    >
+                      {t.name}
+                    </button>
+                  </span>
+                  <span className="s">
+                    <span
+                      className={cn(
+                        "tg jv-reglages-tgs",
+                        perVideo ? "v" : "jv-reglages-tg0",
+                      )}
+                    >
+                      {perVideo ? "Par vidéo" : "Cumulatif"}
+                    </span>
+                    <span>
+                      {vbSummary
+                        ? `${vbSummary.count} seuil${vbSummary.count > 1 ? "s" : ""} · jusqu'à ${money(vbSummary.topAmount)}/vidéo · ${vbSummary.cumulative ? "cumulables" : "non cumulables"}`
+                        : `${summary.count} palier${summary.count > 1 ? "s" : ""}${summary.topLabel ? ` · jusqu'à ${summary.topLabel}` : ""}`}
+                    </span>
+                  </span>
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="text-[14px] whitespace-nowrap text-[var(--jv-tx3)]">
                   {users.length === 0
                     ? "Aucun barème"
                     : `${users.length} barème${users.length > 1 ? "s" : ""}`}
                   {diverged.length > 0 && (
-                    <span className="text-amber-700">
+                    <span className="text-[var(--jv-warn)]">
                       {" "}
                       · {diverged.length} a divergé
                     </span>
                   )}
                 </span>
-                <div className="ml-auto flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
+                <span className="ca">
+                  <button
+                    type="button"
+                    className="sp jv-reglages-i"
                     onClick={() => setApplyFor(t)}
                   >
                     Appliquer…
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  </button>
+                  <button
+                    type="button"
+                    className="sp jv-reglages-i neg"
                     onClick={() => handleDelete(t)}
                   >
                     Supprimer
-                  </Button>
-                </div>
+                  </button>
+                </span>
               </div>
             );
           })}
@@ -1248,12 +1294,12 @@ function TemplateEditorDialog({
       onOpenChange={(o) => !o && onClose()}
       key={key}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className={cn(FEN, "max-h-[88vh] overflow-y-auto sm:max-w-xl")}>
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className={FEN_TITRE}>
             {target === "new" ? "Nouveau modèle" : "Modifier le modèle"}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className={FEN_DESC}>
             Modifier un modèle ne change AUCUN barème : rien ne bouge tant que tu
             ne l&apos;appliques pas, et l&apos;application annonce d&apos;abord
             ce qu&apos;elle touche.
@@ -1308,7 +1354,7 @@ function TemplateEditorForm({
 
   return (
     <form
-      className="min-w-0 space-y-4"
+      className="jv-reglages-form"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -1338,7 +1384,7 @@ function TemplateEditorForm({
       }}
     >
       <TemplateKindChooser kind={kind} setKind={setKind} locked={target !== "new"} />
-      <div className="space-y-1.5">
+      <div className="jv-reglages-field">
         <Label htmlFor="tpl-name">Nom du modèle</Label>
         <Input
           id="tpl-name"
@@ -1347,6 +1393,7 @@ function TemplateEditorForm({
           placeholder={
             kind === "per_video" ? "Bonus par vidéo standard" : "Échelle Snytch standard"
           }
+          className={CHAMP}
           required
         />
       </div>
@@ -1360,11 +1407,17 @@ function TemplateEditorForm({
       ) : (
         <TierEditor tiers={tiers} setTiers={setTiers} payCurrency={payCurrency} />
       )}
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+      <DialogFooter className={FEN_PIED}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={busy}
+          className={BTN}
+        >
           Annuler
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} className={BTN}>
           {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
           {target === "new" ? "Créer" : "Enregistrer"}
         </Button>
@@ -1400,21 +1453,17 @@ function TemplateKindChooser({
     },
   ];
   return (
-    <fieldset className="space-y-1.5">
-      <legend className="mb-1.5 text-sm font-medium text-slate-900">
+    <fieldset className="jv-reglages-field">
+      <legend className="mb-2 text-[14px] font-medium text-[var(--jv-tx2)]">
         Type de bonus
       </legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {options
           .filter((o) => !locked || o.value === kind)
           .map((o) => (
             <label
               key={o.value}
-              className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 ${
-                kind === o.value
-                  ? "border-slate-900 bg-slate-50"
-                  : "border-slate-200 hover:bg-slate-50"
-              } ${locked ? "cursor-default" : ""}`}
+              className={cn("jv-reglages-kind", locked && "cursor-default")}
             >
               <input
                 type="radio"
@@ -1423,21 +1472,16 @@ function TemplateKindChooser({
                 checked={kind === o.value}
                 onChange={() => setKind(o.value)}
                 disabled={locked}
-                className="mt-1 accent-slate-900"
               />
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-900">
-                  {o.title}
-                </span>
-                <span className="block text-xs leading-relaxed text-slate-500">
-                  {o.hint}
-                </span>
+                <span className="n">{o.title}</span>
+                <span className="s">{o.hint}</span>
               </span>
             </label>
           ))}
       </div>
       {locked && (
-        <p className="text-[11px] text-slate-400">
+        <p className="jv-reglages-hint">
           Le type d&apos;un modèle ne se change pas : crée un nouveau modèle.
         </p>
       )}
@@ -1479,10 +1523,10 @@ function ApplyTemplateDialog({
       onOpenChange={(o) => !o && onClose()}
       key={template?._id ?? "none"}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent className={cn(FEN, "max-h-[85vh] overflow-y-auto sm:max-w-lg")}>
         <DialogHeader>
-          <DialogTitle>Appliquer « {template?.name} »</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className={FEN_TITRE}>Appliquer « {template?.name} »</DialogTitle>
+          <DialogDescription className={FEN_DESC}>
             {perVideo ? (
               <>
                 La grille du modèle REMPLACE le bonus par vidéo des barèmes
@@ -1503,7 +1547,7 @@ function ApplyTemplateDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="min-w-0 space-y-1">
+        <div className="-mx-3 flex min-w-0 flex-col">
           {candidates.map((p) => {
             const cmp =
               template && !perVideo
@@ -1517,10 +1561,7 @@ function ApplyTemplateDialog({
                   : "n'a pas encore de bonus par vidéo"
               : null;
             return (
-              <label
-                key={p._id}
-                className="flex min-w-0 items-start gap-2.5 rounded-md px-1 py-1.5 hover:bg-slate-50"
-              >
+              <label key={p._id} className="jv-reglages-chk">
                 <Checkbox
                   checked={selected.has(p._id)}
                   onCheckedChange={(c) =>
@@ -1531,13 +1572,11 @@ function ApplyTemplateDialog({
                       return next;
                     })
                   }
-                  className="mt-0.5"
+                  className="mt-1"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-slate-900">
-                    {p.name}
-                  </span>
-                  <span className="block text-xs text-slate-500">
+                  <span className="n">{p.name}</span>
+                  <span className="s">
                     {vbStatus !== null ? (
                       <>
                         {vbStatus}
@@ -1560,7 +1599,7 @@ function ApplyTemplateDialog({
           })}
         </div>
         {perVideo && selected.size > 0 && (
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="jv-reglages-note">
             <b>
               {impactedVideos} vidéo{impactedVideos > 1 ? "s" : ""} non payée
               {impactedVideos > 1 ? "s" : ""}
@@ -1572,7 +1611,7 @@ function ApplyTemplateDialog({
           </p>
         )}
         {!perVideo && impacted > 0 && (
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="jv-reglages-note">
             <b>
               {impacted} créateur{impacted > 1 ? "s" : ""}
             </b>{" "}
@@ -1580,11 +1619,18 @@ function ApplyTemplateDialog({
             {ladderSummary(template?.tiers ?? [], money).topLabel ?? "—"}.
           </p>
         )}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+        <DialogFooter className={FEN_PIED}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={busy}
+            className={BTN}
+          >
             Annuler
           </Button>
           <Button
+            className={BTN}
             disabled={busy || selected.size === 0}
             onClick={async () => {
               setBusy(true);
@@ -1678,44 +1724,49 @@ function PricingEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className={cn(FEN, "max-h-[90vh] overflow-y-auto sm:max-w-xl")}>
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className={FEN_TITRE}>
             {editing ? "Modifier le barème" : "Nouveau barème"}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className={FEN_DESC}>
             Le fixe et le CPM sont figés à l&apos;attribution : les modifier
             n&apos;affecte que les FUTURES attributions. Les paliers et le bonus
             par vidéo, eux, sont lus en direct.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={onSubmit} className="min-w-0 space-y-4">
+        <form onSubmit={onSubmit} className="jv-reglages-form">
           {/* L'avertissement de dérive, là où la dérive se CRÉE — plutôt que
               constaté après coup dans un bandeau de la liste. */}
           {editing && editing.assignmentCount > 0 && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
-              <b>
-                {editing.assignmentCount} vidéo
-                {editing.assignmentCount > 1 ? "s sont attribuées" : " est attribuée"}{" "}
-                sur ce barème.
-              </b>{" "}
-              Modifier le fixe ou le CPM ici ne changera rien à leur paie — elle
-              est figée au jour de l&apos;attribution. Pour payer un nouveau
-              tarif, duplique le barème et attribue le nouveau.
-            </p>
+            <div className="jv-reglages-note">
+              <AlertTriangleIcon aria-hidden />
+              <p>
+                <b>
+                  {editing.assignmentCount} vidéo
+                  {editing.assignmentCount > 1 ? "s sont attribuées" : " est attribuée"}{" "}
+                  sur ce barème.
+                </b>{" "}
+                Modifier le fixe ou le CPM ici ne changera rien à leur paie — elle
+                est figée au jour de l&apos;attribution. Pour payer un nouveau
+                tarif, duplique le barème et attribue le nouveau.
+              </p>
+            </div>
           )}
 
-          <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-3">
-            <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-col gap-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_9rem] gap-3.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="name">Nom</Label>
               <Input
                 id="name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                className={CHAMP}
                 required
               />
             </div>
-            <div className="min-w-0 space-y-1.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="pricing-currency">Devise</Label>
               <Select
                 value={form.currency}
@@ -1730,7 +1781,7 @@ function PricingEditorDialog({
               >
                 <SelectTrigger
                   id="pricing-currency"
-                  className="w-full min-w-0"
+                  className={cn(SELECT, "w-full min-w-0")}
                   aria-label="Devise du barème"
                 >
                   <SelectValue />
@@ -1749,27 +1800,28 @@ function PricingEditorDialog({
               ou un défi s'appuie sur le barème, la changer réinterpréterait
               ses montants. Le serveur le refuse ; l'écran le dit avant. */}
           {deviseFigee ? (
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="jv-reglages-hint">
               Devise figée : ce barème est déjà utilisé. Pour payer dans une
               autre devise, duplique-le et choisis la nouvelle.
             </p>
           ) : deviseAdoptee ? (
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="jv-reglages-hint">
               Premier barème du projet : le {form.currency.toUpperCase()}{" "}
               deviendra la devise de paie du projet. Rien n&apos;y est encore
               tarifé ni payé, aucun montant ne change.
             </p>
           ) : form.currency && form.currency !== (payCurrency ?? "") ? (
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="jv-reglages-hint">
               Un créateur n&apos;est payé que dans une devise : ce barème ne
               pourra être attribué qu&apos;à des créateurs payés en{" "}
               {form.currency.toUpperCase()}{" "}
               (ou qui n&apos;ont encore rien de tarifé).
             </p>
           ) : null}
+          </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+          <div className="jv-reglages-g3">
+            <div className="jv-reglages-field">
               <Label htmlFor="montantFixe">
                 Montant fixe ({currencySymbol(currency)})
               </Label>
@@ -1782,10 +1834,11 @@ function PricingEditorDialog({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, montantFixe: e.target.value }))
                 }
+                className={cn(CHAMP, "tabular-nums")}
                 required
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="nbVideosCible">Nb vidéos cible</Label>
               <Input
                 id="nbVideosCible"
@@ -1795,10 +1848,11 @@ function PricingEditorDialog({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, nbVideosCible: e.target.value }))
                 }
+                className={cn(CHAMP, "tabular-nums")}
                 required
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="tauxCPM">
                 CPM ({currencySymbol(currency)}/1000 vues)
               </Label>
@@ -1811,6 +1865,7 @@ function PricingEditorDialog({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, tauxCPM: e.target.value }))
                 }
+                className={cn(CHAMP, "tabular-nums")}
                 required
               />
             </div>
@@ -1821,7 +1876,7 @@ function PricingEditorDialog({
               un seuil qui ne conditionne rien n'a pas à se saisir (le serveur le
               refuse d'ailleurs). */}
           {Number(form.montantFixe) > 0 && (
-            <div className="space-y-1.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="seuilVuesFixe">
                 Seuil de vues qui conditionne le fixe (optionnel)
               </Label>
@@ -1835,8 +1890,9 @@ function PricingEditorDialog({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, seuilVuesFixe: e.target.value }))
                 }
+                className={cn(CHAMP, "tabular-nums")}
               />
-              <p className="text-xs leading-relaxed text-slate-500">
+              <p className="jv-reglages-hint">
                 Les vidéos du mois doivent cumuler au moins ce nombre de vues
                 payées pour que le fixe soit dû.{" "}
                 <strong>En dessous, le fixe du mois vaut 0</strong> — le seuil ne
@@ -1862,9 +1918,11 @@ function PricingEditorDialog({
             setViewsIdx={setViewsIdx}
           />
 
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label>Paliers de bonus (cumul de vues à vie)</Label>
+          <div className="jv-reglages-sec">
+            <div className="jv-reglages-sech">
+              <Label className="jv-reglages-secti text-[15.5px] font-semibold">
+                Paliers de bonus (cumul de vues à vie)
+              </Label>
               <div className="flex gap-2">
                 <ReuseLadderMenu
                   templates={cumulativeTemplates}
@@ -1883,19 +1941,18 @@ function PricingEditorDialog({
                     toast.success(`Échelle de «\u00a0${pr.name}\u00a0» recopiée`);
                   }}
                 />
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
+                  className="sp jv-reglages-i"
                   onClick={() => setTiers((ts) => [...ts, emptyTier()])}
                 >
                   + Palier
-                </Button>
+                </button>
               </div>
             </div>
 
             {tiers.length === 0 ? (
-              <p className="text-xs text-slate-400">
+              <p className="jv-reglages-hint">
                 Aucun palier. Reprends l&apos;échelle d&apos;un modèle ou
                 d&apos;un autre barème, ou ajoute des paliers cash (
                 {currencySymbol(currency)}) ou nature (iPhone…).
@@ -1914,7 +1971,7 @@ function PricingEditorDialog({
                 />
                 <button
                   type="button"
-                  className="text-xs font-medium text-slate-500 hover:text-slate-900 hover:underline"
+                  className="jv-reglages-lnk self-start"
                   onClick={async () => {
                     const name = form.name.trim() || "Nouvelle échelle";
                     try {
@@ -1940,17 +1997,19 @@ function PricingEditorDialog({
           {/* BONUS PAR VIDÉO — à part de l'échelle cumulative : chaque vidéo est
               jugée seule, sur ses propres vues. Lu en direct, comme les paliers :
               le poser sur un barème déjà utilisé vaut pour ses vidéos non payées. */}
-          <div className="space-y-2" data-testid="pricing-video-bonus">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label>Bonus par vidéo (vues d&apos;une vidéo)</Label>
+          <div className="jv-reglages-sec" data-testid="pricing-video-bonus">
+            <div className="jv-reglages-sech">
+              <Label className="jv-reglages-secti text-[15.5px] font-semibold">
+                Bonus par vidéo (vues d&apos;une vidéo)
+              </Label>
               <div className="flex gap-2">
                 {perVideoTemplates.length > 0 && (
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
-                        <Button type="button" variant="outline" size="sm">
+                        <button type="button" className="sp jv-reglages-i">
                           Reprendre un modèle
-                        </Button>
+                        </button>
                       }
                     />
                     <DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
@@ -1973,38 +2032,36 @@ function PricingEditorDialog({
                   </DropdownMenu>
                 )}
                 {videoBonus.tiers.length === 0 ? (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
+                    className="sp jv-reglages-i"
                     onClick={() => setVideoBonus(emptyVideoBonusForm())}
                   >
                     + Bonus par vidéo
-                  </Button>
+                  </button>
                 ) : (
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
+                    className="sp jv-reglages-i neg"
                     onClick={() => {
                       setVideoBonus(videoBonusToForm(null));
                       setVideoBonusTemplateId(null);
                     }}
                   >
                     Retirer
-                  </Button>
+                  </button>
                 )}
               </div>
             </div>
             {videoBonus.tiers.length === 0 ? (
-              <p className="text-xs text-slate-400">
+              <p className="jv-reglages-hint">
                 Aucun bonus par vidéo. Ex. 50 000 vues → 10 {currencySymbol(currency)},
                 100 000 → 20 {currencySymbol(currency)}.
               </p>
             ) : (
               <>
                 {editing && editing.openAssignmentCount > 0 && (
-                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                  <p className="jv-reglages-note">
                     Lu en direct : s&apos;applique aux{" "}
                     <b>
                       {editing.openAssignmentCount} vidéo
@@ -2022,10 +2079,9 @@ function PricingEditorDialog({
                   money={moneyBareme}
                 />
                 {vbTemplate && (
-                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                  <p className="jv-reglages-hint flex flex-wrap items-center gap-x-3">
                     <span>
-                      Grille issue du modèle{" "}
-                      <b className="font-medium text-slate-700">{vbTemplate.name}</b>
+                      Grille issue du modèle <b>{vbTemplate.name}</b>
                       {sameVideoBonus(formToVideoBonus(videoBonus), templateVideoBonus(vbTemplate))
                         ? " · identique"
                         : " · modifiée depuis"}
@@ -2033,7 +2089,7 @@ function PricingEditorDialog({
                     <button
                       type="button"
                       onClick={() => setVideoBonusTemplateId(null)}
-                      className="text-slate-400 underline hover:text-slate-700"
+                      className="jv-reglages-lnk"
                     >
                       Détacher
                     </button>
@@ -2043,16 +2099,17 @@ function PricingEditorDialog({
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className={FEN_PIED}>
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={busy}
+              className={BTN}
             >
               Annuler
             </Button>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy} className={BTN}>
               {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
               {editing ? "Enregistrer" : "Créer"}
             </Button>
@@ -2082,19 +2139,14 @@ function ScaleProvenance({
   if (!template) return null;
   const cmp = compareLadders(formToTiers(tiers), template.tiers);
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+    <p className="jv-reglages-hint flex flex-wrap items-center gap-x-3">
       <span>
-        Échelle issue du modèle{" "}
-        <b className="font-medium text-slate-700">{template.name}</b>
+        Échelle issue du modèle <b>{template.name}</b>
         {cmp.identical
           ? " · identique"
           : ` · ${cmp.differing} palier${cmp.differing > 1 ? "s" : ""} divergent`}
       </span>
-      <button
-        type="button"
-        onClick={onDetach}
-        className="text-slate-400 underline hover:text-slate-700"
-      >
+      <button type="button" onClick={onDetach} className="jv-reglages-lnk">
         Détacher
       </button>
     </p>
@@ -2135,9 +2187,9 @@ function ReuseLadderMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" variant="outline" size="sm">
+          <button type="button" className="sp jv-reglages-i">
             Reprendre une échelle
-          </Button>
+          </button>
         }
       />
       <DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
@@ -2177,7 +2229,7 @@ function LadderOption({ name, count }: { name: string; count: number }) {
   return (
     <span className="flex w-full items-baseline justify-between gap-2">
       <span className="truncate">{name}</span>
-      <small className="shrink-0 text-[11px] text-slate-400">
+      <small className="shrink-0 text-[12px] text-[var(--jv-tx3)]">
         {count} palier{count > 1 ? "s" : ""}
       </small>
     </span>
@@ -2212,9 +2264,11 @@ function MinVuesParVideoField({
   const fixe = missionFixedPrice(snapshot);
   const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
   return (
-    <div className="space-y-2.5 rounded-lg border border-slate-200 px-3 py-3">
+    <div className="jv-reglages-sub flex flex-col gap-3 py-3">
       <div className="flex items-center justify-between gap-3">
-        <Label htmlFor="minVuesActif">Minimum de vues par vidéo</Label>
+        <Label htmlFor="minVuesActif" className="text-[15px] font-medium">
+          Minimum de vues par vidéo
+        </Label>
         <Switch
           id="minVuesActif"
           aria-label="Minimum de vues par vidéo"
@@ -2224,30 +2278,30 @@ function MinVuesParVideoField({
       </div>
       {form.minVuesActif && (
         <>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Input
               id="minVuesParVideo"
               aria-label="Nombre minimum de vues par vidéo"
               type="number"
               min={1}
               step={1}
-              className="w-28"
+              className={cn(CHAMP, "w-32 tabular-nums")}
               value={form.minVuesParVideo}
               onChange={(e) =>
                 setForm((f) => ({ ...f, minVuesParVideo: e.target.value }))
               }
             />
-            <span className="text-sm text-slate-600">
+            <span className="text-[14.5px] text-[var(--jv-tx2)]">
               vues minimum pour qu&apos;une vidéo touche son fixe
             </span>
           </div>
           {valide && (
-            <p className="text-xs tabular-nums text-slate-700">
+            <p className="text-[14.5px] font-medium tabular-nums">
               {fmt(min - 1)} vues → {money(estimateMissionEarnings(snapshot, min - 1).fixed)}{" "}
               de fixe · {fmt(min)} vues → {money(estimateMissionEarnings(snapshot, min).fixed)}
             </p>
           )}
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="jv-reglages-hint">
             Sous ce nombre, la vidéo ne touche pas son fixe ({money(fixe)}) et ne
             prend pas de place dans les {nbVideos} vidéos du forfait. Le CPM, lui,
             reste payé. Vues comptées : plateformes additionnées, sur les 30
@@ -2309,14 +2363,10 @@ function PayoutPreview({
   );
 
   return (
-    <div className="rounded-xl border border-violet-100 bg-violet-50/40 px-3 py-2.5">
-      <p className="text-[10.5px] font-semibold tracking-wider text-violet-800 uppercase">
-        Ce que touche un créateur
-      </p>
-      <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900 tabular-nums">
-        {money(cycle + bonus.cashCrossedTotal)}
-      </p>
-      <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+    <div className="jv-reglages-sim">
+      <p className="jv-reglages-cap">Ce que touche un créateur</p>
+      <p className="big tabular-nums">{money(cycle + bonus.cashCrossedTotal)}</p>
+      <p className="jv-reglages-hint">
         {nbVideos} vidéo{nbVideos > 1 ? "s" : ""} à {formatSeuil(views)} vues ={" "}
         {money(perVideo.fixed * nbVideos)} de fixe + {money(perVideo.cpm * nbVideos)}{" "}
         de CPM
@@ -2343,9 +2393,8 @@ function PayoutPreview({
         value={viewsIdx}
         onChange={(e) => setViewsIdx(Number(e.target.value))}
         aria-label="Vues par vidéo pour la simulation"
-        className="mt-2.5 w-full accent-violet-600"
       />
-      <div className="flex justify-between text-[10px] text-slate-400">
+      <div className="jv-reglages-ticks">
         {VIEW_STEPS.map((v) => (
           <span key={v}>{formatSeuil(v)}</span>
         ))}
@@ -2368,25 +2417,22 @@ function TierEditor({
     setTiers((ts) => ts.map((t, j) => (j === i ? { ...t, ...patch } : t)));
   }
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {tiers.map((t, i) => (
-        <div
-          key={i}
-          className="flex min-w-0 flex-wrap items-end gap-2 rounded-md border border-slate-200 p-2"
-        >
-          <div className="min-w-[7rem] flex-1 space-y-1">
-            <Label className="text-xs">Seuil de vues</Label>
+        <div key={i} className="jv-reglages-tier">
+          <div className="min-w-[7rem] flex-1">
+            <Label className="text-[12px]">Seuil de vues</Label>
             <Input
               type="number"
               min={0}
               value={t.seuilVues}
               onChange={(e) => updateTier(i, { seuilVues: e.target.value })}
-              className="tabular-nums"
+              className={cn(CHAMP, "tabular-nums")}
               required
             />
           </div>
-          <div className="space-y-1">
-            <Label className="text-xs">Type</Label>
+          <div>
+            <Label className="text-[12px]">Type</Label>
             <Select
               value={t.rewardType}
               onValueChange={(v) =>
@@ -2397,7 +2443,7 @@ function TierEditor({
                 { value: "nature", label: "Nature" },
               ]}
             >
-              <SelectTrigger aria-label="Type de récompense" className="w-28">
+              <SelectTrigger aria-label="Type de récompense" className={cn(SELECT, "w-32")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -2408,10 +2454,10 @@ function TierEditor({
               </SelectContent>
             </Select>
           </div>
-          <div className="min-w-[8rem] flex-1 space-y-1">
+          <div className="min-w-[8rem] flex-1">
             {t.rewardType === "cash" ? (
               <>
-                <Label className="text-xs">
+                <Label className="text-[12px]">
                   Montant ({currencySymbol(payCurrency)})
                 </Label>
                 <Input
@@ -2420,16 +2466,18 @@ function TierEditor({
                   min={0}
                   value={t.montant}
                   onChange={(e) => updateTier(i, { montant: e.target.value })}
+                  className={cn(CHAMP, "tabular-nums")}
                   required
                 />
               </>
             ) : (
               <>
-                <Label className="text-xs">Libellé</Label>
+                <Label className="text-[12px]">Libellé</Label>
                 <Input
                   placeholder="iPhone 15"
                   value={t.libelle}
                   onChange={(e) => updateTier(i, { libelle: e.target.value })}
+                  className={CHAMP}
                   required
                 />
               </>
@@ -2440,8 +2488,8 @@ function TierEditor({
               aucun total. Ce n'est PAS le prix public et ce n'est jamais montré
               à la créatrice. */}
           {t.rewardType === "nature" && (
-            <div className="min-w-[8rem] flex-1 space-y-1">
-              <Label className="text-xs">
+            <div className="min-w-[8rem] flex-1">
+              <Label className="text-[12px]">
                 Coût réel ({currencySymbol(payCurrency)})
               </Label>
               <Input
@@ -2451,17 +2499,17 @@ function TierEditor({
                 placeholder="ce qu'il nous coûte"
                 value={t.coutReel}
                 onChange={(e) => updateTier(i, { coutReel: e.target.value })}
+                className={cn(CHAMP, "tabular-nums")}
               />
             </div>
           )}
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
+            className="sp jv-reglages-i neg h-10"
             onClick={() => setTiers((ts) => ts.filter((_, j) => j !== i))}
           >
             Retirer
-          </Button>
+          </button>
         </div>
       ))}
     </div>

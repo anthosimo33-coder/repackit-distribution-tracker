@@ -16,15 +16,6 @@ import {
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,7 +28,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -88,10 +78,13 @@ import {
 import {
   AssignmentMobileList,
   AssignmentRowMenu,
+  MissionStatus,
   type AssignmentRowActions,
   type AssignmentRowGestures,
 } from "@/components/admin/AssignmentMobileList";
 import { ImposedComboBadge } from "@/components/admin/ImposedComboBadge";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { useProject } from "@/components/project/ProjectProvider";
 import { useIsCompact } from "@/lib/use-media-query";
 import {
@@ -117,13 +110,11 @@ import {
   useRestoreAssignment,
 } from "@/components/admin/AbandonMissionDialog";
 import { DELETED_VIDEO_RETENTION_DAYS, hasSubmittedVideo } from "@/lib/assignment-video";
-import { useLabel } from "@/lib/use-label";
 import {
   assignmentGroupKey,
   interleaveByGroup,
 } from "@/lib/assignment-order";
 import {
-  ASSIGNMENT_STATUS,
   assignmentUrgency,
   urgencyRank,
   type AssignmentStatus,
@@ -592,7 +583,7 @@ function AssignmentsPageInner() {
   ].join("|");
   const [pageAt, setPageAt] = useState({ key: pageKey, page: 0 });
   const listView = listPage(rows, pageAt.key === pageKey ? pageAt.page : 0);
-  const tableTopRef = useRef<HTMLDivElement>(null);
+  const tableTopRef = useRef<HTMLElement>(null);
   function goToPage(page: number) {
     setPageAt({ key: pageKey, page });
     // Le pager est en BAS du tableau : on repart du haut de la nouvelle page,
@@ -671,151 +662,140 @@ function AssignmentsPageInner() {
     [rowGestures, nudgingId],
   );
 
+  // Bascule Liste / Calendrier (mêmes filtres partagés) : le `.seg` de la
+  // maquette, à droite du titre. Radios : c'est un choix exclusif.
+  const viewToggle = (
+    <div
+      role="radiogroup"
+      aria-label={tr("modeDAffichage")}
+      className="seg jv-missions-seg"
+    >
+      {(
+        [
+          { value: "list", label: tr("liste"), Icon: ListIcon },
+          { value: "calendar", label: tr("calendrier"), Icon: CalendarDaysIcon },
+        ] as const
+      ).map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          role="radio"
+          aria-checked={viewMode === opt.value}
+          onClick={() => changeViewMode(opt.value)}
+        >
+          <opt.Icon />
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  // RECHERCHE — les autres filtres sont tous catégoriels : pour retrouver une
+  // ligne parmi 478 il fallait connaître d'avance sa créatrice ET sa campagne,
+  // puis parcourir à l'œil. Elle prend la place du `.srch` de la maquette, dans
+  // l'en-tête (la recherche globale n'y figure pas : deux champs de recherche
+  // côte à côte se confondraient) ; pleine largeur sur téléphone.
+  const searchField = (
+    <div className="jv-missions-q">
+      <SearchIcon aria-hidden />
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={tr("creatriceCampagneCompte")}
+        aria-label={tr("rechercherUneAssignation")}
+        // La croix native de `type="search"` (WebKit) doublonnerait avec
+        // la nôtre : masquée en CSS, le type reste (clavier « rechercher »
+        // sur mobile).
+      />
+      {search.length > 0 && (
+        <button
+          type="button"
+          className="x"
+          onClick={() => setSearch("")}
+          aria-label={tr("effacerLaRecherche")}
+        >
+          <XIcon />
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div ref={rootRef} className="space-y-4 sm:space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-          {tr("assignments")}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {assignments === undefined
+    <div ref={rootRef} className="main">
+      <AdminPageHeader
+        title={tr("assignments")}
+        subtitle={
+          assignments === undefined
             ? tr("chargement")
-            : tr("livrable", { count: rows.length, count2: assignments.length })}
-        </p>
-      </header>
+            : tr("livrable", { count: rows.length, count2: assignments.length })
+        }
+        search={false}
+        actions={
+          <>
+            {searchField}
+            {viewToggle}
+          </>
+        }
+      />
 
       {/* Barre d'outils COLLANTE. Sur une liste de plusieurs centaines de lignes
           — et plus encore sur un mois de calendrier — changer de filtre imposait
           de remonter jusqu'en haut de page. Elle colle au conteneur de
           défilement (<main>), pas à la fenêtre. */}
-      <div
-        ref={toolbarRef}
-        className="sticky top-0 z-30 bg-slate-50/95 py-2 backdrop-blur supports-backdrop-filter:bg-slate-50/80"
-      >
-        <div className="flex flex-wrap items-end gap-2">
-          {/* RECHERCHE — les autres filtres sont tous catégoriels : pour
-              retrouver une ligne parmi 478 il fallait connaître d'avance sa
-              créatrice ET sa campagne, puis parcourir à l'œil. Sur téléphone,
-              où l'écran montre trois cartes, ça revient à ne pas pouvoir
-              chercher. Pleine largeur sur téléphone (elle prend sa propre
-              ligne), fixe à côté des filtres sur desktop. */}
-          <div className="relative w-full sm:w-64">
-            <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={tr("creatriceCampagneCompte")}
-              aria-label={tr("rechercherUneAssignation")}
-              // La croix native de `type="search"` (WebKit) doublonnerait avec
-              // la nôtre : deux croix côte à côte, dont une seule tombe sous le
-              // pouce. On garde le type (clavier « rechercher » sur mobile) et
-              // on masque la sienne.
-              className="h-9 pl-8 pr-8 [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            {search.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label={tr("effacerLaRecherche")}
-                className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:text-slate-700"
-              >
-                <XIcon className="size-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Sous 768 px, cinq contrôles à largeur fixe s'empilent en cinq
-              lignes : un écran entier de filtres avant la première donnée. Ils
-              passent derrière un bouton unique, qui PORTE le compte de filtres
-              actifs — sans quoi une liste restreinte se lit comme une liste
-              vide. */}
-          {compact ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className={cn(
-                "h-9 gap-1.5",
-                activeFilterCount > 0 &&
-                  "border-amber-300 bg-amber-50 text-amber-900",
-              )}
-              onClick={() => setFiltersOpen(true)}
-            >
-              <SlidersHorizontalIcon className="size-3.5" />
-              {tr("filtres")}
-              {activeFilterCount > 0 && (
-                <span className="inline-flex size-4 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-white">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-          ) : (
-            <AssignmentsFilters
-              layout="inline"
-              viewMode={viewMode}
-              creatorIds={creatorIds}
-              onCreatorIdsChange={setCreatorIds}
-              creatorOptions={creatorOptions}
-              creatorFolded={creatorFolded}
-              countryCodes={countryCodes}
-              onCountryCodesChange={setCountryCodes}
-              countryOptions={countryOptions}
-              campaignIds={campaignIds}
-              onCampaignIdsChange={changeCampaignIds}
-              campaignOptions={filterCampaignOptions}
-              campaignTriggerLabel={campaignTrigger}
-              statusFilter={statusFilter}
-              onStatusFilterChange={setStatusFilter}
-              calStatusFilter={calStatusFilter}
-              onCalStatusFilterChange={setCalStatusFilter}
-              overdueOnly={overdueOnly}
-              onOverdueOnlyChange={setOverdueOnly}
-              kindFilter={kindFilter}
-              onKindFilterChange={setKindFilter}
-              activeFilterCount={activeFilterCount}
-              onReset={resetFilters}
-            />
-          )}
-
-          {/* Bascule Liste / Calendrier (mêmes filtres partagés). */}
-          <div
-            role="radiogroup"
-            aria-label={tr("modeDAffichage")}
-            className="ml-auto inline-flex rounded-md border border-slate-200 bg-white p-0.5"
+      <div ref={toolbarRef} className="jv-missions-bar">
+        {/* Sous 768 px, cinq contrôles à largeur fixe s'empilent en cinq
+            lignes : un écran entier de filtres avant la première donnée. Ils
+            passent derrière un bouton unique, qui PORTE le compte de filtres
+            actifs — sans quoi une liste restreinte se lit comme une liste
+            vide. */}
+        {compact ? (
+          <button
+            type="button"
+            className={activeFilterCount > 0 ? "jv-missions-vp" : "ol"}
+            onClick={() => setFiltersOpen(true)}
           >
-            {(
-              [
-                { value: "list", label: tr("liste"), Icon: ListIcon },
-                { value: "calendar", label: tr("calendrier"), Icon: CalendarDaysIcon },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={viewMode === opt.value}
-                onClick={() => changeViewMode(opt.value)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors sm:py-1",
-                  viewMode === opt.value
-                    ? "bg-primary text-primary-foreground"
-                    : "text-slate-600 hover:text-slate-900",
-                )}
-              >
-                <opt.Icon className="size-3.5" />
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+            <SlidersHorizontalIcon className="size-4" />
+            {tr("filtres")}
+            {activeFilterCount > 0 && <span className="n">{activeFilterCount}</span>}
+          </button>
+        ) : (
+          <AssignmentsFilters
+            layout="inline"
+            viewMode={viewMode}
+            creatorIds={creatorIds}
+            onCreatorIdsChange={setCreatorIds}
+            creatorOptions={creatorOptions}
+            creatorFolded={creatorFolded}
+            countryCodes={countryCodes}
+            onCountryCodesChange={setCountryCodes}
+            countryOptions={countryOptions}
+            campaignIds={campaignIds}
+            onCampaignIdsChange={changeCampaignIds}
+            campaignOptions={filterCampaignOptions}
+            campaignTriggerLabel={campaignTrigger}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            calStatusFilter={calStatusFilter}
+            onCalStatusFilterChange={setCalStatusFilter}
+            overdueOnly={overdueOnly}
+            onOverdueOnlyChange={setOverdueOnly}
+            kindFilter={kindFilter}
+            onKindFilterChange={setKindFilter}
+            activeFilterCount={activeFilterCount}
+            onReset={resetFilters}
+          />
+        )}
       </div>
 
       {/* Panneau de filtres (téléphone). Un seul des deux hôtes est monté à la
           fois : aucun libellé de filtre n'existe en double dans le DOM. */}
       {compact && (
         <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto p-4">
+          <SheetContent
+            side="bottom"
+            className="jv jv-missions-dlg max-h-[85vh] gap-5 overflow-y-auto rounded-t-[28px] p-6"
+          >
             <SheetHeader className="p-0">
               <SheetTitle>{tr("filtres")}</SheetTitle>
             </SheetHeader>
@@ -844,19 +824,19 @@ function AssignmentsPageInner() {
               activeFilterCount={activeFilterCount}
               onReset={resetFilters}
             />
-            <Button
+            <button
               type="button"
-              className="w-full"
+              className="wp pp w-full"
               onClick={() => setFiltersOpen(false)}
             >
               {tr("voirResultat", { count: rows.length })}
-            </Button>
+            </button>
           </SheetContent>
         </Sheet>
       )}
 
       {assignments === undefined ? (
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-64 w-full rounded-[28px]" />
       ) : viewMode === "calendar" ? (
         <AssignmentsCalendar
           rows={rows}
@@ -865,11 +845,14 @@ function AssignmentsPageInner() {
           statusFilter={calStatusFilter}
         />
       ) : rows.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-500">
+        <section className="card">
+          <div className="jv-missions-empty">
+            <span className="ic">
+              <ClipboardListIcon />
+            </span>
             {tr("aucunAssignment")}{assignments.length > 0 ? ` ${tr("pourCeFiltre")}` : ""}.
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       ) : compact ? (
         <AssignmentMobileList
           rows={rows}
@@ -881,32 +864,38 @@ function AssignmentsPageInner() {
           expanded={terms.length > 0}
         />
       ) : (
-        <Card
+        <section
           ref={tableTopRef}
-          className="scroll-mt-[var(--assignments-sticky-top)]"
+          className="card scroll-mt-[var(--assignments-sticky-top)]"
         >
-          <CardContent className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                {/* Onze colonnes étaient devenues huit. « Soumis » a rejoint la
-                    cellule Statut (c'est la date DU statut), et « Modèles /
-                    Assets / Overlay » se sont regroupées sous « Brief » — quatre
-                    gestes qui décrivent le même objet, la consigne envoyée à la
-                    créatrice. */}
-                <TableRow>
-                  <TableHead>{tr("createur")}</TableHead>
-                  <TableHead>{tr("mission")}</TableHead>
-                  <TableHead>{tr("compte")}</TableHead>
-                  <TableHead>{tr("echeance")}</TableHead>
-                  <TableHead>{tr("post")}</TableHead>
-                  <TableHead>{tr("statut")}</TableHead>
-                  <TableHead>{tr("brief")}</TableHead>
-                  <TableHead className="text-right">
+          <div className="ch">
+            <span className="cti">
+              <ClipboardListIcon className="size-5" />
+              {tr("titreListe")}
+            </span>
+          </div>
+          <div className="tw">
+            <table className="tb jv-missions-tb">
+              {/* Onze colonnes étaient devenues huit. « Soumis » a rejoint la
+                  cellule Statut (c'est la date DU statut), et « Modèles /
+                  Assets / Overlay » se sont regroupées sous « Brief » — quatre
+                  gestes qui décrivent le même objet, la consigne envoyée au
+                  créateur. */}
+              <thead>
+                <tr>
+                  <th>{tr("createur")}</th>
+                  <th>{tr("mission")}</th>
+                  <th>{tr("compte")}</th>
+                  <th>{tr("echeance")}</th>
+                  <th>{tr("post")}</th>
+                  <th>{tr("statut")}</th>
+                  <th>{tr("brief")}</th>
+                  <th className="nu">
                     <span className="sr-only">{tr("actions")}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
                 {listView.items.map((a) => (
                   <AssignmentTableRow
                     key={a._id}
@@ -915,15 +904,15 @@ function AssignmentsPageInner() {
                     nudging={nudgingId === a._id}
                   />
                 ))}
-              </TableBody>
-            </Table>
-          </CardContent>
+              </tbody>
+            </table>
+          </div>
           {/* 787 lignes d'un bloc = ~70 000 nœuds : ~0,9 s pour afficher la
               liste, ~0,5 s pour y revenir après une recherche. Par pages de
               100, la recherche et les filtres portant toujours sur TOUTES
               les lignes (ils s'appliquent avant le découpage). */}
           <ListPager view={listView} onPage={goToPage} />
-        </Card>
+        </section>
       )}
 
       {manageRow && (
@@ -1037,12 +1026,12 @@ function AssignmentsPageInner() {
           if (!o && !deleting) setDeleteId(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="jv jv-missions-dlg">
           <AlertDialogHeader>
             <AlertDialogTitle>{tr("supprimerCetAssignment")}</AlertDialogTitle>
             <AlertDialogDescription>
               {deleteHasVideo ? (
-                <span className="font-medium text-amber-700" data-testid="delete-video-warning">
+                <span className="font-medium text-[var(--jv-warn)]" data-testid="delete-video-warning">
                   {tr("videoJointeConservee", { jours: DELETED_VIDEO_RETENTION_DAYS })}{" "}
                 </span>
               ) : null}
@@ -1138,77 +1127,76 @@ const AssignmentTableRow = memo(function AssignmentTableRow({
 }: AssignmentTableRowProps) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.assignments.AssignmentsPageInner");
-  const tLabel = useLabel();
   const overdue =
     assignmentUrgency(a.dueDate, a.status as AssignmentStatus) ===
     "overdue";
-  const st = ASSIGNMENT_STATUS[a.status as AssignmentStatus];
   const editable = canEditScriptCombo({ postedAt: a.postedAt });
+  const canNudge =
+    overdue &&
+    (a.status === "todo" ||
+      a.status === "in_progress" ||
+      a.status === "video_rejected");
   return (
-    <TableRow className={cn(overdue && "bg-rose-50/60")}>
-      <TableCell className="font-medium text-slate-900">
-        {a.creatorName}
-      </TableCell>
-      <TableCell className="text-slate-700">
-        {/* Largeurs BORNÉES : un nom de campagne ou un résumé de
-            combo long poussait la moitié du tableau hors de
-            l'écran, et les colonnes de droite (statut, brief,
-            actions) ne se voyaient plus qu'au défilement
-            horizontal. */}
-        <div className="space-y-1.5">
+    <tr className={cn(overdue && "late")}>
+      {/* Cellule (td) et non en-tête de ligne : les specs ciblent le créateur
+          par `getByRole("cell")`. */}
+      <td>
+        <span className="who">
+          <CreatorAvatar jv name={a.creatorName} avatarUrl={null} />
+          {a.creatorName}
+        </span>
+      </td>
+      <td className="mis">
+        {/* Largeurs BORNÉES : un nom de campagne ou un résumé de combo long
+            poussait la moitié du tableau hors de l'écran, et les colonnes de
+            droite (statut, brief, actions) ne se voyaient plus qu'au
+            défilement horizontal. */}
+        <div className="jv-missions-mi">
           {a.initiative === "creator" ? (
             // VIDÉO EN PLUS : ni script ni format — le badge et son hook.
-            <div className="max-w-72 space-y-1" data-testid="assignment-extra">
-              <span className="inline-flex h-6 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700">
-                <PlusIcon className="size-3 text-primary" strokeWidth={2.6} />
+            <div className="jv-missions-mi" data-testid="assignment-extra">
+              <span className="tg v jv-missions-tgi">
+                <PlusIcon strokeWidth={2.6} />
                 {tr("videoEnPlus")}
               </span>
-              {a.scriptHook && (
-                <div className="truncate text-sm text-slate-900">« {a.scriptHook} »</div>
-              )}
+              {a.scriptHook && <span className="q">« {a.scriptHook} »</span>}
             </div>
           ) : a.origin === "script" ? (
-            <div className="max-w-72 space-y-1">
-              <div className="truncate font-medium text-slate-900">
-                {a.scriptCampaignName}
-              </div>
+            <>
+              <span className="n">{a.scriptCampaignName}</span>
               {a.comboImposed && <ImposedComboBadge />}
-              <div className="truncate text-xs text-slate-500">
-                {a.comboSummary}
-              </div>
+              <span className="s">{a.comboSummary}</span>
               {a.hasAssembledScript && (
-                <div className="flex flex-wrap items-center gap-1">
-                  {/* Le seul geste de LECTURE reste en clair ;
-                      « modifier le combo » et « éditer le texte »
-                      sont partis dans le menu de ligne. Trois
-                      boutons empilés par ligne, sur 480 lignes,
-                      doublaient la hauteur du tableau pour des
-                      gestes qu'on fait une fois sur cent. */}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 gap-1.5 px-2 text-xs text-primary"
+                <span className="lr">
+                  {/* Le seul geste de LECTURE reste en clair ; « modifier le
+                      combo » et « éditer le texte » sont partis dans le menu de
+                      ligne. Trois boutons empilés par ligne, sur 480 lignes,
+                      doublaient la hauteur du tableau pour des gestes qu'on
+                      fait une fois sur cent. */}
+                  <button
+                    type="button"
+                    className="jv-missions-lk"
                     onClick={() => gestures.onScript(a._id)}
                   >
-                    <FileTextIcon className="size-3.5" />
+                    <FileTextIcon />
                     {tr("voirLeScript")}
-                  </Button>
+                  </button>
                   {!editable && (
-                    // Publié → verrouillé (même règle que le
-                    // panneau) : on l'explicite, pas d'absence muette.
-                    <span className="flex items-center gap-1 text-xs text-slate-400">
-                      <LockIcon className="size-3 shrink-0" />
+                    // Publié → verrouillé (même règle que le panneau) : on
+                    // l'explicite, pas d'absence muette.
+                    <span className="jv-missions-lock">
+                      <LockIcon />
                       {tr("publieVerrouille")}
                     </span>
                   )}
-                </div>
+                </span>
               )}
-            </div>
+            </>
           ) : (
-            <div>{a.formatName}</div>
+            <span className="n">{a.formatName}</span>
           )}
-          {/* Assets + vidéos modèles rattachés — compact, visible
-              seulement s'il y en a (mêmes données que le brief). */}
+          {/* Assets + vidéos modèles rattachés — compact, visible seulement
+              s'il y en a (mêmes données que le brief). */}
           <AssignmentAttachments
             variant="list"
             assetFolderNames={a.assetFolderNames}
@@ -1216,168 +1204,175 @@ const AssignmentTableRow = memo(function AssignmentTableRow({
             modelVideos={a.modelVideos ?? []}
           />
         </div>
-      </TableCell>
-      <TableCell className="text-sm text-slate-500">
+      </td>
+      <td>
         {a.targets.length === 0 ? (
-          "—"
+          <span className="text-[var(--jv-tx3)]">—</span>
         ) : (
-          <div className="space-y-0.5">
+          <div className="jv-missions-acc">
             {a.targets.map((t) => (
-              <div
-                key={t.platform}
-                className="flex items-center gap-1.5"
-              >
-                <span className="text-xs text-slate-400">
-                  {t.platform}
-                </span>
-                <span
-                  className="max-w-44 truncate font-mono text-slate-600"
-                  title={t.accountHandle ?? undefined}
-                >
+              <span key={t.platform}>
+                <em>{t.platform}</em>
+                <b title={t.accountHandle ?? undefined}>
                   {t.accountHandle ?? "—"}
-                </span>
-              </div>
+                </b>
+              </span>
             ))}
           </div>
         )}
-      </TableCell>
-      <TableCell className="text-sm">
-        <span className={cn(overdue && "font-semibold text-rose-700")}>
-          {formatDate(a.dueDate, loc)}
-        </span>
-        {overdue && (
-          <span className="ml-1 text-xs font-semibold text-rose-600">
-            {tr("retard")}
+      </td>
+      <td>
+        <div className="jv-missions-due">
+          <span className={cn("dt", overdue && "rd")}>
+            {formatDate(a.dueDate, loc)}
           </span>
-        )}
-        {/* Relance, SOUS la date et non à côté : en ligne, ce
-            bouton ajoutait ~90 px à la colonne pour TOUTES les
-            lignes, y compris celles qui ne l'affichent pas.
-            Uniquement sur les statuts où la balle est au
-            créateur (cf nudgeAssignment côté serveur) :
-            to_publish, géré par l'équipe, en est exclu. */}
-        {overdue &&
-          (a.status === "todo" ||
-            a.status === "in_progress" ||
-            a.status === "video_rejected") && (
-            <Button
-              variant="ghost"
-              size="xs"
-              className="mt-1 flex h-6 gap-1 px-1.5 text-rose-700 hover:bg-rose-100 hover:text-rose-800"
+          {overdue && <em>{tr("retard")}</em>}
+          {/* Relance, SOUS la date et non à côté : en ligne, ce bouton
+              ajoutait ~90 px à la colonne pour TOUTES les lignes, y compris
+              celles qui ne l'affichent pas. Uniquement sur les statuts où la
+              balle est au créateur (cf nudgeAssignment côté serveur) :
+              to_publish, géré par l'équipe, en est exclu. */}
+          {canNudge && (
+            <button
+              type="button"
+              className="jv-missions-nudge"
               onClick={() => gestures.onNudge(a._id, a.creatorName)}
               disabled={nudging}
               data-testid={`nudge-${a._id}`}
             >
               {nudging ? (
-                <Loader2Icon className="size-3 animate-spin" />
+                <Loader2Icon className="animate-spin" />
               ) : (
-                <BellIcon className="size-3" />
+                <BellIcon />
               )}
               {tr("relancer")}
-            </Button>
+            </button>
           )}
-      </TableCell>
-      <TableCell className="text-sm">
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn(
-            "h-8 gap-1.5 px-2",
-            a.postDate ? "text-slate-700" : "text-slate-500",
-          )}
+        </div>
+      </td>
+      <td>
+        <button
+          type="button"
+          className={cn("jv-missions-pd", !a.postDate && "empty")}
           onClick={() => gestures.onPostDate(a._id)}
           aria-label={tr("modifierLaDateDePublication")}
         >
-          <CalendarIcon className="size-4" />
+          <CalendarIcon />
           {a.postDate ? formatDate(a.postDate, loc) : "—"}
-        </Button>
-      </TableCell>
-      <TableCell>
-        <div className="space-y-1">
-          <span
-            className={cn(
-              "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-              st.className,
-            )}
-          >
-            {tLabel(st.labelKey)}
-          </span>
-          {/* Ancienne colonne « Soumis » : c'est la DATE de ce
-              statut, elle se lit collée à lui, pas six colonnes
-              plus loin. */}
+        </button>
+      </td>
+      <td>
+        <div className="jv-missions-stc">
+          <MissionStatus status={a.status as AssignmentStatus} />
+          {/* Ancienne colonne « Soumis » : c'est la DATE de ce statut, elle se
+              lit collée à lui, pas six colonnes plus loin. */}
           {a.submittedAt && (
-            <div className="text-xs text-slate-400">
+            <span className="sub">
               {tr("soumis", { date: formatDate(a.submittedAt, loc) })}
-            </div>
+            </span>
           )}
         </div>
-      </TableCell>
-      <TableCell>
-        {/* BRIEF — les quatre gestes qui composent la consigne
-            envoyée à la créatrice, groupés. Le compteur (ou le
-            point) dit lesquels sont renseignés. */}
-        <div className="flex items-center gap-0.5">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 gap-1 px-1.5 text-slate-600"
+      </td>
+      <td>
+        {/* BRIEF — les quatre gestes qui composent la consigne envoyée au
+            créateur, groupés. Le compteur (ou le point) dit lesquels sont
+            renseignés ; une consigne posée passe en violet. */}
+        <div className="jv-missions-brief">
+          <button
+            type="button"
+            className={cn(
+              "jv-missions-bf",
+              a.modelVideos && a.modelVideos.length > 0 && "on",
+            )}
             onClick={() => gestures.onModelVideos(a._id)}
             aria-label={tr("gererLesVideosModeles")}
             title={tr("videosModeles")}
           >
-            <ClapperboardIcon className="size-4" />
+            <ClapperboardIcon />
             {a.modelVideos && a.modelVideos.length > 0
               ? a.modelVideos.length
               : "+"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 gap-1 px-1.5 text-slate-600"
+          </button>
+          <button
+            type="button"
+            className={cn("jv-missions-bf", a.linkedFolderIds.length > 0 && "on")}
             onClick={() => gestures.onAssets(a._id)}
             aria-label={tr("lierDesDossiersDAssets")}
             title={tr("dossiersDAssets")}
           >
-            <ImagesIcon className="size-4" />
-            {a.linkedFolderIds.length > 0
-              ? a.assetFolderCount
-              : "+"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "h-8 gap-1 px-1.5",
-              a.overlayText ? "text-amber-700" : "text-slate-600",
-            )}
+            <ImagesIcon />
+            {a.linkedFolderIds.length > 0 ? a.assetFolderCount : "+"}
+          </button>
+          <button
+            type="button"
+            className={cn("jv-missions-bf", a.overlayText && "on")}
             onClick={() => gestures.onOverlay(a._id)}
             aria-label={tr("texteAIncrusterEnHaut")}
             title={a.overlayText ?? tr("ajouterUnTexteOverlay")}
           >
-            <TypeIcon className="size-4" />
+            <TypeIcon />
             {a.overlayText ? "•" : "+"}
-          </Button>
-          {/* Instructions libres pour la créatrice (consigne). */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "h-8 gap-1 px-1.5",
-              a.instructions ? "text-indigo-700" : "text-slate-600",
-            )}
+          </button>
+          {/* Instructions libres pour le créateur (consigne). */}
+          <button
+            type="button"
+            className={cn("jv-missions-bf", a.instructions && "on")}
             onClick={() => gestures.onInstructions(a._id)}
             aria-label={tr("instructionsPourLaCreatrice")}
             title={a.instructions ?? tr("ajouterDesInstructions")}
           >
-            <ClipboardListIcon className="size-4" />
+            <ClipboardListIcon />
             {a.instructions ? "•" : "+"}
-          </Button>
+          </button>
         </div>
-      </TableCell>
-      <TableCell className="text-right">
-        <div className="flex items-center justify-end gap-0.5">
-          {/* Même menu que la carte mobile — les gestes rares
-              (détail, combo, texte) y vivent une seule fois. */}
+      </td>
+      <td className="nu">
+        <div className="jv-missions-acts">
+          {/* Abandonner (la ligne reste) ou Rétablir — à côté de la corbeille. */}
+          {canCancelAssignment(a.status as AssignmentStatus) ? (
+            <button
+              type="button"
+              className="jv-missions-gb warn"
+              onClick={() => gestures.onCancel(a._id)}
+              aria-label={tr("abandonnerCetteMission")}
+              title={tr("abandonnerCetteMission")}
+            >
+              <BanIcon />
+            </button>
+          ) : a.status === "cancelled" ? (
+            <button
+              type="button"
+              className="jv-missions-gb"
+              onClick={() => gestures.onRestore(a._id)}
+              aria-label={tr("retablirCetteMission")}
+              title={tr("retablirCetteMission")}
+            >
+              <RotateCcwIcon />
+            </button>
+          ) : null}
+          {canDeleteAssignment(a.status as AssignmentStatus) ? (
+            <button
+              type="button"
+              className="jv-missions-gb del"
+              onClick={() => gestures.onDelete(a._id)}
+              aria-label={tr("supprimerCetAssignment2")}
+            >
+              <Trash2Icon />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="jv-missions-gb"
+              disabled
+              aria-label={tr("suppressionIndisponibleAssignmentPublieO")}
+              title={tr("unAssignmentPublieOuPaye")}
+            >
+              <Trash2Icon />
+            </button>
+          )}
+          {/* Même menu que la carte mobile — les gestes rares (détail, combo,
+              texte) y vivent une seule fois. Le rond `.ib.sm` en bout de
+              ligne, comme dans la maquette. */}
           <AssignmentRowMenu
             row={a}
             actions={gestures}
@@ -1385,55 +1380,9 @@ const AssignmentTableRow = memo(function AssignmentTableRow({
             hasScript={a.hasAssembledScript}
             variant="row"
           />
-          {/* Abandonner (la ligne reste) ou Rétablir — à côté de la corbeille. */}
-          {canCancelAssignment(a.status as AssignmentStatus) ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="size-8 p-0 text-slate-400 hover:text-amber-700"
-              onClick={() => gestures.onCancel(a._id)}
-              aria-label={tr("abandonnerCetteMission")}
-              title={tr("abandonnerCetteMission")}
-            >
-              <BanIcon className="size-4" />
-            </Button>
-          ) : a.status === "cancelled" ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="size-8 p-0 text-slate-400 hover:text-primary"
-              onClick={() => gestures.onRestore(a._id)}
-              aria-label={tr("retablirCetteMission")}
-              title={tr("retablirCetteMission")}
-            >
-              <RotateCcwIcon className="size-4" />
-            </Button>
-          ) : null}
-          {canDeleteAssignment(a.status as AssignmentStatus) ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="size-8 p-0 text-slate-400 hover:text-rose-600"
-              onClick={() => gestures.onDelete(a._id)}
-              aria-label={tr("supprimerCetAssignment2")}
-            >
-              <Trash2Icon className="size-4" />
-            </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="size-8 p-0 text-slate-300"
-              disabled
-              aria-label={tr("suppressionIndisponibleAssignmentPublieO")}
-              title={tr("unAssignmentPublieOuPaye")}
-            >
-              <Trash2Icon className="size-4" />
-            </Button>
-          )}
         </div>
-      </TableCell>
-    </TableRow>
+      </td>
+    </tr>
   );
 }, sameRowProps);
 

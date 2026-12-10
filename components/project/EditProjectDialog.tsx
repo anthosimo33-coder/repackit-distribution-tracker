@@ -29,6 +29,19 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 
+/*
+ * Fenêtre à la maquette. Des UTILITAIRES : seuls à passer devant ceux du
+ * composant partagé (couche `utilities` > couche `components`).
+ */
+const FEN =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] sm:max-w-[30rem] [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]";
+const FEN_TITRE = "pr-10 text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]";
+const FEN_DESC = "text-[14.5px] leading-relaxed text-[var(--jv-tx2)]";
+const FEN_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+const CHAMP = "h-10 px-4 text-[15px] md:text-[14.5px]";
+
 /**
  * MODIFIER LE PROJET COURANT (superadmin) : nom, logo, couleur d'accent,
  * adresse. La garde réelle est côté Convex (`superadminMutation`).
@@ -50,7 +63,7 @@ export function EditProjectDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className={FEN}>
         {/* Monté à l'ouverture : le formulaire repart toujours des valeurs
             ACTUELLES du projet, jamais d'une saisie abandonnée. */}
         {open && (
@@ -169,30 +182,30 @@ function FormulaireProjet({
   const initiale = name.trim().charAt(0).toUpperCase() || "?";
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-[18px]">
       <DialogHeader>
-        <DialogTitle>{tr("modifierLeProjet")}</DialogTitle>
-        <DialogDescription>{tr("description")}</DialogDescription>
+        <DialogTitle className={FEN_TITRE}>{tr("modifierLeProjet")}</DialogTitle>
+        <DialogDescription className={FEN_DESC}>{tr("description")}</DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-5 py-4">
+      <div className="jv-reglages-form">
         {/* LOGO — l'aperçu est l'avatar réel du switcher, en plus grand. */}
-        <div className="space-y-1.5">
+        <div className="jv-reglages-field">
           <Label>{tr("logo")}</Label>
-          <div className="flex items-center gap-3">
+          <div className="jv-reglages-sub flex items-center gap-3.5 px-3 py-3">
             {logoAffiche ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={logoAffiche}
                 alt={tr("apercuDuLogo")}
-                className="size-14 shrink-0 rounded-lg border border-slate-200 object-cover"
+                className="size-14 shrink-0 rounded-[16px] object-cover shadow-[0_0_0_1px_var(--jv-line)]"
               />
             ) : (
               <span
                 aria-label={tr("apercuDuLogo")}
                 role="img"
-                className="flex size-14 shrink-0 items-center justify-center rounded-lg text-xl font-bold text-white"
-                style={{ backgroundColor: couleur ?? "#94a3b8" }}
+                className="flex size-14 shrink-0 items-center justify-center rounded-[16px] text-xl font-bold text-white"
+                style={{ backgroundColor: couleur ?? "var(--jv-tx3)" }}
               >
                 {initiale}
               </span>
@@ -206,29 +219,28 @@ function FormulaireProjet({
                 aria-label={tr("choisirUneImage")}
                 onChange={(e) => choisirFichier(e.target.files?.[0])}
               />
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
+                className="sp jv-reglages-i"
                 onClick={() => fichierRef.current?.click()}
               >
-                <ImageIcon className="size-3.5" />
+                <ImageIcon aria-hidden />
                 {logoAffiche ? tr("remplacer") : tr("ajouterUnLogo")}
-              </Button>
+              </button>
               {logoAffiche && (
-                <Button type="button" variant="ghost" size="sm" onClick={retirer}>
-                  <XIcon className="size-3.5" />
+                <button type="button" className="sp jv-reglages-i" onClick={retirer}>
+                  <XIcon aria-hidden />
                   {tr("retirer")}
-                </Button>
+                </button>
               )}
             </div>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="jv-reglages-hint text-[13.5px]">
             {tr("aideLogo", { maxMb: LOGO_MAX_BYTES / (1024 * 1024) })}
           </p>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="jv-reglages-field">
           <Label htmlFor="edit-project-name">{tr("nom")}</Label>
           <Input
             id="edit-project-name"
@@ -236,24 +248,25 @@ function FormulaireProjet({
             maxLength={PROJECT_NAME_MAX}
             onChange={(e) => setName(e.target.value)}
             required
+            className={CHAMP}
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="jv-reglages-field">
           <Label htmlFor="edit-project-accent">{tr("couleurDAccent")}</Label>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <input
               id="edit-project-accent"
               type="color"
               value={couleur ?? "#000000"}
               onChange={(e) => setAccent(e.target.value)}
-              className="size-9 cursor-pointer rounded-md border border-slate-200 bg-white p-0.5"
+              className="jv-reglages-color"
               aria-label={tr("couleurDAccent")}
             />
             <Input
               value={accent}
               onChange={(e) => setAccent(e.target.value)}
-              className="w-28 font-mono"
+              className={`${CHAMP} w-36 font-mono`}
               aria-label={tr("codeCouleur")}
               aria-invalid={couleur === null}
             />
@@ -261,25 +274,25 @@ function FormulaireProjet({
         </div>
 
         {slugFige ? (
-          <div className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">{tr("slug")}</span>
-            <p className="text-xs text-slate-500">
+          <div className="jv-reglages-field">
+            <span className="text-sm font-medium text-[var(--jv-tx2)]">{tr("slug")}</span>
+            <p className="jv-reglages-hint text-[13.5px]">
               {/* i18n-exempt: chemin d'URL, pas du texte */}
-              <span className="font-mono">/admin/{project.slug}</span>{" "}
+              <code>/admin/{project.slug}</code>{" "}
               — {tr("slugFige")}
             </p>
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="jv-reglages-field">
             <Label htmlFor="edit-project-slug">{tr("slug")}</Label>
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               {/* i18n-exempt: chemin d'URL, pas du texte */}
-              <span className="font-mono text-sm text-slate-500">/admin/</span>
+              <span className="font-mono text-[14px] text-[var(--jv-tx3)]">/admin/</span>
               <Input
                 id="edit-project-slug"
                 value={slugSaisi}
                 onChange={(e) => setSlugSaisi(e.target.value)}
-                className="min-w-0 font-mono"
+                className={`${CHAMP} min-w-0 font-mono`}
                 spellCheck={false}
                 aria-invalid={slug === null}
                 aria-describedby="edit-project-slug-aide"
@@ -288,7 +301,9 @@ function FormulaireProjet({
             <p
               id="edit-project-slug-aide"
               className={
-                slug === null ? "text-xs text-rose-600" : "text-xs text-slate-400"
+                slug === null
+                  ? "text-[13.5px] leading-normal text-[var(--jv-neg)]"
+                  : "jv-reglages-hint text-[13.5px]"
               }
             >
               {slug === null
@@ -301,40 +316,41 @@ function FormulaireProjet({
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-rose-600">
+          <p role="alert" className="jv-reglages-note r">
             {error}
           </p>
         )}
 
         {/* ZONE DE DANGER — séparée, et elle n'efface rien d'elle-même : elle
             ouvre une confirmation qui exige le nom du projet. */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2.5">
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-medium text-rose-900">
+        <div className="jv-reglages-danger">
+          <div className="min-w-0 flex-1 basis-52">
+            <p className="text-[15px] font-semibold text-[var(--jv-neg)]">
               {tr("supprimerCeProjet")}
             </p>
-            <p className="text-xs text-rose-800/80">{tr("aideSuppression")}</p>
+            <p className="mt-0.5 text-[13.5px] leading-normal text-[var(--jv-tx2)]">
+              {tr("aideSuppression")}
+            </p>
           </div>
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="sm"
-            className="border-rose-300 text-rose-700 hover:bg-rose-100 hover:text-rose-800"
+            className="sp jv-reglages-i neg"
             onClick={onDelete}
           >
-            <Trash2Icon className="size-3.5" />
+            <Trash2Icon aria-hidden />
             {tr("supprimer")}
-          </Button>
+          </button>
         </div>
       </div>
 
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+      <DialogFooter className={FEN_PIED}>
+        <Button type="button" variant="outline" onClick={onClose} className={BTN}>
           {tr("annuler")}
         </Button>
         <Button
           type="submit"
           disabled={submitting || couleur === null || slug === null}
+          className={BTN}
         >
           {submitting && <Loader2Icon className="size-4 animate-spin" />}
           {tr("enregistrer")}

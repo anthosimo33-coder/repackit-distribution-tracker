@@ -1,16 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { PlatformBadge, VerdictBadge } from "@/components/VerdictBadge";
+import { VerdictBadge } from "@/components/VerdictBadge";
 import { computeVerdict } from "@/lib/verdict";
 import { formatNumber, formatDate } from "@/lib/format";
 import { isLate, isPublished } from "@/lib/publication-status";
@@ -77,27 +68,27 @@ export function CompteFormatList({
 
   if (publications.length === 0) {
     return (
-      <p className="rounded-md border border-dashed border-slate-200 py-10 text-center text-sm text-slate-400">
-        {tr("aucunPourCeCompte", { value: fmt.singular(mediaType).toLowerCase() })}
-      </p>
+      <div className="jv-createurs-empty">
+        <p>{tr("aucunPourCeCompte", { value: fmt.singular(mediaType).toLowerCase() })}</p>
+      </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200">
-      <Table>
-        <TableHeader>
-          <TableRow>
+    <div className="tw">
+      <table className="tb">
+        <thead>
+          <tr>
             <SortHeader
               label={tr("date")}
               active={sortKey === "date"}
               dir={sortDir}
               onClick={() => toggleSort("date")}
             />
-            <TableHead>{tr("id")}</TableHead>
-            <TableHead>{tr("hook")}</TableHead>
-            <TableHead>{tr("plateforme")}</TableHead>
-            <TableHead>{tr("statut")}</TableHead>
+            <th>{tr("id")}</th>
+            <th>{tr("hook")}</th>
+            <th>{tr("plateforme")}</th>
+            <th>{tr("statut")}</th>
             <SortHeader
               label={tr("vues")}
               active={sortKey === "vues"}
@@ -112,49 +103,47 @@ export function CompteFormatList({
               onClick={() => toggleSort("likes")}
               align="right"
             />
-            {isCarousel && <TableHead>{tr("verdict")}</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+            {isCarousel && <th>{tr("verdict")}</th>}
+          </tr>
+        </thead>
+        <tbody>
           {sorted.map((p) => {
             const label = p.titre?.trim() || p.hookText || "—";
             return (
-              <TableRow
+              <tr
                 key={p._id}
                 className="cursor-pointer"
                 onClick={() => onView(p)}
               >
-                <TableCell className="whitespace-nowrap text-sm text-slate-500">
+                <td className="text-[var(--jv-tx2)]">
                   {formatDate(p.datePubli, loc)}
-                </TableCell>
-                <TableCell className="font-mono text-xs text-slate-500">
+                </td>
+                <td className="font-mono text-xs text-[var(--jv-tx3)]">
                   {p.carouselId}
-                </TableCell>
-                <TableCell className="max-w-xs truncate text-sm text-slate-900">
-                  {label}
-                </TableCell>
-                <TableCell>
-                  <PlatformBadge plateforme={p.plateforme} />
-                </TableCell>
-                <TableCell>
+                </td>
+                <td className="max-w-xs truncate font-medium">{label}</td>
+                <td>
+                  <span className="tg jv-createurs-tn">{p.plateforme}</span>
+                </td>
+                <td>
                   <StatusBadge pub={p} />
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-slate-700">
+                </td>
+                <td className="nu font-semibold">
                   {formatNumber(p.displayMetrics?.vues ?? null, loc)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-sm text-slate-700">
+                </td>
+                <td className="nu text-[var(--jv-tx2)]">
                   {formatNumber(p.displayMetrics?.likes ?? null, loc)}
-                </TableCell>
+                </td>
                 {isCarousel && (
-                  <TableCell>
+                  <td>
                     <VerdictBadge verdict={computeVerdict(p.displayMetrics)} />
-                  </TableCell>
+                  </td>
                 )}
-              </TableRow>
+              </tr>
             );
           })}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -163,22 +152,20 @@ function StatusBadge({ pub }: { pub: PublicationWithImage }) {
   const tr = useTranslations("admin.accounts.StatusBadge");
   if (isPublished(pub)) {
     return (
-      <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
+      <span className="st ok">
+        <i />
         {tr("publie")}
-      </Badge>
+      </span>
     );
   }
   if (isLate(pub)) {
-    return (
-      <Badge className="border-rose-200 bg-rose-50 text-rose-700">
-        {tr("enRetard")}
-      </Badge>
-    );
+    return <span className="st r">{tr("enRetard")}</span>;
   }
   return (
-    <Badge variant="outline" className="text-slate-500">
+    <span className="st n">
+      <i />
       {tr("aVenir")}
-    </Badge>
+    </span>
   );
 }
 
@@ -197,19 +184,18 @@ function SortHeader({
 }) {
   const Icon = !active ? ArrowUpDownIcon : dir === "asc" ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <TableHead className={cn(align === "right" && "text-right")}>
+    <th className={cn(align === "right" && "nu", active && "on")}>
       <button
         type="button"
         onClick={onClick}
         className={cn(
-          "inline-flex items-center gap-1 transition-colors hover:text-slate-900",
+          "so uppercase tracking-[.07em] hover:text-[var(--jv-tx)]",
           align === "right" && "flex-row-reverse",
-          active ? "text-slate-900" : "text-slate-500",
         )}
       >
         {label}
-        <Icon className="size-3" />
+        <Icon className="i" aria-hidden />
       </button>
-    </TableHead>
+    </th>
   );
 }

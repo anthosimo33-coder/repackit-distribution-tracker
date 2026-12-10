@@ -7,7 +7,6 @@ import {
   useProjectQuery,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,25 +89,28 @@ export function ChallengeDangerActions({
 
   return (
     <>
+      {/* Refonte : pilules secondaires `.ol` de la maquette ; la suppression
+          garde sa couleur de sens (rouge), en jeton. */}
       {hidden ? (
-        <Button
-          variant="outline"
+        <button
+          type="button"
+          className="ol disabled:opacity-50"
           disabled={busy}
           onClick={() => void basculerMasque(false)}
         >
           <EyeIcon className="size-4" />
           {tr("reafficherAuxCreatrices")}
-        </Button>
+        </button>
       ) : null}
-      <Button
-        variant="outline"
-        className="text-red-700"
+      <button
+        type="button"
+        className="ol text-[var(--jv-neg)] disabled:opacity-50"
         disabled={busy}
         onClick={() => setOuvert(true)}
       >
         <Trash2Icon className="size-4" />
         {tr("supprimerLeDefi")}
-      </Button>
+      </button>
 
       <AlertDialog open={ouvert} onOpenChange={setOuvert}>
         <AlertDialogContent>
@@ -163,7 +165,7 @@ export function ChallengeDangerActions({
                   {tr("lesEffacerCasseraitLeLien")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              <div className="flex gap-2 rounded-[18px] bg-[var(--jv-warn-bg)] px-3.5 py-3 text-xs leading-relaxed text-[var(--jv-warn)]">
                 <EyeOffIcon className="mt-0.5 size-4 shrink-0" />
                 <div>
                   {tr("aLaPlaceIlPeut")}{" "}<strong>{tr("masque")}</strong>{" "}{tr("ilDisparaitDeLEspace")}

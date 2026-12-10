@@ -89,13 +89,13 @@ function CreatorCombobox({
             <span className="flex items-center gap-2 truncate">
               {selected ? (
                 <>
-                  <UserIcon className="size-4 shrink-0 text-slate-500" />
+                  <UserIcon className="size-4 shrink-0 text-[var(--jv-tx2)]" />
                   <span className="truncate">{selected.name}</span>
                 </>
               ) : (
                 <>
-                  <UsersIcon className="size-4 shrink-0 text-slate-300" />
-                  <span className="text-slate-500">{tr("interneEquipe")}</span>
+                  <UsersIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+                  <span className="text-[var(--jv-tx2)]">{tr("interneEquipe")}</span>
                 </>
               )}
             </span>
@@ -127,8 +127,8 @@ function CreatorCombobox({
                       setOpen(false);
                     }}
                   >
-                    <UsersIcon className="size-4 text-slate-400" />
-                    <span className="text-slate-600">{tr("interneEquipe")}</span>
+                    <UsersIcon className="size-4 text-[var(--jv-tx3)]" />
+                    <span className="text-[var(--jv-tx2)]">{tr("interneEquipe")}</span>
                     {value === null && (
                       <CheckIcon className="ml-auto size-4 opacity-100" />
                     )}
@@ -142,10 +142,10 @@ function CreatorCombobox({
                         setOpen(false);
                       }}
                     >
-                      <UserIcon className="size-4 text-slate-500" />
+                      <UserIcon className="size-4 text-[var(--jv-tx2)]" />
                       <span className="truncate">{c.name}</span>
                       {c.status === "invited" && (
-                        <span className="text-xs text-slate-400">{tr("invitee")}</span>
+                        <span className="text-xs text-[var(--jv-tx3)]">{tr("invitee")}</span>
                       )}
                       {value === c._id && (
                         <CheckIcon className="ml-auto size-4 opacity-100" />
@@ -271,7 +271,7 @@ export function CompteReassignDialog({
               onChange={setCreatorId}
               creators={creators}
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {tr("determineQuiVoitLeCompte")}
             </p>
           </div>
@@ -279,13 +279,13 @@ export function CompteReassignDialog({
           <div className="space-y-1.5">
             <Label>{tr("gestionnaire")}</Label>
             <PersonneCombobox value={personneId} onChange={setPersonneId} />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {tr("interneQuiSuitCeCompte")}
             </p>
           </div>
 
           {creatorId !== null && (
-            <div className="flex items-start gap-3 rounded-md border border-slate-200 bg-slate-50/50 px-3 py-2">
+            <div className="flex items-start gap-3 rounded-[14px] bg-[var(--jv-sub)] ring-1 ring-inset ring-[var(--jv-sub-bd)] px-3 py-2">
               <Switch
                 id="reassign-managed"
                 checked={managedByAdmin}
@@ -295,7 +295,7 @@ export function CompteReassignDialog({
                 <Label htmlFor="reassign-managed" className="cursor-pointer">
                   {tr("gereParLEquipe")}
                 </Label>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--jv-tx2)]">
                   {tr("lEquipeTientLeCompte")}
                 </p>
               </div>
@@ -306,9 +306,9 @@ export function CompteReassignDialog({
           {usage === undefined ? (
             <Skeleton className="h-20 w-full" />
           ) : (
-            <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <div className="space-y-2 rounded-[14px] bg-[var(--jv-sub)] ring-1 ring-inset ring-[var(--jv-sub-bd)] px-3 py-2 text-xs text-[var(--jv-tx2)]">
               {creatorChanged && (
-                <p className="font-medium text-slate-800">
+                <p className="font-medium text-[var(--jv-tx)]">
                   {currentCreatorName ?? tr("interneEquipe")} →{" "}
                   {nextCreatorName ?? tr("interneEquipe")}
                 </p>
@@ -323,7 +323,7 @@ export function CompteReassignDialog({
                 )}
               </p>
               {usage.openAssignments > 0 && (
-                <p className="flex items-start gap-1.5 font-medium text-amber-700">
+                <p className="flex items-start gap-1.5 font-medium text-[var(--jv-warn)]">
                   <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     {tr("openAssignmentsStay", {

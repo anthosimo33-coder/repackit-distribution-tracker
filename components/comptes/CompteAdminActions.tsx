@@ -131,10 +131,9 @@ export function CompteAdminActions({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="ghost"
-              size="sm"
-              className="size-8 p-0"
+            <button
+              type="button"
+              className="ib sm"
               // ⚠️ Label GÉNÉRIQUE, sans le handle : le nom accessible du bouton
               // remonte sur la <TableCell> qui le contient, et un
               // getByRole("cell", { name: "@handle" }) (match par sous-chaîne)
@@ -143,8 +142,8 @@ export function CompteAdminActions({
               // specs scopent déjà par ligne : "Actions" suffit à désambiguïser.
               aria-label={tr("actions")}
             >
-              <MoreHorizontalIcon className="size-4" />
-            </Button>
+              <MoreHorizontalIcon aria-hidden />
+            </button>
           }
         />
         <DropdownMenuContent align="end">
@@ -166,7 +165,7 @@ export function CompteAdminActions({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() => setConfirmOpen(true)}
-            className="text-rose-600 focus:text-rose-700"
+            className="text-[var(--jv-neg)] focus:bg-[var(--jv-neg-bg)] focus:text-[var(--jv-neg)]"
           >
             {tr("supprimer")}
           </DropdownMenuItem>
@@ -196,9 +195,9 @@ export function CompteAdminActions({
           </DialogHeader>
 
           {usage === undefined ? (
-            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full rounded-[18px]" />
           ) : usage.inUse ? (
-            <div className="min-w-0 space-y-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <div className="min-w-0 space-y-2 rounded-[18px] bg-[var(--jv-warn-bg)] px-4 py-3 text-sm text-[var(--jv-warn)]">
               <p className="font-medium">
                 {tr("rattacheA", { handle: compte.handle })}{" "}
                 {[
@@ -223,7 +222,7 @@ export function CompteAdminActions({
               </p>
             </div>
           ) : (
-            <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+            <div className="min-w-0 rounded-[18px] bg-[var(--jv-sub)] px-4 py-3 text-sm text-[var(--jv-tx2)] ring-1 ring-[var(--jv-sub-bd)]">
               {tr("estViergeAucunePublicationAucune", { handle: compte.handle })}
             </div>
           )}

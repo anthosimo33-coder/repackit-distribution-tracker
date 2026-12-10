@@ -52,19 +52,23 @@ export default function CreatorDetailPage({
   }, [creator, router, projectPath]);
 
   return (
-    <div className="space-y-6">
-      <Link
-        href={projectPath("/createurs")}
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeftIcon className="size-4" />
+    <div className="main jv-createurs">
+      <Link href={projectPath("/createurs")} className="jv-createurs-back">
+        <ArrowLeftIcon aria-hidden />
         {tr("retourAuxCreateurs")}
       </Link>
 
       {creator === undefined ||
       perms === undefined ||
       (canSeePayTerms && payTerms === undefined) ? (
-        <Skeleton className="h-96 w-full" />
+        <>
+          <Skeleton className="mt-3 h-11 w-64 rounded-2xl" />
+          <div className="row">
+            <Skeleton className="h-[300px] flex-[1_1_360px] rounded-[28px]" />
+            <Skeleton className="h-[300px] flex-[1.7_1_560px] rounded-[28px]" />
+          </div>
+          <Skeleton className="h-96 w-full rounded-[28px]" />
+        </>
       ) : creator === null ? null : (
         <CreatorDetailView
           creator={creator}

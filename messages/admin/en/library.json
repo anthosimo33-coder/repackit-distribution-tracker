@@ -8,7 +8,9 @@
     "video": "Video",
     "dossierIntrouvable": "Folder not found",
     "supprimer": "Delete {fileName}",
-    "fichierSupprime": "File deleted."
+    "fichierSupprime": "File deleted.",
+    "fichiers": "Files",
+    "nFichiers": "{count, plural, one {# file} other {# files}}"
   },
   "AssetsPage": {
     "assets": "Assets",
@@ -17,12 +19,15 @@
     "aucunDossierCreeUnDossier": "No folder. Create one to upload images and videos.",
     "fichier": "{assetCount} {assetCount, plural, one {file} other {files}}",
     "aPublier": "To publish",
-    "lesImagesDeposeesSontNettoyees": "Images uploaded here are stripped of their metadata and re-encoded"
+    "lesImagesDeposeesSontNettoyees": "Images uploaded here are stripped of their metadata and re-encoded",
+    "dossiers": "Folders",
+    "resume": "{count, plural, one {# folder} other {# folders}} · {files, plural, one {# file} other {# files}}"
   },
   "FolderActions": {
     "modifier": "Edit",
     "supprimer": "Delete",
-    "dossierSupprime": "Folder deleted."
+    "dossierSupprime": "Folder deleted.",
+    "actions": "Actions for {name}"
   },
   "FolderDialog": {
     "unDossierRegroupeDesImages": "A folder groups images and videos to hand to creators.",
@@ -76,7 +81,9 @@
   },
   "InspirationsPageInner": {
     "aucuneInspirationNeCorrespondA": "No inspiration matches these filters.",
-    "essaieDeReinitialiserOuD": "Try resetting or widening your criteria."
+    "essaieDeReinitialiserOuD": "Try resetting or widening your criteria.",
+    "bibliotheque": "Library",
+    "resume": "{count, plural, one {# inspiration} other {# inspirations}} · {fav, plural, =0 {no favorites} one {# favorite} other {# favorites}}"
   },
   "AssetUploader": {
     "glisseDesImagesOuVideos": "Drop images or videos here",
@@ -196,7 +203,9 @@
     "dossierSupprime": "Folder deleted",
     "serontDeplacees": "will be moved",
     "seraDeplacee": "will be moved",
-    "inspirationsDeplacees": "{count} {count, plural, one {inspiration will move} other {inspirations will move}} to Unsorted. The folder will be deleted."
+    "inspirationsDeplacees": "{count} {count, plural, one {inspiration will move} other {inspirations will move}} to Unsorted. The folder will be deleted.",
+    "tousLesDossiers": "All folders",
+    "resume": "{count, plural, one {# folder} other {# folders}} · {items, plural, one {# inspiration} other {# inspirations}}"
   },
   "InspirationCard": {
     "sansTitre": "(Untitled)",

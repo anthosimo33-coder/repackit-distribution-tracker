@@ -84,7 +84,7 @@ export function InfoTip({
               if (e.pointerType === "mouse") fermerBientot();
             }}
             className={cn(
-              "inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none",
+              "inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none admin:text-[color:var(--jv-tx3)] admin:hover:text-[color:var(--jv-tx)] admin:focus-visible:ring-[color:var(--jv-tx3)]",
               className,
             )}
           >
@@ -96,7 +96,7 @@ export function InfoTip({
         side={side}
         onPointerEnter={annuler}
         onPointerLeave={fermerBientot}
-        className="max-h-[min(70dvh,32rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto text-xs leading-relaxed text-slate-700"
+        className="max-h-[min(70dvh,32rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto text-xs leading-relaxed text-slate-700 admin:text-[13.5px] admin:text-[color:var(--jv-tx2)]"
       >
         {children}
       </PopoverContent>

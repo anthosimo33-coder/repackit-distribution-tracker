@@ -176,7 +176,7 @@ export function AssignScriptToRushDialog({
             {campaigns === undefined ? (
               <Skeleton className="h-9 w-full" />
             ) : actives.length === 0 ? (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-[var(--jv-tx2)]">
                 {tr("aucuneCampagneActiveDansCe")}
               </p>
             ) : (
@@ -207,7 +207,7 @@ export function AssignScriptToRushDialog({
             {comptes === undefined ? (
               <Skeleton className="h-16 w-full" />
             ) : available.length === 0 ? (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-[var(--jv-tx2)]">
                 {tr("nAAucunCompteDisponible", { clipperName: clipperName })}
               </p>
             ) : (
@@ -215,7 +215,7 @@ export function AssignScriptToRushDialog({
                 {available.map((c) => (
                   <label
                     key={c._id}
-                    className="flex items-start gap-2 text-sm text-slate-700"
+                    className="flex items-start gap-2 text-sm text-[var(--jv-tx)]"
                   >
                     <Checkbox
                       className="mt-0.5"
@@ -228,10 +228,10 @@ export function AssignScriptToRushDialog({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
                         {c.handle}{" "}
-                        <span className="text-slate-400">({c.plateforme})</span>
+                        <span className="text-[var(--jv-tx3)]">({c.plateforme})</span>
                       </span>
                       {phaseHint(c) !== null && (
-                        <span className="block text-xs text-amber-700">
+                        <span className="block text-xs text-[var(--jv-warn)]">
                           {phaseHint(c)!.until !== null
                             ? tr("phaseUntil", { date: formatDate(phaseHint(c)!.until!, loc) })
                             : tr("phaseNone")}

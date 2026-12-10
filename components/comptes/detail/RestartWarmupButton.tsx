@@ -8,7 +8,6 @@ import {
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -74,10 +73,10 @@ export function RestartWarmupButton({
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <RotateCcwIcon className="mr-2 size-4" />
+      <button type="button" className="ol" onClick={() => setOpen(true)}>
+        <RotateCcwIcon aria-hidden />
         {tr("relancerLeWarmup")}
-      </Button>
+      </button>
       <AlertDialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
         <AlertDialogContent>
           <AlertDialogHeader>

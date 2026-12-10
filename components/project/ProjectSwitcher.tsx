@@ -29,7 +29,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 /**
@@ -64,13 +63,12 @@ export function ProjectSwitcher({
     }
   }
 
+  // `.proj` : le sélecteur de projet de la maquette (pilule de 48 px, logo,
+  // nom, chevrons) — app/admin-jarvia.css.
   const trigger = (
     <button
       type="button"
-      className={cn(
-        "flex w-full items-center rounded-md border border-slate-200 bg-white text-left transition-colors hover:bg-slate-50",
-        isCollapsed ? "justify-center p-1.5" : "gap-2 px-2 py-1.5",
-      )}
+      className="proj"
       aria-label={tr("changerDeProjet")}
     >
       <ProjectAvatar
@@ -80,15 +78,8 @@ export function ProjectSwitcher({
       />
       {!isCollapsed && (
         <>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-slate-900">
-              {project.name}
-            </span>
-            <span className="block truncate font-mono text-[11px] text-slate-400">
-              {project.slug}
-            </span>
-          </span>
-          <ChevronsUpDownIcon className="size-4 shrink-0 text-slate-400" />
+          <span>{project.name}</span>
+          <ChevronsUpDownIcon className="size-4 shrink-0" strokeWidth={1.8} />
         </>
       )}
     </button>
@@ -217,17 +208,14 @@ function ProjectAvatar({
       <img
         src={logoUrl}
         alt={name}
-        className="size-7 shrink-0 rounded-md object-cover"
+        className="pav"
       />
     );
   }
   const accent = accentColor || "#FF5200";
   const initial = name.charAt(0).toUpperCase() || "?";
   return (
-    <span
-      className="flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
-      style={{ backgroundColor: accent }}
-    >
+    <span className="pav" style={{ backgroundColor: accent }}>
       {initial}
     </span>
   );

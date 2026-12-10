@@ -95,13 +95,14 @@ export function AbandonMissionDialog({
         if (!o && !busy) fermer();
       }}
     >
-      <AlertDialogContent data-testid="abandon-dialog">
+      {/* Racine `jv` : la fenêtre vit dans <body>, hors du conteneur de la page. */}
+      <AlertDialogContent data-testid="abandon-dialog" className="jv gap-5 rounded-[28px] p-6">
         <AlertDialogHeader>
-          <AlertDialogTitle>{tr("titre")}</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("titre")}</AlertDialogTitle>
+          <AlertDialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
             {target ? (
               <>
-                <span className="font-medium text-slate-700">{target.creatorName}</span> — {target.label}
+                <span className="font-medium text-[var(--jv-tx)]">{target.creatorName}</span> — {target.label}
                 {target.postDate ? ` ${tr("postPrevuLe", { date: new Date(target.postDate).toLocaleDateString(loc) })}` : ""}
                 . {tr("resteDansLaListe")}
               </>
@@ -110,13 +111,13 @@ export function AbandonMissionDialog({
         </AlertDialogHeader>
         {target?.hasVideo ? (
           <p
-            className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+            className="jv-missions-warn block"
             data-testid="abandon-video-warning"
           >
             {tr("videoEnvoyeeConservee", { statut })}
           </p>
         ) : null}
-        <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700 sm:min-h-0">
+        <label className="jv-missions-sub min-h-11 cursor-pointer flex-row items-start gap-3 text-[14.5px] font-medium text-[var(--jv-tx)]">
           <Checkbox
             checked={notify}
             onCheckedChange={(c) => setNotify(c === true)}
@@ -125,10 +126,10 @@ export function AbandonMissionDialog({
           />
           <span>
             {tr("prevenirParEmail")}
-            <span className="block text-xs text-slate-500">{tr("prevenirParEmailAide")}</span>
+            <span className="mt-0.5 block text-[13px] font-normal text-[var(--jv-tx2)]">{tr("prevenirParEmailAide")}</span>
           </span>
         </label>
-        <AlertDialogFooter>
+        <AlertDialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
           <AlertDialogCancel disabled={busy}>{tr("annuler")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -190,12 +191,15 @@ export function AssignmentStatusHistory({ assignmentId }: { assignmentId: Id<"as
     new Date(at).toLocaleString(loc, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const statut = (s: string) => tLabel((ASSIGNMENT_STATUS[s as AssignmentStatus] ?? ASSIGNMENT_STATUS.todo).labelKey);
   return (
-    <section className="space-y-2" data-testid="assignment-status-history">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-        <HistoryIcon className="size-4 text-slate-400" />
-        {tr("historique")}
-      </h3>
-      <ul className="space-y-1.5 text-sm text-slate-600">
+    // Section de la fiche (`.jv-missions-sec`) : une puce grise par événement.
+    <section className="jv-missions-sec" data-testid="assignment-status-history">
+      <div className="hd">
+        <h3>
+          <HistoryIcon />
+          {tr("historique")}
+        </h3>
+      </div>
+      <ul className="jv-missions-hist">
         {events.map((e) => {
           const qui = e.byName ?? tr("quelquUn");
           const par = e.viaClaude ? tr("parViaClaude", { qui }) : tr("par", { qui });
@@ -205,7 +209,7 @@ export function AssignmentStatusHistory({ assignmentId }: { assignmentId: Id<"as
                 ? tr("evenementAbandon", { quand: quand(e.at), par, statut: statut(e.from) })
                 : tr("evenementRetablie", { quand: quand(e.at), par, statut: statut(e.to) })}
               {e.action === "cancelled" ? (
-                <span className="text-slate-400"> · {e.emailed ? tr("createatricePrevenue") : tr("createatriceNonPrevenue")}</span>
+                <span className="text-[var(--jv-tx3)]"> · {e.emailed ? tr("createatricePrevenue") : tr("createatriceNonPrevenue")}</span>
               ) : null}
             </li>
           );

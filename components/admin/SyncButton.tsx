@@ -59,7 +59,7 @@ export function SyncButton({
       className="gap-1.5"
     >
       {state === "done" ? (
-        <CheckIcon className="size-4 text-emerald-600" />
+        <CheckIcon className="size-4 text-emerald-600 admin:text-[var(--jv-pos)]" />
       ) : (
         <RefreshCwIcon
           className={cn("size-4", state === "pending" && "animate-spin")}

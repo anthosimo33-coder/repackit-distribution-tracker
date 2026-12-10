@@ -144,8 +144,10 @@ export function FilterMultiSelect({
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-medium text-slate-600">{label}</label>
+    <div className="flex flex-col gap-1.5 admin:gap-[7px]">
+      {/* App interne (`admin:`) : capitales grises des en-têtes de la maquette.
+          Hors admin (pages publiques, portail), rendu inchangé. */}
+      <label className="text-xs font-medium text-slate-600 admin:pl-1 admin:leading-tight admin:tracking-[.07em] admin:text-[var(--jv-tx3)] admin:uppercase">{label}</label>
       <Popover
         open={open}
         onOpenChange={(o) => {
@@ -163,12 +165,14 @@ export function FilterMultiSelect({
               size="sm"
               className={cn(
                 "h-9 justify-between gap-2 px-3 font-normal",
-                selectedValues.size === 0 && "text-slate-500",
+                // Pilule `.dd` de la maquette (40 px, fond de contrôle).
+                "admin:h-10 admin:rounded-full admin:border-transparent admin:bg-[var(--jv-ctl)] admin:pr-3 admin:pl-4 admin:text-[14.5px] admin:font-medium admin:text-[var(--jv-ctl-tx)] admin:shadow-[inset_0_0_0_1px_var(--jv-ctl-bd)] admin:hover:bg-[var(--jv-ctl)] admin:hover:shadow-[inset_0_0_0_1px_var(--jv-ol-bd)]",
+                selectedValues.size === 0 && "text-slate-500 admin:text-[var(--jv-tx2)]",
                 width,
               )}
             >
               <span className="truncate">{triggerLabel}</span>
-              <ChevronDownIcon className="size-3.5 shrink-0 opacity-60" />
+              <ChevronDownIcon className="size-3.5 shrink-0 opacity-60 admin:size-4" />
             </Button>
           }
         />
@@ -180,27 +184,27 @@ export function FilterMultiSelect({
           // Le plafond est BORNÉ PAR L'ÉCRAN : à 420 px fixes sur un téléphone
           // de 375 px, la liste débordait hors du viewport et les noms de
           // campagne repartaient sous le bord droit.
-          className="w-max min-w-[220px] max-w-[min(420px,calc(100vw-2rem))] p-1"
+          className="w-max min-w-[220px] max-w-[min(420px,calc(100vw-2rem))] p-1 admin:rounded-[18px] admin:p-1.5"
           align="start"
         >
           {searchable && (
             <div className="relative px-1 pb-1.5">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-[60%] text-slate-400" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-[60%] text-slate-400 admin:left-4 admin:text-[var(--jv-tx3)]" />
               <input
                 type="search"
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder={tr("rechercher")}
                 aria-label={tr("rechercherDans", { label })}
-                className="h-8 w-full rounded-md border border-slate-200 bg-white pr-2 pl-7 text-sm outline-none placeholder:text-slate-400 focus:border-slate-300"
+                className="h-8 w-full rounded-md border border-slate-200 bg-white pr-2 pl-7 text-sm outline-none placeholder:text-slate-400 focus:border-slate-300 admin:h-9 admin:rounded-full admin:border-transparent admin:bg-[var(--jv-ctl)] admin:pl-8 admin:shadow-[inset_0_0_0_1px_var(--jv-ctl-bd)] admin:placeholder:text-[var(--jv-tx3)] admin:focus:shadow-[inset_0_0_0_1px_var(--jv-ol-bd)]"
               />
             </div>
           )}
-          <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-1.5">
+          <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-1.5 admin:border-[var(--jv-line)] admin:px-2.5 admin:pt-1 admin:pb-2">
             <button
               type="button"
               onClick={allSelected ? deselectAll : selectAll}
-              className="text-xs font-medium text-slate-600 hover:text-slate-900"
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 admin:text-[13px] admin:font-semibold admin:text-[var(--jv-v-tx)] admin:hover:text-[var(--jv-v-tx)]"
             >
               {allSelected ? tr("toutDeselectionner") : tr("toutSelectionner")}
             </button>
@@ -236,7 +240,7 @@ export function FilterMultiSelect({
               return (
                 <li key={o.value}>
                   {heading !== undefined && (
-                    <div className="px-2 pt-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    <div className="px-2 pt-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-400 admin:px-2.5 admin:pt-2.5 admin:text-xs admin:tracking-[.07em] admin:text-[var(--jv-tx3)]">
                       {heading}
                     </div>
                   )}
@@ -247,14 +251,15 @@ export function FilterMultiSelect({
                     onClick={() => toggle(o.value)}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
+                      "admin:min-h-9 admin:gap-2.5 admin:rounded-xl admin:px-2.5 admin:text-[14px]",
                       checked
-                        ? "bg-slate-100 text-slate-900"
-                        : "text-slate-700 hover:bg-slate-50",
+                        ? "bg-slate-100 text-slate-900 admin:bg-[var(--jv-row-hov)] admin:text-[var(--jv-tx)]"
+                        : "text-slate-700 hover:bg-slate-50 admin:text-[var(--jv-tx2)] admin:hover:bg-[var(--jv-row-hov)] admin:hover:text-[var(--jv-tx)]",
                     )}
                   >
                     <span
                       className={cn(
-                        "flex size-4 shrink-0 items-center justify-center rounded border border-slate-300",
+                        "flex size-4 shrink-0 items-center justify-center rounded border border-slate-300 admin:rounded-[5px] admin:border-[var(--jv-ol-bd)]",
                         checked && "border-primary bg-primary text-primary-foreground",
                       )}
                     >

@@ -1102,5 +1102,12 @@
     "voirMoins": "Collapse",
     "apercuMessage": "The message that will be emailed:",
     "apercuFiche": "What will be written in the playbook entry:"
+  },
+  "AdminSearch": {
+    "placeholder": "Search",
+    "pages": "Pages",
+    "createurs": "Creators",
+    "aucun": "No results",
+    "chargement": "Loading…"
   }
 }

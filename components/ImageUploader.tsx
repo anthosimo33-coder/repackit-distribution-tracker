@@ -101,7 +101,7 @@ export function ImageUploader({
   if (value && imageUrl) {
     return (
       <div className="space-y-2">
-        <div className="relative overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+        <div className="relative overflow-hidden rounded-[18px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={imageUrl}
@@ -130,7 +130,7 @@ export function ImageUploader({
             size="sm"
             disabled={disabled || uploading}
             onClick={handleRemove}
-            className="text-rose-600 hover:text-rose-700"
+            className="text-[var(--jv-neg)] hover:text-[var(--jv-neg)]"
           >
             <XIcon className="size-4" />
             {tr("supprimer")}
@@ -157,26 +157,26 @@ export function ImageUploader({
       onDragLeave={() => setDragOver(false)}
       onDrop={handleDrop}
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed p-6 text-center transition-colors",
+        "flex flex-col items-center justify-center gap-2 rounded-[18px] border-2 border-dashed p-6 text-center transition-colors",
         dragOver
-          ? "border-slate-900 bg-slate-50"
-          : "border-slate-300 bg-white hover:border-slate-400",
+          ? "border-[var(--jv-tx)] bg-[var(--jv-sub)]"
+          : "border-[var(--jv-ol-bd)] bg-[var(--jv-ctl)] hover:border-[var(--jv-tx3)]",
         (disabled || uploading) && "cursor-not-allowed opacity-60",
       )}
     >
       {uploading ? (
         <>
-          <Loader2Icon className="size-6 animate-spin text-slate-400" />
-          <p className="text-sm text-slate-500">{tr("uploadEnCours")}</p>
+          <Loader2Icon className="size-6 animate-spin text-[var(--jv-tx3)]" />
+          <p className="text-sm text-[var(--jv-tx2)]">{tr("uploadEnCours")}</p>
         </>
       ) : (
         <>
-          <UploadIcon className="size-6 text-slate-400" />
+          <UploadIcon className="size-6 text-[var(--jv-tx3)]" />
           <div>
-            <p className="text-sm font-medium text-slate-700">
+            <p className="text-sm font-medium text-[var(--jv-tx)]">
               {tr("glisseUneImageIci")}
             </p>
-            <p className="text-xs text-slate-500">{tr("jpgPngOuWebp5")}</p>
+            <p className="text-xs text-[var(--jv-tx2)]">{tr("jpgPngOuWebp5")}</p>
           </div>
           <Button
             type="button"

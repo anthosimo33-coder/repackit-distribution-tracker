@@ -6,9 +6,8 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { MenuIcon } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
 import { NouveauModal } from "@/components/nouveau/NouveauModal";
-import { AccentStyle } from "@/components/project/AccentStyle";
+import { useAdminThemeController } from "./ThemeToggle";
 import {
   useProject,
   useProjectPath,
@@ -21,7 +20,8 @@ const VALID_FORMATS = ["carousel", "short", "screenrecorder"] as const;
 
 /**
  * Layout root sidebar + main slot. Logique :
- *  - Desktop (≥ lg) : sidebar fixe à gauche, largeur 240/64 selon collapsed.
+ *  - Desktop (≥ lg) : sidebar en carte flottante à gauche, 248/76 px selon
+ *                     collapsed ; le contenu défile seul à côté.
  *  - Mobile  (< lg) : sidebar masquée, header sticky avec hamburger qui ouvre
  *                     un Sheet drawer left contenant la même Sidebar.
  *
@@ -79,41 +79,31 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
     setMobileOpen(false);
   }
 
-  // P10 branding — accent par projet : on injecte projects.accentColor dans
-  // --primary/--ring (et leurs variantes sidebar) sur le wrapper du shell.
-  // Tout `bg-primary` / `text-primary` / `ring-ring` sous cet arbre (sidebar
-  // ET main) suit l'accent du projet ; #FF5200 (défaut globals.css) sinon.
-  const accent = project.accentColor || "#FF5200";
-  const accentVars = {
-    "--primary": accent,
-    "--ring": accent,
-    "--sidebar-primary": accent,
-    "--sidebar-ring": accent,
-  } as React.CSSProperties;
+  // Thème noir/blanc de l'app interne posé sur <html> (cf lib/admin-theme.ts).
+  // L'accent par projet (projects.accentColor) ne colore plus l'admin : la
+  // refonte a une seule couleur, le violet Jarvia. Il reste celui du portail
+  // créateur et de la page de connexion du projet.
+  useAdminThemeController();
 
   return (
-    <div
-      className="flex h-screen flex-col lg:flex-row"
-      style={accentVars}
-    >
-      <AccentStyle accent={accent} />
+    <div className="flex h-screen flex-col lg:flex-row">
       {/* Header mobile : visible uniquement < lg */}
-      <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:hidden">
+      <header className="jv-mobile-bar sticky top-0 z-40 flex h-14 shrink-0 items-center gap-3 px-3 lg:hidden">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger
             render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
+              <button
+                type="button"
+                className="jv-side-ib"
                 aria-label={t("action.openMenu")}
               >
-                <MenuIcon className="size-4" />
-              </Button>
+                <MenuIcon className="size-[18px]" strokeWidth={1.8} />
+              </button>
             }
           />
           <SheetContent
             side="left"
-            className="w-60 p-0"
+            className="w-[280px] p-0"
             showCloseButton={false}
           >
             <Sidebar
@@ -124,17 +114,17 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             />
           </SheetContent>
         </Sheet>
-        <span className="truncate text-sm font-semibold text-slate-900">
+        <span className="truncate text-[15px] font-semibold">
           {project.name}
         </span>
       </header>
 
-      {/* Sidebar desktop : visible uniquement ≥ lg */}
-      <div className="hidden shrink-0 lg:block">
+      {/* Sidebar desktop : carte flottante, visible uniquement ≥ lg */}
+      <div className="hidden shrink-0 py-4 pl-4 lg:block">
         <Sidebar isCollapsed={isCollapsed} onToggle={handleToggle} />
       </div>
 
-      <main className="flex-1 overflow-auto">{children}</main>
+      <main className="min-w-0 flex-1 overflow-auto">{children}</main>
 
       <Suspense fallback={null}>
         <NouveauModalController />

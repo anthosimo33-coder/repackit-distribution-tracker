@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { BarChart3Icon } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import { getMediaType } from "@/lib/media-type";
 import { passesWarmupMode } from "@/lib/warmup-mode";
@@ -49,45 +49,45 @@ export function CompteStatsGrid({
   }, [publications]);
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard label={tr("publications")} value={formatNumber(stats.total, loc)} />
-
-      <Card>
-        <CardContent className="p-4">
-          <div className="space-y-1">
-            {FORMAT_ORDER.map((key) => (
-              <div
-                key={key}
-                className="flex items-center justify-between gap-2 text-sm"
-              >
-                <span className="text-slate-500">
-                  {fmt.plural(key)}
-                </span>
-                <span className="font-semibold tabular-nums text-slate-900">
-                  {stats.byFormat[key]}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 text-xs text-slate-500">{tr("detailParFormat")}</div>
-        </CardContent>
-      </Card>
-
-      <StatCard label={tr("vuesTotales")} value={formatNumber(stats.vues, loc)} />
-      <StatCard label={tr("likesTotaux")} value={formatNumber(stats.likes, loc)} />
-    </div>
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">
+          <BarChart3Icon className="i" aria-hidden />
+          {tr("publications")}
+        </h2>
+      </div>
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+        <span className="big">{formatNumber(stats.total, loc)}</span>
+        <ul className="flex w-full max-w-[320px] flex-col gap-1.5 pb-1.5">
+          {FORMAT_ORDER.map((key) => (
+            <li
+              key={key}
+              className="flex items-center justify-between gap-2 text-[14.5px]"
+            >
+              <span className="text-[var(--jv-tx2)]">{fmt.plural(key)}</span>
+              <span className="font-semibold tabular-nums">
+                {stats.byFormat[key]}
+              </span>
+            </li>
+          ))}
+          <li className="text-[13.5px] text-[var(--jv-tx3)]">
+            {tr("detailParFormat")}
+          </li>
+        </ul>
+      </div>
+      <div className="tiles jv-createurs-t2">
+        <StatCard label={tr("vuesTotales")} value={formatNumber(stats.vues, loc)} />
+        <StatCard label={tr("likesTotaux")} value={formatNumber(stats.likes, loc)} />
+      </div>
+    </section>
   );
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="text-2xl font-bold tabular-nums text-slate-900">
-          {value}
-        </div>
-        <div className="mt-1 text-xs text-slate-500">{label}</div>
-      </CardContent>
-    </Card>
+    <div className="tile">
+      <span className="tl">{label}</span>
+      <span className="tv">{value}</span>
+    </div>
   );
 }

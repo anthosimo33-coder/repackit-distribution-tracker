@@ -60,18 +60,18 @@ export function ShareLinksSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md" data-testid="share-links-sheet">
-        <SheetHeader className="border-b border-slate-100 p-4">
+        <SheetHeader className="border-b border-[color:var(--jv-line)] p-4">
           <SheetTitle>{t("title")}</SheetTitle>
           <SheetDescription>{t("description")}</SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto">
           {shares === undefined ? null : shares.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <LinkIcon className="mx-auto size-6 text-slate-300" aria-hidden />
-              <p className="mt-3 text-sm text-slate-500">{t("empty")}</p>
+              <LinkIcon className="mx-auto size-6 text-[color:var(--jv-tx3)]" aria-hidden />
+              <p className="mt-3 text-sm text-[color:var(--jv-tx3)]">{t("empty")}</p>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-[color:var(--jv-line)]">
               {shares.map((s) => {
                 const url = `${origin}/s/${s.token}`;
                 const status = s.status;
@@ -79,8 +79,8 @@ export function ShareLinksSheet({
                   <li key={s._id} className="space-y-2 px-4 py-3" data-testid="share-link-row">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-900">{s.name}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="truncate text-sm font-medium text-[color:var(--jv-tx)]">{s.name}</p>
+                        <p className="text-xs text-[color:var(--jv-tx3)]">
                           {[
                             s.audience === "creator"
                               ? t("audienceCreator", { name: s.creatorName ?? "—" })
@@ -92,16 +92,16 @@ export function ShareLinksSheet({
                       <span
                         className={cn(
                           "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                          status === "active" && "bg-emerald-50 text-emerald-700",
+                          status === "active" && "bg-[color:var(--jv-pos-bg)] text-[color:var(--jv-pos)]",
                           (status === "expired" || status === "unavailable") &&
-                            "bg-slate-100 text-slate-500",
-                          status === "revoked" && "bg-red-50 text-red-700",
+                            "bg-[color:var(--jv-sub)] text-[color:var(--jv-tx3)]",
+                          status === "revoked" && "bg-[color:var(--jv-neg-bg)] text-[color:var(--jv-neg)]",
                         )}
                       >
                         {t(`status.${status}`)}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[color:var(--jv-tx3)]">
                       {s.openCount === 0
                         ? t("neverOpened")
                         : t("opens", {
@@ -119,7 +119,7 @@ export function ShareLinksSheet({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[color:var(--jv-tx2)] hover:bg-[color:var(--jv-sub)]"
                         >
                           <ExternalLinkIcon className="size-3.5" aria-hidden />
                           {t("open")}

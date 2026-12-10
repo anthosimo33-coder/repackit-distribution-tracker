@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { FunctionReturnType } from "convex/server";
-import { ArrowLeftRightIcon, Loader2Icon } from "lucide-react";
+import { AlertTriangleIcon, ArrowLeftRightIcon, Loader2Icon } from "lucide-react";
 import {
   useProjectMutation,
   useProjectQuery,
@@ -31,9 +31,13 @@ import {
 } from "@/components/ui/sheet";
 import { useConvexError } from "@/lib/use-convex-error";
 import { isCurrencyCode } from "@/lib/currency";
+import { cn } from "@/lib/utils";
 
 type FxData = NonNullable<FunctionReturnType<typeof api.fxRates.getFxRates>>;
 type FxRow = FxData["rows"][number];
+
+/** Pilule de 34 px des lignes de la maquette, pour les boutons shadcn. */
+const BTN_LIGNE = "h-[34px] rounded-full px-4 text-[13.5px] font-semibold";
 
 /**
  * TAUX DE CHANGE DU PROJET — ouvert depuis l'écran des barèmes.
@@ -53,21 +57,27 @@ export function FxRatesButton() {
     <Sheet>
       <SheetTrigger
         render={
-          <Button variant="outline" data-testid="fx-rates-button">
-            <ArrowLeftRightIcon className="mr-2 size-4" />
+          <button type="button" className="jv-reglages-hb" data-testid="fx-rates-button">
+            <ArrowLeftRightIcon aria-hidden />
             {tr("button")}
-          </Button>
+          </button>
         }
       />
+      {/* La feuille s'ouvre dans <body>, hors du conteneur `.jv` de la page :
+          elle le porte elle-même pour les classes de la maquette. */}
       <SheetContent
         side="right"
-        className="w-full gap-0 p-0 data-[side=right]:sm:max-w-lg"
+        className="jv w-full gap-0 p-0 text-[15px] data-[side=right]:sm:max-w-lg"
       >
-        <SheetHeader className="border-b border-slate-100 p-4">
-          <SheetTitle>{tr("title")}</SheetTitle>
-          <SheetDescription>{tr("description")}</SheetDescription>
+        <SheetHeader className="gap-2 border-b border-[var(--jv-line)] px-[26px] pt-[26px] pb-[22px]">
+          <SheetTitle className="text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]">
+            {tr("title")}
+          </SheetTitle>
+          <SheetDescription className="text-[14.5px] leading-relaxed text-[var(--jv-tx2)]">
+            {tr("description")}
+          </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto px-[26px] py-[22px]">
           <FxRatesCard />
         </div>
       </SheetContent>
@@ -92,7 +102,7 @@ function FxRatesCard() {
   const [added, setAdded] = useState<string[]>([]);
   const [newCode, setNewCode] = useState("");
 
-  if (data === undefined) return <Skeleton className="h-48 w-full" />;
+  if (data === undefined) return <Skeleton className="h-48 w-full rounded-[18px]" />;
   if (data === null) return null;
 
   const target = data.target ?? chosen ?? data.candidates[0] ?? null;
@@ -139,59 +149,70 @@ function FxRatesCard() {
     isCurrencyCode(code) && code !== target && !rows.some((r) => r.currency === code);
 
   return (
-    <div className="space-y-4" data-testid="fx-rates">
-      <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
-        {tr("payUnaffected")}
-      </p>
+    <div className="flex flex-col gap-[18px]" data-testid="fx-rates">
+      <p className="jv-reglages-note v">{tr("payUnaffected")}</p>
 
       {data.source === "revenue" && (
-        <p className="text-sm text-slate-700" data-testid="fx-target">
+        <p className="text-[15px] font-medium" data-testid="fx-target">
           {tr("targetRevenue", { target: T })}
         </p>
       )}
       {data.source === "pay" && (
-        <p className="text-sm text-slate-700" data-testid="fx-target">
+        <p className="text-[15px] font-medium" data-testid="fx-target">
           {tr("targetPay", { target: T })}
         </p>
       )}
       {data.target === null && (
-        <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
-          <p>
-            {tr("targetUnknown", {
-              currencies: data.candidates.map((c) => c.toUpperCase()).join(", "),
-            })}
-          </p>
-          <Select
-            value={target ?? ""}
-            onValueChange={(v) => v && setChosen(String(v))}
-            items={data.candidates.map((c) => ({ value: c, label: c.toUpperCase() }))}
-          >
-            <SelectTrigger className="h-8 w-40 bg-white" aria-label={tr("targetPick")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="start">
-              {data.candidates.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c.toUpperCase()}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="jv-reglages-note">
+          <AlertTriangleIcon aria-hidden />
+          <div className="flex min-w-0 flex-col gap-2.5">
+            <p>
+              {tr("targetUnknown", {
+                currencies: data.candidates.map((c) => c.toUpperCase()).join(", "),
+              })}
+            </p>
+            <Select
+              value={target ?? ""}
+              onValueChange={(v) => v && setChosen(String(v))}
+              items={data.candidates.map((c) => ({ value: c, label: c.toUpperCase() }))}
+            >
+              <SelectTrigger
+                className="h-10 w-40 rounded-full pl-4 text-[14.5px] data-[size=default]:h-10"
+                aria-label={tr("targetPick")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start">
+                {data.candidates.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c.toUpperCase()}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       )}
       {target !== null && targetRate !== null && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-relaxed text-rose-900">
-          <p>{tr("targetHasRate", { target: T })}</p>
-          <Button size="sm" variant="outline" onClick={() => void write(target, null)}>
-            {tr("remove")}
-          </Button>
+        <div className="jv-reglages-note r">
+          <AlertTriangleIcon aria-hidden />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2.5">
+            <p>{tr("targetHasRate", { target: T })}</p>
+            <button
+              type="button"
+              className="sp jv-reglages-i"
+              onClick={() => void write(target, null)}
+            >
+              {tr("remove")}
+            </button>
+          </div>
         </div>
       )}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-500">{tr("empty", { target: T })}</p>
+        <p className="jv-reglages-hint">{tr("empty", { target: T })}</p>
       ) : (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+        <ul className="jv-reglages-lines flex flex-col">
           {rows.map((r) => (
             <FxRateRow
               key={r.currency}
@@ -204,9 +225,9 @@ function FxRatesCard() {
         </ul>
       )}
 
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1 space-y-1">
-          <label htmlFor="fx-new-currency" className="text-xs font-medium text-slate-600">
+      <div className="jv-reglages-sub flex items-end gap-2.5">
+        <div className="jv-reglages-field flex-1">
+          <label htmlFor="fx-new-currency" className="text-[14px] font-medium">
             {tr("addLabel")}
           </label>
           <Input
@@ -215,10 +236,12 @@ function FxRatesCard() {
             maxLength={3}
             placeholder={tr("addPlaceholder")}
             onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+            className="h-10 px-4 text-[15px] md:text-[14.5px]"
           />
         </div>
-        <Button
-          variant="outline"
+        <button
+          type="button"
+          className="sp jv-reglages-i h-10"
           disabled={!codeValid}
           onClick={() => {
             setAdded((a) => [...a, code]);
@@ -226,7 +249,7 @@ function FxRatesCard() {
           }}
         >
           {tr("add")}
-        </Button>
+        </button>
       </div>
     </div>
   );
@@ -269,12 +292,12 @@ function FxRateRow({
   ].filter((x): x is string => x !== null);
 
   return (
-    <li className="space-y-1.5 px-3 py-3" data-testid={`fx-row-${row.currency}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-700">1 {C} =</span>
+    <li className="flex flex-col gap-2 py-3.5" data-testid={`fx-row-${row.currency}`}>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="text-[15px] font-medium">1 {C} =</span>
         <Input
           inputMode="decimal"
-          className="h-8 w-32"
+          className="h-10 w-32 px-4 text-[15px] tabular-nums md:text-[14.5px]"
           aria-label={tr("rateOf", { currency: C, target })}
           aria-invalid={invalid}
           placeholder={tr("noRate")}
@@ -282,18 +305,18 @@ function FxRateRow({
           disabled={disabled || busy}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <span className="text-sm text-slate-700">{target}</span>
+        <span className="text-[15px] font-medium">{target}</span>
         <div className="ml-auto flex gap-2">
           {dirty && parsed !== null && (
-            <Button size="sm" disabled={busy} onClick={() => void run(parsed)}>
+            <Button className={BTN_LIGNE} disabled={busy} onClick={() => void run(parsed)}>
               {busy && <Loader2Icon className="mr-1 size-3 animate-spin" />}
               {tr("save")}
             </Button>
           )}
           {row.rate !== null && !dirty && (
             <Button
-              size="sm"
-              variant="ghost"
+              variant="outline"
+              className={BTN_LIGNE}
               disabled={busy || disabled || row.removable === false}
               title={
                 row.removalBlockedBy !== null
@@ -307,23 +330,27 @@ function FxRateRow({
           )}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13.5px] text-[var(--jv-tx2)]">
         {parsed !== null ? (
           <span>{tr("inverse", { target, inverse: fmt(1 / parsed), currency: C })}</span>
         ) : (
-          <span className={row.pricingCount > 0 || row.collected ? "text-amber-700" : undefined}>
+          <span
+            className={cn(
+              (row.pricingCount > 0 || row.collected) && "text-[var(--jv-warn)]",
+            )}
+          >
             {tr("missing")}
           </span>
         )}
         {tags.map((t) => (
-          <span key={t} className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
+          <span key={t} className="tg jv-reglages-tg0 jv-reglages-tgs">
             {t}
           </span>
         ))}
       </div>
-      {invalid && <p className="text-xs text-rose-600">{tr("invalid")}</p>}
+      {invalid && <p className="text-[13.5px] text-[var(--jv-neg)]">{tr("invalid")}</p>}
       {row.rate !== null && !dirty && row.removalBlockedBy !== null && (
-        <p className="text-xs text-slate-400">
+        <p className="text-[13.5px] text-[var(--jv-tx3)]">
           {tr(`blocked.${row.removalBlockedBy}`, { currency: C, target })}
         </p>
       )}

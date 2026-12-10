@@ -90,16 +90,16 @@ export function WarmupSettingsCard() {
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+    <div className="space-y-4 rounded-[20px] bg-[var(--jv-sub)] p-5 ring-1 ring-inset ring-[var(--jv-sub-bd)]">
       <div className="flex items-start gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--jv-ctl)] text-[var(--jv-tx2)]">
           <TimerIcon className="size-4" />
         </span>
         <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-sm font-semibold text-[var(--jv-tx)]">
             {tr("dureeDeWarmupParPlateforme")}
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--jv-tx2)]">
             {tr("leNombreDeChecksA")}{" "}<strong>{tr("laisseVide")}</strong>{" "}{tr("unePlateformeQueCeProjet")}
           </p>
         </div>
@@ -122,7 +122,7 @@ export function WarmupSettingsCard() {
                   setDraft({ ...current, [key]: e.target.value })
                 }
               />
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--jv-tx3)]">
                 {raw.trim() === ""
                   ? tr("nonDefiniJoursAppliques", { value: settings.effective[key] })
                   : tr("jours", { value: raw.trim() })}
@@ -132,7 +132,7 @@ export function WarmupSettingsCard() {
         })}
       </div>
 
-      <p className="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-900">
+      <p className="rounded-[14px] bg-[var(--jv-warn-bg)] px-3 py-2 text-xs text-[var(--jv-warn)]">
         {tr("ceReglageNeChange")}{" "}<strong>{tr("queLesChauffesAVenir")}</strong>{tr("lesComptesDejaEnWarmup")}
       </p>
 

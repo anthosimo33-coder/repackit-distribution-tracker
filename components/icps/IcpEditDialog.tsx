@@ -171,7 +171,7 @@ function IcpEditDialogForm({
           value={nom}
           onChange={(e) => setNom(e.target.value)}
         />
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[var(--jv-tx2)]">
           {tr("caracteres", { count: trimmed.length, MAX_NAME_LENGTH: MAX_NAME_LENGTH })}
         </p>
       </div>
@@ -200,8 +200,8 @@ function IcpEditDialogForm({
               className={cn(
                 "relative flex aspect-square items-center justify-center rounded-md border-2 transition-all",
                 color === c.key
-                  ? "border-slate-900 ring-2 ring-slate-300"
-                  : "border-transparent hover:border-slate-300",
+                  ? "border-[var(--jv-tx)] ring-2 ring-[var(--jv-ctl-bd)]"
+                  : "border-transparent hover:border-[var(--jv-ctl-bd)]",
               )}
             >
               <span className={cn("size-6 rounded-full", c.dotClass)} />

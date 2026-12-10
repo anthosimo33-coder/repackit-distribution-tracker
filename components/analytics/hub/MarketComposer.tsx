@@ -5,7 +5,6 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation } from "@/components/project/use-project-convex";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isoCountryLabel } from "@/lib/country-name";
 import { countryFlag } from "@/lib/countries";
@@ -16,6 +15,7 @@ import {
   type MarcheCompose,
 } from "@/lib/market-groups";
 import type { MarketGroup } from "@/convex/marketGroups";
+import { classeDrapeau } from "./marketVerdictUi";
 
 /**
  * COMPOSER UN MARCHÉ — « Serbie + Croatie », lus comme un seul.
@@ -116,32 +116,22 @@ export function MarketComposer({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <div className="jv-analytics-pays-comp">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-slate-900">Marchés</p>
-          <p className="text-xs text-slate-500">
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-[15px] font-semibold">Marchés</p>
+          <p className="text-[14px] text-[var(--jv-tx2)]">
             Un marché composé additionne le coût et le revenu de ses pays, et se
             lit comme un seul.
           </p>
         </div>
-        <div
-          role="group"
-          aria-label="Maille de lecture"
-          className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5"
-        >
+        <div role="group" aria-label="Maille de lecture" className="seg jv-analytics-seg">
           {(["pays", "marche"] as const).map((m) => (
             <button
               key={m}
               type="button"
               aria-pressed={maille === m}
               onClick={() => onMaille(m)}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs transition-colors",
-                maille === m
-                  ? "bg-white font-medium text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700",
-              )}
             >
               {m === "pays" ? "Par pays" : "Par marché"}
             </button>
@@ -149,22 +139,17 @@ export function MarketComposer({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="chips">
         {groups.map((g) => (
           <button
             key={g._id as string}
             type="button"
             aria-pressed={edite === (g._id as string)}
             onClick={() => ouvrir(g._id as string)}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors",
-              edite === (g._id as string)
-                ? "border-slate-900 bg-slate-100 text-slate-900"
-                : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300",
-            )}
+            className={cn("fc", edite === (g._id as string) && "on")}
           >
-            {g.name}
-            <span className="font-mono text-[10px] text-slate-400">
+            <b>{g.name}</b>
+            <span className="text-[12px] tracking-wide opacity-75">
               {g.countries.join(" + ")}
             </span>
           </button>
@@ -173,24 +158,24 @@ export function MarketComposer({
           type="button"
           aria-pressed={edite === ""}
           onClick={() => ouvrir("")}
-          className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs text-slate-600 transition-colors hover:border-slate-400"
+          className={cn("fc jv-analytics-pays-add", edite === "" && "on")}
         >
-          <PlusIcon className="size-3" />
+          <PlusIcon className="size-3.5" />
           Composer un marché
         </button>
       </div>
 
       {edite !== null ? (
-        <div className="space-y-3 border-t border-slate-200 pt-3">
+        <div className="flex flex-col gap-3 border-t border-[var(--jv-line)] pt-4">
           <Input
             value={nom}
             maxLength={NOM_MAX}
             onChange={(e) => setNom(e.target.value)}
             placeholder="Nom du marché (par exemple : Balkans)"
             aria-label="Nom du marché"
-            className="h-8 max-w-xs text-sm"
+            className="h-10 max-w-xs rounded-full px-4 text-[14px]"
           />
-          <div className="flex flex-wrap gap-1.5">
+          <div className="chips">
             {countries.map((code) => {
               const pris = choisis.includes(code);
               // Un pays déjà dans un AUTRE marché ne se propose pas : le refus
@@ -198,6 +183,7 @@ export function MarketComposer({
               const ailleurs = existants.find(
                 (m) => m.id !== edite && m.pays.includes(code),
               );
+              const dessin = classeDrapeau(code);
               return (
                 <button
                   key={code}
@@ -213,44 +199,59 @@ export function MarketComposer({
                     )
                   }
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
-                    pris
-                      ? "border-slate-900 bg-slate-100 text-slate-900"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300",
+                    "fc",
+                    pris && "on",
                     ailleurs ? "cursor-not-allowed opacity-40" : "",
                   )}
                 >
-                  <span aria-hidden="true">{countryFlag(code)}</span>
+                  {dessin ? (
+                    <span className={dessin} aria-hidden="true" />
+                  ) : (
+                    <span className="jv-analytics-pays-emo" aria-hidden="true">
+                      {countryFlag(code)}
+                    </span>
+                  )}
                   {isoCountryLabel(code)}
                 </button>
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              className="sp go disabled:cursor-not-allowed disabled:opacity-50"
               onClick={enregistrer}
               disabled={refus !== null || occupe}
               data-testid="marche-enregistrer"
             >
               {edite === "" ? "Composer" : "Enregistrer"}
-            </Button>
+            </button>
             {edite !== "" ? (
-              <Button
-                size="sm"
-                variant="outline"
+              <button
+                type="button"
+                className="sp disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={defaire}
                 disabled={occupe}
                 data-testid="marche-defaire"
               >
                 Défaire
-              </Button>
+              </button>
             ) : null}
-            <Button size="sm" variant="ghost" onClick={fermer} disabled={occupe}>
-              <XIcon className="mr-1 size-3" />
+            <button
+              type="button"
+              className="sp inline-flex items-center gap-1.5 bg-transparent shadow-none disabled:opacity-50"
+              onClick={fermer}
+              disabled={occupe}
+            >
+              <XIcon className="size-3.5" />
               Annuler
-            </Button>
-            <span className="text-xs text-slate-500">
+            </button>
+            <span
+              className={cn(
+                "text-[13.5px]",
+                erreurServeur ? "neg" : "text-[var(--jv-tx2)]",
+              )}
+            >
               {erreurServeur ?? refus?.message ?? `${choisis.length} pays choisis`}
             </span>
           </div>

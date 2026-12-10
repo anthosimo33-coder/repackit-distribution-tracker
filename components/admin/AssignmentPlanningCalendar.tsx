@@ -16,7 +16,6 @@ import {
   subMonths,
 } from "date-fns";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -106,15 +105,15 @@ export function AssignmentPlanningCalendar({
   return (
     <div className="min-w-0 space-y-3">
       {/* Pool des vidéos à placer + progression */}
-      <div className="rounded-md border border-slate-200 bg-slate-50/60 p-2.5">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-600">
+      <div className="rounded-[18px] bg-[var(--jv-sub)] p-3 shadow-[inset_0_0_0_1px_var(--jv-sub-bd)]">
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="text-[13px] font-medium text-[var(--jv-tx2)]">
             {tr("videosAPlacer")}
           </span>
           <span
             className={cn(
-              "text-xs font-medium",
-              placedCount === count ? "text-primary" : "text-slate-500",
+              "text-[13px] font-semibold tabular-nums",
+              placedCount === count ? "text-[var(--jv-pos)]" : "text-[var(--jv-tx3)]",
             )}
             data-testid="plan-progress"
           >
@@ -122,7 +121,7 @@ export function AssignmentPlanningCalendar({
           </span>
         </div>
         {unplaced.length === 0 ? (
-          <p className="py-1 text-xs text-slate-400">
+          <p className="py-1 text-[13px] text-[var(--jv-tx3)]">
             {tr("toutesLesVideosSontPlacees")}
           </p>
         ) : (
@@ -143,10 +142,10 @@ export function AssignmentPlanningCalendar({
                 aria-label={tr("videoAPlacer", { value: slot + 1 })}
                 aria-pressed={selectedSlot === slot}
                 className={cn(
-                  "cursor-grab rounded-full border px-2.5 py-1 text-xs font-medium transition-colors active:cursor-grabbing",
+                  "h-8 cursor-grab rounded-full px-3 text-[13px] font-semibold transition-colors active:cursor-grabbing",
                   selectedSlot === slot
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10",
+                    ? "bg-[var(--jv-sel-bg)] text-[var(--jv-sel-tx)] shadow-[var(--jv-sel-sh)]"
+                    : "bg-[var(--jv-v-bg)] text-[var(--jv-v-tx)] hover:brightness-95",
                 )}
               >
                 {tr("video", { value: slot + 1 })}
@@ -155,7 +154,7 @@ export function AssignmentPlanningCalendar({
           </div>
         )}
         {selectedSlot !== null && (
-          <p className="mt-1.5 text-[11px] text-primary">
+          <p className="mt-2 text-[12.5px] font-medium text-[var(--jv-v-tx)]">
             {tr("cliqueUnJourPourPlacer", { value: selectedSlot + 1 })}
           </p>
         )}
@@ -163,37 +162,35 @@ export function AssignmentPlanningCalendar({
 
       {/* Calendrier mensuel */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold capitalize text-slate-900">
+        <h3 className="text-[17px] font-semibold tracking-[-0.01em] capitalize text-[var(--jv-tx)]">
           {/* i18n-exempt: « MMMM yyyy » est un MASQUE date-fns, pas du texte — la langue du rendu vient de la locale passée à format(), jamais de cette chaîne. */}
           {format(currentMonth, "MMMM yyyy", { locale: dateFnsLocale(loc) })}
         </h3>
-        <div className="flex items-center gap-1">
-          <Button
+        <div className="flex items-center gap-1.5">
+          <button
             type="button"
-            variant="ghost"
-            size="icon-sm"
+            className="ib sm"
             aria-label={tr("moisPrecedent")}
             onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
           >
             <ChevronLeftIcon className="size-4" />
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            variant="ghost"
-            size="icon-sm"
+            className="ib sm"
             aria-label={tr("moisSuivant")}
             onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
           >
             <ChevronRightIcon className="size-4" />
-          </Button>
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-px">
+      <div className="grid grid-cols-7 gap-1">
         {WEEKDAY_KEYS.map((w) => (
           <div
             key={w}
-            className="pb-1 text-center text-[11px] font-medium text-slate-400"
+            className="pb-1 text-center text-[11px] font-medium tracking-[.07em] text-[var(--jv-tx3)] uppercase"
           >
             {twd(w)}
           </div>
@@ -223,18 +220,18 @@ export function AssignmentPlanningCalendar({
               // i18n-exempt: « EEEE d MMMM yyyy » est un MASQUE date-fns, pas du texte
               aria-label={format(day, "EEEE d MMMM yyyy", { locale: dateFnsLocale(loc) })}
               className={cn(
-                "min-h-16 rounded-md border p-1 transition-colors sm:min-h-20",
-                inMonth ? "bg-white" : "bg-slate-50/50",
-                today ? "border-slate-300" : "border-slate-100",
-                isDragOver && "border-primary ring-1 ring-primary",
-                clickable && "cursor-pointer hover:border-primary/50",
+                "min-h-16 rounded-[14px] p-1 transition-colors sm:min-h-20",
+                inMonth ? "bg-[var(--jv-sub)]" : "bg-transparent",
+                isDragOver && "ring-2 ring-[var(--jv-v-tx)]",
+                clickable && "cursor-pointer hover:bg-[var(--jv-row-hov)]",
               )}
             >
               <div
                 className={cn(
-                  "mb-1 text-right text-xs",
-                  inMonth ? "text-slate-500" : "text-slate-300",
-                  today && "font-bold text-slate-900",
+                  "mb-1 ml-auto grid h-5 min-w-5 w-fit place-items-center rounded-full px-1 text-[11.5px] font-medium tabular-nums",
+                  inMonth ? "text-[var(--jv-tx2)]" : "text-[var(--jv-tx3)] opacity-60",
+                  // Aujourd'hui : pastille pleine, comme le jour sélectionné de la maquette.
+                  today && "bg-[var(--jv-sel-bg)] font-semibold text-[var(--jv-sel-tx)] opacity-100",
                 )}
               >
                 {format(day, "d")}
@@ -248,7 +245,7 @@ export function AssignmentPlanningCalendar({
                       e.dataTransfer.setData(DND_MIME, String(slot));
                       e.dataTransfer.effectAllowed = "move";
                     }}
-                    className="inline-flex cursor-grab items-center gap-0.5 rounded bg-primary px-1 py-0.5 text-[10px] font-medium leading-none text-primary-foreground active:cursor-grabbing"
+                    className="inline-flex cursor-grab items-center gap-0.5 rounded-full bg-[var(--jv-v-bg)] py-0.5 pr-0.5 pl-1.5 text-[10.5px] font-semibold leading-none text-[var(--jv-v-tx)] active:cursor-grabbing"
                   >
                     V{slot + 1}
                     <button
@@ -259,7 +256,7 @@ export function AssignmentPlanningCalendar({
                       }}
                       disabled={disabled}
                       aria-label={tr("retirerLaVideo", { value: slot + 1 })}
-                      className="grid size-3 place-items-center rounded-full hover:bg-white/25"
+                      className="grid size-3.5 place-items-center rounded-full hover:bg-[var(--jv-row-hov)]"
                     >
                       <XIcon className="size-2.5" />
                     </button>

@@ -8,10 +8,9 @@ import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { InfoHint } from "@/components/scripts/InfoHint";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import { JUGEABLE_THRESHOLD } from "@/lib/scriptStats";
@@ -36,6 +35,8 @@ import {
   FlameIcon,
   MinusIcon,
   RepeatIcon,
+  ScaleIcon,
+  ListOrderedIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -109,48 +110,43 @@ export default function ScriptAnalyticsPage() {
     windowDays === undefined ? "" : tDay("dayOffset", { days: windowDays });
 
   return (
-    <div className="space-y-6">
-      <Link
-        href={projectPath(`/scripts/${campaignId}`)}
-        prefetch={false}
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeftIcon className="size-4" />
-        {tr("retourALaCampagne")}
-      </Link>
-
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            {tr("analytics")}{campaign ? ` — ${campaign.name}` : ""}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {tr("performanceParVariableDeScript", { JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
-          </p>
-        </div>
-        <WindowSelector value={window} onChange={setWindow} />
-      </header>
+    <div className="main">
+      <AdminPageHeader
+        title={`${tr("analytics")}${campaign ? ` — ${campaign.name}` : ""}`}
+        subtitle={
+          <Link
+            href={projectPath(`/scripts/${campaignId}`)}
+            prefetch={false}
+            className="jv-scripts-back"
+          >
+            <ArrowLeftIcon />
+            {tr("retourALaCampagne")}
+          </Link>
+        }
+        actions={<WindowSelector value={window} onChange={setWindow} />}
+      />
 
       {loading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
+        <>
+          <Skeleton className="h-64 w-full rounded-[28px]" />
+          <Skeleton className="h-96 w-full rounded-[28px]" />
+        </>
       ) : (
-        <div className="space-y-10">
+        <>
           {/* S4 — l'ACTIONNABLE en haut : verdicts + signaux à valider. */}
           <DecisionsSection decisions={decisions} windowLabel={windowLabel} />
 
           {/* S3 — chiffres bruts, inchangés, sous les décisions. */}
           {combos.length > 0 && (
-            <div className="space-y-8">
-              <div className="border-t border-slate-200 pt-6">
-                <h2 className="text-base font-semibold text-slate-900">
+            <section className="card">
+              <div className="ch">
+                <h2 className="cti">
+                  <ListOrderedIcon className="size-5" aria-hidden />
                   {tr("detailDesChiffres")}
                 </h2>
-                <p className="text-sm text-slate-500">
-                  {tr("medianesBrutesParVariableEt")}
-                </p>
+                <InfoHint
+                  text={`${tr("medianesBrutesParVariableEt")} ${tr("performanceParVariableDeScript", { JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}`}
+                />
               </div>
               {detailKinds(bricks).map((kind) => (
                 <BrickSection
@@ -167,9 +163,9 @@ export default function ScriptAnalyticsPage() {
                 campaignId={campaignId}
                 campaignName={campaign?.name ?? ""}
               />
-            </div>
+            </section>
           )}
-        </div>
+        </>
       )}
     </div>
   );
@@ -186,7 +182,7 @@ function WindowSelector({
   const tDay = useTranslations("admin.common");
   return (
     <div
-      className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+      className="seg jv-scripts-seg"
       role="group"
       aria-label={tr("fenetreDeVues")}
     >
@@ -196,12 +192,6 @@ function WindowSelector({
           type="button"
           onClick={() => onChange(w.key)}
           aria-pressed={value === w.key}
-          className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-            value === w.key
-              ? "bg-white text-slate-900 shadow-sm"
-              : "text-slate-500 hover:text-slate-900",
-          )}
         >
           {tDay("dayOffset", { days: w.days })}
         </button>
@@ -242,32 +232,27 @@ function VerdictBadge({ verdict }: { verdict: BrickDecision["verdict"] }) {
   switch (verdict) {
     case "a_pousser":
       return (
-        <Badge className="shrink-0 gap-1 bg-emerald-600 text-white hover:bg-emerald-600">
-          <TrendingUpIcon className="size-3" />{tr("aPousser")}
-        </Badge>
+        <span className="tg g">
+          <TrendingUpIcon aria-hidden />
+          {tr("aPousser")}
+        </span>
       );
     case "a_couper":
       return (
-        <Badge className="shrink-0 gap-1 bg-rose-600 text-white hover:bg-rose-600">
-          <TrendingDownIcon className="size-3" />{tr("aCouper")}
-        </Badge>
+        <span className="tg r">
+          <TrendingDownIcon aria-hidden />
+          {tr("aCouper")}
+        </span>
       );
     case "neutre":
       return (
-        <Badge variant="secondary" className="shrink-0 gap-1">
-          <MinusIcon className="size-3" />
+        <span className="tg jv-scripts-tg0">
+          <MinusIcon aria-hidden />
           {tr("neutre")}
-        </Badge>
+        </span>
       );
     default:
-      return (
-        <Badge
-          variant="outline"
-          className="shrink-0 border-amber-300 text-amber-700"
-        >
-          {tr("enTest")}
-        </Badge>
-      );
+      return <span className="tg a">{tr("enTest")}</span>;
   }
 }
 
@@ -314,30 +299,10 @@ function DecisionRow({ d }: { d: BrickDecision }) {
   const decisionHeadline = useDecisionHeadline();
   const actionable = d.verdict === "a_pousser" || d.verdict === "a_couper";
   return (
-    <div
-      className={cn(
-        "flex items-start justify-between gap-3 rounded-lg border p-3",
-        d.verdict === "a_pousser" && "border-emerald-300 bg-emerald-50/60",
-        d.verdict === "a_couper" && "border-rose-300 bg-rose-50/60",
-        !actionable && "border-slate-200 bg-white",
-      )}
-    >
-      <div className="flex min-w-0 items-start gap-2">
-        <div className="pt-0.5">
-          <VerdictBadge verdict={d.verdict} />
-        </div>
-        <p
-          className={cn(
-            "min-w-0 text-sm",
-            actionable ? "font-medium text-slate-900" : "text-slate-600",
-          )}
-        >
-          {decisionHeadline(d)}
-        </p>
-      </div>
-      <span className="shrink-0 pt-0.5 tabular-nums text-sm font-semibold text-slate-900">
-        {formatNumber(d.viewsMedian, loc)}
-      </span>
+    <div className={cn("jv-scripts-dec", actionable && "act")}>
+      <VerdictBadge verdict={d.verdict} />
+      <p>{decisionHeadline(d)}</p>
+      <b className="tabular-nums">{formatNumber(d.viewsMedian, loc)}</b>
     </div>
   );
 }
@@ -351,13 +316,13 @@ function DimensionBlock({ dimension }: { dimension: Dimension }) {
       (b.viewsMedian ?? -1) - (a.viewsMedian ?? -1),
   );
   return (
-    <div className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+    <div className="flex flex-col gap-1">
+      <h3 className="jv-scripts-cap">
         {DIMENSION_LABEL_KEY[dimension.kind]
           ? tKind(DIMENSION_LABEL_KEY[dimension.kind] as "hook")
           : dimension.kind}
       </h3>
-      <div className="space-y-2">
+      <div className="jv-scripts-lines">
         {sorted.map((d) => (
           <DecisionRow key={d.key} d={d} />
         ))}
@@ -377,16 +342,13 @@ function CollectState({
   const tr = useTranslations("admin.scripts.CollectState");
   if (decisions.totalPosts === 0) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center">
-          <p className="text-sm font-medium text-slate-900">
-            {tr("aucunePublicationDeScriptMesuree", { windowLabel: windowLabel })}
-          </p>
-          <p className="mt-1 text-sm text-slate-500">
-            {tr("essaieUneAutreFenetreOu")}
-          </p>
-        </CardContent>
-      </Card>
+      <div className="jv-scripts-empty">
+        <ScaleIcon />
+        <p>
+          <b>{tr("aucunePublicationDeScriptMesuree", { windowLabel: windowLabel })}</b>
+        </p>
+        <p className="max-w-md">{tr("essaieUneAutreFenetreOu")}</p>
+      </div>
     );
   }
 
@@ -399,21 +361,20 @@ function CollectState({
   }
 
   return (
-    <Card>
-      <CardContent className="py-12 text-center">
-        <p className="text-sm font-medium text-slate-900">
-          {tr("encoreEnCollecteDeDonnees")}
-        </p>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-          {tr("lesRecommandationsApparaitrontDesQu", { JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
-        </p>
-        {lead && lead.postCount > 0 && (
-          <p className="mt-3 text-xs text-slate-400">
-            {tr("briqueLaPlusAvancee", { label: lead.label, postCount: lead.postCount, JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="jv-scripts-empty">
+      <ScaleIcon />
+      <p>
+        <b>{tr("encoreEnCollecteDeDonnees")}</b>
+      </p>
+      <p className="max-w-md">
+        {tr("lesRecommandationsApparaitrontDesQu", { JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
+      </p>
+      {lead && lead.postCount > 0 && (
+        <span className="tg jv-scripts-tg0">
+          {tr("briqueLaPlusAvancee", { label: lead.label, postCount: lead.postCount, JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -421,37 +382,28 @@ function StrongSignalsBlock({ signals }: { signals: StrongSignal[] }) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.scripts.StrongSignalsBlock");
   return (
-    <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
-      <div className="flex items-center gap-2">
-        <FlameIcon className="size-4 text-amber-600" />
-        <h3 className="text-sm font-semibold text-amber-900">
+    <section className="card">
+      <div className="ch">
+        <h3 className="cti">
+          <FlameIcon className="size-5 text-[var(--jv-warn)]" aria-hidden />
           {tr("signauxFortsAValider")}
         </h3>
+        <InfoHint text={tr("briquesCombosQuiExplosentLa")} />
       </div>
-      <p className="text-xs text-amber-700">
-        {tr("briquesCombosQuiExplosentLa")}
-      </p>
-      <div className="space-y-2 pt-1">
+      <div className="jv-scripts-lines">
         {signals.map((s) => (
-          <div
-            key={s.key}
-            className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white p-3"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-slate-900">
-                {s.label}
-              </p>
-              <p className="text-xs text-slate-500">
+          <div key={s.key} className="jv-scripts-combo">
+            <div className="min-w-0 flex-1">
+              <p>{s.label}</p>
+              <span className="text-[13.5px] text-[var(--jv-tx3)]">
                 {tr("laMedianeDeCampagnePosts", { value: formatNumber(Math.round(s.multipleOfGlobal * 10) / 10, loc), postCount: s.postCount })}
-              </p>
+              </span>
             </div>
-            <span className="shrink-0 tabular-nums text-sm font-semibold text-slate-900">
-              {formatNumber(s.viewsMedian, loc)}
-            </span>
+            <b className="tabular-nums">{formatNumber(s.viewsMedian, loc)}</b>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -464,28 +416,36 @@ function DecisionsSection({
 }) {
   const tr = useTranslations("admin.scripts.DecisionsSection");
   return (
-    <section className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold text-slate-900">{tr("decisions")}</h2>
-        <p className="text-sm text-slate-500">
-          {tr("recommandationsDeBulkTestingA", { windowLabel: windowLabel })}
-        </p>
-      </div>
-
-      {decisions.anyJudgeable ? (
-        <div className="space-y-5">
-          {decisions.dimensions.map((dim) => (
-            <DimensionBlock key={dim.kind} dimension={dim} />
-          ))}
+    <>
+      <section className="card">
+        <div className="ch">
+          <h2 className="cti">
+            <ScaleIcon className="size-5" aria-hidden />
+            {tr("decisions")}
+          </h2>
+          <InfoHint
+            text={tr("recommandationsDeBulkTestingA", { windowLabel: windowLabel })}
+          />
+          <div className="ca">
+            <span className="tg v">{windowLabel}</span>
+          </div>
         </div>
-      ) : (
-        <CollectState decisions={decisions} windowLabel={windowLabel} />
-      )}
+
+        {decisions.anyJudgeable ? (
+          <div className="flex flex-col gap-5">
+            {decisions.dimensions.map((dim) => (
+              <DimensionBlock key={dim.kind} dimension={dim} />
+            ))}
+          </div>
+        ) : (
+          <CollectState decisions={decisions} windowLabel={windowLabel} />
+        )}
+      </section>
 
       {decisions.strongSignals.length > 0 && (
         <StrongSignalsBlock signals={decisions.strongSignals} />
       )}
-    </section>
+    </>
   );
 }
 
@@ -500,18 +460,15 @@ function StatusBadge({
   const tr = useTranslations("admin.scripts.StatusBadge");
   if (status === "jugeable") {
     return (
-      <Badge variant="secondary" className="shrink-0">
+      <span className="tg jv-scripts-tg0">
         {tr("posts", { postCount: postCount })}
-      </Badge>
+      </span>
     );
   }
   return (
-    <Badge
-      variant="outline"
-      className="shrink-0 border-amber-300 text-amber-700"
-    >
+    <span className="tg a">
       {tr("enTest", { postCount: postCount, JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
-    </Badge>
+    </span>
   );
 }
 
@@ -539,41 +496,22 @@ function MetricRow({
       ? Math.max(2, (median / maxMedian) * 100)
       : 0;
   return (
-    <div
-      className={cn(
-        "rounded-lg border p-3",
-        winner
-          ? "border-emerald-300 bg-emerald-50/60"
-          : "border-slate-200 bg-white",
-      )}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {winner && (
-            <TrophyIcon className="size-4 shrink-0 text-emerald-600" />
-          )}
-          <span className="truncate text-sm font-medium text-slate-900">
-            {label}
-          </span>
+    <div className="jv-scripts-met">
+      <div className="h">
+        <p>
+          {winner && <TrophyIcon aria-hidden />}
+          <span>{label}</span>
           {sublabel && (
-            <span className="shrink-0 text-xs text-slate-400">{sublabel}</span>
+            <em className="shrink-0 text-[13px] not-italic text-[var(--jv-tx3)]">
+              {sublabel}
+            </em>
           )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="tabular-nums text-sm font-semibold text-slate-900">
-            {formatNumber(median, loc)}
-          </span>
-          <StatusBadge status={status} postCount={postCount} />
-        </div>
+        </p>
+        <b className="tabular-nums">{formatNumber(median, loc)}</b>
+        <StatusBadge status={status} postCount={postCount} />
       </div>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-        <div
-          className={cn(
-            "h-full rounded-full",
-            winner ? "bg-emerald-500" : "bg-slate-300",
-          )}
-          style={{ width: `${pct}%` }}
-        />
+      <div className="jv-scripts-bar">
+        <i className={cn(winner && "hi")} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -615,20 +553,18 @@ function BrickSection({
   const maxMedian = Math.max(0, ...bricks.map((b) => b.viewsMedian ?? 0));
 
   return (
-    <section className="space-y-2">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+    <div className="flex flex-col gap-2">
+      <h3 className="jv-scripts-cap">
         {KIND_LABEL_KEY[kind] ? tKind(KIND_LABEL_KEY[kind] as "hook") : kind}
-      </h2>
+      </h3>
       {bricks.length === 0 ? (
-        <Card>
-          <CardContent className="py-6 text-center text-sm text-slate-400">
-            {tr("aucuneBriqueActive")}
-          </CardContent>
-        </Card>
+        <p className="jv-scripts-sub text-center text-[14px] text-[var(--jv-tx3)]">
+          {tr("aucuneBriqueActive")}
+        </p>
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           {bricks.map((b, i) => (
-            <div key={b.brickId} className="space-y-1.5">
+            <div key={b.brickId} className="flex flex-col gap-1.5">
               <MetricRow
                 label={b.label}
                 median={b.viewsMedian}
@@ -648,7 +584,7 @@ function BrickSection({
           ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -699,32 +635,30 @@ function BrickDrilldown({
   // pourquoi sa médiane est absente à cette fenêtre) → pas de dépli, note claire.
   if (postCount === 0) {
     return (
-      <p className="pl-1 text-xs text-slate-400">
+      <p className="pl-4 text-[13px] text-[var(--jv-tx3)]">
         {tr("aucunPostMesureA", { windowLabel: windowLabel })}
       </p>
     );
   }
 
   return (
-    <div className="pl-1">
+    <div className="flex flex-col pl-4">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1 py-0.5 text-xs font-medium text-slate-500 hover:text-slate-900"
+        className="jv-scripts-more"
       >
-        <ChevronDownIcon
-          className={cn("size-3.5 transition-transform", open && "rotate-180")}
-        />
+        <ChevronDownIcon aria-hidden />
         {open
           ? tr("masquerLesPosts")
           : tr("voirLesPostMesureA", { postCount: postCount, windowLabel: windowLabel })}
       </button>
       {open &&
         (posts === undefined ? (
-          <Skeleton className="mt-2 h-40 w-full" />
+          <Skeleton className="mt-2 h-40 w-full rounded-[18px]" />
         ) : posts.length === 0 ? (
-          <p className="mt-2 pl-1 text-xs text-slate-400">
+          <p className="mt-2 text-[13px] text-[var(--jv-tx3)]">
             {tr("aucunPostMesureA", { windowLabel: windowLabel })}
           </p>
         ) : (
@@ -781,59 +715,47 @@ function ComboSection({
   })();
 
   return (
-    <section className="space-y-2">
-      <Button
-        variant="ghost"
-        className="h-auto px-0 py-1"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-      >
-        <ChevronDownIcon
-          className={cn("mr-1 size-4 transition-transform", open && "rotate-180")}
-        />
-        <span className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+    <div className="flex flex-col gap-2 border-t border-[var(--jv-line)] pt-4">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="jv-scripts-more jv-scripts-cap !text-[12px]"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+        >
+          <ChevronDownIcon aria-hidden />
           {tr("combosComplets", { count: combos.length })}
-        </span>
-      </Button>
+        </button>
+        <InfoHint
+          text={tr("laPlupartDesCombosPrecis", { JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
+        />
+      </div>
       {open && (
-        <div className="space-y-2">
-          <p className="text-xs text-slate-400">
-            {tr("laPlupartDesCombosPrecis", { JUGEABLE_THRESHOLD: JUGEABLE_THRESHOLD })}
-          </p>
+        <div className="jv-scripts-lines">
           {top.map((c) => (
-            <div
-              key={c.comboKey}
-              className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-900">
-                  {c.hookLabel} · {c.fluxLabel} · {c.ctaLabel}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="tabular-nums text-sm font-semibold text-slate-900">
-                  {formatNumber(c.viewsMedian, loc)}
+            <div key={c.comboKey} className="jv-scripts-combo">
+              <p>
+                {c.hookLabel} · {c.fluxLabel} · {c.ctaLabel}
+              </p>
+              <b className="tabular-nums">{formatNumber(c.viewsMedian, loc)}</b>
+              {c.signal ? (
+                <span className="tg g inline-flex items-center gap-1">
+                  <SparklesIcon className="size-3" aria-hidden />
+                  {tr("signal")}
                 </span>
-                {c.signal ? (
-                  <Badge className="shrink-0 gap-1 bg-emerald-600">
-                    <SparklesIcon className="size-3" />
-                    {tr("signal")}
-                  </Badge>
-                ) : (
-                  <StatusBadge status={c.status} postCount={c.postCount} />
-                )}
-                {parseComboKey(c.comboKey) && (
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className="shrink-0 gap-1"
-                    onClick={() => setReplayCombo(c)}
-                  >
-                    <RepeatIcon className="size-3" />
-                    {tr("rejouer")}
-                  </Button>
-                )}
-              </div>
+              ) : (
+                <StatusBadge status={c.status} postCount={c.postCount} />
+              )}
+              {parseComboKey(c.comboKey) && (
+                <button
+                  type="button"
+                  className="sp jv-scripts-i"
+                  onClick={() => setReplayCombo(c)}
+                >
+                  <RepeatIcon />
+                  {tr("rejouer")}
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -849,6 +771,6 @@ function ComboSection({
           replaySource={replaySource}
         />
       )}
-    </section>
+    </div>
   );
 }

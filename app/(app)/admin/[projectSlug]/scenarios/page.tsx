@@ -6,14 +6,13 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ClapperboardIcon, FileUpIcon, Loader2Icon, MessageCircleHeartIcon, PlusIcon } from "lucide-react";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { usePermissions } from "@/components/project/use-permissions";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +25,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConvexError } from "@/lib/use-convex-error";
-import { cn } from "@/lib/utils";
 import { codeValide, lireBible, type ErreurBible } from "@/convex/scenarioBible";
 import modele from "@/convex/scenarioModele.json";
 import { BibleErreurs } from "@/components/scenarios/BibleErreurs";
@@ -77,104 +75,114 @@ export default function ScenariosPage() {
   }, [scenarios]);
   const themes = useMemo(() => parTheme.map(([t]) => t).filter(Boolean), [parTheme]);
 
-  if (chargement) return <Skeleton className="h-96 w-full" />;
+  if (chargement) return <Skeleton className="h-96 w-full rounded-[28px]" />;
   if (!has("scripts.manage")) {
     return (
-      <Card>
-        <CardContent className="py-16 text-center text-sm text-slate-500">{tr("accesRefuse")}</CardContent>
-      </Card>
+      <div className="main">
+        <AdminPageHeader className="jv-contenu-top" title={tr("titre")} />
+        <section className="card">
+          <p className="jv-contenu-empty">{tr("accesRefuse")}</p>
+        </section>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-            <MessageCircleHeartIcon className="size-5" />
-          </span>
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{tr("titre")}</h1>
-            <p className="text-sm text-slate-500">{tr("sousTitre")}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={projectPath("/scenarios/tournage")}
-            prefetch={false}
-            className={cn(buttonVariants({ variant: "outline" }))}
-            data-testid="scenarios-tournage"
-          >
-            <ClapperboardIcon className="mr-2 size-4" />
-            {tr("tournage")}
-          </Link>
-          <Button variant="outline" onClick={() => fichier.current?.click()}>
-            <FileUpIcon className="mr-2 size-4" />
-            {tr("importer")}
-          </Button>
-          <input
-            ref={fichier}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            data-testid="scenario-import-input"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) setCreation({ mode: "import", texte: await f.text(), nom: f.name });
-            }}
-          />
-          <Button onClick={() => setCreation({ mode: "nouveau" })}>
-            <PlusIcon className="mr-2 size-4" />
-            {tr("nouveau")}
-          </Button>
-        </div>
-      </header>
+    <div className="main">
+      <AdminPageHeader className="jv-contenu-top"
+        title={tr("titre")}
+        subtitle={<span className="jv-contenu-st">{tr("sousTitre")}</span>}
+        actions={
+          <>
+            <Link
+              href={projectPath("/scenarios/tournage")}
+              prefetch={false}
+              className="dd jv-contenu-b"
+              data-testid="scenarios-tournage"
+            >
+              <ClapperboardIcon className="size-[18px]" aria-hidden />
+              {tr("tournage")}
+            </Link>
+            <button type="button" className="dd jv-contenu-b" onClick={() => fichier.current?.click()}>
+              <FileUpIcon className="size-[18px]" aria-hidden />
+              {tr("importer")}
+            </button>
+            <input
+              ref={fichier}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              data-testid="scenario-import-input"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) setCreation({ mode: "import", texte: await f.text(), nom: f.name });
+              }}
+            />
+            <button
+              type="button"
+              className="wp pp jv-contenu-b jv-contenu-h"
+              onClick={() => setCreation({ mode: "nouveau" })}
+            >
+              <PlusIcon className="size-[18px]" aria-hidden />
+              {tr("nouveau")}
+            </button>
+          </>
+        }
+      />
 
       {scenarios === undefined ? (
-        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-64 w-full rounded-[28px]" />
       ) : scenarios.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-500">{tr("aucun")}</CardContent>
-        </Card>
+        <section className="card">
+          <div className="jv-contenu-empty">
+            <span className="ic">
+              <MessageCircleHeartIcon className="size-6" aria-hidden />
+            </span>
+            <p className="max-w-md">{tr("aucun")}</p>
+          </div>
+        </section>
       ) : (
         parTheme.map(([theme, liste]) => (
-          <section key={theme || "—"} className="space-y-2" data-testid="scenario-theme">
-            <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {theme || tr("sansTheme")}
-              <span className="ml-1.5 font-normal tabular-nums text-slate-400">{liste.length}</span>
-            </h2>
-            <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
-              {liste.map((s) => (
-                <Link
-                  key={s._id}
-                  href={projectPath(`/scenarios/${s._id}`)}
-                  prefetch={false}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50"
-                  data-testid="scenario-row"
-                >
-                  <span className="min-w-14 shrink-0 font-mono text-sm font-semibold text-slate-900">{s.code}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{s.titre}</span>
-                  <Badge variant="outline" className="hidden text-[10px] text-slate-500 sm:inline-flex">
-                    {typeLabel(s.type)}
-                  </Badge>
-                  {perf && (
-                    <span
-                      className="hidden w-36 shrink-0 text-right text-xs tabular-nums text-slate-500 md:inline"
-                      data-testid="scenario-perf"
-                    >
-                      {perfParId.get(s._id)
-                        ? tr("perf", {
-                            posts: perfParId.get(s._id)!.posts,
-                            vues: formatNumber(arrondi(perfParId.get(s._id)!.vuesMediane), loc),
-                          })
-                        : tr("perfAucune")}
+          // Un thème = une carte : son nom en titre, le nombre de scénarios à côté.
+          <section key={theme || "—"} className="card" data-testid="scenario-theme">
+            <div className="ch">
+              <h2 className="cti">{theme || tr("sansTheme")}</h2>
+              <span className="gp m-0">{liste.length}</span>
+            </div>
+            <div className="jv-contenu-rows">
+              {liste.map((s) => {
+                const p = perfParId.get(s._id);
+                return (
+                  <Link
+                    key={s._id}
+                    href={projectPath(`/scenarios/${s._id}`)}
+                    prefetch={false}
+                    className="jv-contenu-row"
+                    data-testid="scenario-row"
+                  >
+                    <span className="jv-contenu-code">{s.code}</span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                      <span className="n">{s.titre}</span>
+                      <span className="s">{typeLabel(s.type)}</span>
                     </span>
-                  )}
-                  {perf && perfParId.get(s._id) && <VerdictScenario verdict={perfParId.get(s._id)!.verdict} />}
-                  <StatutScenario statut={s.statut} />
-                </Link>
-              ))}
+                    {perf && (
+                      <span className="m jv-contenu-hide-sm w-44 shrink-0 text-right" data-testid="scenario-perf">
+                        {p
+                          ? tr("perf", {
+                              posts: p.posts,
+                              vues: formatNumber(arrondi(p.vuesMediane), loc),
+                            })
+                          : tr("perfAucune")}
+                      </span>
+                    )}
+                    {perf && p && <VerdictScenario verdict={p.verdict} />}
+                    <span className="flex w-[84px] shrink-0 justify-end">
+                      <StatutScenario statut={s.statut} />
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         ))
@@ -253,7 +261,7 @@ function CreationDialog({
                 placeholder={tr("codeExemple")}
                 aria-invalid={code.length > 0 && !codeValide(code.trim())}
               />
-              <p className="text-xs text-slate-400">{tr("codeAide")}</p>
+              <p className="text-[13px] leading-snug text-[var(--jv-tx3)]">{tr("codeAide")}</p>
             </div>
           )}
           <div className="space-y-1.5">
@@ -270,7 +278,7 @@ function CreationDialog({
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <p className="text-xs text-slate-400">{tr("themeAide")}</p>
+            <p className="text-[13px] leading-snug text-[var(--jv-tx3)]">{tr("themeAide")}</p>
           </div>
           {creation?.mode === "import" && <BibleErreurs erreurs={erreurs} />}
         </div>

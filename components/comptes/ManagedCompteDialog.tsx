@@ -124,7 +124,7 @@ export function ManagedCompteDialog({
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {tr("leEstAjouteAutomatiquementSi")}
             </p>
           </div>

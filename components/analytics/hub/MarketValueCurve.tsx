@@ -1,11 +1,17 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format-rate";
 import { curveScale, marchesTraces } from "@/lib/market-plot";
 import type { MarketDerived } from "@/lib/market-aggregate";
 
-/** Teintes de série — lisibles côte à côte, et distinctes en niveaux de gris. */
-const TEINTES = ["#6d28d9", "#0d7a6f", "#c01048", "#a8620a", "#2563eb"];
+/**
+ * Teintes de série — lisibles côte à côte, et distinctes en niveaux de gris.
+ * Refonte : le violet de la maquette d'abord, puis des teintes sourdes de la
+ * même famille que les avatars (jamais vert/rouge : une série n'est pas un
+ * verdict). Le gris du texte (`--jv-tx2`) ferme la liste.
+ */
+const TEINTES = ["#9D7FE8", "#5FA8C9", "#C98FB4", "#C9A46A", "var(--jv-tx2)"];
 
 /**
  * LA VALEUR D'UN CLIENT, JOUR APRÈS JOUR — et ce qu'il a coûté.
@@ -38,9 +44,9 @@ export function MarketValueCurve({
 
   if (traces.length === 0) {
     return (
-      <p className="px-1 py-8 text-center text-xs text-slate-400">
-        Aucun marché n&apos;a encore assez de clients mûrs pour tracer une courbe.
-      </p>
+      <div className="jv-analytics-empty sm">
+        <p>Aucun marché n&apos;a encore assez de clients mûrs pour tracer une courbe.</p>
+      </div>
     );
   }
 
@@ -51,10 +57,10 @@ export function MarketValueCurve({
   const py = (f: number) => H - f * H;
 
   return (
-    <div className="grid gap-4 md:grid-cols-[1fr_11rem]">
+    <div className="grid gap-6 md:grid-cols-[1fr_13rem]">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="aspect-[3/1] w-full overflow-visible"
+        className="jv-analytics-pays-vc aspect-[3/1] w-full overflow-visible"
         role="img"
         aria-label="Valeur cumulée par client acquis, de 0 à 90 jours, face au coût d'acquisition"
       >
@@ -65,7 +71,7 @@ export function MarketValueCurve({
               y1={py(echelle.y(t))}
               x2={px(echelle.x(echelle.jourMax))}
               y2={py(echelle.y(t))}
-              stroke="#e2e8f0"
+              style={{ stroke: "var(--jv-line)" }}
               strokeWidth={0.5}
             />
             <text
@@ -73,7 +79,7 @@ export function MarketValueCurve({
               y={py(echelle.y(t)) + 1.8}
               textAnchor="end"
               fontSize={5}
-              fill="#94a3b8"
+              style={{ fill: "var(--jv-tx3)" }}
             >
               {argent(t)}
             </text>
@@ -86,7 +92,7 @@ export function MarketValueCurve({
             y={py(echelle.y(0)) + 7}
             textAnchor="middle"
             fontSize={5}
-            fill="#94a3b8"
+            style={{ fill: "var(--jv-tx3)" }}
           >
             J+{j}
           </text>
@@ -117,26 +123,26 @@ export function MarketValueCurve({
                   y1={py(echelle.y(m.cac))}
                   x2={px(echelle.x(echelle.jourMax))}
                   y2={py(echelle.y(m.cac))}
-                  stroke={teinte}
+                  style={{ stroke: teinte }}
                   strokeWidth={0.6}
                   strokeDasharray="1.5 1.5"
-                  opacity={0.65}
+                  opacity={0.7}
                 />
               ) : null}
               <path
                 d={d}
                 fill="none"
-                stroke={teinte}
+                style={{ stroke: teinte }}
                 strokeWidth={selection === m.key ? 1.8 : 1.1}
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
-              <circle cx={dernier.x} cy={dernier.y} r={1.6} fill={teinte} />
+              <circle cx={dernier.x} cy={dernier.y} r={1.8} style={{ fill: teinte }} />
             </g>
           );
         })}
       </svg>
-      <ul className="space-y-1.5 text-xs">
+      <ul className="flex flex-col gap-1 text-[14px]">
         {traces.map((m, i) => {
           const fin = [...m.value].reverse().find((p) => p.value !== null);
           return (
@@ -145,15 +151,18 @@ export function MarketValueCurve({
                 type="button"
                 onClick={() => onSelect(m.key)}
                 aria-pressed={selection === m.key}
-                className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left transition-colors hover:bg-slate-50"
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--jv-row-hov)]",
+                  selection === m.key && "bg-[var(--jv-sub)]",
+                )}
               >
                 <span
                   aria-hidden="true"
-                  className="h-0.5 w-3.5 shrink-0 rounded"
+                  className="h-[3px] w-4 shrink-0 rounded-full"
                   style={{ background: TEINTES[i % TEINTES.length] }}
                 />
-                <span className="truncate text-slate-700">{m.label}</span>
-                <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-slate-500">
+                <span className="truncate">{m.label}</span>
+                <span className="ml-auto shrink-0 text-[13px] tabular-nums text-[var(--jv-tx2)]">
                   {fin?.value !== undefined && fin.value !== null
                     ? argent(fin.value)
                     : "—"}
@@ -162,7 +171,7 @@ export function MarketValueCurve({
             </li>
           );
         })}
-        <li className="border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-400">
+        <li className="jv-analytics-foot mt-2 border-t border-[var(--jv-line)] px-2.5 pt-3 text-[12.5px]">
           Le pointillé de chaque marché est son coût d&apos;acquisition : la
           courbe le franchit le jour du remboursement. Un pointillé ABSENT sort du
           cadre, c&apos;est-à-dire que ce marché coûte bien plus qu&apos;il ne

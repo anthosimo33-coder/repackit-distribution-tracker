@@ -470,7 +470,7 @@ export function NouveauModal({
           else onOpenChange(true);
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="jv jv-scripts-dlg max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{tr("nouvellePublication")}</DialogTitle>
             <DialogDescription className="sr-only">
@@ -556,7 +556,7 @@ export function NouveauModal({
         open={confirmCloseOpen}
         onOpenChange={setConfirmCloseOpen}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="jv jv-scripts-dlg sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{tr("quitterSansEnregistrer")}</DialogTitle>
             <DialogDescription>
@@ -594,21 +594,13 @@ function ProgressBar({
   const total = getStepCount(mediaType);
   const displayedStep = getDisplayedStep(step, mediaType);
   return (
-    <div className="space-y-1.5 pt-1">
-      <div className="flex items-center justify-between text-xs text-slate-500">
-        <span>
-          {tr("etape", { displayedStep: displayedStep, total: total, value: tr(`steps.${STEP_KEYS[step]}`) })}
-        </span>
-      </div>
-      <div className="flex gap-1">
+    <div className="jv-scripts-stepl">
+      <span>
+        {tr("etape", { displayedStep: displayedStep, total: total, value: tr(`steps.${STEP_KEYS[step]}`) })}
+      </span>
+      <div className="jv-scripts-steps" aria-hidden>
         {Array.from({ length: total }, (_, i) => i + 1).map((s) => (
-          <div
-            key={s}
-            className={cn(
-              "h-1 flex-1 rounded-full transition-colors",
-              s <= displayedStep ? "bg-primary" : "bg-slate-200",
-            )}
-          />
+          <i key={s} className={cn(s <= displayedStep && "on")} />
         ))}
       </div>
     </div>

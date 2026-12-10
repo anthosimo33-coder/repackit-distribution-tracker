@@ -14,6 +14,7 @@ import { isoCountryLabel } from "@/lib/country-name";
 import { countryFlag } from "@/lib/countries";
 import { convertedValue, toDisplayAmount, type CurrencyContext } from "@/lib/currency-display";
 import type { MarketDerived } from "@/lib/market-aggregate";
+import { classeDrapeau } from "./marketVerdictUi";
 
 /** Un ratio en français — « 1,71 », comme les montants de la même carte. */
 const ratioFr = (n: number, d = 2) =>
@@ -49,21 +50,38 @@ export function MarketDetailSheet({
 
   return (
     <Sheet open={marche !== null} onOpenChange={(o) => !o && onClose()}>
+      {/* `jv` : le panneau est rendu dans <body>, hors du conteneur de l'admin. */}
       <SheetContent
         side="right"
-        className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md"
+        className="jv w-full gap-0 overflow-y-auto bg-[var(--jv-card-solid)] p-0 sm:max-w-md sm:rounded-l-[28px]"
         data-testid="market-detail-sheet"
       >
         {marche === null ? null : (
           <>
-            <SheetHeader className="border-b border-slate-100 p-4">
-              <SheetTitle className="break-words">{marche.label}</SheetTitle>
-              <SheetDescription>
+            <SheetHeader className="gap-2 border-b border-[var(--jv-line)] px-6 pb-5 pt-6">
+              <SheetTitle className="break-words text-[24px] font-semibold tracking-[-0.03em] text-[var(--jv-tx)]">
+                {marche.label}
+              </SheetTitle>
+              <SheetDescription className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14px] text-[var(--jv-tx2)]">
                 {marche.composed
                   ? marche.countries
                       .filter((c): c is string => c !== null)
-                      .map((c) => `${countryFlag(c)} ${isoCountryLabel(c)}`)
-                      .join(" + ")
+                      .map((c, i) => {
+                        const dessin = classeDrapeau(c);
+                        return (
+                          <span key={c} className="inline-flex items-center gap-1.5">
+                            {i > 0 ? <span>+</span> : null}
+                            {dessin ? (
+                              <span className={dessin} aria-hidden="true" />
+                            ) : (
+                              <span className="jv-analytics-pays-emo" aria-hidden="true">
+                                {countryFlag(c)}
+                              </span>
+                            )}
+                            {isoCountryLabel(c)}
+                          </span>
+                        );
+                      })
                   : "Pays seul"}
               </SheetDescription>
             </SheetHeader>
@@ -118,23 +136,27 @@ export function MarketDetailSheet({
             </Section>
 
             <Section titre="Combien restent abonnés">
-              <div className="flex items-end gap-4">
+              <div className="flex items-end gap-3">
                 {marche.survival.map((s) => (
-                  <div key={s.day} className="flex flex-1 flex-col items-center gap-1.5">
-                    <div className="flex h-16 w-full items-end overflow-hidden rounded bg-slate-100">
+                  <div key={s.day} className="flex flex-1 flex-col items-center gap-2">
+                    {/* Barre de la maquette : la pilule violette dans sa piste. */}
+                    <div className="flex h-24 w-full items-end overflow-hidden rounded-[14px] bg-[var(--jv-pg-track)]">
                       <div
-                        className="w-full rounded bg-slate-700"
-                        style={{ height: `${Math.max(3, (s.rate ?? 0) * 100).toFixed(0)}%` }}
+                        className="bar hi w-full"
+                        style={{
+                          height: `${Math.max(3, (s.rate ?? 0) * 100).toFixed(0)}%`,
+                          minHeight: 0,
+                        }}
                       />
                     </div>
-                    <span className="font-mono text-xs tabular-nums text-slate-700">
+                    <span className="text-[14px] font-semibold tabular-nums">
                       {s.rate === null ? "—" : pctFromFraction(s.rate)}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">J+{s.day}</span>
+                    <span className="text-[12px] text-[var(--jv-tx3)]">J+{s.day}</span>
                   </div>
                 ))}
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+              <p className="jv-analytics-foot mt-3 text-[12.5px]">
                 Une résiliation ne compte que le jour où l&apos;accès s&apos;arrête
                 vraiment, pas le jour où elle est demandée.
               </p>
@@ -142,26 +164,23 @@ export function MarketDetailSheet({
 
             <Section titre="Ce qu'ils achètent">
               {marche.plans.length === 0 ? (
-                <p className="text-xs text-slate-400">
+                <p className="text-[13.5px] text-[var(--jv-tx3)]">
                   Aucun paiement encaissé sur ce marché.
                 </p>
               ) : (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2.5">
                   {marche.plans.map((p) => (
                     <div
                       key={p.planId}
-                      className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2"
+                      className="grid grid-cols-[5rem_1fr_3rem] items-center gap-3 text-[13.5px]"
                     >
-                      <span className="font-mono text-[11px] text-slate-600">
+                      <span className="tabular-nums text-[var(--jv-tx2)]">
                         {argent(p.price)}
                       </span>
-                      <span className="h-2 overflow-hidden rounded bg-slate-100">
-                        <span
-                          className="block h-full rounded bg-slate-700"
-                          style={{ width: `${(p.share * 100).toFixed(0)}%` }}
-                        />
+                      <span className="jv-analytics-hbar">
+                        <i style={{ width: `${(p.share * 100).toFixed(0)}%` }} />
                       </span>
-                      <span className="text-right font-mono text-[11px] text-slate-500">
+                      <span className="text-right tabular-nums text-[var(--jv-tx2)]">
                         {pctFromFraction(p.share)}
                       </span>
                     </div>
@@ -184,7 +203,7 @@ export function MarketDetailSheet({
                   ],
                 ]}
               />
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+              <p className="jv-analytics-foot mt-3 text-[12.5px]">
                 Visiteurs et conversion viennent du pays de <strong>connexion</strong> ;
                 tout le reste de ce panneau, du pays de <strong>facturation</strong>.
                 Deux populations, jamais divisées l&apos;une par l&apos;autre.
@@ -207,10 +226,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={dernier ? "p-4" : "border-b border-slate-100 p-4"}>
-      <h3 className="mb-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-        {titre}
-      </h3>
+    <section
+      className={
+        dernier ? "px-6 py-5" : "border-b border-[var(--jv-line)] px-6 py-5"
+      }
+    >
+      <h3 className="jv-analytics-pays-cap mb-3">{titre}</h3>
       {children}
     </section>
   );
@@ -218,11 +239,13 @@ function Section({
 
 function Paires({ items }: { items: [string, string][] }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+    <dl className="tiles c2">
       {items.map(([k, v]) => (
-        <div key={k} className="min-w-0">
-          <dt className="text-[11px] text-slate-500">{k}</dt>
-          <dd className="truncate font-mono text-sm tabular-nums text-slate-900">{v}</dd>
+        <div key={k} className="tile gap-1.5 px-3.5 py-3">
+          <dt className="tl jv-analytics-wrap text-[13px]">{k}</dt>
+          <dd className="truncate text-[18px] font-semibold tracking-[-0.02em] tabular-nums">
+            {v}
+          </dd>
         </div>
       ))}
     </dl>

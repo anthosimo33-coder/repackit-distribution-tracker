@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ExternalLinkIcon, type LucideIcon } from "lucide-react";
 import {
@@ -35,34 +36,37 @@ export function SidebarItem({
   onNavigate,
   external,
 }: SidebarItemProps) {
-  const linkClass = cn(
-    "flex items-center rounded-md text-sm transition-colors",
-    isCollapsed ? "size-10 justify-center" : "h-10 gap-3 px-3",
-    isActive
-      ? "bg-primary/10 font-medium text-primary"
-      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-  );
+  // `.ni` / `.ni.on` : l'entrée de la maquette — pilule pleine (encre en
+  // blanc, blanche en noir) sur la page ouverte (app/admin-jarvia.css).
+  const linkClass = cn("ni", isActive && "on");
+
+  // La page ouverte reste visible dans la barre même quand le menu défile
+  // (Conversations, Notifications… sont sous la ligne de flottaison).
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const box = el?.closest(".jv-side-scroll");
+    if (!isActive || !el || !box) return;
+    const r = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    // Seulement si elle est cachée, et alors au milieu : la barre ne bouge pas
+    // à chaque clic.
+    if (r.top < b.top || r.bottom > b.bottom) {
+      box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+    }
+  }, [isActive]);
 
   const inner = (
     <>
-      <Icon className="size-4 shrink-0" />
-      {!isCollapsed && <span className="flex-1 truncate">{label}</span>}
+      <Icon strokeWidth={1.8} />
+      {!isCollapsed && <span className="lb">{label}</span>}
       {!isCollapsed && badge !== undefined && badge > 0 && (
-        <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-xs tabular-nums text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-          {badge}
-        </span>
+        <span className="ct">{badge}</span>
       )}
-      {!isCollapsed && external && (
-        <ExternalLinkIcon className="size-3.5 shrink-0 text-slate-300" />
-      )}
+      {!isCollapsed && external && <ExternalLinkIcon className="ext" />}
     </>
   );
 
-  // RÉDUIT, le lien n'a plus qu'une icône (aria-hidden) : sans aria-label, son
-  // nom accessible est VIDE — un lecteur d'écran annonce « lien » et rien
-  // d'autre, et `getByRole("link", { name })` ne le trouve plus. Le tooltip ne
-  // compense pas : son contenu n'existe qu'au survol. Déplié, le texte visible
-  // nomme déjà le lien (badge compris) : on ne le masque pas.
   const ariaLabel = isCollapsed ? label : undefined;
 
   const link = external ? (
@@ -78,10 +82,12 @@ export function SidebarItem({
     </a>
   ) : (
     <Link
+      ref={ref}
       href={href}
       className={linkClass}
       onClick={onNavigate}
       aria-label={ariaLabel}
+      aria-current={isActive ? "page" : undefined}
     >
       {inner}
     </Link>

@@ -9,10 +9,6 @@ import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -22,13 +18,13 @@ import {
 } from "@/components/ui/popover";
 import { VerdictBadge, PlatformBadge } from "@/components/VerdictBadge";
 import { FilterSelect } from "@/components/filters/FilterSelect";
-import { cn } from "@/lib/utils";
 import { formatNumber, formatPercent } from "@/lib/format";
 import {
   useSnapshotAge,
   snapshotQueryArgs,
 } from "@/components/snapshot-age-selector/SnapshotAgeContext";
-import { GitBranchIcon } from "lucide-react";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { GitBranchIcon, RotateCcwIcon, SearchIcon, LibraryIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 
@@ -87,80 +83,77 @@ export default function BiblioHooksPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          {tr("bibliothequeHooks")}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {hooks === undefined || totalCount === undefined
+    <div className="main">
+      <AdminPageHeader
+        title={tr("bibliothequeHooks")}
+        subtitle={
+          hooks === undefined || totalCount === undefined
             ? tr("chargement")
             : hooks.length === totalCount
               ? tr("hooks", { count: formatNumber(totalCount, loc) })
-              : tr("surHooks", { count: formatNumber(hooks.length, loc), count2: formatNumber(totalCount, loc) })}
-        </p>
-      </header>
+              : tr("surHooks", { count: formatNumber(hooks.length, loc), count2: formatNumber(totalCount, loc) })
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
-        <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
-          <label
-            htmlFor="hook-search"
-            className="text-xs font-medium text-slate-600"
-          >
-            {tr("recherche")}
+      <section className="card">
+        <div className="jv-scripts-filters">
+          <div className="flex min-w-[220px] flex-1 flex-col gap-[7px]">
+            <label htmlFor="hook-search" className="jv-scripts-cap pl-1 leading-tight">
+              {tr("recherche")}
+            </label>
+            <div className="jv-scripts-srch">
+              <SearchIcon aria-hidden />
+              <input
+                id="hook-search"
+                placeholder={tr("texteDuHook")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+          <FilterSelect
+            label={tr("langue")}
+            value={langue}
+            onChange={setLangue}
+            options={[...LANGUES]}
+            allLabel={tr("toutes")}
+            width="w-[120px]"
+          />
+          <label className="jv-scripts-tog">
+            <Switch
+              id="hide-used"
+              checked={hideUsed}
+              onCheckedChange={setHideUsed}
+            />
+            {tr("masquerPublies")}
           </label>
-          <Input
-            id="hook-search"
-            placeholder={tr("texteDuHook")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <label className="jv-scripts-tog">
+            <Switch
+              id="hide-draft"
+              checked={hideDraft}
+              onCheckedChange={setHideDraft}
+            />
+            {tr("masquerLesAVenir")}
+          </label>
+          <button type="button" className="jv-scripts-hb" onClick={reset}>
+            <RotateCcwIcon />
+            {tr("resetFiltres")}
+          </button>
         </div>
 
-        <FilterSelect
-          label={tr("langue")}
-          value={langue}
-          onChange={setLangue}
-          options={[...LANGUES]}
-          allLabel={tr("toutes")}
-          width="w-[120px]"
-        />
-
-        <label className="flex cursor-pointer items-center gap-2 self-end pb-2">
-          <Switch
-            id="hide-used"
-            checked={hideUsed}
-            onCheckedChange={setHideUsed}
-          />
-          <span className="text-sm text-slate-700">{tr("masquerPublies")}</span>
-        </label>
-
-        <label className="flex cursor-pointer items-center gap-2 self-end pb-2">
-          <Switch
-            id="hide-draft"
-            checked={hideDraft}
-            onCheckedChange={setHideDraft}
-          />
-          <span className="text-sm text-slate-700">{tr("masquerLesAVenir")}</span>
-        </label>
-
-        <Button variant="outline" onClick={reset}>
-          {tr("resetFiltres")}
-        </Button>
-      </div>
-
-      {hooks === undefined ? (
-        <LoadingSkeleton />
-      ) : hooks.length === 0 ? (
-        <EmptyState onReset={reset} />
-      ) : (
-        // P10 — regroupement par mécanique retiré : liste plate des hooks.
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {hooks.map((h) => (
-            <HookCard key={h._id} hook={h} />
-          ))}
-        </div>
-      )}
+        {hooks === undefined ? (
+          <LoadingSkeleton />
+        ) : hooks.length === 0 ? (
+          <EmptyState onReset={reset} />
+        ) : (
+          // P10 — regroupement par mécanique retiré : liste plate des hooks.
+          <div className="jv-scripts-hooks">
+            {hooks.map((h) => (
+              <HookCard key={h._id} hook={h} />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -175,18 +168,14 @@ export default function BiblioHooksPage() {
 function PublishedBadge({ carousels }: { carousels: number }) {
   const tr = useTranslations("admin.library.PublishedBadge");
   return (
-    <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
-      {tr("utiliseFois", { carousels: carousels })}
-    </Badge>
+    <span className="tg g">{tr("utiliseFois", { carousels: carousels })}</span>
   );
 }
 
 function DraftBadge({ carousels }: { carousels: number }) {
   const tr = useTranslations("admin.library.DraftBadge");
   return (
-    <Badge variant="outline" className="text-amber-700">
-      {tr("carrAVenir", { carousels: carousels })}
-    </Badge>
+    <span className="tg a">{tr("carrAVenir", { carousels: carousels })}</span>
   );
 }
 
@@ -201,47 +190,44 @@ function HookCard({ hook }: { hook: HookWithUsage }) {
   const totalDraft = hook.draftCarouselsCount;
 
   return (
-    <Card>
-      <CardContent className="flex items-start justify-between gap-3 p-4">
-        <div className="flex-1 space-y-2">
-          <p className="font-medium text-slate-900">{hook.text}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {/* P10 — mécanique/niveau retirés ; on garde la langue + usage. */}
-            <Badge variant="outline">{hook.langue}</Badge>
-            {used && (
-              <PublishedBadge carousels={hook.publishedCarouselsCount} />
-            )}
-            {totalDraft > 0 && (
-              <DraftBadge carousels={hook.draftCarouselsCount} />
-            )}
-            {hook.variantsCountCarousel > 0 && (
-              <Badge className="border-violet-200 bg-violet-50 text-violet-700">
-                {tr("varianteCarrousel", { variantsCountCarousel: hook.variantsCountCarousel })}
-              </Badge>
-            )}
-          </div>
-          {used && <UsageDetail hook={hook} />}
-          <div className="flex flex-wrap gap-1">
-            {hook.variantsCountCarousel > 0 && (
-              <HookVariantsPopover
-                hookId={hook._id}
-                count={hook.variantsCountCarousel}
-                mediaType="carousel"
-              />
-            )}
-          </div>
-        </div>
-        <Link
-          href={projectPath(
-            `/dashboard?nouveau=open&format=carousel&hookId=${hook._id}`,
+    <article className="jv-scripts-hook">
+      <div>
+        <p>{hook.text}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {/* P10 — mécanique/niveau retirés ; on garde la langue + usage. */}
+          <span className="tg jv-scripts-tg0">{hook.langue}</span>
+          {used && (
+            <PublishedBadge carousels={hook.publishedCarouselsCount} />
           )}
-          prefetch={false}
-          className={cn(buttonVariants({ size: "sm" }), "shrink-0")}
-        >
-          {tr("creerCarrousel")}
-        </Link>
-      </CardContent>
-    </Card>
+          {totalDraft > 0 && (
+            <DraftBadge carousels={hook.draftCarouselsCount} />
+          )}
+          {hook.variantsCountCarousel > 0 && (
+            <span className="tg v">
+              {tr("varianteCarrousel", { variantsCountCarousel: hook.variantsCountCarousel })}
+            </span>
+          )}
+        </div>
+        {used && <UsageDetail hook={hook} />}
+        {hook.variantsCountCarousel > 0 && (
+          <HookVariantsPopover
+            hookId={hook._id}
+            count={hook.variantsCountCarousel}
+            mediaType="carousel"
+          />
+        )}
+      </div>
+      <Link
+        href={projectPath(
+          `/dashboard?nouveau=open&format=carousel&hookId=${hook._id}`,
+        )}
+        prefetch={false}
+        className="sp go jv-scripts-i shrink-0"
+      >
+        <PlusIcon />
+        {tr("creerCarrousel")}
+      </Link>
+    </article>
   );
 }
 
@@ -296,38 +282,29 @@ function HookVariantsPopover({
         ? "Shorts"
         : "carrousel"
   }`;
-  const triggerColorClass = isScreenRecorder
-    ? "text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
-    : isShort
-      ? "text-red-700 hover:bg-red-50 hover:text-red-800"
-      : "text-violet-700 hover:bg-violet-50 hover:text-violet-800";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn("h-7 gap-1.5 px-2 text-xs", triggerColorClass)}
-          >
-            <GitBranchIcon className="size-3.5" />
+          <button type="button" className="jv-scripts-more !text-[var(--jv-v-tx)]">
+            <GitBranchIcon aria-hidden />
             {triggerLabel}
-          </Button>
+          </button>
         }
       />
       <PopoverContent
-        className="max-h-96 w-[420px] max-w-[calc(100vw-2rem)] overflow-y-auto p-1"
+        className="jv max-h-96 w-[420px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[18px] p-1.5"
         align="start"
       >
         {variants === undefined ? (
           <div className="space-y-2 p-2">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-14 w-full" />
+              <Skeleton key={i} className="h-14 w-full rounded-[14px]" />
             ))}
           </div>
         ) : variants.length === 0 ? (
-          <p className="px-3 py-4 text-center text-xs text-slate-500">
+          <p className="px-3 py-4 text-center text-[13.5px] text-[var(--jv-tx3)]">
             {tr("aucuneVariante")}
           </p>
         ) : (
@@ -337,18 +314,18 @@ function HookVariantsPopover({
                 <button
                   type="button"
                   onClick={() => go(v.carouselId)}
-                  className="flex w-full flex-col gap-1 rounded-md px-2 py-1.5 text-left hover:bg-slate-50"
+                  className="flex w-full flex-col gap-1 rounded-[14px] px-3 py-2 text-left hover:bg-[var(--jv-row-hov)]"
                 >
-                  <div className="flex items-center gap-2 text-sm text-slate-900">
+                  <div className="flex items-center gap-2 text-[14px] text-[var(--jv-tx)]">
                     <span className="font-mono">{v.carouselId}</span>
-                    <span className="text-slate-400">·</span>
-                    <span className="font-mono text-xs text-slate-600">
+                    <span className="text-[var(--jv-tx3)]">·</span>
+                    <span className="font-mono text-xs text-[var(--jv-tx2)]">
                       {v.compte}
                     </span>
-                    <span className="text-slate-400">·</span>
+                    <span className="text-[var(--jv-tx3)]">·</span>
                     <PlatformBadge plateforme={v.plateforme} />
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <div className="flex items-center gap-2 text-xs text-[var(--jv-tx2)]">
                     {!isShort && !isScreenRecorder && (
                       <>
                         <VerdictBadge verdict={v.verdict} />
@@ -357,7 +334,7 @@ function HookVariantsPopover({
                             ? "—"
                             : formatPercent(v.saveRate, undefined, loc)}
                         </span>
-                        <span className="text-slate-400">·</span>
+                        <span className="text-[var(--jv-tx3)]">·</span>
                       </>
                     )}
                     <span>{formatShortDate(v.datePubli, loc)}</span>
@@ -387,12 +364,12 @@ function UsageDetail({ hook }: { hook: HookWithUsage }) {
   const extraAccounts = accounts.length - visibleAccounts.length;
 
   return (
-    <div className="space-y-0.5 pt-1 text-xs text-slate-500">
+    <div className="u">
       {accounts.length > 0 && (
         <div>
           <span className="font-mono">{visibleAccounts.join(" · ")}</span>
           {extraAccounts > 0 && (
-            <span className="ml-1 text-slate-400">
+            <span className="ml-1 text-[var(--jv-tx3)]">
               {tr("autre", { extraAccounts: extraAccounts })}
             </span>
           )}
@@ -415,9 +392,9 @@ function formatLongDate(timestamp: number, locale: string): string {
 
 function LoadingSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <div className="jv-scripts-hooks">
       {Array.from({ length: 6 }).map((_, i) => (
-        <Skeleton key={i} className="h-24" />
+        <Skeleton key={i} className="h-28 rounded-[20px]" />
       ))}
     </div>
   );
@@ -426,11 +403,13 @@ function LoadingSkeleton() {
 function EmptyState({ onReset }: { onReset: () => void }) {
   const tr = useTranslations("admin.library.EmptyState");
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-slate-300 bg-white py-16">
-      <p className="text-slate-500">{tr("aucunHookNeCorrespondA")}</p>
-      <Button variant="outline" size="sm" onClick={onReset}>
+    <div className="jv-scripts-empty">
+      <LibraryIcon />
+      <p>{tr("aucunHookNeCorrespondA")}</p>
+      <button type="button" className="jv-scripts-hb" onClick={onReset}>
+        <RotateCcwIcon />
         {tr("resetLesFiltres")}
-      </Button>
+      </button>
     </div>
   );
 }

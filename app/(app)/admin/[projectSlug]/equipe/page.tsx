@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import { ShieldCheckIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import {
   TeamPermissions,
   TeamPermissionsIntro,
 } from "@/components/admin/TeamPermissions";
-import { Card, CardContent } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -24,32 +25,38 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function EquipePage() {
   const me = useQuery(api.projects.getMe, {});
 
-  if (me === undefined) return <Skeleton className="h-96 w-full" />;
+  if (me === undefined) {
+    return (
+      <div className="main">
+        <Skeleton className="h-96 w-full rounded-[28px]" />
+      </div>
+    );
+  }
 
   if (!me.isSuperadmin) {
     return (
-      <Card>
-        <CardContent className="py-16 text-center">
-          <p className="text-sm font-medium text-slate-900">Accès refusé</p>
-          <p className="mt-1 text-sm text-slate-500">
-            La gestion des rôles et des droits est réservée au superadmin.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="main">
+        <section className="card">
+          <div className="jv-reglages-empty py-16">
+            <ShieldCheckIcon aria-hidden />
+            <p className="text-[17px] font-semibold text-[var(--jv-tx)]">
+              Accès refusé
+            </p>
+            <p className="-mt-1.5">
+              La gestion des rôles et des droits est réservée au superadmin.
+            </p>
+          </div>
+        </section>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          Rôles et droits
-        </h1>
-        <p className="text-sm text-slate-500">
-          Qui peut quoi sur ce projet. Les droits se cochent par personne, et
-          prennent effet immédiatement.
-        </p>
-      </header>
+    <div className="main">
+      <AdminPageHeader
+        title="Rôles et droits"
+        subtitle="Qui peut quoi sur ce projet. Les droits se cochent par personne, et prennent effet immédiatement."
+      />
       <TeamPermissionsIntro />
       <TeamPermissions />
     </div>

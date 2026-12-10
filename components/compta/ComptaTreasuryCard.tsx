@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { toast } from "sonner";
 import {
   AlertTriangleIcon,
+  ArrowUpRightIcon,
   CheckCircle2Icon,
   HourglassIcon,
   InfoIcon,
@@ -24,7 +25,6 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +47,7 @@ import {
 import { convexErrorMessage } from "@/lib/convex-error";
 import { cn } from "@/lib/utils";
 import { useComptaFormat, type ComptaFormat } from "./compta-format";
+import { DIALOG_JV, LABEL, ROW_ICON, UNIT } from "./compta-ui";
 
 type Treasury = FunctionReturnType<typeof api.compta.getComptaTreasury>;
 type Account = Treasury["accounts"][number];
@@ -74,9 +75,9 @@ export function ComptaTreasuryCard() {
 
   if (data === undefined) {
     return (
-      <Card className="gap-0 py-0">
-        <Skeleton className="m-5 h-40" />
-      </Card>
+      <article className="card">
+        <Skeleton className="h-56 rounded-[20px]" />
+      </article>
     );
   }
   const whop = data.whop.total ?? 0;
@@ -93,89 +94,105 @@ export function ComptaTreasuryCard() {
   const asideBar = Math.min(setAside, barTotal);
   const dueBar = Math.min(Math.max(due, 0), barTotal - asideBar);
   const reservedBar = asideBar + dueBar;
+  const segments = [
+    { k: "w", w: Math.max(onWhop - Math.max(reservedBar - onAccounts, 0), 0) },
+    { k: "a", w: Math.max(onAccounts - reservedBar, 0) },
+    { k: "s", w: asideBar },
+    { k: "d", w: dueBar },
+  ].filter((x) => x.w > 0);
 
   return (
-    <Card className="gap-0 py-0" data-testid="compta-treasury">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-        <div className="space-y-0.5">
-          <h2 className="text-base font-semibold text-slate-900">{t("title")}</h2>
-          <p className="text-xs text-slate-500">{t("subtitle")}</p>
+    <article className="card" data-testid="compta-treasury">
+      <div className="ch">
+        <h2 className="cti">{t("title")}</h2>
+        <div className="ca">
+          <button
+            type="button"
+            className="sp go jv-argent-c-b jv-argent-c-spi"
+            onClick={() => setReading({ accountId: data.accounts[0]?._id ?? NEW })}
+          >
+            <RefreshCwIcon className="i s" />
+            {t("readBalance")}
+          </button>
         </div>
-        <Button size="sm" onClick={() => setReading({ accountId: data.accounts[0]?._id ?? NEW })}>
-          <RefreshCwIcon className="size-3.5" />
-          {t("readBalance")}
-        </Button>
       </div>
+      <p className="jv-argent-c-sub">{t("subtitle")}</p>
 
-      <div className="grid gap-6 px-5 py-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="space-y-3">
-          <div>
-            <div className="text-xs font-medium text-slate-500">{t("available")}</div>
-            <div className="text-4xl font-semibold tracking-tight tabular-nums text-slate-900" data-testid="compta-treasury-available">
+      <div className="jv-argent-c-two">
+        <div className="jv-argent-c-trel">
+          <div className="kl">
+            <span className="mut jv-argent-c-small">{t("available")}</span>
+            <div className="big m" data-testid="compta-treasury-available">
               {data.available === null ? "—" : f.money(data.available, cur)}
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <span className="mut jv-argent-c-small">
               {data.inCash === null
                 ? t("noRate")
                 : t("inCash", { cash: f.money(data.inCash, cur), aside: f.money(setAside, cur), due: f.money(due, cur) })}
-            </div>
+            </span>
           </div>
           {barTotal > 0 && (
-            <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
-              <div className="h-full bg-primary" style={{ width: pct(Math.max(onWhop - Math.max(reservedBar - onAccounts, 0), 0), barTotal) }} />
-              <div className="h-full border-l-2 border-white bg-violet-300" style={{ width: pct(Math.max(onAccounts - reservedBar, 0), barTotal) }} />
-              <div
-                className="h-full border-l-2 border-white bg-sky-300 bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgba(255,255,255,.55)_4px_7px)]"
-                style={{ width: pct(asideBar, barTotal) }}
-              />
-              <div
-                className="h-full border-l-2 border-white bg-amber-300 bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgba(255,255,255,.55)_4px_7px)]"
-                style={{ width: pct(dueBar, barTotal) }}
-              />
+            <div className="jv-argent-c-stack" aria-hidden>
+              {segments.map((x) => (
+                <span key={x.k} className={x.k} style={{ width: pct(x.w, barTotal) }} />
+              ))}
             </div>
           )}
-          <ul className="space-y-1 text-[11px] text-slate-500">
-            <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" />{t("legendWhop")}</li>
-            <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-violet-300" />{t("legendAccounts")}</li>
-            <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-sky-300" />{t("legendAside")}</li>
-            <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-300" />{t("legendDue")}</li>
-          </ul>
+          <div className="lg jv-argent-c-lgcol">
+            <span>
+              <i className="jv-argent-c-kw" />
+              {t("legendWhop")}
+            </span>
+            <span>
+              <i className="jv-argent-c-ka" />
+              {t("legendAccounts")}
+            </span>
+            <span>
+              <i className="jv-argent-c-ks" />
+              {t("legendAside")}
+            </span>
+            <span>
+              <i className="jv-argent-c-kd" />
+              {t("legendDue")}
+            </span>
+          </div>
           {data.staleCount > 0 && (
-            <p className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800" data-testid="compta-treasury-stale">
-              <AlertTriangleIcon className="mt-px size-3 shrink-0" />
-              {t("staleWarning", { count: data.staleCount, days: data.staleDays })}
+            <p className="st w jv-argent-c-stw" data-testid="compta-treasury-stale">
+              <AlertTriangleIcon className="i" />
+              <span>{t("staleWarning", { count: data.staleCount, days: data.staleDays })}</span>
             </p>
           )}
           {data.accounts.length === 0 && (
-            <p className="flex items-start gap-1.5 rounded-md bg-slate-50 px-2 py-1.5 text-[11px] text-slate-600">
-              <InfoIcon className="mt-px size-3 shrink-0" />
-              {t("noAccount")}
+            <p className="jv-argent-c-note">
+              <InfoIcon className="i s" />
+              <span>{t("noAccount")}</span>
             </p>
           )}
         </div>
 
-        <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+        <div className="lst jv-argent-c-rows">
           <Row
-            icon={<WalletIcon className="size-4 text-primary" />}
+            icon={<WalletIcon className="i s" />}
+            tone="v"
             title={t("whop")}
             amount={data.whop.total === null ? "—" : f.money(data.whop.total, cur)}
             meta={
-              <span className="inline-flex items-center gap-1 text-emerald-700">
-                <CheckCircle2Icon className="size-3" />
+              <span className="pos inline-flex items-center gap-1">
+                <CheckCircle2Icon className="size-3.5" aria-hidden />
                 {data.whop.lastSyncAt === null ? t("whopNever") : t("whopLive", { ago: f.ago(data.whop.lastSyncAt, now) })}
               </span>
             }
           >
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="jv-argent-c-cur">
               {data.whop.byCurrency.map((b) => (
-                <span key={b.currency} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] tabular-nums text-slate-600">
-                  {f.money(b.amount, b.currency)}
-                  {b.currency !== cur && b.converted !== null && <span className="text-slate-400"> ≈ {f.money(b.converted, cur)}</span>}
+                <span key={b.currency} className="fc">
+                  <b>{f.money(b.amount, b.currency)}</b>
+                  {b.currency !== cur && b.converted !== null && <span>≈ {f.money(b.converted, cur)}</span>}
                 </span>
               ))}
             </div>
             {data.whop.lastTransfer && (
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="jv-argent-c-rowx">
                 {t("lastTransfer", {
                   date: f.dayShort(data.whop.lastTransfer.day),
                   amount: f.money(data.whop.lastTransfer.amount, data.whop.lastTransfer.currency),
@@ -188,75 +205,72 @@ export function ComptaTreasuryCard() {
             <AccountRow key={a._id} a={a} cur={cur} f={f} onRead={() => setReading({ accountId: a._id })} />
           ))}
 
-          <button
-            type="button"
-            onClick={() => setReading({ accountId: NEW })}
-            className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-medium text-primary hover:bg-slate-50"
-          >
-            <PlusIcon className="size-3.5" />
+          <button type="button" onClick={() => setReading({ accountId: NEW })} className="jv-argent-c-add jv-argent-c-b">
+            <span className="jv-argent-c-ic">
+              <PlusIcon className="i s" />
+            </span>
             {t("addAccount")}
           </button>
 
           <Row
-            icon={<PiggyBankIcon className="size-4 text-sky-500" />}
+            icon={<PiggyBankIcon className="i s" />}
             title={t("aside")}
             amount={data.setAside.remaining === null ? "—" : f.signed(-data.setAside.remaining, cur)}
             meta={
-              <span className="text-slate-500">
-                {data.setAside.provisioned === null
-                  ? t("noRate")
-                  : t("asideMeta", {
-                      provisioned: f.money(data.setAside.provisioned, cur),
-                      used: f.money(data.setAside.used, cur),
-                    })}
-              </span>
+              data.setAside.provisioned === null
+                ? t("noRate")
+                : t("asideMeta", {
+                    provisioned: f.money(data.setAside.provisioned, cur),
+                    used: f.money(data.setAside.used, cur),
+                  })
             }
             action={
-              <Button size="sm" variant="outline" onClick={() => setProvision(true)}>
+              <button type="button" className="sp jv-argent-c-b" onClick={() => setProvision(true)}>
                 {t("markPaid")}
-              </Button>
+              </button>
             }
             testId="compta-treasury-aside"
           />
 
           <Row
-            icon={<UsersIcon className="size-4 text-amber-500" />}
+            icon={<UsersIcon className="i s" />}
             title={t("due")}
             amount={data.creatorsDue.converted === null ? "—" : f.signed(-data.creatorsDue.converted, cur)}
             meta={
-              <span className="text-slate-500">
-                {data.creatorsDue.converted === null
-                  ? t("noRate")
-                  : data.creatorsDue.byCurrency.length === 0
-                    ? t("dueNone")
-                    : t("dueMeta", {
-                        list: data.creatorsDue.byCurrency.map((d) => f.money(d.amount, d.currency)).join(" + "),
-                      })}
-              </span>
+              data.creatorsDue.converted === null
+                ? t("noRate")
+                : data.creatorsDue.byCurrency.length === 0
+                  ? t("dueNone")
+                  : t("dueMeta", {
+                      list: data.creatorsDue.byCurrency.map((d) => f.money(d.amount, d.currency)).join(" + "),
+                    })
             }
             action={
-              <Button size="sm" variant="outline" onClick={() => router.push(projectPath("/paiements"))}>
+              <button
+                type="button"
+                className="sp jv-argent-c-b jv-argent-c-spi"
+                onClick={() => router.push(projectPath("/paiements"))}
+              >
                 {t("dueLink")}
-              </Button>
+                <ArrowUpRightIcon className="i s" />
+              </button>
             }
             testId="compta-treasury-creators-due"
           />
         </div>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-5 py-3">
-        {data.toRecover !== null && data.toRecover > 0 ? (
-          <p className="flex items-start gap-1.5 text-xs text-orange-800">
-            <HourglassIcon className="mt-px size-3.5 shrink-0 text-orange-600" />
+      <div className="foot jv-argent-c-tfoot">
+        <p className="jv-argent-c-fnote">
+          <InfoIcon className="i s" />
+          <span>{t("footnote")}</span>
+        </p>
+        {data.toRecover !== null && data.toRecover > 0 && (
+          <p className="jv-argent-c-recov">
+            <HourglassIcon className="i s" />
             <span>{t("toRecover", { amount: f.money(data.toRecover, cur) })}</span>
           </p>
-        ) : (
-          <span />
         )}
-        <p className="flex max-w-md items-start gap-1.5 text-[11px] text-slate-400">
-          <InfoIcon className="mt-px size-3 shrink-0" />
-          {t("footnote")}
-        </p>
       </div>
 
       <Dialog open={reading !== null} onOpenChange={(o) => !o && setReading(null)}>
@@ -267,12 +281,13 @@ export function ComptaTreasuryCard() {
       <Dialog open={provision} onOpenChange={(o) => !o && setProvision(false)}>
         {provision && <ProvisionForm data={data} onClose={() => setProvision(false)} />}
       </Dialog>
-    </Card>
+    </article>
   );
 }
 
 function Row({
   icon,
+  tone,
   title,
   amount,
   meta,
@@ -282,6 +297,7 @@ function Row({
   children,
 }: {
   icon: React.ReactNode;
+  tone?: "v" | "w";
   title: string;
   amount: React.ReactNode;
   meta: React.ReactNode;
@@ -291,20 +307,15 @@ function Row({
   children?: React.ReactNode;
 }) {
   return (
-    <div
-      className={cn("grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-start gap-x-2 px-4 py-3", muted && "bg-slate-50/60")}
-      data-testid={testId}
-    >
-      <div className="pt-0.5">{icon}</div>
-      <div className="min-w-0">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className={cn("text-sm font-medium", muted ? "text-slate-500" : "text-slate-900")}>{title}</span>
-          <span className="text-base font-semibold tabular-nums text-slate-900">{amount}</span>
-        </div>
-        <div className="text-[11px]">{meta}</div>
+    <div className={cn("jv-argent-c-row", muted && "is-muted")} data-testid={testId}>
+      <span className={cn("jv-argent-c-ic", tone)}>{icon}</span>
+      <div className="txm">
+        <span className="n">{title}</span>
+        <span className="s jv-argent-c-wrap">{meta}</span>
         {children}
       </div>
-      <div className="pl-2">{action}</div>
+      <span className="jv-argent-c-amt">{amount}</span>
+      {action ? <span className="jv-argent-c-act">{action}</span> : null}
     </div>
   );
 }
@@ -312,17 +323,17 @@ function Row({
 function AccountRow({ a, cur, f, onRead }: { a: Account; cur: string | null; f: ComptaFormat; onRead: () => void }) {
   const t = useTranslations("admin.money.Compta.treasury");
   const read = (
-    <Button size="sm" variant="outline" onClick={onRead} aria-label={t("readAccount", { name: a.name })}>
+    <button type="button" className="sp jv-argent-c-b" onClick={onRead} aria-label={t("readAccount", { name: a.name })}>
       {t("read")}
-    </Button>
+    </button>
   );
   if (a.reading === null) {
     return (
       <Row
-        icon={<LandmarkIcon className="size-4 text-slate-300" />}
+        icon={<LandmarkIcon className="i s" />}
         title={a.name}
-        amount={<span className="text-sm font-normal text-slate-400">{t("neverRead")}</span>}
-        meta={<span className="text-slate-400">{t("neverReadMeta")}</span>}
+        amount={<span className="mut3 jv-argent-c-never">{t("neverRead")}</span>}
+        meta={t("neverReadMeta")}
         action={read}
         muted
         testId={`compta-account-${a.name}`}
@@ -331,28 +342,29 @@ function AccountRow({ a, cur, f, onRead }: { a: Account; cur: string | null; f: 
   }
   return (
     <Row
-      icon={<LandmarkIcon className="size-4 text-violet-500" />}
+      icon={<LandmarkIcon className="i s" />}
+      tone={a.stale ? "w" : undefined}
       title={a.name}
       amount={a.estimated === null ? "—" : f.money(a.estimated, cur)}
       meta={
-        <span className={cn("inline-flex items-center gap-1", a.stale ? "text-amber-700" : "text-slate-500")}>
-          {a.stale && <AlertTriangleIcon className="size-3" />}
+        <span className={cn("inline-flex items-center gap-1", a.stale && "jv-argent-c-wtx")}>
+          {a.stale && <AlertTriangleIcon className="size-3.5" aria-hidden />}
           {t("readOn", { date: f.dayShort(a.reading.day), days: a.ageDays ?? 0 })}
         </span>
       }
       action={read}
       testId={`compta-account-${a.name}`}
     >
-      <p className="mt-1 text-[11px] tabular-nums text-slate-500">
+      <p className="jv-argent-c-rowx">
         {t("readingPlus", {
           reading: f.money(a.reading.amount, a.currency),
           arrived: a.arrived === null ? "—" : f.money(a.arrived, cur),
           spent: a.spent === null ? "—" : f.money(a.spent, cur),
         })}
         {a.destinations.length > 0 ? (
-          <span className="text-slate-400"> · {t("receives", { list: a.destinations.join(", ") })}</span>
+          <span className="mut3"> · {t("receives", { list: a.destinations.join(", ") })}</span>
         ) : (
-          <span className="text-slate-400"> · {t("noDestination")}</span>
+          <span className="mut3"> · {t("noDestination")}</span>
         )}
       </p>
     </Row>
@@ -401,14 +413,14 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
 
   const accountCurrency = account?.currency ?? currency;
   return (
-    <DialogContent className="sm:max-w-lg" initialFocus={false}>
+    <DialogContent className={cn(DIALOG_JV, "sm:max-w-lg")} initialFocus={false}>
       <DialogHeader>
         <DialogTitle>{t("readTitle")}</DialogTitle>
         <DialogDescription>{t("readDescription")}</DialogDescription>
       </DialogHeader>
       <div className="grid gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs text-slate-600">{t("account")}</Label>
+          <Label className={LABEL}>{t("account")}</Label>
           <Select
             value={accountId}
             onValueChange={(v) => v !== null && pick(v)}
@@ -430,11 +442,11 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
         {account === null && (
           <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
             <div className="space-y-1.5">
-              <Label className="text-xs text-slate-600">{t("accountName")}</Label>
+              <Label className={LABEL}>{t("accountName")}</Label>
               <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t("accountNamePlaceholder")} aria-label={t("accountName")} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-slate-600">{t("currency")}</Label>
+              <Label className={LABEL}>{t("currency")}</Label>
               <Select
                 value={currency}
                 onValueChange={(v) => v !== null && setCurrency(v)}
@@ -456,11 +468,11 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
         )}
         <div className="grid grid-cols-[10rem_minmax(0,1fr)] gap-2">
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("day")}</Label>
+            <Label className={LABEL}>{t("day")}</Label>
             <Input type="date" value={day} max={data.today} onChange={(e) => setDay(e.target.value)} aria-label={t("day")} />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("balance")}</Label>
+            <Label className={LABEL}>{t("balance")}</Label>
             <div className="relative">
               <Input
                 value={amount}
@@ -469,18 +481,18 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
                 className="pr-11 text-right tabular-nums"
                 aria-label={t("balance")}
               />
-              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[11px] text-slate-400 uppercase">
+              <span className={UNIT}>
                 {accountCurrency}
               </span>
             </div>
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs text-slate-600">{t("destinations")}</Label>
+          <Label className={LABEL}>{t("destinations")}</Label>
           {data.destinations.length === 0 ? (
-            <p className="text-xs text-slate-400">{t("noWhopDestination")}</p>
+            <p className="mut3 text-[13px]">{t("noWhopDestination")}</p>
           ) : (
-            <div className="grid gap-1.5 rounded-lg border border-slate-200 p-2.5 text-sm sm:grid-cols-2">
+            <div className="jv-argent-c-box grid gap-2 p-3 text-[14px] sm:grid-cols-2">
               {data.destinations.map((d) => {
                 const taken = d.accountId !== null && d.accountId !== accountId;
                 const owner = taken ? data.accounts.find((a) => a._id === d.accountId)?.name : null;
@@ -494,8 +506,8 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
                       }
                       aria-label={d.name}
                     />
-                    <span className="min-w-0 truncate text-slate-700">{d.name}</span>
-                    <span className="shrink-0 text-[11px] text-slate-400">
+                    <span className="min-w-0 truncate">{d.name}</span>
+                    <span className="mut3 shrink-0 text-[12px]">
                       {owner ? t("takenBy", { name: owner }) : t("transfersCount", { count: d.count })}
                     </span>
                   </label>
@@ -503,16 +515,16 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
               })}
             </div>
           )}
-          <p className="text-[11px] text-slate-400">{t("destinationsHint")}</p>
+          <p className="mut3 text-[12.5px] leading-snug">{t("destinationsHint")}</p>
         </div>
         {account !== null && account.history.length > 0 && (
           <div className="space-y-1">
-            <Label className="text-xs text-slate-600">{t("history")}</Label>
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-xs">
+            <Label className={LABEL}>{t("history")}</Label>
+            <ul className="jv-argent-c-box jv-argent-c-dl text-[13.5px]">
               {account.history.map((h) => (
                 <li key={h._id} className="flex items-center justify-between gap-2 px-3 py-1.5">
-                  <span className="tabular-nums text-slate-500">{f.day(h.day)}</span>
-                  <span className="ml-auto tabular-nums text-slate-800">{f.money(h.amount, account.currency)}</span>
+                  <span className="mut">{f.day(h.day)}</span>
+                  <span className="ml-auto font-medium">{f.money(h.amount, account.currency)}</span>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -520,7 +532,7 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
                     disabled={busy}
                     onClick={() => run(() => removeReading({ readingId: h._id as Id<"comptaAccountReadings"> }), t("readingDeleted"), false)}
                   >
-                    <XIcon className="size-3.5 text-slate-400" />
+                    <XIcon className={cn("size-3.5", ROW_ICON)} />
                   </Button>
                 </li>
               ))}
@@ -541,7 +553,7 @@ function ReadingForm({ data, initial, onClose }: { data: Treasury; initial: stri
               {t("deleteAccountConfirm", { name: account.name })}
             </Button>
           ) : (
-            <Button variant="outline" className="mr-auto text-slate-500" disabled={busy} onClick={() => setConfirmDelete(true)}>
+            <Button variant="outline" className="mr-auto text-[color:var(--jv-tx2)]" disabled={busy} onClick={() => setConfirmDelete(true)}>
               <Trash2Icon className="size-3.5" />
               {t("deleteAccount")}
             </Button>
@@ -605,7 +617,7 @@ function ProvisionForm({ data, onClose }: { data: Treasury; onClose: () => void 
   }
 
   return (
-    <DialogContent className="sm:max-w-md" initialFocus={false}>
+    <DialogContent className={cn(DIALOG_JV, "sm:max-w-md")} initialFocus={false}>
       <DialogHeader>
         <DialogTitle>{t("paidTitle")}</DialogTitle>
         <DialogDescription>
@@ -615,11 +627,11 @@ function ProvisionForm({ data, onClose }: { data: Treasury; onClose: () => void 
       <div className="grid gap-3">
         <div className="grid grid-cols-[10rem_minmax(0,1fr)] gap-2">
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("paidDay")}</Label>
+            <Label className={LABEL}>{t("paidDay")}</Label>
             <Input type="date" value={day} max={data.today} onChange={(e) => setDay(e.target.value)} aria-label={t("paidDay")} />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("paidAmount")}</Label>
+            <Label className={LABEL}>{t("paidAmount")}</Label>
             <div className="relative">
               <Input
                 value={amount}
@@ -628,25 +640,25 @@ function ProvisionForm({ data, onClose }: { data: Treasury; onClose: () => void 
                 className="pr-11 text-right tabular-nums"
                 aria-label={t("paidAmount")}
               />
-              <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[11px] text-slate-400 uppercase">
+              <span className={UNIT}>
                 {cur}
               </span>
             </div>
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs text-slate-600">{t("paidNote")}</Label>
+          <Label className={LABEL}>{t("paidNote")}</Label>
           <Input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={t("paidNotePlaceholder")} aria-label={t("paidNote")} />
         </div>
         {data.setAside.uses.length > 0 && (
           <div className="space-y-1">
-            <Label className="text-xs text-slate-600">{t("paidHistory")}</Label>
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-xs">
+            <Label className={LABEL}>{t("paidHistory")}</Label>
+            <ul className="jv-argent-c-box jv-argent-c-dl text-[13.5px]">
               {data.setAside.uses.map((u) => (
                 <li key={u._id} className="flex items-center gap-2 px-3 py-1.5">
-                  <span className="tabular-nums text-slate-500">{f.day(u.day)}</span>
-                  <span className="min-w-0 truncate text-slate-600">{u.note ?? ""}</span>
-                  <span className="ml-auto tabular-nums text-slate-800">{f.money(u.amount, u.currency)}</span>
+                  <span className="mut">{f.day(u.day)}</span>
+                  <span className="mut min-w-0 truncate">{u.note ?? ""}</span>
+                  <span className="ml-auto font-medium">{f.money(u.amount, u.currency)}</span>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -654,7 +666,7 @@ function ProvisionForm({ data, onClose }: { data: Treasury; onClose: () => void 
                     disabled={busy}
                     onClick={() => run(() => remove({ useId: u._id }), t("paidDeleted"), false)}
                   >
-                    <XIcon className="size-3.5 text-slate-400" />
+                    <XIcon className={cn("size-3.5", ROW_ICON)} />
                   </Button>
                 </li>
               ))}

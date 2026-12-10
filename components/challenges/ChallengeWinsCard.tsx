@@ -7,13 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -23,6 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Loader2Icon, TrophyIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import { formatDateFr } from "@/convex/dateFr";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatViews, type ChallengeReward } from "./challenge-format";
@@ -59,9 +54,11 @@ type Win = {
 export function ChallengeWinsCard({
   wins,
   currency,
+  className,
 }: {
   wins: Win[];
   currency?: string | null;
+  className?: string;
 }) {
   const showError = useConvexError();
   const loc = useIntlLocale();
@@ -87,68 +84,71 @@ export function ChallengeWinsCard({
     }
   }
 
+  // Refonte : carte `.card` de la maquette, victoires en liste `.lst` — rond
+  // teinté, « rang. nom », relevé en gris ; annulation en pilule de ligne.
   return (
-    <Card data-testid="challenge-wins">
-      <CardHeader>
-        <CardTitle className="text-base">{tr("victoires", { count: wins.length })}</CardTitle>
-        <CardDescription>
-          {tr("acteesAuReleveDe23h30")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {wins.length === 0 && (
-          <p className="text-sm text-slate-500">
-            {tr("aucuneVictoirePourLInstant")}
-          </p>
-        )}
-        {wins.map((w) => (
-          <div
-            key={w._id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 p-3"
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <TrophyIcon
-                  className={
-                    w.cancelledAt !== null
-                      ? "size-4 text-slate-300"
-                      : "size-4 text-amber-500"
-                  }
+    <article data-testid="challenge-wins" className={cn("card", className)}>
+      <div className="ch">
+        <span className="cti">
+          {tr("victoires", { count: wins.length })}
+        </span>
+      </div>
+      <p className="mut -mt-2 text-sm">{tr("acteesAuReleveDe23h30")}</p>
+      {wins.length === 0 ? (
+        <p className="mut3 text-sm">{tr("aucuneVictoirePourLInstant")}</p>
+      ) : (
+        <div className="lst jv-bibliotheque-lst">
+          {wins.map((w) => {
+            const cancelled = w.cancelledAt !== null;
+            return (
+              <div key={w._id} className="tx">
+                <CreatorAvatar
+                  name={w.creatorName}
+                  avatarUrl={null}
+                  jv
+                  className={cn(cancelled && "opacity-40")}
                 />
-                <span
-                  className={
-                    w.cancelledAt !== null
-                      ? "font-medium text-slate-400 line-through"
-                      : "font-medium text-slate-900"
-                  }
-                >
-                  {w.position}. {w.creatorName}
+                <span className="txm">
+                  <span className={cn("n", cancelled && "mut3 line-through")}>
+                    {w.position}. {w.creatorName}
+                  </span>
+                  <span className="s">
+                    <span className="truncate">
+                      {tr("vuesAuReleveDu", {
+                        count: formatViews(w.scoreAtWin, loc),
+                        date: formatDateFr(w.wonAt, loc),
+                        value: L.reward(w.reward, undefined, currency),
+                      })}
+                    </span>
+                  </span>
+                  {w.cancelledAt !== null && (
+                    <span className="s whitespace-normal text-[var(--jv-neg)]">
+                      {tr("annuleeLe", {
+                        date: formatDateFr(w.cancelledAt, loc),
+                        cancelReason: w.cancelReason ?? "",
+                      })}
+                    </span>
+                  )}
                 </span>
+                {cancelled ? (
+                  <TrophyIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+                ) : (
+                  <button
+                    type="button"
+                    className="sp shrink-0"
+                    onClick={() => {
+                      setTarget(w);
+                      setReason("");
+                    }}
+                  >
+                    {tr("annuler")}
+                  </button>
+                )}
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {tr("vuesAuReleveDu", { count: formatViews(w.scoreAtWin, loc), date: formatDateFr(w.wonAt, loc), value: L.reward(w.reward, undefined, currency) })}
-              </p>
-              {w.cancelledAt !== null && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {tr("annuleeLe", { date: formatDateFr(w.cancelledAt, loc), cancelReason: w.cancelReason ?? "" })}
-                </p>
-              )}
-            </div>
-            {w.cancelledAt === null && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setTarget(w);
-                  setReason("");
-                }}
-              >
-                {tr("annuler")}
-              </Button>
-            )}
-          </div>
-        ))}
-      </CardContent>
+            );
+          })}
+        </div>
+      )}
 
       <Dialog open={target !== null} onOpenChange={(v) => !v && setTarget(null)}>
         <DialogContent>
@@ -167,7 +167,7 @@ export function ChallengeWinsCard({
               onChange={(e) => setReason(e.target.value)}
               placeholder={tr("pourquoiCetteVictoireEstAnnulee")}
             />
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--jv-tx3)]">
               {tr("leMotifResteDansL")}
             </p>
           </div>
@@ -185,6 +185,6 @@ export function ChallengeWinsCard({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </article>
   );
 }

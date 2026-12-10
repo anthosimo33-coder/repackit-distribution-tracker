@@ -5,6 +5,8 @@ import type { FunctionReturnType } from "convex/server";
 import {
   BanIcon,
   BellIcon,
+  CircleCheckIcon,
+  ClockIcon,
   CalendarIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -19,11 +21,12 @@ import {
   PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
+  TriangleAlertIcon,
   TypeIcon,
 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -152,7 +155,7 @@ export function AssignmentMobileList({
   const openByDefault = expanded || rows.length <= COLLAPSE_ABOVE;
 
   return (
-    <div className="space-y-2" data-testid="assignments-mobile-list">
+    <div className="jv-missions-ml" data-testid="assignments-mobile-list">
       {groups.map((g) => {
         const isOpen = toggled.has(g.creatorId) ? !openByDefault : openByDefault;
         const late = g.rows.filter(
@@ -164,7 +167,9 @@ export function AssignmentMobileList({
         const visible = g.rows.slice(0, limit);
         const rest = g.rows.length - visible.length;
         return (
-          <section key={g.creatorId}>
+          // Un groupe = une carte de la maquette ; ses livrables, des lignes
+          // séparées d'un filet (`.lst`), pas des cartes dans la carte.
+          <section key={g.creatorId} className="jv-missions-mg">
             <button
               type="button"
               aria-expanded={isOpen}
@@ -179,39 +184,33 @@ export function AssignmentMobileList({
               // COLLANT, juste sous la barre d'outils (dont la hauteur est publiée
               // en variable CSS par la page) : sur un groupe de trente cartes, savoir
               // de qui on lit les livrables est ce qu'on perd en premier.
-              className="sticky top-[var(--assignments-sticky-top,0px)] z-10 flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-200 bg-white/95 px-3 py-2 text-left backdrop-blur"
+              className={cn("jv-missions-mgh", !isOpen && "rounded-[24px]")}
             >
-              {isOpen ? (
-                <ChevronDownIcon className="size-4 shrink-0 text-slate-400" />
-              ) : (
-                <ChevronRightIcon className="size-4 shrink-0 text-slate-400" />
-              )}
-              <span className="min-w-0 flex-1 truncate font-medium text-slate-900">
-                {g.creatorName}
-              </span>
+              <CreatorAvatar jv name={g.creatorName} avatarUrl={null} />
+              <span className="n">{g.creatorName}</span>
               {late > 0 && (
-                <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                  {tr("enRetard", { late: late })}
-                </span>
+                <span className="tg r">{tr("enRetard", { late: late })}</span>
               )}
-              <span className="shrink-0 text-xs text-slate-500">
-                {g.rows.length}
-              </span>
+              <span className="c">{g.rows.length}</span>
+              {isOpen ? (
+                <ChevronDownIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+              ) : (
+                <ChevronRightIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+              )}
             </button>
 
             {isOpen && (
-              <ul className="mt-1 space-y-1">
+              <ul>
                 {visible.map((a) => (
                   <li key={a._id}>
                     <AssignmentCard row={a} now={now} actions={actions} />
                   </li>
                 ))}
                 {rest > 0 && (
-                  <li>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-9 w-full"
+                  <li className="jv-missions-mmore">
+                    <button
+                      type="button"
+                      className="ol"
                       onClick={() =>
                         setShown((prev) => {
                           const next = new Map(prev);
@@ -221,7 +220,7 @@ export function AssignmentMobileList({
                       }
                     >
                       {tr("voirLesRestantes", { rest: rest })}
-                    </Button>
+                    </button>
                   </li>
                 )}
               </ul>
@@ -234,9 +233,9 @@ export function AssignmentMobileList({
 }
 
 /**
- * Une carte = DEUX lignes. Ligne 1, ce qu'on lit : la mission. Ligne 2, ce qui
- * décide : statut, échéance (rouge si dépassée), date de post, compte ciblé.
- * Le combo, le script et les pièces jointes ne sont plus sur la carte — ils
+ * Une ligne = DEUX niveaux. En haut, ce qu'on lit : la mission. En dessous, ce
+ * qui décide : statut, échéance (rouge si dépassée), date de post, compte ciblé.
+ * Le combo, le script et les pièces jointes ne sont plus sur la ligne — ils
  * sont dans le panneau de détail, à un tap, et les répéter 478 fois coûtait
  * plus de la moitié de la hauteur de la liste.
  */
@@ -251,9 +250,7 @@ function AssignmentCard({
 }) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.assignments.AssignmentCard");
-  const tLabel = useLabel();
   const status = row.status as AssignmentStatus;
-  const st = ASSIGNMENT_STATUS[status];
   const overdue = assignmentUrgency(row.dueDate, status, now) === "overdue";
   const editable = canEditScriptCombo({ postedAt: row.postedAt });
   const hasScript = row.hasAssembledScript;
@@ -271,107 +268,132 @@ function AssignmentCard({
   const target = row.targets[0];
 
   return (
-    <div
-      className={cn(
-        "flex items-start gap-1 rounded-lg border bg-white px-3 py-2",
-        // Le retard se voit au BORD, pas seulement dans le texte : en balayant
-        // la liste au pouce, c'est la seule marque qui survit à la vitesse.
-        overdue
-          ? "border-slate-200 border-l-4 border-l-rose-500 bg-rose-50/30"
-          : "border-slate-200",
-      )}
-    >
-      <button
-        type="button"
-        onClick={() => actions.onDetail(row._id)}
-        className="min-w-0 flex-1 space-y-1 text-left"
-      >
-        <div className="flex items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
-            {mission ?? "—"}
-          </span>
-          {row.comboImposed && (
-            <span
-              className="size-1.5 shrink-0 rounded-full bg-indigo-500"
-              title={tr("combinaisonImposee")}
-              aria-hidden
-            />
-          )}
-          {modelCount > 0 && (
-            <ClapperboardIcon className="size-3 shrink-0 text-slate-400" />
-          )}
-          {row.linkedFolderIds.length > 0 && (
-            <ImagesIcon className="size-3 shrink-0 text-slate-400" />
-          )}
-          {row.instructions && (
-            <ClipboardListIcon className="size-3 shrink-0 text-indigo-500" />
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center rounded-full border px-1.5 py-0 text-[11px] font-semibold",
-              st.className,
-            )}
-          >
-            {tLabel(st.labelKey)}
-          </span>
-          <span
-            className={cn(
-              "shrink-0 tabular-nums",
-              overdue ? "font-semibold text-rose-700" : "text-slate-500",
-            )}
-          >
-            {formatDay(row.dueDate, loc)}
-            {overdue && ` ${tr("enRetard")}`}
-          </span>
-          {row.postDate != null && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums text-slate-500">
-              <CalendarIcon className="size-3" />
-              {formatDay(row.postDate, loc)}
-            </span>
-          )}
-          {target && (
-            <span className="inline-flex min-w-0 items-center gap-0.5 text-slate-500">
-              {countryFlag(target.country) && (
-                <span aria-hidden>{countryFlag(target.country)}</span>
-              )}
-              <span className="truncate font-mono">
-                {target.accountHandle ?? target.platform}
-              </span>
-              {row.targets.length > 1 && (
-                <span className="shrink-0">+{row.targets.length - 1}</span>
-              )}
-            </span>
-          )}
-        </div>
-      </button>
-
-      {canNudge && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="size-9 shrink-0 text-rose-600 hover:bg-rose-100"
-          onClick={() => actions.onNudge(row._id, row.creatorName)}
-          disabled={nudging}
-          aria-label={tr("relancer")}
-          data-testid={`nudge-${row._id}`}
+    // Le retard se voit au FOND de la ligne, pas seulement dans le texte : en
+    // balayant la liste au pouce, c'est la marque qui survit à la vitesse.
+    <div className={cn("jv-missions-mc", overdue && "late")}>
+      <div className="h">
+        <button
+          type="button"
+          onClick={() => actions.onDetail(row._id)}
+          className="flex min-w-0 flex-1 flex-col gap-2 text-left"
         >
-          {nudging ? (
-            <Loader2Icon className="size-4 animate-spin" />
-          ) : (
-            <BellIcon className="size-4" />
-          )}
-        </Button>
-      )}
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+              {mission ?? "—"}
+            </span>
+            {row.comboImposed && (
+              <span
+                className="size-2 shrink-0 rounded-full bg-[var(--jv-v-tx)]"
+                title={tr("combinaisonImposee")}
+                aria-hidden
+              />
+            )}
+            {modelCount > 0 && (
+              <ClapperboardIcon className="size-3.5 shrink-0 text-[var(--jv-tx3)]" />
+            )}
+            {row.linkedFolderIds.length > 0 && (
+              <ImagesIcon className="size-3.5 shrink-0 text-[var(--jv-tx3)]" />
+            )}
+            {row.instructions && (
+              <ClipboardListIcon className="size-3.5 shrink-0 text-[var(--jv-v-tx)]" />
+            )}
+          </span>
+          <span className="m">
+            <MissionStatus status={status} />
+            <span className={cn(overdue && "font-semibold text-[var(--jv-neg)]")}>
+              {formatDay(row.dueDate, loc)}
+              {overdue && ` ${tr("enRetard")}`}
+            </span>
+            {row.postDate != null && (
+              <span>
+                <CalendarIcon />
+                {formatDay(row.postDate, loc)}
+              </span>
+            )}
+            {target && (
+              <span className="min-w-0">
+                {countryFlag(target.country) && (
+                  <span aria-hidden>{countryFlag(target.country)}</span>
+                )}
+                <span className="truncate">
+                  {target.accountHandle ?? target.platform}
+                </span>
+                {row.targets.length > 1 && (
+                  <span className="shrink-0">+{row.targets.length - 1}</span>
+                )}
+              </span>
+            )}
+          </span>
+        </button>
 
-      <AssignmentRowMenu
-        row={row}
-        actions={actions}
-        editable={editable}
-        hasScript={hasScript}
-      />
+        <div className="flex shrink-0 items-center gap-1">
+          {canNudge && (
+            <button
+              type="button"
+              className="jv-missions-gb del text-[var(--jv-neg)]"
+              onClick={() => actions.onNudge(row._id, row.creatorName)}
+              disabled={nudging}
+              aria-label={tr("relancer")}
+              data-testid={`nudge-${row._id}`}
+            >
+              {nudging ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <BellIcon />
+              )}
+            </button>
+          )}
+
+          <AssignmentRowMenu
+            row={row}
+            actions={actions}
+            editable={editable}
+            hasScript={hasScript}
+          />
+        </div>
+      </div>
     </div>
+  );
+}
+
+/**
+ * Statut d'une mission dans le langage de la maquette (`.st`) : un point gris
+ * pour ce qui attend, une pastille teintée pour ce qui demande un geste
+ * (violet = à valider, ambre = à publier, rouge = refusé), le vert pour ce qui
+ * est fait. Partagé par la liste, la carte téléphone et la fiche de détail.
+ */
+const STATUS_TONE: Record<
+  AssignmentStatus,
+  { cls: string; Icon: typeof ClockIcon | null }
+> = {
+  todo: { cls: "st n", Icon: null },
+  in_progress: { cls: "st n jv-missions-prog", Icon: null },
+  video_submitted: { cls: "st v", Icon: ClockIcon },
+  video_rejected: { cls: "st r", Icon: TriangleAlertIcon },
+  to_publish: { cls: "st w", Icon: ClockIcon },
+  published: { cls: "st ok", Icon: CircleCheckIcon },
+  paid: { cls: "st ok", Icon: CircleCheckIcon },
+  cancelled: { cls: "st n jv-missions-off", Icon: BanIcon },
+  submitted: { cls: "st v", Icon: ClockIcon },
+  validated: { cls: "st w", Icon: ClockIcon },
+  rejected: { cls: "st r", Icon: TriangleAlertIcon },
+};
+
+export function MissionStatus({
+  status,
+  className,
+}: {
+  status: AssignmentStatus;
+  className?: string;
+}) {
+  const tLabel = useLabel();
+  const tone = STATUS_TONE[status] ?? STATUS_TONE.todo;
+  const st = ASSIGNMENT_STATUS[status] ?? ASSIGNMENT_STATUS.todo;
+  return (
+    <span className={cn(tone.cls, className)}>
+      {tone.Icon ? <tone.Icon className="size-3.5 shrink-0" strokeWidth={2.2} /> : <i />}
+      {tLabel(st.labelKey)}
+    </span>
   );
 }
 
@@ -407,17 +429,13 @@ export function AssignmentRowMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-9 shrink-0 text-slate-500"
-            aria-label={tr("actions")}
-          >
-            <MoreHorizontalIcon className="size-4" />
-          </Button>
+          // Le bouton rond `.ib.sm` des lignes de la maquette.
+          <button type="button" className="ib sm" aria-label={tr("actions")}>
+            <MoreHorizontalIcon className="size-[18px]" strokeWidth={2.6} />
+          </button>
         }
       />
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" className="jv w-60 rounded-[18px] p-1.5">
         <DropdownMenuItem onClick={() => actions.onDetail(row._id)}>
           <PanelRightOpenIcon className="size-4" />
           {tr("ouvrirLeDetail")}

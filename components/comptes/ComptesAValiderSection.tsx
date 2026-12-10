@@ -7,9 +7,7 @@ import {
   useProjectQuery,
 } from "@/components/project/use-project-convex";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,7 +18,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { AlertTriangleIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+  ShieldCheckIcon,
+} from "lucide-react";
+import { PlatformIcon } from "@/components/portal/PlatformGlyph";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
 import { handleWarning } from "@/convex/handleHygiene";
@@ -88,78 +92,75 @@ export function ComptesAValiderSection() {
   }
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">
+          <ShieldCheckIcon className="i" aria-hidden />
           {tr("comptesAValider")}
         </h2>
-        <Badge variant="secondary">{file.length}</Badge>
+        <span className="tg v">{file.length}</span>
       </div>
-      <Card>
-        <CardContent className="divide-y divide-slate-100 p-0">
-          {file.map((c) => {
-            const avertissement = handleWarning(c.audit);
-            return (
-              <div
-                key={c._id}
-                className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-slate-900">{c.handle}</span>
-                    <Badge variant="outline">{c.plateforme}</Badge>
-                    {c.url && (
-                      <a
-                        href={c.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900"
-                      >
-                        <ExternalLinkIcon className="size-3" />
-                        {tr("voirLeCompte")}
-                      </a>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    {tr("declareLe", { clipperName: c.clipperName, date: formatDate(c.declaredAt, loc) })}
-                  </p>
-                  {avertissement !== null && (
-                    <p className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
-                      <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
-                      <span className="min-w-0">
-                        {tWarn(avertissement.key, { mot: avertissement.mot })}
-                      </span>
-                    </p>
+      <ul className="lst">
+        {file.map((c) => {
+          const avertissement = handleWarning(c.audit);
+          return (
+            <li key={c._id} className="tx flex-wrap py-2.5">
+              <span className="jv-createurs-ic">
+                <PlatformIcon plateforme={c.plateforme} />
+              </span>
+              <div className="txm min-w-[220px]">
+                <span className="n">{c.handle}</span>
+                <span className="s flex-wrap">
+                  {c.plateforme}
+                  <span aria-hidden>·</span>
+                  {tr("declareLe", { clipperName: c.clipperName, date: formatDate(c.declaredAt, loc) })}
+                  {c.url && (
+                    <a
+                      href={c.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="lnk inline-flex items-center gap-1"
+                    >
+                      <ExternalLinkIcon className="size-3.5" aria-hidden />
+                      {tr("voirLeCompte")}
+                    </a>
                   )}
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <Button
-                    size="sm"
-                    disabled={busyId === c._id}
-                    onClick={() => valider(c._id, c.handle)}
-                  >
-                    {busyId === c._id && (
-                      <Loader2Icon className="size-4 animate-spin" />
-                    )}
-                    {tr("valider")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busyId === c._id}
-                    onClick={() => {
-                      setRefusing({ id: c._id, handle: c.handle });
-                      setMotif("");
-                    }}
-                  >
-                    {tr("refuser")}
-                  </Button>
-                </div>
+                </span>
+                {avertissement !== null && (
+                  <span className="st w mt-1 self-start whitespace-normal">
+                    <AlertTriangleIcon className="i shrink-0" aria-hidden />
+                    {tWarn(avertissement.key, { mot: avertissement.mot })}
+                  </span>
+                )}
               </div>
-            );
-          })}
-        </CardContent>
-      </Card>
+              <div className="ml-auto flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  className="sp go"
+                  disabled={busyId === c._id}
+                  onClick={() => valider(c._id, c.handle)}
+                >
+                  {busyId === c._id && (
+                    <Loader2Icon className="animate-spin" aria-hidden />
+                  )}
+                  {tr("valider")}
+                </button>
+                <button
+                  type="button"
+                  className="sp"
+                  disabled={busyId === c._id}
+                  onClick={() => {
+                    setRefusing({ id: c._id, handle: c.handle });
+                    setMotif("");
+                  }}
+                >
+                  {tr("refuser")}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
       <Dialog
         open={refusing !== null}

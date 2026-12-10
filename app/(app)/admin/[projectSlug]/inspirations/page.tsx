@@ -7,7 +7,10 @@ import { useProjectQuery, useProjectMutation } from "@/components/project/use-pr
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { InspirationsHeader } from "@/components/inspirations/InspirationsHeader";
+import {
+  InspirationsHeader,
+  InspirationsToolbar,
+} from "@/components/inspirations/InspirationsHeader";
 import { InspirationsFilters } from "@/components/inspirations/InspirationsFilters";
 import { InspirationGrid } from "@/components/inspirations/InspirationGrid";
 import { InspirationsList } from "@/components/inspirations/InspirationsList";
@@ -17,6 +20,7 @@ import { InspirationsListSkeleton } from "@/components/inspirations/Inspirations
 import { InspirationDialog } from "@/components/inspirations/InspirationDialog";
 import { FolderManagerSection } from "@/components/inspirations/FolderManagerSection";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SearchXIcon } from "lucide-react";
 import type { FolderRef } from "@/components/inspirations/InspirationCard";
 import {
   DEFAULT_FILTERS,
@@ -64,9 +68,12 @@ export default function InspirationsPage() {
 
 function PageSkeleton() {
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
-      <Skeleton className="h-12 w-full" />
-      <InspirationGridSkeleton />
+    <div className="main">
+      <Skeleton className="h-[88px] w-full rounded-[28px] bg-[var(--jv-card-solid)]" />
+      <section className="card">
+        <Skeleton className="h-8 w-48 rounded-full bg-[var(--jv-sub)]" />
+        <InspirationGridSkeleton />
+      </section>
     </div>
   );
 }
@@ -203,70 +210,90 @@ function InspirationsPageInner() {
   }
 
   if (isFoldersView) {
-    return (
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
-        <FolderManagerSection onBack={() => navigate(null)} />
-      </div>
-    );
+    return <FolderManagerSection onBack={() => navigate(null)} />;
   }
 
   const filterCount = activeFilterCount(filters);
   const hasAnyInspiration =
     allInspirations !== undefined && allInspirations.length > 0;
+  const favoriteCount =
+    inspirations?.filter((i) => i.isFavorite).length ?? 0;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="main">
       <InspirationsHeader
         onCreate={openCreateDialog}
-        onToggleFilters={() => setShowFilters((v) => !v)}
         onOpenFolders={() => navigate("folders")}
-        filtersOpen={showFilters}
-        activeFilterCount={filterCount}
-        view={view}
-        onViewChange={handleViewChange}
       />
 
-      {showFilters && (
-        <InspirationsFilters
-          filters={filters}
-          onFiltersChange={setFilters}
-          folders={folders ?? []}
-          inspirations={allInspirations ?? []}
-        />
-      )}
-
-      {inspirations === undefined ? (
-        view === "list" ? (
-          <InspirationsListSkeleton />
-        ) : (
-          <InspirationGridSkeleton />
-        )
-      ) : inspirations.length === 0 ? (
-        hasAnyInspiration ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-6 py-16 text-center">
-            <p className="text-sm font-medium text-slate-900">
-              {tr("aucuneInspirationNeCorrespondA")}
-            </p>
-            <p className="text-sm text-slate-500">
-              {tr("essaieDeReinitialiserOuD")}
-            </p>
+      {/* Une seule carte : sa tête porte le compte, les filtres et la bascule
+          grille / liste ; le panneau de filtres s'ouvre sous un filet, puis la
+          bibliothèque. */}
+      <section className="card">
+        <div className="ch">
+          <span className="cti">{tr("bibliotheque")}</span>
+          {inspirations !== undefined && inspirations.length > 0 && (
+            <span className="mut">
+              {tr("resume", {
+                count: inspirations.length,
+                fav: favoriteCount,
+              })}
+            </span>
+          )}
+          <div className="ca">
+            <InspirationsToolbar
+              onToggleFilters={() => setShowFilters((v) => !v)}
+              filtersOpen={showFilters}
+              activeFilterCount={filterCount}
+              view={view}
+              onViewChange={handleViewChange}
+            />
           </div>
+        </div>
+
+        {showFilters && (
+          <InspirationsFilters
+            filters={filters}
+            onFiltersChange={setFilters}
+            folders={folders ?? []}
+            inspirations={allInspirations ?? []}
+          />
+        )}
+
+        {inspirations === undefined ? (
+          view === "list" ? (
+            <InspirationsListSkeleton />
+          ) : (
+            <InspirationGridSkeleton />
+          )
+        ) : inspirations.length === 0 ? (
+          hasAnyInspiration ? (
+            <div className="jv-bibliotheque-empty">
+              <span className="jv-bibliotheque-eic">
+                <SearchXIcon />
+              </span>
+              <p className="jv-bibliotheque-et">
+                {tr("aucuneInspirationNeCorrespondA")}
+              </p>
+              <p>{tr("essaieDeReinitialiserOuD")}</p>
+            </div>
+          ) : (
+            <InspirationsEmptyState onCreate={openCreateDialog} />
+          )
+        ) : view === "list" ? (
+          <InspirationsList
+            inspirations={inspirations}
+            folderMap={folderMap}
+            onCardClick={openEditDialog}
+          />
         ) : (
-          <InspirationsEmptyState onCreate={openCreateDialog} />
-        )
-      ) : view === "list" ? (
-        <InspirationsList
-          inspirations={inspirations}
-          folderMap={folderMap}
-          onCardClick={openEditDialog}
-        />
-      ) : (
-        <InspirationGrid
-          inspirations={inspirations}
-          folderMap={folderMap}
-          onCardClick={openEditDialog}
-        />
-      )}
+          <InspirationGrid
+            inspirations={inspirations}
+            folderMap={folderMap}
+            onCardClick={openEditDialog}
+          />
+        )}
+      </section>
 
       <InspirationDialog
         key={dialogKey}

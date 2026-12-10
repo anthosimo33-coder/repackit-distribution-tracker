@@ -100,7 +100,7 @@ export function RenameSourceDialog({
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label>Ancien nom</Label>
-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-600">
+            <div className="rounded-[14px] border border-[var(--jv-line)] bg-[var(--jv-sub)] px-3 py-2 font-mono text-sm text-[var(--jv-tx2)]">
               {source?.displaySourceId}
             </div>
           </div>
@@ -122,10 +122,10 @@ export function RenameSourceDialog({
           {trimmed !== "" && !isNoOp && (
             <div
               className={cn(
-                "flex items-start gap-2 rounded-md border px-3 py-2 text-xs",
+                "flex items-start gap-2 rounded-[14px] border px-3 py-2 text-xs",
                 previewConflict
-                  ? "border-rose-200 bg-rose-50 text-rose-700"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-700",
+                  ? "border-transparent bg-[var(--jv-neg-bg)] text-[var(--jv-neg)]"
+                  : "border-transparent bg-[var(--jv-pos-bg)] text-[var(--jv-pos)]",
               )}
             >
               {previewConflict ? (
@@ -148,12 +148,12 @@ export function RenameSourceDialog({
           )}
 
           {isNoOp && trimmed !== "" && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               Identique à l&apos;ancien nom — aucun changement.
             </p>
           )}
 
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="rounded-[14px] border border-transparent bg-[var(--jv-warn-bg)] px-3 py-2 text-xs text-[var(--jv-warn)]">
             Cette action renommera{" "}
             <span className="font-semibold">{pubCount}</span> publication
             {pubCount > 1 ? "s" : ""} en cascade. Action irréversible.

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { TrackerListSection } from "@/components/tracker/TrackerListSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NewFormatButton } from "@/components/nouveau/NewFormatButton";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 
 /**
  * Page Carrousels (Batch B).
@@ -14,14 +15,12 @@ import { NewFormatButton } from "@/components/nouveau/NewFormatButton";
  */
 export default function CarrouselsPage() {
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          Carrousels
-        </h1>
-        <NewFormatButton format="carousel" />
-      </header>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+    <div className="main">
+      <AdminPageHeader
+        title="Carrousels"
+        actions={<NewFormatButton format="carousel" />}
+      />
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-[28px]" />}>
         <TrackerListSection mediaType="carousel" />
       </Suspense>
     </div>

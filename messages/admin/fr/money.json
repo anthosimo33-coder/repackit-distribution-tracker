@@ -889,6 +889,200 @@
     "calcul": "calcul…",
     "retablirAide": "L'effacement et le rétablissement restent tous deux dans le journal du cycle. Aucun e-mail n'est envoyé.",
     "retablirConfirmer": "Rétablir le dû",
-    "retabliOk": "Dû rétabli pour {creatorName} : le cycle revient dans « À payer »."
+    "retabliOk": "Dû rétabli pour {creatorName} : le cycle revient dans « À payer ».",
+    "ligneSous": "Dû effacé, motif « {motif} »"
+  },
+  "PricingsPage": {
+    "baremes": "Barèmes"
+  },
+  "Paiements": {
+    "titre": "Paiements",
+    "chargement": "Chargement…",
+    "sousTitre": "{projet} · {count, plural, =0 {rien à payer} one {# créateur à payer} other {# créateurs à payer}}",
+    "exportCsv": "Export CSV",
+    "vide": "Les paiements apparaîtront ici dès la première publication des créateurs.",
+    "historique": "{count, plural, one {# cycle} other {# cycles}} · {total} au total sur l'historique",
+    "erreur": "Une erreur est survenue.",
+    "payer": "Payer",
+    "solder": "Solder",
+    "cyclePaye": "Cycle marqué payé.",
+    "montantChange": "Rien n'a été payé : ce cycle affichait {seen}, il est dû {current} maintenant. L'écran est à jour, vérifiez puis recommencez.",
+    "bonusOuvertPhrase": "{count, plural, one {# vidéo de ce cycle a moins de 30 jours ; leur bonus se règlera au cycle suivant.} other {# vidéos de ce cycle ont moins de 30 jours ; leur bonus se règlera au cycle suivant.}}",
+    "selectionner": "Sélectionner les cycles dus de {name}",
+    "selectionnerCycle": "Sélectionner le cycle du {range}",
+    "toutDu": "Tout ce qui est dû ({count})",
+    "toutDeselectionner": "Tout désélectionner",
+    "payerSelection": "Payer les {count} sélectionnés · {amount}",
+    "plusOptions": "Plus d'options",
+    "nCycles": "{count} cycles",
+    "moyenAucun": "Aucun",
+    "moyenAutre": "Autre",
+    "coordonnees": "Coordonnées",
+    "methodeNonRenseignee": "méthode non renseignée",
+    "cyclesOuverts": "{count, plural, one {# cycle ouvert} other {# cycles ouverts}}",
+    "surTotal": "sur {amount}",
+    "cyclesInfo": "Cycles de 30 jours propres à chaque créateur (ancrés sur son 1er post).",
+    "cyclesInfoLabel": "À propos des cycles",
+    "filtreVide": "Aucun créateur dans ce filtre.",
+    "zeros": "{count, plural, one {# créateur} other {# créateurs}} à {zero} sur leur cycle en cours",
+    "totalAVerser": "Total à verser",
+    "mesh": {
+      "titre": "Verser le dû",
+      "sous": "{creators, plural, one {# créateur} other {# créateurs}}, {cycles, plural, one {# cycle} other {# cycles}}",
+      "age": "le plus ancien ouvert depuis {n, plural, one {# jour} other {# jours}}",
+      "toutPayer": "Tout payer"
+    },
+    "semaine": {
+      "titre": "Réglé depuis lundi",
+      "payes": "{count, plural, =0 {Aucun cycle payé} one {# cycle payé} other {# cycles payés}}",
+      "effaces": "{count, plural, one {# dû effacé} other {# dûs effacés}}"
+    },
+    "tuiles": {
+      "sansMoyen": "Sans moyen de paiement",
+      "bonusOuvert": "Vidéos à bonus ouvert",
+      "bonusOuvertLabel": "À propos des vidéos à bonus ouvert",
+      "bonusOuvertInfo": "Vidéos de moins de 30 jours : leur bonus par vidéo peut encore monter. Payer maintenant ne leur fait rien perdre, la suite se règle au cycle suivant.",
+      "dontTop": "dont {count} {name}",
+      "missions": "Missions non payées",
+      "horsTotal": "hors total"
+    },
+    "ban": {
+      "texte": "{count, plural, one {# cycle est clos et pas encore payé, depuis le {date}.} other {# cycles sont clos et pas encore payés, le plus ancien depuis le {date}.}}",
+      "voir": "Voir {count, plural, one {le cycle} other {les #}}"
+    },
+    "graphe": {
+      "titre": "Dû par créateur",
+      "sous": "{n, plural, one {le plus gros} other {les # plus gros}}, {devise}",
+      "devise": "{currency, select, eur {en euros} usd {en dollars} gbp {en livres} other {en {code}}}",
+      "autreDevise": "dans une autre devise",
+      "autresDevises": "{count, plural, one {Le créateur payé {devise} est dans le tableau} other {Les # créateurs payés {devise} sont dans le tableau}}",
+      "vide": "Aucun dû {devise} pour l'instant.",
+      "barre": "{name} : {amount}",
+      "tipCycle": "{name} · cycle {range}",
+      "tipCycles": "{name} · {count} cycles ouverts",
+      "total": "Total",
+      "fixe": "Fixe",
+      "bonus": "Bonus",
+      "bonusVideo": "Bonus par vidéo",
+      "paliers": "Bonus paliers",
+      "defis": "Primes de défi",
+      "autres": "Autres lignes",
+      "acomptes": "Déjà versé"
+    },
+    "reglements": {
+      "titre": "Derniers règlements",
+      "region": "Cycles réglés",
+      "periodeAria": "Période : {periode}",
+      "periode": {
+        "semaine": "Cette semaine",
+        "mois": "Ce mois-ci",
+        "tout": "Tout l'historique"
+      },
+      "aujourdhui": "Aujourd'hui · {date}",
+      "hier": "Hier · {date}",
+      "cycle": "Cycle {range}",
+      "partFixe": "fixe",
+      "partBonus": "bonus",
+      "payeLe": "payé le {date}",
+      "annulationUtilisee": "Annulation déjà utilisée",
+      "paye": "Payé",
+      "vide": "Rien de réglé sur cette période."
+    },
+    "pg": {
+      "semaine": "réglés depuis lundi",
+      "mois": "réglés ce mois-ci",
+      "tout": "réglés en tout",
+      "restent": "restent",
+      "aria": "{regles} réglés, {restent} restent"
+    },
+    "revert": {
+      "bouton": "Annuler",
+      "titre": "Annuler le paiement — {name}",
+      "description": "Cycle du {range}, marqué payé pour {amount}. Il redevient dû dans l'état exact d'avant le paiement.",
+      "alerte": "Un e-mail de correction part à {name} : elle avait reçu l'e-mail de paiement. Et c'est la SEULE annulation possible sur ce cycle.",
+      "retour": "Retour",
+      "confirmer": "Annuler ce paiement",
+      "ok": "Paiement annulé — le cycle redevient dû."
+    },
+    "avance": {
+      "bouton": "Payer une partie…",
+      "titre": "Payer une partie — {name}",
+      "description": "Cycle du {range}. Le cycle reste ouvert : son montant continue de suivre les vues, donc le reste bougera encore.",
+      "montant": "Montant versé maintenant",
+      "du": "Dû à cet instant",
+      "deja": "Déjà versé",
+      "reste": "Reste après ce versement",
+      "annuler": "Annuler",
+      "enregistrer": "Enregistrer le versement",
+      "ok": "Acompte de {amount} enregistré.",
+      "badgeTitre": "{amount} le {date}"
+    },
+    "tag": {
+      "acompte": "acompte {amount} · sur {total}",
+      "nonMesurees": "{count, plural, one {# non mesurée} other {# non mesurées}}",
+      "nonMesureesTitre": "{count, plural, one {# vidéo rémunérée sans vue mesurée — comptée 0 vue dans le CPM} other {# vidéos rémunérées sans vue mesurée — comptées 0 vue dans le CPM}}",
+      "nonPayees": "{count, plural, one {# non payée} other {# non payées}}",
+      "nonPayeesTitre": "{count, plural, one {# mission publiée non payée : un de ses posts est en doublon, d'un autre compte, privé ou supprimé. Le détail est dans la fiche de la mission.} other {# missions publiées non payées : un de leurs posts est en doublon, d'un autre compte, privé ou supprimé. Le détail est dans la fiche de chaque mission.}}",
+      "rush": "{count, plural, one {# rush} other {# rushes}}"
+    },
+    "statut": {
+      "sansMoyen": "Sans moyen",
+      "clos": "Clos le {date}",
+      "aujourdhui": "Se clôt à {h} h {m}",
+      "enCours": "En cours"
+    },
+    "table": {
+      "titre": "À payer",
+      "region": "Cycles à payer",
+      "filtres": "Filtrer les créateurs"
+    },
+    "filtres": {
+      "tous": "Tous",
+      "clos": "Cycle clos",
+      "sansMoyen": "Sans moyen"
+    },
+    "col": {
+      "createur": "Créateur",
+      "cycle": "Cycle",
+      "moyen": "Moyen",
+      "fixe": "Fixe",
+      "bonus": "Bonus",
+      "reste": "Reste à verser",
+      "statut": "Statut",
+      "actions": "Actions"
+    },
+    "detail": {
+      "fixe": "Fixe (vidéos publiées)",
+      "cpm": "CPM (vues cumulées)",
+      "paliers": "Bonus paliers (cash)",
+      "bonusVideo": "{count, plural, one {Bonus par vidéo (# vidéo)} other {Bonus par vidéo (# vidéos)}}",
+      "bonusReporte": "{count, plural, one {Bonus vidéo reporté d'un cycle payé (# vidéo)} other {Bonus vidéo reporté d'un cycle payé (# vidéos)}}",
+      "acompteVerse": "Acompte versé le {date}",
+      "aucuneLigne": "Aucune ligne."
+    },
+    "kind": {
+      "base": "Base",
+      "bonus": "Bonus",
+      "fixed": "Fixe",
+      "bonus_tier": "Palier",
+      "challenge": "Prime de défi",
+      "video_bonus": "Bonus vidéo"
+    },
+    "bulk": {
+      "titre": "{count, plural, one {Marquer # cycle comme payé ?} other {Marquer # cycles comme payés ?}}",
+      "description": "{creators, plural, one {# créateur} other {# créateurs}} · total {amount}.",
+      "note": "Les cycles déjà payés ne sont pas retouchés. Un cycle qui échoue n'interrompt pas les autres et reste sélectionné.",
+      "annuler": "Annuler",
+      "confirmer": "Confirmer · {amount}",
+      "traitement": "Traitement… {done}/{total}",
+      "ok": "{count, plural, one {# cycle marqué payé.} other {# cycles marqués payés.}}",
+      "change": "Montant changé depuis l'affichage, rien n'a été payé pour : {names}. Vérifiez les nouveaux montants puis relancez.",
+      "echecs": "{count, plural, one {# échec} other {# échecs}} : {names}",
+      "geleAvant": "Le montant de chaque cycle est",
+      "geleMot": "gelé",
+      "geleApres": "au moment du paiement (fixe, CPM et paliers bonus) : il ne sera plus recalculé ensuite.",
+      "nonMesureesTitre": "{count, plural, one {# vidéo rémunérée sans vue mesurée.} other {# vidéos rémunérées sans vue mesurée.}}",
+      "nonMesureesCorps": "Leur collecte a échoué ou n'a pas encore eu lieu : elles comptent pour 0 vue dans le CPM. Le paiement reste possible — c'est un signalement, pas un blocage."
+    }
   }
 }

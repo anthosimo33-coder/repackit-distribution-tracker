@@ -74,7 +74,7 @@ export function WarmupGuideButton({
         side="right"
         className="w-full gap-0 p-0 data-[side=right]:sm:max-w-lg"
       >
-        <SheetHeader className="border-b border-slate-100 p-4">
+        <SheetHeader className="border-b border-slate-100 p-4 admin:border-[var(--jv-line)]">
           <SheetTitle>{data?.module?.title ?? twg("dialogTitle")}</SheetTitle>
           <SheetDescription>{twg("dialogDesc")}</SheetDescription>
         </SheetHeader>
@@ -86,11 +86,11 @@ export function WarmupGuideButton({
               <Skeleton className="h-24 w-full" />
             </div>
           ) : data.module === null ? (
-            <p className="text-sm text-slate-500">{twg("empty")}</p>
+            <p className="text-sm text-slate-500 admin:text-[var(--jv-tx2)]">{twg("empty")}</p>
           ) : (
             <>
               {data.servedLocale !== data.requestedLocale && (
-                <p className="mb-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                <p className="mb-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 admin:rounded-[14px] admin:border-[var(--jv-sub-bd)] admin:bg-[var(--jv-sub)] admin:text-[var(--jv-tx2)]">
                   {twg("fallbackNotice")}
                 </p>
               )}

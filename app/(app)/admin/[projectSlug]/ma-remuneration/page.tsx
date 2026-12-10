@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { ManagerPayReport } from "@/components/admin/ManagerPayReport";
-import { Card, CardContent } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -20,30 +20,23 @@ export default function MaRemunerationPage() {
   const data = useProjectQuery(api.managerPay.getMyManagerPay, {});
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          {tr("titre")}
-        </h1>
-        <p className="text-sm text-slate-500">{tr("sousTitre")}</p>
-      </header>
+    <div className="main">
+      <AdminPageHeader title={tr("titre")} subtitle={tr("sousTitre")} />
 
       {data === undefined ? (
-        <Skeleton className="h-96 w-full" />
+        <Skeleton className="h-96 w-full rounded-[28px]" />
       ) : data === null ? (
-        <Card>
-          <CardContent className="py-16 text-center text-sm text-slate-500">
-            {tr("pasManager")}
-          </CardContent>
-        </Card>
+        <article className="card">
+          <p className="mut jv-argent-vide">{tr("pasManager")}</p>
+        </article>
       ) : data.creators.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center text-sm text-slate-500">
-            {tr("aucunCpm")}
-          </CardContent>
-        </Card>
+        <article className="card">
+          <p className="mut jv-argent-vide">{tr("aucunCpm")}</p>
+        </article>
       ) : (
-        <ManagerPayReport data={data} />
+        <article className="card">
+          <ManagerPayReport data={data} />
+        </article>
       )}
     </div>
   );

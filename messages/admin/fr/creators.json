@@ -154,7 +154,9 @@
     "aConfirmer": "— à confirmer",
     "refPlaceholder": "kelly (pour snytch.co/kelly)",
     "heureChezElle": " · {heure} chez lui",
-    "aucunCycle": "aucun cycle"
+    "aucunCycle": "aucun cycle",
+    "fuseauAConfirmer": "Fuseau à confirmer",
+    "heureLocale": "Heure locale"
   },
   "BonusGridSection": {
     "bonusPaliersSurCumulDe": "Bonus (paliers sur cumul de vues)",

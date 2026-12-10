@@ -103,7 +103,7 @@ export function TimezonePicker({
         <span className="truncate">{libelle}</span>
         <span className="ml-auto flex items-center gap-2">
           {offset && (
-            <span className="text-xs tabular-nums text-slate-400">{offset}</span>
+            <span className="text-xs tabular-nums text-[var(--jv-tx3)]">{offset}</span>
           )}
           {value === zone && <CheckIcon className="size-4" />}
         </span>
@@ -129,8 +129,8 @@ export function TimezonePicker({
             className="w-full justify-between text-left font-normal"
           >
             {libelleCourant === null ? (
-              <span className="flex items-center gap-2 text-slate-500">
-                <ClockIcon className="size-4 shrink-0 text-slate-300" />
+              <span className="flex items-center gap-2 text-[var(--jv-tx2)]">
+                <ClockIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
                 {tr("nonDefini")}
               </span>
             ) : (
@@ -156,8 +156,8 @@ export function TimezonePicker({
                   setOpen(false);
                 }}
               >
-                <ClockIcon className="size-4 text-slate-400" />
-                <span className="text-slate-600">{tr("nonDefini")}</span>
+                <ClockIcon className="size-4 text-[var(--jv-tx3)]" />
+                <span className="text-[var(--jv-tx2)]">{tr("nonDefini")}</span>
                 {(value === TZ_NONE || value === "") && (
                   <CheckIcon className="ml-auto size-4" />
                 )}

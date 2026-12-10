@@ -53,14 +53,14 @@ export function AccountCheckLine({
   const check = accountUrlCheck(url, platform as UrlPlateforme, expected);
   if (check.status === "match") {
     return (
-      <p className="text-xs text-emerald-600">
+      <p className="text-[12.5px] text-[var(--jv-pos)]">
         {tr("compteCoherent", { detected: check.detected ?? "" })}
       </p>
     );
   }
   if (check.status === "mismatch") {
     return (
-      <p className="text-xs font-medium text-amber-700">
+      <p className="text-[12.5px] font-medium text-[var(--jv-warn)]">
         {tr("lUrlPointeVersPas", { detected: check.detected ?? "" })}{" "}{expected ? `@${expected}` : tr("leCompteAttendu")}{" "}{tr("verifieAvantDePublier")}
       </p>
     );
@@ -72,7 +72,7 @@ export function AccountCheckLine({
       : check.reason === "no-handle-in-url"
         ? tr("compteNonPresentDansL")
         : null;
-  return why ? <p className="text-xs text-slate-500">{why}</p> : null;
+  return why ? <p className="text-[12.5px] text-[var(--jv-tx3)]">{why}</p> : null;
 }
 
 /**
@@ -153,37 +153,38 @@ export function AdminPublishForm({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-4">
       {!managed && (
-        <p className="text-xs text-slate-500">
+        <p className="text-[13.5px] leading-normal text-[var(--jv-tx2)]">
           {tr("normalementLaCreatriceColleLe")}
         </p>
       )}
       {notReady && (
         <p
-          className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs font-medium text-amber-700"
+          className="jv-missions-warn block"
           data-testid="admin-publish-not-ready"
         >
           {tr("cetteVideoNEstPas")}{" "}<strong>{tr("publiee")}</strong>.
         </p>
       )}
-      <div className="space-y-2">
+      <div className="flex flex-col gap-3">
         {targets.map((t) => {
           const val = urls[t.platform] ?? "";
           return (
-            <div key={t.platform} className="space-y-1">
+            <div key={t.platform} className="flex flex-col gap-1.5">
               <Label
                 htmlFor={`admin-url-${assignmentId}-${t.platform}`}
-                className="flex-wrap gap-x-1 text-xs"
+                className="flex-wrap gap-x-1.5 pl-1 text-[13px] font-medium text-[var(--jv-tx2)]"
               >
                 <span className="shrink-0">{t.platform}</span>
                 {t.accountHandle ? (
-                  <span className="min-w-0 font-mono text-slate-400">
+                  <span className="min-w-0 font-normal text-[var(--jv-tx3)]">
                     {t.accountHandle}
                   </span>
                 ) : null}
               </Label>
               <Input
+                className="h-10 rounded-full px-4"
                 id={`admin-url-${assignmentId}-${t.platform}`}
                 placeholder="https://…"
                 value={val}
@@ -200,12 +201,13 @@ export function AdminPublishForm({
           );
         })}
       </div>
-      <div className="space-y-1">
-        <Label htmlFor={`admin-date-${assignmentId}`} className="text-xs">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`admin-date-${assignmentId}`} className="pl-1 text-[13px] font-medium text-[var(--jv-tx2)]">
           {tr("dateDePublicationReelle")}
         </Label>
         <Input
           id={`admin-date-${assignmentId}`}
+          className="h-10 rounded-full px-4"
           type="date"
           value={dateStr}
           max={today}
@@ -214,17 +216,17 @@ export function AdminPublishForm({
             setBackdate(null);
           }}
         />
-        <p className="text-xs text-slate-500">
+        <p className="pl-1 text-[12.5px] leading-normal text-[var(--jv-tx3)]">
           {tr("parDefautAujourdHuiCorrige")}
         </p>
       </div>
       {backdate && (
         <div
-          className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800"
+          className="jv-missions-warn flex-col items-stretch gap-2"
           data-testid="admin-publish-backdate-warning"
         >
           <p className="font-medium">⚠️ {backdate}</p>
-          <p>
+          <p className="font-normal">
             {tr("normalSiTuRegularisesUn")}
           </p>
           <Button
@@ -242,7 +244,7 @@ export function AdminPublishForm({
       <Button
         onClick={() => void onPublish()}
         disabled={busy}
-        className="w-full"
+        className="h-11 w-full"
         data-testid={buttonTestId}
       >
         {busy ? (

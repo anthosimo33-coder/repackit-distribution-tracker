@@ -6,8 +6,6 @@ import { toast } from "sonner";
 import { ArrowRightIcon, ChevronRightIcon, TagIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { useProjectMutation } from "@/components/project/use-project-convex";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,105 +43,92 @@ export function ComptaMethod({
   const [toRemove, setToRemove] = useState<string | null>(null);
 
   return (
-    <div>
+    <div className="jv-argent-c-method">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 rounded-lg px-1 py-2 text-left text-sm text-slate-500 hover:text-slate-800"
+        className="jv-argent-c-mtoggle"
         data-testid="compta-method-toggle"
       >
-        <ChevronRightIcon className={cn("size-4 transition-transform", open && "rotate-90")} />
+        <ChevronRightIcon className={cn("i s jv-argent-c-chev", open && "rotate-90")} />
         {t("toggle")}
       </button>
       {open && (
-        <Card className="py-0">
-          <CardContent className="space-y-3 p-5 text-xs">
-            <p className="text-slate-500">{t("source")}</p>
-            <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
-              {ORDER.map((b) => (
-                <div key={b} className="space-y-1">
-                  <div className="font-medium text-slate-800">{tb(b)}</div>
-                  <div className="text-slate-500">{t(b)}</div>
-                  <div className="flex flex-wrap gap-1">
-                    {(b === "fees" ? [t("anyFee")] : builtinLineTypes(b)).map((c) => (
-                      <code key={c} className="rounded bg-slate-100 px-1 py-px font-mono text-[10px] text-slate-600">
-                        {c}
-                      </code>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2 rounded-lg border border-slate-200 p-3" data-testid="compta-rules">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="flex items-center gap-1.5 font-medium text-slate-800">
-                  <TagIcon className="size-3.5 text-slate-400" />
-                  {t("userRules")}
-                  <span className="font-normal text-slate-400">— {t("userRulesHint")}</span>
-                </div>
-                {data.unclassified.length > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => onClassify({ kind: "pending" })}>
-                    {t("pendingAction", { count: data.unclassified.length })}
-                  </Button>
-                )}
-              </div>
-              {data.rules.length === 0 ? (
-                <p className="text-slate-400">{t("noRules")}</p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {data.rules.map((r) => (
-                    <li key={r.lineType} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                      <span className="flex items-center gap-2">
-                        <code className="rounded bg-slate-100 px-1 py-px font-mono text-[10px] text-slate-600">
-                          {r.lineType}
-                        </code>
-                        <ArrowRightIcon className="size-3 text-slate-400" />
-                        <span className="font-medium text-slate-700">
-                          {isComptaBucket(r.bucket) ? tb(r.bucket) : r.bucket}
-                        </span>
-                        <span className="text-slate-400">
-                          · {t("chosenOn", { date: f.day(parisDayKey(r.at)) })}
-                        </span>
-                      </span>
-                      <span className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => onClassify({ kind: "rule", lineType: r.lineType })}
-                        >
-                          {t("change")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="text-slate-500"
-                          onClick={() => setToRemove(r.lineType)}
-                        >
-                          {t("remove")}
-                        </Button>
-                      </span>
-                    </li>
+        <article className="card jv-argent-c-mcard">
+          <p className="mut">{t("source")}</p>
+          <div className="jv-argent-c-mgrid">
+            {ORDER.map((b) => (
+              <div key={b} className="tile">
+                <span className="font-medium">{tb(b)}</span>
+                <span className="mut">{t(b)}</span>
+                <span className="flex flex-wrap gap-1.5">
+                  {(b === "fees" ? [t("anyFee")] : builtinLineTypes(b)).map((c) => (
+                    <code key={c} className="jv-argent-c-code">
+                      {c}
+                    </code>
                   ))}
-                </ul>
-              )}
-              <p className="text-[11px] text-slate-400">{t("rulesFoot")}</p>
-            </div>
+                </span>
+              </div>
+            ))}
+          </div>
 
-            <p className="border-t border-slate-100 pt-3 text-slate-500">{t("formula")}</p>
-            {data.conversions.length > 0 && data.currency && (
-              <p className="text-slate-500">
-                {t("rates", {
-                  list: data.conversions
-                    .map((c) => `1 ${c.from.toUpperCase()} = ${f.rate(c.rate)} ${data.currency!.toUpperCase()}`)
-                    .join(" · "),
-                })}
-              </p>
+          <div className="jv-argent-c-subcard" data-testid="compta-rules">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 font-medium">
+                <TagIcon className="mut3 size-4" aria-hidden />
+                {t("userRules")}
+                <span className="mut3 font-normal">— {t("userRulesHint")}</span>
+              </div>
+              {data.unclassified.length > 0 && (
+                <button type="button" className="sp go jv-argent-c-b" onClick={() => onClassify({ kind: "pending" })}>
+                  {t("pendingAction", { count: data.unclassified.length })}
+                </button>
+              )}
+            </div>
+            {data.rules.length === 0 ? (
+              <p className="mut3">{t("noRules")}</p>
+            ) : (
+              <ul className="jv-argent-c-dl">
+                {data.rules.map((r) => (
+                  <li key={r.lineType} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <code className="jv-argent-c-code">{r.lineType}</code>
+                      <ArrowRightIcon className="mut3 size-3.5" aria-hidden />
+                      <span className="font-medium">{isComptaBucket(r.bucket) ? tb(r.bucket) : r.bucket}</span>
+                      <span className="mut3">· {t("chosenOn", { date: f.day(parisDayKey(r.at)) })}</span>
+                    </span>
+                    <span className="flex gap-1.5">
+                      <button
+                        type="button"
+                        className="sp jv-argent-c-b"
+                        onClick={() => onClassify({ kind: "rule", lineType: r.lineType })}
+                      >
+                        {t("change")}
+                      </button>
+                      <button type="button" className="sp jv-argent-c-b" onClick={() => setToRemove(r.lineType)}>
+                        {t("remove")}
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
-            <p className="text-slate-400">{t("differs")}</p>
-          </CardContent>
-        </Card>
+            <p className="mut3 text-[12.5px]">{t("rulesFoot")}</p>
+          </div>
+
+          <p className="mut jv-argent-c-mf">{t("formula")}</p>
+          {data.conversions.length > 0 && data.currency && (
+            <p className="mut">
+              {t("rates", {
+                list: data.conversions
+                  .map((c) => `1 ${c.from.toUpperCase()} = ${f.rate(c.rate)} ${data.currency!.toUpperCase()}`)
+                  .join(" · "),
+              })}
+            </p>
+          )}
+          <p className="mut3">{t("differs")}</p>
+        </article>
       )}
       <RemoveRuleDialog data={data} lineType={toRemove} onClose={() => setToRemove(null)} />
     </div>

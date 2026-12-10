@@ -1,0 +1,175 @@
+/* Refonte admin — styles propres au groupe « validation » (classes préfixées `jv-validation-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans : la file de vidéos (sous-blocs
+   avec lecteur vertical), les rangées de rushes, les réglages de l'espace
+   talent, les listes du téléphone. Mesures dérivées de la maquette
+   (sous-blocs 18-20 px, pilules, gris tx2/tx3, filets --jv-line). */
+@layer components {
+  /* ─── États des contrôles de la maquette, limités aux écrans du groupe ─── */
+  .jv .jv-validation-page :is(.wp,.ol,.sp,.ib){transition:opacity .15s,background-color .15s,color .15s,box-shadow .15s}
+  .jv .jv-validation-page :is(.wp,.sp.go):not(:disabled):hover{opacity:.88}
+  .jv .jv-validation-page :is(.sp:not(.go),.ib):not(:disabled):hover{color:var(--jv-tx);background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-validation-page .ol:not(:disabled):hover{color:var(--jv-tx);box-shadow:inset 0 0 0 1px var(--jv-tx3)}
+  .jv .jv-validation-page :is(.wp,.ol,.sp,.ib):is(:disabled,[aria-disabled="true"]){opacity:.5;cursor:default}
+  .jv .jv-validation-page :is(button,a):focus-visible{outline:2px solid #9D7FE8;outline-offset:2px}
+  .jv .jv-validation-page :is(.sp,.ol,.wp){display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+  .jv .jv-validation-page .sp svg{width:15px;height:15px;flex:none}
+  .jv .jv-validation-page .ol svg{width:16px;height:16px;flex:none}
+
+  /* Titre de carte qui porte une icône (la maquette : « À décider », « À verser »). */
+  .jv .jv-validation-page .cti>svg{width:20px;height:20px;flex:none;stroke-width:1.8}
+
+  /* ─── File : grille de sous-blocs ─── */
+  .jv .jv-validation-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr));gap:12px}
+  .jv .jv-validation-item{display:flex;gap:16px;min-width:0;padding:14px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);scroll-margin:24px}
+  /* Cible d'un lien `?soumission=` : l'anneau violet de la sélection. */
+  .jv .jv-validation-item.on{border-color:transparent;box-shadow:0 0 0 2px #9D7FE8,0 0 28px -6px rgba(157,127,232,.6)}
+  .jv .jv-validation-side{flex:0 0 184px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .jv .jv-validation-body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:12px}
+
+  /* Lecteur VERTICAL : les vidéos des créateurs sont en 9:16. Les lecteurs
+     partagés (StreamPlayer, VideoExample) gardent leur cadre ; ici le cadre
+     prend la hauteur du format et la vidéo le remplit (largeur ET hauteur
+     posées : le ratio 16:9 de l'utilitaire `aspect-video` ne joue plus). */
+  .jv .jv-validation-player{position:relative;width:100%;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#0A0A0B}
+  .jv .jv-validation-player>figure{height:100%;margin:0}
+  .jv .jv-validation-player>figure>div{height:100%;display:flex;align-items:center;justify-content:center}
+  .jv .jv-validation-player :is(iframe,video){height:100%;width:100%;object-fit:contain}
+  .jv .jv-validation-player>[data-testid="stream-processing"]{height:100%}
+  .jv .jv-validation-player:has(>[data-testid="stream-processing"]){background:var(--jv-ctl)}
+  .jv .jv-validation-player.off{display:grid;place-items:center;padding:16px;text-align:center;font-size:13.5px;line-height:1.45;color:var(--jv-tx3);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-validation-side>:is(.sp,.wp){width:100%}
+
+  .jv .jv-validation-head{display:flex;align-items:center;gap:12px;min-width:0}
+  .jv .jv-validation-head .txm .s{display:block;white-space:normal;overflow-wrap:anywhere}
+  .jv .jv-validation-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .jv .jv-validation-tags .st{font-size:13px}
+  .jv .jv-validation-tags .st.n{color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);padding:4px 10px;border-radius:8px}
+  .jv .jv-validation-tags .st.n.x{color:var(--jv-tx3)}
+  .jv .jv-validation-tags .st em{font-style:normal;font-weight:400;opacity:.85}
+  .jv .jv-validation-tags .tg{padding:4px 9px;border-radius:8px}
+  .jv .jv-validation-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-validation-meta>span{display:inline-flex;align-items:center;gap:6px}
+  .jv .jv-validation-meta svg{width:14px;height:14px;flex:none}
+  .jv .jv-validation-meta .w{color:var(--jv-warn);font-weight:500}
+  .jv .jv-validation-text{font-size:14px;line-height:1.45;color:var(--jv-tx2);overflow-wrap:anywhere}
+  .jv .jv-validation-warn{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.45;color:var(--jv-warn)}
+  .jv .jv-validation-warn svg{width:16px;height:16px;flex:none;margin-top:1px}
+
+  /* Script à suivre : une rangée qui se déplie, sous un filet (pas de cadre de plus). */
+  .jv .jv-validation-script{border-top:1px solid var(--jv-line);padding-top:10px;min-width:0}
+  .jv .jv-validation-script>button{display:flex;width:100%;align-items:center;gap:8px;min-height:32px;text-align:left;font-size:14px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-validation-script>button svg{width:16px;height:16px;flex:none;color:var(--jv-tx3)}
+  .jv .jv-validation-script>button svg.chev{margin-left:auto;transition:transform .15s}
+  .jv .jv-validation-script>button[aria-expanded="true"] svg.chev{transform:rotate(180deg)}
+  .jv .jv-validation-script .sum{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:400;color:var(--jv-tx3)}
+  .jv .jv-validation-script .tg{font-size:12px;padding:2px 7px}
+  .jv .jv-validation-script>div{padding-top:8px;font-size:14px;color:var(--jv-tx2);overflow-wrap:anywhere}
+  .jv .jv-validation-script .libre{margin-bottom:8px;font-size:13px;line-height:1.45;color:var(--jv-v-tx)}
+
+  .jv .jv-validation-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:2px}
+  .jv .jv-validation-act .wp{flex:1 1 auto;height:44px;padding:0 20px;font-size:14.5px}
+  .jv .jv-validation-act .ol{height:44px;padding:0 18px}
+
+  /* ─── États vides et notes ─── */
+  .jv .jv-validation-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px 16px 14px;text-align:center;font-size:14.5px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-validation-ic{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv .jv-validation-ic svg{width:20px;height:20px}
+  .jv .jv-validation-ok{display:flex;align-items:center;gap:10px;font-size:14.5px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-validation-ok svg{width:18px;height:18px;flex:none;color:var(--jv-pos)}
+  .jv .jv-validation-notice{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);font-size:14px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-validation-notice svg{width:16px;height:16px;flex:none;color:var(--jv-tx3)}
+  .jv .jv-validation-notes{display:flex;flex-direction:column;gap:4px;font-size:13.5px;line-height:1.45;color:var(--jv-tx3)}
+  /* Pastille-phrase (attente en cours) : la `.st` de la maquette, mais qui passe
+     à la ligne au lieu de déborder sur un téléphone. */
+  .jv .jv-validation-chip{display:inline-flex;align-items:flex-start;gap:7px;padding:5px 11px;border-radius:9px;font-size:13.5px;font-weight:500;line-height:1.35;color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-validation-chip.w{color:var(--jv-warn);background:var(--jv-warn-bg);box-shadow:none}
+  .jv .jv-validation-chip svg{width:14px;height:14px;flex:none;margin-top:2px;stroke-width:2.2}
+
+  /* ─── Tableaux ─── */
+  .jv .jv-validation-page .tb tbody th{font-weight:500}
+  .jv .jv-validation-page .tb td.b{font-weight:600}
+  .jv .jv-validation-page .tb .m2{color:var(--jv-tx2)}
+  .jv .jv-validation-page .tb .m3{color:var(--jv-tx3)}
+  .jv .jv-validation-page .tb tr.vt>*{vertical-align:top;padding-top:13px;padding-bottom:13px}
+  .jv .jv-validation-page .tb td.wr{white-space:normal;min-width:220px;max-width:380px}
+  .jv .jv-validation-page .tb td.wr.s{min-width:150px;max-width:240px}
+  .jv .jv-validation-page .tb tr.grp>th{padding:22px 10px 10px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .jv-validation-page .tb tr.grp:hover{background:none}
+  .jv .jv-validation-page .tb .st{font-size:13.5px}
+  .jv .jv-validation-posts{display:flex;flex-wrap:wrap;gap:4px 18px}
+  .jv .jv-validation-posts a{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:14px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-validation-posts a em{font-style:normal;font-weight:400;color:var(--jv-tx3);overflow-wrap:anywhere}
+  .jv .jv-validation-posts a svg{width:13px;height:13px;flex:none;color:var(--jv-tx3)}
+  .jv .jv-validation-posts a:hover em,.jv .jv-validation-posts a:hover svg{color:var(--jv-tx)}
+  .jv .jv-validation-posts .off{font-size:14px;color:var(--jv-tx3)}
+  .jv .jv-validation-kind{font-size:14px;font-weight:600;color:var(--jv-neg)}
+  .jv .jv-validation-kind span{font-weight:400;color:var(--jv-tx2)}
+  .jv .jv-validation-small{font-size:13.5px;line-height:1.45;color:var(--jv-tx2);overflow-wrap:anywhere}
+  /* Le pied de liste paginée (composant des Missions) colle au bas de la carte. */
+  .jv .jv-validation-pager{margin:-6px 0 -14px}
+
+  /* ─── Listes du téléphone (les tableaux y deviennent des rangées) ─── */
+  .jv .jv-validation-mlist{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+  .jv .jv-validation-mlist>li{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-top:1px solid var(--jv-line);min-width:0}
+  .jv .jv-validation-mlist>li:first-child{border-top:0;padding-top:2px}
+  .jv .jv-validation-mlist>li:last-child{padding-bottom:0}
+  .jv .jv-validation-mlist .l1{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+  .jv .jv-validation-mlist .l1 .who{min-width:0}
+  .jv .jv-validation-mlist .l1 .who>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-validation-mlist .dat{flex:none;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-validation-mlist .v{flex:none;font-size:15.5px;font-weight:600}
+  .jv .jv-validation-mlist dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-validation-mlist dl>div{display:flex;justify-content:space-between;gap:8px}
+  .jv .jv-validation-mlist dd{margin:0;color:var(--jv-tx2)}
+  .jv .jv-validation-mgrp{padding:18px 0 6px;border-top:1px solid var(--jv-line);margin-top:14px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+
+  /* ─── Rushes : rangées sous filets ─── */
+  .jv .jv-validation-rushes{display:flex;flex-direction:column;container-type:inline-size}
+  .jv .jv-validation-rush{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--jv-line);min-width:0}
+  .jv .jv-validation-rush:first-child{border-top:0;padding-top:0}
+  .jv .jv-validation-rush:last-child{padding-bottom:0}
+  .jv .jv-validation-thumb{width:64px;height:64px;flex:none;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv .jv-validation-thumb img{width:100%;height:100%;object-fit:cover}
+  .jv .jv-validation-thumb svg{width:22px;height:22px}
+  .jv .jv-validation-rush .txm{flex:1 1 auto}
+  .jv .jv-validation-rush .txm :is(.n,.s){white-space:normal;overflow-wrap:anywhere}
+  .jv .jv-validation-rush .why{font-size:13.5px;line-height:1.45;color:var(--jv-neg);white-space:pre-wrap;overflow-wrap:anywhere}
+  .jv .jv-validation-rush .acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;flex:none}
+  /* Carte étroite (« À traiter » à côté des réglages, ou téléphone) : les
+     actions passent sous le texte, alignées sur lui. */
+  @container (max-width:760px){
+    .jv .jv-validation-rush{flex-wrap:wrap;align-items:flex-start;row-gap:12px}
+    .jv .jv-validation-rush .txm{flex:1 1 calc(100% - 80px)}
+    .jv .jv-validation-rush .acts{flex:1 1 100%;justify-content:flex-start;padding-left:80px}
+  }
+  @container (max-width:420px){
+    .jv .jv-validation-rush .acts{padding-left:0}
+  }
+
+  /* ─── Espace talent : réglages en rangées sous filets ─── */
+  .jv .jv-validation-set{display:flex;flex-direction:column}
+  .jv .jv-validation-set>.it{display:flex;flex-direction:column;gap:10px;padding:16px 0;border-top:1px solid var(--jv-line);min-width:0}
+  .jv .jv-validation-set>.it:first-child{border-top:0;padding-top:0}
+  .jv .jv-validation-set>.it:last-child{padding-bottom:0}
+  .jv .jv-validation-set .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .jv .jv-validation-set .lb{display:block;font-size:15.5px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-validation-set .hp{margin-top:3px;font-size:14px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-validation-set .wn{font-size:13.5px;line-height:1.45;color:var(--jv-warn)}
+  .jv .jv-validation-set .fm{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-validation-set .fd{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .jv .jv-validation-set .fd>label{font-size:14px;font-weight:500;color:var(--jv-tx2)}
+
+  /* ─── Vidéos supprimées : fiche de la vidéo ─── */
+  .jv .jv-validation-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px;line-height:1.4}
+  .jv .jv-validation-dl dt{color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-validation-dl dd{margin:0;min-width:0;color:var(--jv-tx);overflow-wrap:anywhere}
+  .jv .jv-validation-dl dd .s{display:block;margin-top:2px;font-size:13px;color:var(--jv-tx3)}
+
+  @media (max-width:600px){
+    .jv .jv-validation-item{flex-direction:column}
+    .jv .jv-validation-side{flex:none;width:100%;max-width:240px;align-self:center}
+    /* Refuser, renvoyé à la ligne, prend toute la largeur comme Valider. */
+    .jv .jv-validation-act .ol{flex:1 1 auto}
+  }
+}

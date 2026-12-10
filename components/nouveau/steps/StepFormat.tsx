@@ -3,9 +3,6 @@
 import type { Dispatch } from "react";
 import type { MediaType } from "@/lib/media-type";
 import { FORMAT_CONFIGS, type FormatKey } from "@/lib/format-config";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import type { NouveauAction } from "../useNouveauState";
 import { useTranslations } from "next-intl";
 import { useFormatLabels } from "@/lib/use-format-labels";
@@ -34,8 +31,8 @@ export function StepFormat({
   const formatKeys: FormatKey[] = ["carousel", "short", "screenrecorder"];
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-slate-600">
+    <div className="flex flex-col gap-4">
+      <p className="text-[14.5px] text-[var(--jv-tx2)]">
         {tr("quelFormatVeuxTuCreer")}
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -54,51 +51,30 @@ export function StepFormat({
                 dispatch({ type: "SET_MEDIATYPE", mediaType: config.mediaType });
                 onChosen();
               }}
-              className={cn(
-                "group/card text-left",
-                disabled && "cursor-not-allowed opacity-60",
-              )}
+              aria-pressed={isSelected}
+              className="jv-scripts-opt"
             >
-              <Card
-                className={cn(
-                  "h-full transition-all",
-                  isSelected
-                    ? "border-slate-900 ring-2 ring-slate-900/10"
-                    : disabled
-                      ? ""
-                      : "hover:border-slate-400 hover:shadow-sm",
+              <div className="flex items-start justify-between gap-2">
+                <span className="ic">
+                  <Icon aria-hidden />
+                </span>
+                {disabled && (
+                  <span className="tg jv-scripts-tg0 jv-scripts-tgs">
+                    {tr("bientotDisponible")}
+                  </span>
                 )}
-              >
-                <CardContent className="space-y-3 p-4">
-                  <div className="flex items-start justify-between">
-                    <Icon className="size-6 text-slate-700" />
-                    {disabled && (
-                      <Badge variant="outline" className="text-xs">
-                        {tr("bientotDisponible")}
-                      </Badge>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-base font-semibold text-slate-900">
-                      {fmt.singular(key)}
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {fmt.description(key)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {config.allowedPlatforms.map((p) => (
-                      <Badge
-                        key={p}
-                        variant="secondary"
-                        className="text-xs font-normal"
-                      >
-                        {p}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="t">{fmt.singular(key)}</span>
+                <span className="ds">{fmt.description(key)}</span>
+              </div>
+              <div className="chips">
+                {config.allowedPlatforms.map((p) => (
+                  <span key={p} className="fc">
+                    {p}
+                  </span>
+                ))}
+              </div>
             </button>
           );
         })}

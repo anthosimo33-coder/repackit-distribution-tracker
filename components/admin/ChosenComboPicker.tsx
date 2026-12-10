@@ -264,12 +264,12 @@ export function ChosenComboPicker({
   const loading = bricks === undefined || perfBricks === undefined;
 
   return (
-    <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/50 p-3">
+    <div className="space-y-3 rounded-[14px] border border-[var(--jv-line)] bg-[var(--jv-sub)] p-3">
       {/* Panneau perf SOURCE — rappelle POURQUOI on rejoue + divergences. */}
       {replaySource && (
-        <div className="rounded-md border border-indigo-200 bg-indigo-50/60 p-2.5 text-sm">
-          <div className="font-medium text-indigo-900">{tr("scriptSource")}</div>
-          <div className="text-indigo-800">
+        <div className="rounded-[14px] border border-transparent bg-[var(--jv-v-bg)] p-2.5 text-sm">
+          <div className="font-medium text-[var(--jv-v-tx)]">{tr("scriptSource")}</div>
+          <div className="text-[var(--jv-v-tx)]">
             {replaySource.perf.kind === "post"
               ? tr("vues", { count: formatNumber(replaySource.perf.views, loc), value: replaySource.perf.date != null
                     ? formatDate(replaySource.perf.date, loc)
@@ -277,13 +277,13 @@ export function ChosenComboPicker({
               : tr("medianeVuesPost", { count: formatNumber(replaySource.perf.viewsMedian, loc), postCount: replaySource.perf.postCount })}
           </div>
           {changed && (
-            <div className="mt-1 text-xs font-medium text-amber-700">
+            <div className="mt-1 text-xs font-medium text-[var(--jv-warn)]">
               {tr("perfAfficheeScriptOriginalPas")}
             </div>
           )}
           {editedSince && (
-            <div className="mt-2 space-y-2 border-t border-indigo-200 pt-2">
-              <div className="text-xs font-medium text-amber-700">
+            <div className="mt-2 space-y-2 border-t border-transparent pt-2">
+              <div className="text-xs font-medium text-[var(--jv-warn)]">
                 {tr("uneBriqueAEteEditee")}
               </div>
               {brickDiffs.length > 0 ? (
@@ -291,25 +291,25 @@ export function ChosenComboPicker({
                   {brickDiffs.map((d) => (
                     <div
                       key={d.kind}
-                      className="rounded border border-amber-200 bg-white p-2"
+                      className="rounded border border-transparent bg-[var(--jv-card-solid)] p-2"
                     >
-                      <div className="text-xs font-medium text-slate-600">
+                      <div className="text-xs font-medium text-[var(--jv-tx2)]">
                         {tKind(KIND_LABEL_KEYS[d.kind])}
                       </div>
                       <div className="mt-1 grid grid-cols-2 gap-2 text-xs">
                         <div>
-                          <div className="text-[10px] font-medium uppercase tracking-wide text-emerald-600">
+                          <div className="text-[10px] font-medium uppercase tracking-wide text-[var(--jv-pos)]">
                             {tr("aMarcheFige")}
                           </div>
-                          <div className="whitespace-pre-wrap text-slate-700">
+                          <div className="whitespace-pre-wrap text-[var(--jv-tx)]">
                             {d.before}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                          <div className="text-[10px] font-medium uppercase tracking-wide text-[var(--jv-tx3)]">
                             {tr("actuel")}
                           </div>
-                          <div className="whitespace-pre-wrap text-slate-700">
+                          <div className="whitespace-pre-wrap text-[var(--jv-tx)]">
                             {d.after}
                           </div>
                         </div>
@@ -321,24 +321,24 @@ export function ChosenComboPicker({
                 // Fallback plein-script quand on n'a pas pu séparer par brique.
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <div className="text-[10px] font-medium uppercase tracking-wide text-emerald-600">
+                    <div className="text-[10px] font-medium uppercase tracking-wide text-[var(--jv-pos)]">
                       {tr("aMarcheFige")}
                     </div>
-                    <div className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded border border-amber-200 bg-white p-1.5 text-slate-700">
+                    <div className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded border border-transparent bg-[var(--jv-card-solid)] p-1.5 text-[var(--jv-tx)]">
                       {replaySource.sourceAssembledScript}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                    <div className="text-[10px] font-medium uppercase tracking-wide text-[var(--jv-tx3)]">
                       {tr("actuel")}
                     </div>
-                    <div className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded border border-slate-200 bg-white p-1.5 text-slate-700">
+                    <div className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded border border-[var(--jv-line)] bg-[var(--jv-card-solid)] p-1.5 text-[var(--jv-tx)]">
                       {reconstructed}
                     </div>
                   </div>
                 </div>
               )}
-              <div className="space-y-1 text-xs text-slate-700">
+              <div className="space-y-1 text-xs text-[var(--jv-tx)]">
                 <label className="flex items-start gap-2">
                   <input
                     type="radio"
@@ -376,10 +376,10 @@ export function ChosenComboPicker({
       ) : (
         <>
           <div className="flex items-center justify-between">
-            <Label className="text-xs text-slate-500">
+            <Label className="text-xs text-[var(--jv-tx2)]">
               {tr("troisBriquesActivesUniquement")}
               {!!replayVerbatim && verbatimAvailable && (
-                <span className="ml-1 text-slate-400">
+                <span className="ml-1 text-[var(--jv-tx3)]">
                   {tr("verrouilleesRejeuALIdentique")}
                 </span>
               )}
@@ -388,7 +388,7 @@ export function ChosenComboPicker({
               type="button"
               onClick={() => setSortByPerf((s) => !s)}
               disabled={disabled}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
+              className="text-xs font-medium text-[var(--jv-v-tx)] hover:text-[var(--jv-v-tx)]"
             >
               {sortByPerf ? tr("triPerformance") : tr("triOrdreDOrigine")}
             </button>
@@ -402,7 +402,7 @@ export function ChosenComboPicker({
               <div key={kind} className="space-y-1">
                 <Label className="text-xs">{tKind(KIND_LABEL_KEYS[kind])}</Label>
                 {opts.length === 0 ? (
-                  <p className="text-xs text-amber-600">
+                  <p className="text-xs text-[var(--jv-warn)]">
                     {tr("aucuneBriqueActiveDansCette", { value: tKind(KIND_LABEL_KEYS[kind]).toLowerCase() })}
                   </p>
                 ) : (
@@ -436,11 +436,11 @@ export function ChosenComboPicker({
                                 {b.content}
                               </span>
                               {note && (
-                                <span className="text-xs italic text-slate-400">
+                                <span className="text-xs italic text-[var(--jv-tx3)]">
                                   {tr("note", { note: note })}
                                 </span>
                               )}
-                              <span className="text-xs text-slate-500">
+                              <span className="text-xs text-[var(--jv-tx2)]">
                                 {/* Sans historique (0 post) → tiret, JAMAIS un zéro. */}
                                 {(() => {
                                   const p = perfByBrickId.get(b._id);
@@ -460,12 +460,12 @@ export function ChosenComboPicker({
                   </Select>
                 )}
                 {status === "deleted" && (
-                  <p className="text-xs font-medium text-amber-700">
+                  <p className="text-xs font-medium text-[var(--jv-warn)]">
                     {tr("briqueDeLaSourceSupprimee", { value: tKind(KIND_LABEL_KEYS[kind]).toLowerCase() })}
                   </p>
                 )}
                 {status === "disabled" && (
-                  <p className="text-xs font-medium text-amber-700">
+                  <p className="text-xs font-medium text-[var(--jv-warn)]">
                     {tr("briqueDeLaSourceDesactivee", { value: tKind(KIND_LABEL_KEYS[kind]).toLowerCase() })}
                   </p>
                 )}
@@ -475,13 +475,13 @@ export function ChosenComboPicker({
 
           {/* Aperçu du script assemblé (labels:false = rendu créatrice). */}
           <div className="space-y-1">
-            <Label className="text-xs text-slate-500">{tr("apercuDuScript")}</Label>
+            <Label className="text-xs text-[var(--jv-tx2)]">{tr("apercuDuScript")}</Label>
             {preview ? (
-              <div className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md border border-slate-200 bg-white p-2.5 text-sm text-slate-800">
+              <div className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-[14px] border border-[var(--jv-line)] bg-[var(--jv-card-solid)] p-2.5 text-sm text-[var(--jv-tx)]">
                 {preview}
               </div>
             ) : (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--jv-tx3)]">
                 {tr("choisisLesTroisBriquesPour")}
               </p>
             )}
@@ -489,7 +489,7 @@ export function ChosenComboPicker({
 
           {/* Perf passée de CETTE combinaison exacte (info, pas avertissement). */}
           {comboKey && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {comboPerf
                 ? tr("dejaUtiliseeMedianeVuesPost", { count: formatNumber(
                     comboPerf.viewsMedian, loc,

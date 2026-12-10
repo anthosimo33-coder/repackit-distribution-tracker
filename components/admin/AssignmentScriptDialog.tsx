@@ -52,10 +52,10 @@ export function AssignmentScriptDialog({
   );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6 max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{tr("scriptMonte", { creatorName: creatorName })}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("scriptMonte", { creatorName: creatorName })}</DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
             {comboSummary ?? tr("scriptDeLaVideo")}
             {platforms.length > 0 ? ` · ${platforms.join(", ")}` : ""}
           </DialogDescription>
@@ -70,11 +70,11 @@ export function AssignmentScriptDialog({
           </Button>
         </DialogHeader>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <div className="rounded-2xl border border-[var(--jv-line)] bg-[var(--jv-sub)] p-4">
           {script === undefined ? (
             <Skeleton className="h-40 w-full" />
           ) : script === null ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[var(--jv-tx3)]">
               {tr("scriptIndisponibleIlAPu")}
             </p>
           ) : (

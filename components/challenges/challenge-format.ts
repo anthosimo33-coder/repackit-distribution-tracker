@@ -99,13 +99,16 @@ export function statusKey(status: string): "draft" | "active" | "closed" {
 }
 
 export function statusTone(status: string): string {
+  // Refonte : statuts de la maquette (`.st`). Brouillon en violet (la seule
+  // couleur d'accent : « à préparer »), en cours en vert avec sa pastille,
+  // clos en gris.
   switch (status) {
     case "draft":
-      return "bg-slate-100 text-slate-600";
+      return "st v";
     case "active":
-      return "bg-emerald-100 text-emerald-700";
+      return "st ok";
     default:
-      return "bg-slate-200 text-slate-500";
+      return "st n";
   }
 }
 

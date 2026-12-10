@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import { useProject } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,12 +17,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { ExternalLinkIcon, FilmIcon, InboxIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  ClockIcon,
+  FilmIcon,
+  HistoryIcon,
+  InboxIcon,
+  XIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { ConvexError } from "convex/values";
 import { formatBytes } from "@/lib/snytch-drive";
 import { formatDate } from "@/lib/format";
 import type { RushStatus } from "@/convex/rushStatus";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { AssignScriptToRushDialog } from "@/components/rushes/AssignScriptToRushDialog";
 import { TalentSettingsCard } from "@/components/rushes/TalentSettingsCard";
 import { usePermissions } from "@/components/project/use-permissions";
@@ -34,9 +42,11 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
  * REVUE DES RUSHES (admin) — décider de chaque prise déposée par un talent :
  * la monter (assigner un script) ou l'écarter (avec un motif).
  *
- * Patron repris de l'écran de validation des vidéos : une carte par élément, les
- * actions à droite, l'historique en dessous. Desktop, comme le reste de l'admin
- * (assumé : la revue de rushes se fait au bureau).
+ * Refonte noir/blanc : la file « À traiter » est une carte de rangées sous
+ * filets (miniature, fichier, talent, statut `.st`, actions en pilules), à côté
+ * des réglages de l'espace talent ; l'historique « Traitées » en dessous.
+ * Desktop d'abord, comme le reste de l'admin (la revue de rushes se fait au
+ * bureau), mais rien ne déborde sur un téléphone.
  *
  * PREVIEW — `thumbnailLink` / `webViewLink` de Drive, déjà stockés au dépôt
  * (D4 phase 1). Pas de lecteur inline : Cloudflare Stream en upload direct est
@@ -44,15 +54,17 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
  * reconnaître une prise ; le lien Drive s'ouvre pour la regarder.
  */
 
-const STATUS_VARIANT: Record<
-  RushStatus,
-  "secondary" | "default" | "outline" | "destructive"
-> = {
-  deposited: "secondary",
-  assigned: "default",
-  published: "default",
-  rejected: "destructive",
-  expired: "outline",
+/**
+ * Pastille de statut — les couleurs de la maquette (colonne Statut des
+ * Paiements) : ambre = à décider, violet = en cours, vert = abouti, rouge =
+ * écarté, gris = sorti du circuit.
+ */
+const STATUS_STYLE: Record<RushStatus, { className: string; icon: ReactNode }> = {
+  deposited: { className: "st w", icon: <ClockIcon className="i" aria-hidden /> },
+  assigned: { className: "st v", icon: <CheckIcon className="i" aria-hidden /> },
+  published: { className: "st ok", icon: <i aria-hidden /> },
+  rejected: { className: "st r", icon: <XIcon className="i" aria-hidden /> },
+  expired: { className: "st n", icon: <i aria-hidden /> },
 };
 
 /**
@@ -138,10 +150,10 @@ function RejectDialog({
             est écrit ici et lu tel quel dans l'espace du talent. Sans cette
             phrase, l'admin écrit une note interne sans le savoir.
           */}
-          <p className="text-xs font-medium text-amber-700">
+          <p className="text-xs font-medium text-[var(--jv-warn)]">
             {tr("visibleParLeTalentEcris", { talentName: rush.talentName })}
           </p>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--jv-tx3)]">
             {tr("n500LeFichierSeraSupprime", { count: reason.trim().length })}
           </p>
         </div>
@@ -169,86 +181,75 @@ function RushCard({ rush }: { rush: RushRow }) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const actionable = rush.status === "deposited";
+  const statut = STATUS_STYLE[rush.status];
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-4 py-4 sm:flex-row sm:items-start">
-        {/* Miniature Drive — reconnaître la prise sans la télécharger. */}
-        <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-          {rush.thumbnailLink ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={rush.thumbnailLink}
-              alt=""
-              className="size-full object-cover"
-            />
-          ) : (
-            <FilmIcon className="size-8 text-slate-300" />
-          )}
-        </div>
+    <div className="jv-validation-rush">
+      {/* Miniature Drive — reconnaître la prise sans la télécharger. */}
+      <div className="jv-validation-thumb">
+        {rush.thumbnailLink ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={rush.thumbnailLink} alt="" />
+        ) : (
+          <FilmIcon aria-hidden />
+        )}
+      </div>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-sm font-medium text-slate-900">
-              {rush.fileName}
-            </p>
-            <Badge variant={STATUS_VARIANT[rush.status]}>
-              {trStatus(ADMIN_STATUS_KEYS[rush.status])}
-            </Badge>
-          </div>
-          <p className="text-xs text-slate-500">
-            {rush.talentName} · {formatDate(rush.depositedAt, loc)} ·{" "}
-            {formatBytes(rush.sizeBytes, loc)}
-          </p>
-          <p className="text-xs text-slate-400">
-            {rush.clipperName
-              ? tr("clippeur", { clipperName: rush.clipperName })
-              : tr("aucunClippeurApparieACe")}
-          </p>
-          {rush.rejectionReason && (
-            <p className="whitespace-pre-wrap break-words pt-1 text-xs text-red-600">
-              {rush.rejectionReason}
-            </p>
-          )}
-        </div>
+      <div className="txm">
+        <span className="n">{rush.fileName}</span>
+        <span className="s">
+          {rush.talentName} · {formatDate(rush.depositedAt, loc)} ·{" "}
+          {formatBytes(rush.sizeBytes, loc)}
+        </span>
+        <span className="s text-[var(--jv-tx3)]">
+          {rush.clipperName
+            ? tr("clippeur", { clipperName: rush.clipperName })
+            : tr("aucunClippeurApparieACe")}
+        </span>
+        {rush.rejectionReason && <p className="why">{rush.rejectionReason}</p>}
+      </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {rush.webViewLink && (
-            <a
-              href={rush.webViewLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      <div className="acts">
+        <span className={statut.className}>
+          {statut.icon}
+          {trStatus(ADMIN_STATUS_KEYS[rush.status])}
+        </span>
+        {rush.webViewLink && (
+          <a
+            href={rush.webViewLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sp"
+          >
+            <ArrowUpRightIcon aria-hidden />
+            {tr("voir")}
+          </a>
+        )}
+        {actionable && (
+          <>
+            <button
+              type="button"
+              className="sp go"
+              onClick={() => setAssignOpen(true)}
+              disabled={rush.clipperId === null}
+              title={
+                rush.clipperId === null
+                  ? tr("apparieDAbordCeTalent")
+                  : undefined
+              }
             >
-              <ExternalLinkIcon className="size-3.5" />
-              {tr("voir")}
-            </a>
-          )}
-          {actionable && (
-            <>
-              <Button
-                size="sm"
-                onClick={() => setAssignOpen(true)}
-                disabled={rush.clipperId === null}
-                title={
-                  rush.clipperId === null
-                    ? tr("apparieDAbordCeTalent")
-                    : undefined
-                }
-              >
-                {tr("monterUnScript")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setRejectOpen(true)}
-              >
-                {tr("refuser")}
-              </Button>
-            </>
-          )}
-        </div>
-      </CardContent>
+              {tr("monterUnScript")}
+            </button>
+            <button
+              type="button"
+              className="sp"
+              onClick={() => setRejectOpen(true)}
+            >
+              {tr("refuser")}
+            </button>
+          </>
+        )}
+      </div>
 
       <RejectDialog
         rush={rush}
@@ -265,62 +266,77 @@ function RushCard({ rush }: { rush: RushRow }) {
           onOpenChange={setAssignOpen}
         />
       )}
-    </Card>
+    </div>
   );
 }
 
 export default function RushesPage() {
   const tr = useTranslations("admin.validation.RushesPage");
+  const { project } = useProject();
   const droitsNav = usePermissions();
   const rushes = useProjectQuery(api.rushes.listRushesForReview, {});
   const waiting = (rushes ?? []).filter((r) => r.status === "deposited");
   const treated = (rushes ?? []).filter((r) => r.status !== "deposited");
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          {tr("rushes")}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {rushes === undefined
-            ? tr("chargement")
-            : tr("priseEnAttenteDeDecision", { count: waiting.length })}
-        </p>
-      </header>
+    <div className="main jv-validation-page">
+      <AdminPageHeader
+        title={tr("rushes")}
+        subtitle={
+          <>
+            {project.name}
+            {" · "}
+            {rushes === undefined
+              ? tr("chargement")
+              : tr("priseEnAttenteDeDecision", { count: waiting.length })}
+          </>
+        }
+      />
 
-      {/* Réglages de l'espace TALENT = réglage de PROJET. Le manager trie les
-          Rushes sans décider de la configuration de l'espace. */}
-      {droitsNav.has("project.settings") && <TalentSettingsCard />}
+      <div className="row">
+        <section className="card" style={{ flex: "7 1 560px" }}>
+          <div className="ch">
+            <h2 className="cti">
+              <InboxIcon aria-hidden />
+              {tr("aTraiter")}
+            </h2>
+          </div>
+          {rushes === undefined ? (
+            <Skeleton className="h-32 w-full rounded-[20px]" />
+          ) : waiting.length === 0 ? (
+            <div className="jv-validation-empty">
+              <span className="jv-validation-ic">
+                <InboxIcon aria-hidden />
+              </span>
+              <p>{tr("aucunePriseEnAttenteLes")}</p>
+            </div>
+          ) : (
+            <div className="jv-validation-rushes">
+              {waiting.map((r) => (
+                <RushCard key={r.id} rush={r as RushRow} />
+              ))}
+            </div>
+          )}
+        </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-          {tr("aTraiter")}
-        </h2>
-        {rushes === undefined ? (
-          <Skeleton className="h-32 w-full" />
-        ) : waiting.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-              <InboxIcon className="size-10 text-slate-300" strokeWidth={1.5} />
-              <p className="text-sm text-slate-500">
-                {tr("aucunePriseEnAttenteLes")}
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          waiting.map((r) => <RushCard key={r.id} rush={r as RushRow} />)
-        )}
-      </section>
+        {/* Réglages de l'espace TALENT = réglage de PROJET. Le manager trie les
+            Rushes sans décider de la configuration de l'espace. */}
+        {droitsNav.has("project.settings") && <TalentSettingsCard />}
+      </div>
 
       {treated.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-            {tr("traitees")}
-          </h2>
-          {treated.map((r) => (
-            <RushCard key={r.id} rush={r as RushRow} />
-          ))}
+        <section className="card">
+          <div className="ch">
+            <h2 className="cti">
+              <HistoryIcon aria-hidden />
+              {tr("traitees")}
+            </h2>
+          </div>
+          <div className="jv-validation-rushes">
+            {treated.map((r) => (
+              <RushCard key={r.id} rush={r as RushRow} />
+            ))}
+          </div>
         </section>
       )}
     </div>

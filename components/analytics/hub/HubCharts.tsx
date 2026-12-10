@@ -1,13 +1,5 @@
 "use client";
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import {
@@ -35,35 +27,30 @@ export function FunnelChart({
   steps: FunnelStep[];
   labels: Record<string, string>;
 }) {
+  // Barres de la maquette, couchées : violet plein quand l'effectif suffit,
+  // violet pâle (`n`) sinon.
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-5">
       {steps.map((s, i) => (
-        <div key={s.key} className="space-y-1">
+        <div key={s.key} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-sm font-medium text-slate-700">
-              {labels[s.key] ?? s.key}
-            </span>
-            <span className="flex items-center gap-2">
-              <span className="text-sm font-semibold tabular-nums text-slate-900">
+            <span className="text-[15px] font-medium">{labels[s.key] ?? s.key}</span>
+            <span className="flex items-center gap-2.5">
+              <span className="text-[18px] font-semibold tracking-[-0.02em] tabular-nums">
                 {formatNumber(s.count)}
               </span>
-              <span className="text-xs tabular-nums text-slate-400">
-                {pct(s.shareOfStart)}
-              </span>
+              <span className="tg jv-analytics-n tabular-nums">{pct(s.shareOfStart)}</span>
             </span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className={cn(
-                "h-full rounded-full transition-[width]",
-                s.conclusive ? "bg-primary" : "bg-slate-300",
-              )}
+          <div className="jv-analytics-par-bar">
+            <i
+              className={s.conclusive ? undefined : "n"}
               style={{ width: `${Math.max(0, Math.min(100, s.shareOfStart ?? 0))}%` }}
             />
           </div>
           <div className="flex items-center justify-between gap-2">
             {i > 0 && s.dropPct !== null ? (
-              <span className="text-xs text-red-600">
+              <span className="neg text-[13px] tabular-nums">
                 −{formatNumber(s.dropPct)} % ({formatNumber(s.droppedCount ?? 0)}{" "}
                 perdus)
               </span>
@@ -100,61 +87,48 @@ export function ConversionTable({
   showLift?: boolean;
 }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{labelHeader}</TableHead>
-          <TableHead className="text-right">{nHeader}</TableHead>
-          <TableHead className="text-right">{convertedHeader}</TableHead>
-          <TableHead className="text-right">Taux</TableHead>
-          {showLift ? <TableHead className="text-right">vs moyenne</TableHead> : null}
-          <TableHead className="text-right">Effectif</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((r) => {
-          const lift = conversionLift(r.rate, baseline ?? null);
-          return (
-            <TableRow key={r.key} className={cn(!r.conclusive && "opacity-60")}>
-              <TableCell className="font-medium text-slate-700">
-                {labels?.[r.key] ?? r.label}
-              </TableCell>
-              <TableCell className="text-right tabular-nums text-xs">
-                {formatNumber(r.n)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums text-xs">
-                {formatNumber(r.converted)}
-              </TableCell>
-              <TableCell
-                className={cn(
-                  "text-right text-xs font-semibold tabular-nums",
-                  r.conclusive ? "text-slate-900" : "text-slate-400",
-                )}
-              >
-                {pct(r.rate)}
-              </TableCell>
-              {showLift ? (
-                <TableCell
-                  className={cn(
-                    "text-right text-xs font-medium tabular-nums",
-                    lift === null || !r.conclusive
-                      ? "text-slate-400"
-                      : lift >= 1
-                        ? "text-emerald-600"
-                        : "text-red-600",
-                  )}
-                >
-                  {factor(lift)}
-                </TableCell>
-              ) : null}
-              <TableCell className="text-right">
-                <SampleBadge n={r.n} conclusive={r.conclusive} />
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+    <div className="tw">
+      <table className="tb">
+        <thead>
+          <tr>
+            <th scope="col">{labelHeader}</th>
+            <th scope="col" className="nu">{nHeader}</th>
+            <th scope="col" className="nu">{convertedHeader}</th>
+            <th scope="col" className="nu">Taux</th>
+            {showLift ? <th scope="col" className="nu">vs moyenne</th> : null}
+            <th scope="col" className="nu">Effectif</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const lift = conversionLift(r.rate, baseline ?? null);
+            return (
+              <tr key={r.key} className={cn(!r.conclusive && "opacity-60")}>
+                <td className="font-medium">{labels?.[r.key] ?? r.label}</td>
+                <td className="nu">{formatNumber(r.n)}</td>
+                <td className="nu">{formatNumber(r.converted)}</td>
+                <td className={cn("nu font-semibold", !r.conclusive && "dim2")}>
+                  {pct(r.rate)}
+                </td>
+                {showLift ? (
+                  <td
+                    className={cn(
+                      "nu font-medium",
+                      lift === null || !r.conclusive ? "dim2" : lift >= 1 ? "pos" : "neg",
+                    )}
+                  >
+                    {factor(lift)}
+                  </td>
+                ) : null}
+                <td className="nu">
+                  <SampleBadge n={r.n} conclusive={r.conclusive} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -169,14 +143,14 @@ export function RetentionHeatmap({
 }) {
   const headers = Array.from({ length: weeks }, (_, k) => k);
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] border-separate border-spacing-1 text-xs">
+    <div className="tw">
+      <table className="jv-analytics-par-heat">
         <thead>
           <tr>
-            <th className="w-32 text-left font-medium text-slate-500">Cohorte</th>
-            <th className="w-24 text-right font-medium text-slate-500">Taille</th>
+            <th scope="col" className="w-32 text-left">Cohorte</th>
+            <th scope="col" className="w-24 text-right">Taille</th>
             {headers.map((k) => (
-              <th key={k} className="w-12 text-center font-medium text-slate-500">
+              <th scope="col" key={k} className="w-12 text-center">
                 S+{k}
               </th>
             ))}
@@ -185,9 +159,7 @@ export function RetentionHeatmap({
         <tbody>
           {rows.map((r) => (
             <tr key={r.cohort}>
-              <td className="whitespace-nowrap font-medium text-slate-700">
-                {r.cohort}
-              </td>
+              <td className="whitespace-nowrap font-medium">{r.cohort}</td>
               <td className="text-right">
                 <SampleBadge n={r.size} conclusive={r.conclusive} />
               </td>
@@ -196,10 +168,7 @@ export function RetentionHeatmap({
                 if (!cell) {
                   // Semaine non encore atteinte : cellule VIDE, jamais un 0.
                   return (
-                    <td
-                      key={k}
-                      className="h-8 rounded bg-slate-50 text-center text-slate-300"
-                    >
+                    <td key={k} className="jv-analytics-par-cell vide">
                       ·
                     </td>
                   );
@@ -208,26 +177,16 @@ export function RetentionHeatmap({
                 return (
                   <td
                     key={k}
-                    className="relative h-8 overflow-hidden rounded text-center"
+                    className={cn("jv-analytics-par-cell", intensity > 0.55 && r.conclusive && "fort")}
                     title={`${r.cohort} · S+${k} : ${formatNumber(cell.retained)} / ${formatNumber(r.size)}`}
                   >
                     <span
                       aria-hidden="true"
-                      className={cn(
-                        "absolute inset-0",
-                        // Une cohorte non concluante perd l'accent projet.
-                        r.conclusive ? "bg-primary" : "bg-slate-400",
-                      )}
+                      className={cn("fond", !r.conclusive && "n")}
+                      // Une cohorte non concluante perd l'accent projet.
                       style={{ opacity: 0.08 + intensity * 0.85 }}
                     />
-                    <span
-                      className={cn(
-                        "relative font-medium tabular-nums",
-                        intensity > 0.55 && r.conclusive
-                          ? "text-primary-foreground"
-                          : "text-slate-700",
-                      )}
-                    >
+                    <span className="relative font-medium tabular-nums">
                       {dash(cell.pct, (n) => `${Math.round(n)}`)}
                     </span>
                   </td>

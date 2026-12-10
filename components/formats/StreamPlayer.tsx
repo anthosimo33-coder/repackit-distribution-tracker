@@ -5,6 +5,9 @@ import { useTranslations } from "next-intl";
 import { streamIframeUrl } from "@/lib/cloudflare-stream";
 
 /**
+ * Classes `admin:` : rayon et teintes de la refonte noir/blanc, seulement dans
+ * l'app interne (html.jv-admin) — le portail créateur garde son rendu exact.
+ *
  * Player Cloudflare Stream — lit la vidéo TRANSCODÉE par Stream (HEVC iPhone
  * inclus) dans une iframe, inline. Rendu quand la soumission a un UID Stream
  * "ready". L'état "processing" affiche un message d'attente : la réactivité
@@ -28,7 +31,7 @@ export function StreamPlayer({
   if (status === "ready") {
     return (
       <figure className="space-y-1.5">
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-black">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-black admin:rounded-[18px] admin:border-[var(--jv-sub-bd)]">
           <iframe
             src={streamIframeUrl(uid)}
             title={title || t("stream.submitted")}
@@ -43,7 +46,7 @@ export function StreamPlayer({
           />
         </div>
         {title && (
-          <figcaption className="text-xs text-slate-500">{title}</figcaption>
+          <figcaption className="text-xs text-slate-500 admin:text-[var(--jv-tx3)]">{title}</figcaption>
         )}
       </figure>
     );
@@ -52,10 +55,10 @@ export function StreamPlayer({
   // "processing" — transcoding en cours (le player apparaîtra automatiquement).
   return (
     <div
-      className="flex flex-col items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500"
+      className="flex flex-col items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500 admin:rounded-[18px] admin:border-[var(--jv-ctl-bd)] admin:bg-[var(--jv-ctl)] admin:text-[var(--jv-tx3)]"
       data-testid="stream-processing"
     >
-      <Loader2Icon className="size-6 animate-spin text-slate-400" />
+      <Loader2Icon className="size-6 animate-spin text-slate-400 admin:text-[var(--jv-tx3)]" />
       <p>
         {tsp("transcoding")}
       </p>

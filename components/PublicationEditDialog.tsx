@@ -171,7 +171,7 @@ export function PublicationEditDialog({
         {/* ─── Snapshots de métriques ─── */}
         <section className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-[color:var(--jv-tx)]">
               {tr("snapshotsDeMetriques")}
             </h3>
             <Button
@@ -194,7 +194,7 @@ export function PublicationEditDialog({
               <Skeleton className="h-12 w-full" />
             </div>
           ) : snapshots.length === 0 ? (
-            <p className="rounded-md border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+            <p className="rounded-md border border-dashed border-[color:var(--jv-line)] px-3 py-6 text-center text-sm text-[color:var(--jv-tx3)]">
               {tr("aucunSnapshotAjouteLaPremiere")}
             </p>
           ) : (
@@ -202,15 +202,15 @@ export function PublicationEditDialog({
               {snapshots.map((s) => (
                 <li
                   key={s._id}
-                  className="flex items-center gap-3 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                  className="flex items-center gap-3 rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] px-3 py-2 text-sm"
                 >
                   <Badge variant="outline" className="shrink-0 font-mono">
                     J+{s.daysSincePublication}
                   </Badge>
-                  <span className="shrink-0 text-xs text-slate-500">
+                  <span className="shrink-0 text-xs text-[color:var(--jv-tx3)]">
                     {formatDate(s.capturedAt, loc)}
                   </span>
-                  <span className="flex-1 truncate text-xs text-slate-600">
+                  <span className="flex-1 truncate text-xs text-[color:var(--jv-tx2)]">
                     {tr("vuesLikes", { count: formatNumber(s.vues, loc), count2: formatNumber(s.likes, loc) })}
                     {s.saves != null && ` ${tr("saves", { count: formatNumber(s.saves, loc) })}`}
                     {s.subsGained != null &&
@@ -221,7 +221,7 @@ export function PublicationEditDialog({
                   <button
                     type="button"
                     aria-label={tr("editerLeSnapshot")}
-                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    className="rounded p-1 text-[color:var(--jv-tx3)] hover:bg-[color:var(--jv-sub)] hover:text-[color:var(--jv-tx2)]"
                     onClick={() => {
                       setEditingSnapshot(s);
                       setFormOpen(true);
@@ -232,7 +232,7 @@ export function PublicationEditDialog({
                   <button
                     type="button"
                     aria-label={tr("supprimerLeSnapshot")}
-                    className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded p-1 text-[color:var(--jv-tx3)] hover:bg-[color:var(--jv-neg-bg)] hover:text-[color:var(--jv-neg)]"
                     onClick={() => setDeletingSnapshot(s)}
                   >
                     <Trash2Icon className="size-3.5" />
@@ -243,7 +243,7 @@ export function PublicationEditDialog({
           )}
         </section>
 
-        <div className="border-t border-slate-200" />
+        <div className="border-t border-[color:var(--jv-line)]" />
 
         {/* ─── Infos publication (hors snapshots) ─── */}
         <section className="space-y-3">
@@ -256,7 +256,7 @@ export function PublicationEditDialog({
               value={postUrl}
               onChange={(e) => setPostUrl(e.target.value)}
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[color:var(--jv-tx3)]">
               {tr("viderLeLienRepasseLa")}
             </p>
           </div>

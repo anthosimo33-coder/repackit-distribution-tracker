@@ -6,7 +6,6 @@ import { useProjectQuerySafe } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { MixedCurrencyNotice } from "@/components/MixedCurrencyNotice";
 import { VentesParJourPanel } from "@/components/VentesParJourPanel";
-import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format-rate";
@@ -41,6 +40,10 @@ function formatMargin(margin: number | null, currency: string | null): string {
   return margin === null ? "—" : formatMoney(margin, currency);
 }
 
+/**
+ * Une tuile `.tile` de la maquette. Le libellé et la valeur sont deux DIV
+ * frères : l'e2e lit la valeur comme « le div juste après le libellé ».
+ */
 function Metric({
   label,
   value,
@@ -53,12 +56,10 @@ function Metric({
   valueClass?: string;
 }) {
   return (
-    <div className="space-y-0.5">
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className={cn("text-lg font-semibold text-slate-900", valueClass)}>
-        {value}
-      </div>
-      {hint && <div className="text-[11px] text-slate-400">{hint}</div>}
+    <div className="tile">
+      <div className="tl">{label}</div>
+      <div className={cn("tv tabular-nums", valueClass)}>{value}</div>
+      {hint && <div className="jv-argent-hint">{hint}</div>}
     </div>
   );
 }
@@ -98,19 +99,19 @@ export function ProfitabilityCard() {
   const erreur = revenueQ.error ?? lot1Q.error ?? lot2Q.error;
   if (erreur !== null) {
     return (
-      <Card>
-        <CardContent className="flex items-start gap-2 p-5 text-sm text-amber-900">
+      <article className="card" data-slot="card">
+        <div className="jv-argent-alert a flex items-start gap-2.5">
           <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
           <div>
-            <div className="font-medium">Rentabilité indisponible pour le moment</div>
-            <div className="text-xs text-amber-800">{erreur}</div>
+            <div className="font-semibold">Rentabilité indisponible pour le moment</div>
+            <div className="text-[13px] opacity-90">{erreur}</div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </article>
     );
   }
   if (revenueQ.status !== "ok" || lot1Q.status !== "ok" || lot2Q.status !== "ok") {
-    return <Skeleton className="h-56 w-full" />;
+    return <Skeleton className="h-56 w-full rounded-[28px]" />;
   }
   if (revenueQ.data === null || lot1Q.data === null || lot2Q.data === null) {
     return null;
@@ -129,21 +130,21 @@ export function ProfitabilityCard() {
   const marginPositive = total.margin !== null && total.margin >= 0;
 
   return (
-    <Card>
-      <CardContent className="space-y-5 p-5">
-        <MixedCurrencyNotice
-          mixed={data.mixedCurrency}
-          present={data.mixedCurrencyPresent}
-          conversions={data.conversions}
-          currency={data.currency}
-          currencies={data.currenciesPresent}
-        />
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
-            <TrendingUpIcon className="size-4" />
-            Rentabilité — cumul
-          </div>
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+    <article className="card" data-slot="card">
+      <MixedCurrencyNotice
+        mixed={data.mixedCurrency}
+        present={data.mixedCurrencyPresent}
+        conversions={data.conversions}
+        currency={data.currency}
+        currencies={data.currenciesPresent}
+      />
+      <div className="ch">
+        <span className="cti">
+          <TrendingUpIcon className="i l" aria-hidden />
+          Rentabilité — cumul
+        </span>
+        <div className="ca">
+          <label className="jv-argent-sw">
             <Switch
               checked={includeUnpaid}
               onCheckedChange={setIncludeUnpaid}
@@ -152,62 +153,56 @@ export function ProfitabilityCard() {
             Inclure les vues non facturées
           </label>
         </div>
+      </div>
 
-        {/* Marge — chiffre central */}
-        <div>
-          <div className="text-xs font-medium text-slate-500">Marge</div>
-          <div
-            className={cn(
-              "text-3xl font-semibold tracking-tight",
-              total.margin === null
-                ? "text-slate-400"
-                : marginPositive
-                  ? "text-emerald-700"
-                  : "text-rose-600",
-            )}
-          >
-            {formatMargin(total.margin, revenueCurrency)}
-          </div>
-          <div className="text-[11px] text-slate-400">
-            {total.margin === null
-              ? "revenu et coût dans deux devises : renseigne un taux de change pour la marge"
-              : "revenu net − coût créateurs converti"}
-          </div>
+      {/* Marge — chiffre central */}
+      <div className="kl">
+        <div className="mut">Marge</div>
+        <div
+          className={cn(
+            "big m tabular-nums",
+            total.margin === null ? "mut3" : marginPositive ? "jv-argent-pos" : "neg",
+          )}
+        >
+          {formatMargin(total.margin, revenueCurrency)}
         </div>
+        <div className="mut3 text-[13.5px]">
+          {total.margin === null
+            ? "revenu et coût dans deux devises : renseigne un taux de change pour la marge"
+            : "revenu net − coût créateurs converti"}
+        </div>
+      </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Metric
-            label="Revenu Whop"
-            value={formatMoney(total.revenueNet, revenueCurrency)}
-            hint="net — après frais Whop"
-            valueClass="text-emerald-700"
-          />
-          <Metric
-            label="Coût créateurs"
-            value={formatMoney(total.creatorCost, payCurrency)}
-            hint="fixe + CPM + bonus"
-          />
-          <Metric
-            label={includeUnpaid ? "RPM dilué" : "RPM business"}
-            value={formatRpm(total.rpm, revenueCurrency)}
-            hint={
-              includeUnpaid
-                ? "/ 1000 vues (non facturées incluses)"
-                : "/ 1000 vues facturées"
-            }
-            valueClass="text-slate-900"
-          />
-          <Metric
-            label="Vues"
-            value={formatNumber(total.views)}
-            hint={
-            includeUnpaid ? "toutes les vues suivies" : "facturées seulement"
+      <div className="tiles jv-argent-tiles4">
+        <Metric
+          label="Revenu Whop"
+          value={formatMoney(total.revenueNet, revenueCurrency)}
+          hint="net — après frais Whop"
+        />
+        <Metric
+          label="Coût créateurs"
+          value={formatMoney(total.creatorCost, payCurrency)}
+          hint="fixe + CPM + bonus"
+        />
+        <Metric
+          label={includeUnpaid ? "RPM dilué" : "RPM business"}
+          value={formatRpm(total.rpm, revenueCurrency)}
+          hint={
+            includeUnpaid
+              ? "/ 1000 vues (non facturées incluses)"
+              : "/ 1000 vues facturées"
           }
-          />
-        </div>
+        />
+        <Metric
+          label="Vues"
+          value={formatNumber(total.views)}
+          hint={includeUnpaid ? "toutes les vues suivies" : "facturées seulement"}
+        />
+      </div>
 
-        <p className="flex items-start gap-1.5 text-[11px] text-slate-400">
-          <InfoIcon className="mt-px size-3.5 shrink-0" />
+      <p className="jv-argent-note">
+        <InfoIcon className="i" aria-hidden />
+        <span>
           Vues FACTURÉES&nbsp;: celles réellement payées — arrêtées à J+30 après
           publication, et bornées au plafond de 150&nbsp;$/vidéo. Au-delà, une
           vidéo reste suivie mais ne coûte plus rien, donc elle ne pèse plus au
@@ -217,10 +212,12 @@ export function ProfitabilityCard() {
           Pays, qui divise le MÊME revenu par toutes les vues de promo, payées ou
           non&nbsp;: ici on mesure ce que rapporte une vue ACHETÉE, là-bas ce que
           rapporte une audience. Les deux ne se comparent pas.
-        </p>
+        </span>
+      </p>
 
-        <p className="flex items-start gap-1.5 text-[11px] text-slate-400">
-          <LockIcon className="mt-px size-3.5 shrink-0" />
+      <p className="jv-argent-note">
+        <LockIcon className="i" aria-hidden />
+        <span>
           Un mois cadenassé est FIGÉ&nbsp;: plus aucune de ses vidéos ne peut
           bouger, soit parce que son cycle a été réglé (l&apos;assiette est celle
           du jour du versement), soit parce que sa fenêtre de paie est close. Son
@@ -229,56 +226,43 @@ export function ProfitabilityCard() {
           qu&apos;un mois tout juste clos gagne encore des vues facturées pendant
           que son revenu, lui, est arrêté au 31. Deux mois ne se comparent
           qu&apos;une fois cadenassés tous les deux.
-        </p>
+        </span>
+      </p>
 
-        <div
-          role="group"
-          aria-label="Détail"
-          className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5"
-        >
-          {(["mois", "jour"] as const).map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={detail === d}
-              onClick={() => setDetail(d)}
-              className={
-                detail === d
-                  ? "rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-900 shadow-sm"
-                  : "rounded-full px-3 py-1 text-xs text-slate-500 hover:text-slate-700"
-              }
-            >
-              {d === "mois" ? "Par mois" : "Par jour"}
-            </button>
-          ))}
-        </div>
+      <div role="group" aria-label="Détail" className="seg jv-argent-seg self-start">
+        {(["mois", "jour"] as const).map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={detail === d}
+            onClick={() => setDetail(d)}
+          >
+            {d === "mois" ? "Par mois" : "Par jour"}
+          </button>
+        ))}
+      </div>
 
         {detail === "jour" && <VentesParJourPanel />}
 
         {detail === "mois" && data.months.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
+          <div className="tw">
+            <table className="tb">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-slate-500">
-                  <th className="py-1.5 pr-3 font-medium">Mois</th>
-                  <th className="py-1.5 px-3 text-right font-medium">
-                    Revenu net
-                  </th>
-                  <th className="py-1.5 px-3 text-right font-medium">Coût</th>
-                  <th className="py-1.5 px-3 text-right font-medium">Marge</th>
-                  <th className="py-1.5 px-3 text-right font-medium">Vues</th>
-                  <th className="py-1.5 pl-3 text-right font-medium">RPM</th>
+                <tr>
+                  <th scope="col">Mois</th>
+                  <th scope="col" className="nu">Revenu net</th>
+                  <th scope="col" className="nu">Coût</th>
+                  <th scope="col" className="nu">Marge</th>
+                  <th scope="col" className="nu">Vues</th>
+                  <th scope="col" className="nu">RPM</th>
                 </tr>
               </thead>
               <tbody>
                 {report.months.map((m) => {
                   const row = m.metrics;
                   return (
-                    <tr
-                      key={m.period}
-                      className="border-b border-slate-100 last:border-0"
-                    >
-                      <td className="py-1.5 pr-3 whitespace-nowrap text-slate-600">
+                    <tr key={m.period}>
+                      <td>
                         <span className="inline-flex items-center gap-1.5">
                           {formatMonth(m.period)}
                           {m.settled && (
@@ -290,33 +274,29 @@ export function ProfitabilityCard() {
                               title="Mois figé : plus aucune de ses vidéos ne peut bouger — cycles réglés, ou fenêtre de paie close. Coût et vues facturées sont définitifs."
                               className="inline-flex"
                             >
-                              <LockIcon className="size-3 shrink-0 text-slate-400" />
+                              <LockIcon className="size-3.5 shrink-0 text-[var(--jv-tx3)]" />
                             </span>
                           )}
                         </span>
                       </td>
-                      <td className="py-1.5 px-3 text-right tabular-nums text-emerald-700">
+                      <td className="nu tabular-nums">
                         {formatMoney(row.revenueNet, revenueCurrency)}
                       </td>
-                      <td className="py-1.5 px-3 text-right tabular-nums text-slate-600">
+                      <td className="nu tabular-nums mut">
                         {formatMoney(row.creatorCost, payCurrency)}
                       </td>
                       <td
                         className={cn(
-                          "py-1.5 px-3 text-right font-medium tabular-nums",
-                          row.margin === null
-                            ? "text-slate-400"
-                            : row.margin >= 0
-                              ? "text-emerald-700"
-                              : "text-rose-600",
+                          "nu font-medium tabular-nums",
+                          row.margin === null ? "dim2" : row.margin >= 0 ? "jv-argent-pos" : "neg",
                         )}
                       >
                         {formatMargin(row.margin, revenueCurrency)}
                       </td>
-                      <td className="py-1.5 px-3 text-right tabular-nums text-slate-500">
+                      <td className="nu tabular-nums mut">
                         {formatNumber(row.views)}
                       </td>
-                      <td className="py-1.5 pl-3 text-right tabular-nums text-slate-700">
+                      <td className="nu tabular-nums">
                         {formatRpm(row.rpm, revenueCurrency)}
                       </td>
                     </tr>
@@ -326,7 +306,6 @@ export function ProfitabilityCard() {
             </table>
           </div>
         )}
-      </CardContent>
-    </Card>
+    </article>
   );
 }

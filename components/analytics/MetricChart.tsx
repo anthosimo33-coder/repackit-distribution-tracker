@@ -1,17 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState, type CSSProperties } from "react";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { useQuery } from "convex/react";
-import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import { useProjectQuery } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -21,11 +21,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
 import { ChartPeriodToggle } from "./ChartPeriodToggle";
 import {
   FORMAT_CONFIGS,
-  METRIC_COLORS,
   METRIC_LABELS,
   type ChartMetric,
   type FormatKey,
@@ -38,7 +36,22 @@ import {
   type Period,
 } from "@/lib/analytics-stats";
 import { cn } from "@/lib/utils";
+import { formatNumber } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useTranslations } from "next-intl";
+
+/** Infobulle de la maquette (`.tip`) — jetons du thème, lisibles hors `.jv`. */
+const TIP: CSSProperties = {
+  borderRadius: 16,
+  border: "none",
+  background: "var(--jv-tip-bg)",
+  color: "var(--jv-tip-tx)",
+  fontSize: 13.5,
+  padding: "10px 14px",
+  boxShadow: "0 18px 40px -12px rgba(0,0,0,.45)",
+};
+const TIP_LABEL: CSSProperties = { fontWeight: 600, marginBottom: 4 };
+const TICK = { fontSize: 12.5, fill: "var(--jv-tx3)" };
 
 const ALL_METRICS: readonly ChartMetric[] = [
   "views",
@@ -61,7 +74,7 @@ function toMetricKey(m: ChartMetric): ChartMetricKey {
  *  - "single_publication" : axe X = âge (J+X), valeur du snapshot d'UNE
  *    publication. Source : listSnapshotsByPublication.
  *
- * Une seule métrique à la fois (sélecteur), couleur METRIC_COLORS.
+ * Une seule métrique à la fois (sélecteur), tracée au violet de la maquette.
  */
 export function MetricChart({
   mode,
@@ -119,114 +132,134 @@ export function MetricChart({
     mode === "aggregate"
       ? aggregateData === undefined
       : singleSnaps === undefined;
+  const loc = useIntlLocale();
+  // Ids SVG uniques : plusieurs graphes peuvent coexister (page + fenêtre).
+  const gid = `mc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  // Sur une page (agrégé) : une carte `.card`. Dans la fenêtre de détail d'une
+  // publication (rendue dans <body>, hors `.jv`) : un sous-bloc arrondi, avec
+  // `jv` posé ici pour que les classes de la maquette s'appliquent — pas de
+  // carte dans une carte.
+  const racine =
+    mode === "aggregate"
+      ? "card"
+      : "jv flex flex-col gap-4 rounded-[20px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)] p-4";
+  const vide =
+    "flex h-[300px] items-center justify-center rounded-[20px] bg-[var(--jv-sub)] px-6 text-center text-[14px] text-[var(--jv-tx3)]";
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-base font-semibold text-slate-900">{tr("evolution")}</h3>
-          {mode === "aggregate" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <ChartPeriodToggle value={period} onChange={setPeriod} />
-              <Select
-                value={granularity}
-                onValueChange={(v) =>
-                  v !== null && setGranularity(v as Granularity)
-                }
-              >
-                <SelectTrigger className="h-8 w-[110px] text-xs">
-                  <SelectValue>
-                    {granularity === "day" ? tr("jour") : tr("semaine")}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="day">{tr("jour")}</SelectItem>
-                  <SelectItem value="week">{tr("semaine")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {available.map((m) => {
-            const isOn = m === metric;
-            return (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMetric(m)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                  isOn
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
-                )}
-                aria-pressed={isOn}
-              >
-                <span
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: METRIC_COLORS[m] }}
-                />
-                {METRIC_LABELS[m]}
-              </button>
-            );
-          })}
-        </div>
-
-        {loading ? (
-          <div className="flex h-[300px] items-center justify-center rounded-md border border-dashed border-slate-200 text-sm text-slate-400">
-            {tr("chargement")}
-          </div>
-        ) : data.length === 0 ? (
-          <div className="flex h-[300px] items-center justify-center rounded-md border border-dashed border-slate-200 text-sm text-slate-400">
-            {mode === "single_publication"
-              ? tr("pasAssezDeDonneesPour")
-              : tr("aucuneDonneeSurCettePeriode")}
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart
-              data={data}
-              margin={{ top: 8, right: 16, left: 8, bottom: 8 }}
+    <section className={racine}>
+      <div className="ch">
+        <h3 className="cti">{tr("evolution")}</h3>
+        {mode === "aggregate" && (
+          <div className="ca flex-wrap">
+            <ChartPeriodToggle value={period} onChange={setPeriod} />
+            <Select
+              value={granularity}
+              onValueChange={(v) =>
+                v !== null && setGranularity(v as Granularity)
+              }
             >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="#e2e8f0"
-                vertical={false}
-              />
-              <XAxis
-                dataKey="x"
-                tick={{ fontSize: 11, fill: "#475569" }}
-                axisLine={{ stroke: "#cbd5e1" }}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: "#475569" }}
-                axisLine={{ stroke: "#cbd5e1" }}
-                tickLine={false}
-                width={50}
-              />
-              <Tooltip
-                contentStyle={{
-                  borderRadius: 6,
-                  border: "1px solid #e2e8f0",
-                  fontSize: 12,
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="value"
-                name={METRIC_LABELS[metric]}
-                stroke={METRIC_COLORS[metric]}
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls
-              />
-            </LineChart>
-          </ResponsiveContainer>
+              <SelectTrigger className="w-[120px]">
+                <SelectValue>
+                  {granularity === "day" ? tr("jour") : tr("semaine")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="day">{tr("jour")}</SelectItem>
+                <SelectItem value="week">{tr("semaine")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* Une métrique à la fois : puces `.fc` de la maquette. */}
+      <div className="chips">
+        {available.map((m) => {
+          const isOn = m === metric;
+          return (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMetric(m)}
+              className={cn("fc", isOn && "on")}
+              aria-pressed={isOn}
+            >
+              {METRIC_LABELS[m]}
+            </button>
+          );
+        })}
+      </div>
+
+      {loading ? (
+        <div className={vide}>{tr("chargement")}</div>
+      ) : data.length === 0 ? (
+        <div className={vide}>
+          {mode === "single_publication"
+            ? tr("pasAssezDeDonneesPour")
+            : tr("aucuneDonneeSurCettePeriode")}
+        </div>
+      ) : (
+        <ResponsiveContainer width="100%" height={300}>
+          <ComposedChart
+            data={data}
+            margin={{ top: 8, right: 16, left: 8, bottom: 8 }}
+          >
+            <defs>
+              <linearGradient id={`${gid}f`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#9D7FE8" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="#9D7FE8" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--jv-line)"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="x"
+              tick={TICK}
+              axisLine={{ stroke: "var(--jv-line)" }}
+              tickLine={false}
+              minTickGap={16}
+            />
+            <YAxis
+              tick={TICK}
+              axisLine={false}
+              tickLine={false}
+              width={56}
+              tickFormatter={(v: number) => formatNumber(v, loc)}
+            />
+            <Tooltip
+              contentStyle={TIP}
+              labelStyle={TIP_LABEL}
+              itemStyle={{ color: "var(--jv-tip-tx)", padding: 0 }}
+              cursor={{ stroke: "var(--jv-line)", strokeWidth: 1.5 }}
+              formatter={(v) => [formatNumber(Number(v), loc), METRIC_LABELS[metric]]}
+            />
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke="none"
+              fill={`url(#${gid}f)`}
+              isAnimationActive={false}
+              legendType="none"
+              tooltipType="none"
+              connectNulls
+            />
+            <Line
+              type="monotone"
+              dataKey="value"
+              name={METRIC_LABELS[metric]}
+              stroke="#9D7FE8"
+              strokeWidth={2.4}
+              dot={false}
+              activeDot={{ r: 6, fill: "var(--jv-mk)", stroke: "#9D7FE8", strokeWidth: 3 }}
+              connectNulls
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      )}
+    </section>
   );
 }

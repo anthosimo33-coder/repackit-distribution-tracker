@@ -7,13 +7,10 @@ import {
   useProjectMutation,
   useProjectQuery,
 } from "@/components/project/use-project-convex";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import {
@@ -62,6 +59,13 @@ const SECTIONS: { kind: NotificationEventKind; title: string; blurb: string }[] 
     },
   ];
 
+/**
+ * Interrupteur à la taille de la maquette (44 × 24, pastille de 20 px). Des
+ * UTILITAIRES : seuls à passer devant ceux du composant partagé.
+ */
+const INTER =
+  "px-0.5 data-[size=default]:h-6 data-[size=default]:w-11 [&>[data-slot=switch-thumb]]:size-5 data-unchecked:bg-[color-mix(in_srgb,var(--jv-tx3)_38%,transparent)] dark:data-unchecked:bg-[color-mix(in_srgb,var(--jv-tx3)_32%,transparent)]";
+
 type Settings = NonNullable<
   ReturnType<typeof useProjectQuery<typeof api.notifications.getNotifySettings>>
 >;
@@ -71,10 +75,13 @@ export function NotificationSettings() {
 
   if (settings === undefined) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
+      <>
+        <Skeleton className="h-44 w-full rounded-[28px]" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-96 w-full rounded-[28px]" />
+          <Skeleton className="h-96 w-full rounded-[28px]" />
+        </div>
+      </>
     );
   }
   // Le formulaire n'est monté qu'UNE fois la config chargée : son état part des
@@ -154,153 +161,173 @@ function SettingsForm({ settings }: { settings: Settings }) {
     }
   }
 
-  return (
-    <div className="space-y-4">
-      {/* ── État du canal : ce qui manque, et la commande pour le poser ───── */}
-      <Card>
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">
-                État du canal
-              </h2>
-              {channelReady ? (
-                <Badge className="gap-1" variant="secondary">
-                  <CheckCircle2Icon className="size-3" /> Prêt
-                </Badge>
-              ) : (
-                <Badge className="gap-1" variant="outline">
-                  <AlertTriangleIcon className="size-3" /> Incomplet
-                </Badge>
-              )}
+  /**
+   * Une carte par urgence : titre, phrase, puis une ligne par événement. Une
+   * fonction de rendu, pas un composant : déclaré ici, un composant changerait
+   * d'identité à chaque frappe et remonterait ses interrupteurs (focus perdu).
+   */
+  const renderSection = (section: (typeof SECTIONS)[number]) => (
+      <section className="card" aria-labelledby={`notify-section-${section.kind}`}>
+        <div>
+          <h2 id={`notify-section-${section.kind}`} className="cti">
+            {section.title}
+          </h2>
+          <p className="jv-reglages-hint mt-1.5">{section.blurb}</p>
+        </div>
+        <div className="jv-reglages-lines -mt-1.5">
+          {NOTIFICATION_EVENTS.filter((e) => e.kind === section.kind).map((evt) => (
+            <div key={evt.key} className="jv-reglages-sw">
+              <Label
+                htmlFor={`notify-${evt.key}`}
+                className="cursor-pointer text-[15px] leading-snug font-medium"
+              >
+                {evt.label}
+              </Label>
+              <Switch
+                id={`notify-${evt.key}`}
+                checked={enabled.has(evt.key)}
+                onCheckedChange={(v) => toggle(evt.key, v)}
+                className={INTER}
+              />
+              <p className="s">{evt.hint}</p>
             </div>
-            <Button
+          ))}
+          {/* Heure d'envoi — n'a de sens que pour la section planifiée. En
+              heure de PARIS, pas UTC : le cron est horaire et ne tire que
+              lorsque l'heure de Paris correspond, pour que « 21 h » reste
+              21 h au changement d'heure d'octobre. */}
+          {section.kind === "scheduled" && (
+            <div className="jv-reglages-sw">
+              <Label
+                htmlFor="notify-evening-hour"
+                className="text-[15px] leading-snug font-medium"
+              >
+                Heure d&apos;envoi
+              </Label>
+              <select
+                id="notify-evening-hour"
+                value={eveningHour}
+                onChange={(e) => setEveningHour(Number(e.target.value))}
+                className="jv-reglages-ctl jv-reglages-native"
+              >
+                {Array.from({ length: 24 }, (_, h) => (
+                  <option key={h} value={h}>
+                    {String(h).padStart(2, "0")}:00
+                  </option>
+                ))}
+              </select>
+              <p className="s">Heure de Paris, été comme hiver.</p>
+            </div>
+          )}
+        </div>
+      </section>
+  );
+
+  return (
+    <>
+      {/* ── État du canal : ce qui manque, et la commande pour le poser ───── */}
+      <section className="card" aria-labelledby="notify-canal">
+        <div className="ch">
+          <h2 id="notify-canal" className="cti">
+            État du canal
+          </h2>
+          {channelReady ? (
+            <span className="st ok">
+              <CheckCircle2Icon className="i" aria-hidden /> Prêt
+            </span>
+          ) : (
+            <span className="st w">
+              <AlertTriangleIcon className="i" aria-hidden /> Incomplet
+            </span>
+          )}
+          <div className="ca">
+            <button
               type="button"
-              variant="outline"
-              size="sm"
+              className="ol jv-reglages-i"
               onClick={handleTest}
               disabled={testing || !channelReady || dirty}
             >
               {testing ? (
-                <Loader2Icon className="size-4 animate-spin" />
+                <Loader2Icon className="animate-spin" aria-hidden />
               ) : (
-                <SendIcon className="size-4" />
+                <SendIcon aria-hidden />
               )}
               Envoyer un test
-            </Button>
+            </button>
           </div>
+        </div>
 
-          {!settings.tokenPresent && (
-            <p className="rounded-md bg-amber-50 p-3 text-xs text-amber-900">
-              Le jeton du bot est absent de ce déploiement (variable{" "}
-              <code className="font-mono">{settings.tokenEnvVar}</code>). Il ne
-              se règle pas ici — pose-le en variable d&apos;environnement :
-              <br />
-              <code className="mt-1 block font-mono break-all">
-                {settings.envHint}
-              </code>
-            </p>
-          )}
-          {!settings.appBaseUrlPresent && (
-            <p className="rounded-md bg-amber-50 p-3 text-xs text-amber-900">
-              <code className="font-mono">APP_BASE_URL</code> est absente : sans
-              elle les liens des messages seraient cassés, donc rien ne part.
-            </p>
-          )}
+        {(!settings.tokenPresent || !settings.appBaseUrlPresent) && (
+          <div className="flex flex-col gap-2.5">
+            {!settings.tokenPresent && (
+              <div className="jv-reglages-note">
+                <AlertTriangleIcon aria-hidden />
+                <p className="min-w-0">
+                  Le jeton du bot est absent de ce déploiement (variable{" "}
+                  <code>{settings.tokenEnvVar}</code>). Il ne se règle pas ici —
+                  pose-le en variable d&apos;environnement :
+                  <br />
+                  <code className="mt-1.5 inline-block break-all">
+                    {settings.envHint}
+                  </code>
+                </p>
+              </div>
+            )}
+            {!settings.appBaseUrlPresent && (
+              <div className="jv-reglages-note">
+                <AlertTriangleIcon aria-hidden />
+                <p className="min-w-0">
+                  <code>APP_BASE_URL</code> est absente : sans elle les liens des
+                  messages seraient cassés, donc rien ne part.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
-          <div className="space-y-2">
+        <div className="grid gap-x-8 gap-y-3 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-end">
+          <div className="jv-reglages-field">
             <Label htmlFor="notify-chat-id">Destinataire (chat ID)</Label>
             <Input
               id="notify-chat-id"
               value={chatId}
               onChange={(e) => setChatId(e.target.value)}
               placeholder="-1001234567890"
-              className="max-w-sm font-mono"
+              className="h-11 px-4 font-mono text-[15px] md:text-[14.5px]"
             />
-            <p className="text-xs text-slate-500">
-              Ajoute le bot au groupe, envoie <code>/start</code> dedans, puis
-              ouvre <code>api.telegram.org/bot&lt;jeton&gt;/getUpdates</code> et
-              relève <code>result[].message.chat.id</code> (négatif pour un
-              groupe). Vider ce champ désactive le canal.
-            </p>
           </div>
-        </CardContent>
-      </Card>
+          <p className="jv-reglages-hint">
+            Ajoute le bot au groupe, envoie <code>/start</code> dedans, puis
+            ouvre <code>api.telegram.org/bot&lt;jeton&gt;/getUpdates</code> et
+            relève <code>result[].message.chat.id</code> (négatif pour un
+            groupe). Vider ce champ désactive le canal.
+          </p>
+        </div>
+      </section>
 
       {/* ── Une bascule par événement, groupées par urgence ───────────────── */}
-      {SECTIONS.map((section) => (
-        <Card key={section.kind}>
-          <CardContent className="space-y-1 pt-6">
-            <h2 className="text-sm font-semibold text-slate-900">
-              {section.title}
-            </h2>
-            <p className="pb-2 text-xs text-slate-500">{section.blurb}</p>
-            {NOTIFICATION_EVENTS.filter((e) => e.kind === section.kind).map(
-              (evt) => (
-                <div
-                  key={evt.key}
-                  className="flex items-start justify-between gap-4 border-t border-slate-100 py-3"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <Label
-                      htmlFor={`notify-${evt.key}`}
-                      className="cursor-pointer text-sm font-medium"
-                    >
-                      {evt.label}
-                    </Label>
-                    <p className="text-xs text-slate-500">{evt.hint}</p>
-                  </div>
-                  <Switch
-                    id={`notify-${evt.key}`}
-                    checked={enabled.has(evt.key)}
-                    onCheckedChange={(v) => toggle(evt.key, v)}
-                  />
-                </div>
-              ),
-            )}
-            {/* Heure d'envoi — n'a de sens que pour la section planifiée. En
-                heure de PARIS, pas UTC : le cron est horaire et ne tire que
-                lorsque l'heure de Paris correspond, pour que « 21 h » reste
-                21 h au changement d'heure d'octobre. */}
-            {section.kind === "scheduled" && (
-              <div className="flex items-center justify-between gap-4 border-t border-slate-100 py-3">
-                <div className="min-w-0 space-y-0.5">
-                  <Label htmlFor="notify-evening-hour" className="text-sm font-medium">
-                    Heure d&apos;envoi
-                  </Label>
-                  <p className="text-xs text-slate-500">
-                    Heure de Paris, été comme hiver.
-                  </p>
-                </div>
-                <select
-                  id="notify-evening-hour"
-                  value={eveningHour}
-                  onChange={(e) => setEveningHour(Number(e.target.value))}
-                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm tabular-nums"
-                >
-                  {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h}>
-                      {String(h).padStart(2, "0")}:00
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ))}
-
-      <div className="flex items-center gap-3">
-        <Button type="button" onClick={handleSave} disabled={saving || !dirty}>
-          {saving && <Loader2Icon className="size-4 animate-spin" />}
-          Enregistrer
-        </Button>
-        {dirty && (
-          <span className="text-xs text-slate-500">
-            Modifications non enregistrées.
-          </span>
-        )}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {renderSection(SECTIONS[0])}
+        <div className="flex min-w-0 flex-col gap-4">
+          {renderSection(SECTIONS[1])}
+          {renderSection(SECTIONS[2])}
+        </div>
       </div>
-    </div>
+
+      <div className="jv-reglages-save" data-dirty={dirty || undefined}>
+        {dirty && (
+          <span className="jv-reglages-hint">Modifications non enregistrées.</span>
+        )}
+        <button
+          type="button"
+          className="jv-reglages-hb go"
+          onClick={handleSave}
+          disabled={saving || !dirty}
+        >
+          {saving && <Loader2Icon className="animate-spin" aria-hidden />}
+          Enregistrer
+        </button>
+      </div>
+    </>
   );
 }

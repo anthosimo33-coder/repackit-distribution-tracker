@@ -92,13 +92,13 @@ export function FolderCombobox({
             <span className="flex items-center gap-2 truncate">
               {selected ? (
                 <>
-                  <FolderIcon className="size-4 shrink-0 text-slate-500" />
+                  <FolderIcon className="size-4 shrink-0 text-[var(--jv-tx2)]" />
                   <span className="truncate">{selected.name}</span>
                 </>
               ) : (
                 <>
-                  <FolderOpenIcon className="size-4 shrink-0 text-slate-300" />
-                  <span className="text-slate-500">{tr("aucunDossier")}</span>
+                  <FolderOpenIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+                  <span className="text-[var(--jv-tx2)]">{tr("aucunDossier")}</span>
                 </>
               )}
             </span>
@@ -139,8 +139,8 @@ export function FolderCombobox({
                       setQuery("");
                     }}
                   >
-                    <FolderOpenIcon className="size-4 text-slate-400" />
-                    <span className="text-slate-600">{tr("aucunDossier")}</span>
+                    <FolderOpenIcon className="size-4 text-[var(--jv-tx3)]" />
+                    <span className="text-[var(--jv-tx2)]">{tr("aucunDossier")}</span>
                     {value === null && (
                       <CheckIcon className="ml-auto size-4 opacity-100" />
                     )}
@@ -155,7 +155,7 @@ export function FolderCombobox({
                         setQuery("");
                       }}
                     >
-                      <FolderIcon className="size-4 text-slate-500" />
+                      <FolderIcon className="size-4 text-[var(--jv-tx2)]" />
                       <span className="truncate">{f.name}</span>
                       {value === f._id && (
                         <CheckIcon className="ml-auto size-4 opacity-100" />
@@ -172,7 +172,7 @@ export function FolderCombobox({
                         onSelect={handleCreate}
                         disabled={creating}
                       >
-                        <PlusIcon className="size-4 text-slate-700" />
+                        <PlusIcon className="size-4 text-[var(--jv-tx)]" />
                         <span>{tr("creer", { trimmedQuery: trimmedQuery })}</span>
                       </CommandItem>
                     </CommandGroup>

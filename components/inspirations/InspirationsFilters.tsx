@@ -2,10 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Button } from "@/components/ui/button";
+import { RotateCcwIcon, SearchIcon, StarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
 import {
   type InspirationFilters,
@@ -33,6 +31,10 @@ const PLATFORM_OPTIONS = INSPIRATION_PLATFORMS.map((p) => ({ value: p, label: p 
  * Tags : options agrégées dynamiquement depuis les inspirations courantes
  * (reflective facet — limite la pollution si beaucoup de tags). useMemo
  * dérive la liste unique triée alpha.
+ *
+ * Refonte : rendu DANS la carte de la bibliothèque, sous un filet (pas de
+ * boîte de plus). Recherche en pilule (`.srch` de la maquette), « Favoris
+ * seulement » en puce `.fc` à bascule (role="switch"), Réinitialiser en lien.
  */
 export function InspirationsFilters({
   filters,
@@ -101,8 +103,23 @@ export function InspirationsFilters({
   const isDefault = isDefaultFilters(filters);
 
   return (
-    <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="jv-bibliotheque-filters">
+      <div className="jv-bibliotheque-fgrid">
+        <div className="jv-bibliotheque-field">
+          <label htmlFor="inspirations-search" className="jv-bibliotheque-flabel">
+            {tr("recherche")}
+          </label>
+          <div className="jv-bibliotheque-search">
+            <SearchIcon aria-hidden />
+            <input
+              id="inspirations-search"
+              type="search"
+              placeholder={tr("titreNotesUrl")}
+              value={searchInput}
+              onChange={(e) => handleSearchChange(e.target.value)}
+            />
+          </div>
+        </div>
         <FilterMultiSelect
           label={tr("dossier")}
           selectedValues={filters.folderIds as Set<string>}
@@ -144,35 +161,24 @@ export function InspirationsFilters({
           allLabel={tagOptions.length === 0 ? tr("aucunTag") : tr("tous")}
         />
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1 space-y-1.5">
-          <Label htmlFor="inspirations-search" className="text-xs">
-            {tr("recherche")}
-          </Label>
-          <Input
-            id="inspirations-search"
-            type="search"
-            placeholder={tr("titreNotesUrl")}
-            value={searchInput}
-            onChange={(e) => handleSearchChange(e.target.value)}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/50 px-3 py-2 sm:justify-start">
-          <Label htmlFor="filter-favorite" className="cursor-pointer text-sm">
-            {tr("favorisSeulement")}
-          </Label>
-          <Switch
-            id="filter-favorite"
-            checked={filters.isFavorite}
-            onCheckedChange={(v) =>
-              onFiltersChange({ ...filters, isFavorite: v })
-            }
-          />
-        </div>
+      <div className="jv-bibliotheque-fbar">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={filters.isFavorite}
+          className={cn("fc", filters.isFavorite && "on")}
+          onClick={() =>
+            onFiltersChange({ ...filters, isFavorite: !filters.isFavorite })
+          }
+        >
+          <StarIcon className={cn(filters.isFavorite && "fill-current")} />
+          {tr("favorisSeulement")}
+        </button>
         {!isDefault && (
-          <Button variant="ghost" onClick={reset}>
+          <button type="button" className="lnk" onClick={reset}>
+            <RotateCcwIcon className="size-4" />
             {tr("reinitialiser")}
-          </Button>
+          </button>
         )}
       </div>
     </div>

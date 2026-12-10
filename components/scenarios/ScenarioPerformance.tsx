@@ -8,7 +8,6 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { usePermissions } from "@/components/project/use-permissions";
-import { Card, CardContent } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { VerdictScenario } from "@/components/scenarios/VerdictScenario";
@@ -30,44 +29,50 @@ export function ScenarioPerformance({ scenarioId }: { scenarioId: Id<"scenarios"
   const moi = perf.scenarios.find((s) => s.scenarioId === scenarioId);
 
   return (
-    <Card data-testid="scenario-performance">
-      <CardContent className="space-y-3 p-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          <BarChart3Icon className="size-4" />
+    <section className="card" data-testid="scenario-performance">
+      <div className="ch">
+        <h2 className="cti">
+          <BarChart3Icon className="size-5 text-[var(--jv-tx2)]" aria-hidden />
           {tr("titre")}
         </h2>
-        {!moi ? (
-          <p className="text-sm text-slate-500">{tr("aucunPost")}</p>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-slate-700">
-                {tr("resume", { posts: moi.posts, vues: formatNumber(arrondi(moi.vuesMediane), loc) })}
-              </p>
-              <VerdictScenario verdict={moi.verdict} />
-            </div>
-            {moi.posts < perf.seuil && (
-              <p className="text-xs text-slate-400">{tr("enTest", { posts: moi.posts, seuil: perf.seuil })}</p>
-            )}
-            <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
-              {moi.campagnes.map((c) => (
-                <li key={c.campaignId} className="flex items-center gap-3 px-3 py-2 text-sm" data-testid="scenario-perf-campagne">
-                  <Link
-                    href={projectPath(`/scripts/${c.campaignId}/analytics`)}
-                    prefetch={false}
-                    className="min-w-0 flex-1 truncate text-slate-900 hover:underline"
-                  >
-                    {c.nom ?? tr("campagneSupprimee")}
-                  </Link>
-                  <span className="shrink-0 tabular-nums text-xs text-slate-500">
-                    {tr("ligne", { posts: c.posts, vues: formatNumber(arrondi(c.vuesMediane), loc) })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
+        {moi && (
+          <div className="ca">
+            <VerdictScenario verdict={moi.verdict} />
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+      {!moi ? (
+        <p className="mut text-sm leading-relaxed">{tr("aucunPost")}</p>
+      ) : (
+        <>
+          {/* Le chiffre qui domine : la médiane des vues à J+7 ; la phrase dit sur combien de posts. */}
+          <div className="kl">
+            <span className="big m">{formatNumber(arrondi(moi.vuesMediane), loc)}</span>
+            <p className="mut text-[15px]">
+              {tr("resume", { posts: moi.posts, vues: formatNumber(arrondi(moi.vuesMediane), loc) })}
+            </p>
+            {moi.posts < perf.seuil && (
+              <p className="jv-contenu-hint">{tr("enTest", { posts: moi.posts, seuil: perf.seuil })}</p>
+            )}
+          </div>
+          <ul className="lst border-t border-[var(--jv-line)] pt-2">
+            {moi.campagnes.map((c) => (
+              <li key={c.campaignId} className="tx min-h-[48px]" data-testid="scenario-perf-campagne">
+                <Link
+                  href={projectPath(`/scripts/${c.campaignId}/analytics`)}
+                  prefetch={false}
+                  className="min-w-0 flex-1 truncate text-[15px] font-medium hover:underline"
+                >
+                  {c.nom ?? tr("campagneSupprimee")}
+                </Link>
+                <span className="mut shrink-0 text-sm">
+                  {tr("ligne", { posts: c.posts, vues: formatNumber(arrondi(c.vuesMediane), loc) })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

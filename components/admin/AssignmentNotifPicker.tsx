@@ -82,10 +82,10 @@ export function AssignmentNotifPicker({
 
   return (
     <div
-      className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3"
+      className="space-y-1.5 rounded-2xl border border-[var(--jv-line)] bg-[var(--jv-card-solid)] p-3"
       data-testid="assignment-detail-notif"
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--jv-tx3)]">
         <span aria-hidden>🔔</span> {tr("notifAAfficher")}
       </p>
       {canPick ? (
@@ -106,8 +106,8 @@ export function AssignmentNotifPicker({
               <span
                 className={
                   notifText
-                    ? "min-w-0 break-words text-sm text-slate-900"
-                    : "min-w-0 text-sm text-slate-400"
+                    ? "min-w-0 break-words text-sm text-[var(--jv-tx)]"
+                    : "min-w-0 text-sm text-[var(--jv-tx3)]"
                 }
               >
                 {notifText ?? tr("notifAucuneChoisir")}
@@ -115,7 +115,7 @@ export function AssignmentNotifPicker({
               {saving && <Loader2Icon className="size-3.5 animate-spin" />}
             </SelectValue>
           </SelectTrigger>
-          <SelectContent align="start">
+          <SelectContent className="jv rounded-[18px] p-1.5" align="start">
             {notifs.map((n) => (
               <SelectItem key={n._id} value={n._id}>
                 <span className="min-w-0 break-words">{n.content.trim()}</span>
@@ -124,7 +124,7 @@ export function AssignmentNotifPicker({
           </SelectContent>
         </Select>
       ) : (
-        <p className="whitespace-pre-wrap break-words text-sm text-slate-900">
+        <p className="whitespace-pre-wrap break-words text-sm text-[var(--jv-tx)]">
           {notifText}
         </p>
       )}

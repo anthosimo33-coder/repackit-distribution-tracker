@@ -22,7 +22,6 @@ import {
   RECORDING_DEVICE_LABELS,
   type RecordingDevice,
 } from "@/lib/format-config";
-import { cn } from "@/lib/utils";
 import type {
   FormatLetter,
   NouveauAction,
@@ -67,7 +66,7 @@ export function StepContenu({
 
   if (!data.mediaType) {
     return (
-      <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+      <div className="rounded-[14px] border border-[var(--jv-line)] bg-[var(--jv-sub)] p-4 text-sm text-[var(--jv-tx2)]">
         {tr("formatNonSelectionne")}
       </div>
     );
@@ -98,7 +97,7 @@ export function StepContenu({
           />
           {data.titre.trim().length > 0 &&
             data.titre.trim().length < 3 && (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-[var(--jv-warn)]">
                 {tr("leTitreDoitFaireAu")}
               </p>
             )}
@@ -131,16 +130,13 @@ export function StepContenu({
                       device: device as RecordingDevice,
                     })
                   }
-                  className={cn(
-                    "flex flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors",
-                    selected
-                      ? "border-slate-900 bg-slate-50 text-slate-900"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
-                  )}
+                  className="jv-scripts-opt c"
                   aria-pressed={selected}
                 >
-                  <Icon className="size-6" />
-                  <span className="font-medium">
+                  <span className="ic">
+                    <Icon aria-hidden />
+                  </span>
+                  <span className="t !text-[14.5px]">
                     {RECORDING_DEVICE_LABELS[device]}
                   </span>
                 </button>
@@ -157,16 +153,11 @@ export function StepContenu({
               onClick={() =>
                 dispatch({ type: "SET_IS_REPACKAGING", value: true })
               }
-              className={cn(
-                "rounded-lg border p-4 text-left text-sm transition-colors",
-                data.isRepackaging === true
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
-              )}
+              className="jv-scripts-opt !gap-1"
               aria-pressed={data.isRepackaging === true}
             >
-              <div className="font-medium">{tr("repackagingRepackit")}</div>
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="t !text-[14.5px]">{tr("repackagingRepackit")}</div>
+              <div className="ds">
                 {tr("captureLieeAUnRepack")}
               </div>
             </button>
@@ -175,16 +166,11 @@ export function StepContenu({
               onClick={() =>
                 dispatch({ type: "SET_IS_REPACKAGING", value: false })
               }
-              className={cn(
-                "rounded-lg border p-4 text-left text-sm transition-colors",
-                data.isRepackaging === false
-                  ? "border-slate-400 bg-slate-100 text-slate-900"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
-              )}
+              className="jv-scripts-opt !gap-1"
               aria-pressed={data.isRepackaging === false}
             >
-              <div className="font-medium">{tr("autreCapture")}</div>
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="t !text-[14.5px]">{tr("autreCapture")}</div>
+              <div className="ds">
                 {tr("captureStandaloneHorsRepack")}
               </div>
             </button>
@@ -219,7 +205,7 @@ export function StepContenu({
             onChange={(id) => dispatch({ type: "SET_ICP", icpId: id })}
             required
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--jv-tx2)]">
             {tr("requisLAudienceViseePar")}
           </p>
         </div>
@@ -234,7 +220,7 @@ export function StepContenu({
               dispatch({ type: "SET_SCRIPT", script: e.target.value })
             }
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--jv-tx2)]">
             {tr("texteContinuPasDeSlides")}
           </p>
         </div>
@@ -295,7 +281,7 @@ export function StepContenu({
 
       {isCarousel ? (
         <div className="space-y-3">
-          <div className="text-xs font-medium uppercase tracking-wider text-slate-500">
+          <div className="jv-scripts-cap">
             {tr("slides")}
           </div>
           {data.slides.map((s, i) => (
@@ -329,7 +315,7 @@ export function StepContenu({
               dispatch({ type: "SET_SCRIPT", script: e.target.value })
             }
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--jv-tx2)]">
             {tr("texteContinuPasDeSlides2")}
           </p>
         </div>

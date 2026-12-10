@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
-import { ExternalLinkIcon, EyeIcon, StarIcon, UsersIcon } from "lucide-react";
+import { ArrowUpRightIcon, EyeIcon, StarIcon, UsersIcon } from "lucide-react";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { PlatformBadge } from "@/components/VerdictBadge";
 import { cn } from "@/lib/utils";
 import { getFolderColor } from "@/lib/folder-colors";
 import { formatNumber } from "@/lib/format";
@@ -80,15 +79,25 @@ export function InspirationCard({
     }
   }
 
+  // Refonte : vignette en sous-bloc de 20 px sur `--jv-sub`. Sur l'image,
+  // boutons ronds en verre (lien externe à gauche, favori à droite) et, en
+  // bas, le ratio outlier (le héros, pastille blanche) puis vues / abonnés.
+  // Sous l'image : titre, « plateforme · type · dossier », notes en gris.
+  const hasStats = views != null || followers != null || outlierRatio != null;
   return (
     <div
       role="button"
       tabIndex={0}
       onClick={onClick}
       onKeyDown={handleKeyDown}
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-left shadow-sm transition-all duration-150 hover:scale-[1.02] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+      className="jv-bibliotheque-vig click"
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-slate-50">
+      <div
+        className={cn(
+          "jv-bibliotheque-th",
+          !(inspiration.thumbnailUrl && !imgError) && "fbk",
+        )}
+      >
         {inspiration.thumbnailUrl && !imgError ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -96,39 +105,13 @@ export function InspirationCard({
             alt={inspiration.titre ?? tr("inspiration")}
             loading="lazy"
             onError={() => setImgError(true)}
-            className="size-full object-cover"
           />
         ) : (
           <ThumbnailFallback
             plateforme={inspiration.plateforme}
             type={inspiration.type}
-            iconClassName="size-12"
           />
         )}
-        <button
-          type="button"
-          aria-label={
-            inspiration.isFavorite
-              ? tr("retirerDesFavoris")
-              : tr("ajouterAuxFavoris")
-          }
-          onClick={handleToggleFavorite}
-          className={cn(
-            "absolute top-2 right-2 rounded-full p-1.5 shadow-sm transition-colors",
-            inspiration.isFavorite
-              ? "bg-white/90 hover:bg-white"
-              : "bg-white/70 opacity-0 group-hover:opacity-100 hover:bg-white/90 focus:opacity-100",
-          )}
-        >
-          <StarIcon
-            className={cn(
-              "size-4",
-              inspiration.isFavorite
-                ? "fill-amber-400 stroke-amber-500"
-                : "stroke-slate-500",
-            )}
-          />
-        </button>
         {hasUrl && (
           // Lien externe : toujours visible (mobile sans hover) et isolé du
           // click carte (stopPropagation) pour ne pas ouvrir le Dialog edit.
@@ -139,75 +122,83 @@ export function InspirationCard({
             aria-label={tr("ouvrirLaPublication")}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
-            className="absolute top-2 left-2 rounded-full bg-white/90 p-1.5 text-slate-600 shadow-sm transition-colors hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            className="jv-bibliotheque-ov l"
           >
-            <ExternalLinkIcon className="size-4" />
+            <ArrowUpRightIcon />
           </a>
         )}
-        {(views != null || followers != null || outlierRatio != null) && (
-          // Overlay stats en bas de vignette : scrim gradient pour rester lisible
-          // sur n'importe quelle miniature. Décoratif → pointer-events-none pour
-          // ne pas intercepter le click carte. Hiérarchie : badge ratio (héro) à
-          // gauche ; vues + abonnés empilés à droite (largeur bornée par le plus
-          // long nombre → densité maîtrisée sur les petites cartes 2 colonnes).
+        <button
+          type="button"
+          aria-label={
+            inspiration.isFavorite
+              ? tr("retirerDesFavoris")
+              : tr("ajouterAuxFavoris")
+          }
+          onClick={handleToggleFavorite}
+          className={cn(
+            "jv-bibliotheque-ov r",
+            inspiration.isFavorite ? "on" : "hid",
+          )}
+        >
+          <StarIcon />
+        </button>
+        {hasStats && (
+          // Décoratif → pointer-events-none (CSS) pour ne pas intercepter le
+          // click carte.
           <div
             className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-2 bg-gradient-to-t from-black/60 to-transparent p-2",
-              outlierRatio != null ? "justify-between" : "justify-end",
+              "jv-bibliotheque-ts",
+              outlierRatio == null && "end",
             )}
           >
             {outlierRatio != null && (
-              <span className="rounded bg-slate-900/90 px-1.5 py-0.5 text-xs font-bold tabular-nums text-white shadow-sm">
+              <span className="jv-bibliotheque-pill hi">
                 {formatOutlierRatio(outlierRatio, loc)}
               </span>
             )}
             {(views != null || followers != null) && (
-              <div className="flex flex-col items-end gap-1">
+              <span className="jv-bibliotheque-tsr">
                 {views != null && (
-                  <span className="inline-flex items-center gap-1 rounded bg-black/55 px-1.5 py-0.5 text-xs font-medium tabular-nums text-white shadow-sm">
-                    <EyeIcon className="size-3" />
+                  <span className="jv-bibliotheque-pill">
+                    <EyeIcon />
                     {formatNumber(views, loc)}
                   </span>
                 )}
                 {followers != null && (
-                  <span className="inline-flex items-center gap-1 rounded bg-black/55 px-1.5 py-0.5 text-xs font-medium tabular-nums text-white shadow-sm">
-                    <UsersIcon className="size-3" />
+                  <span className="jv-bibliotheque-pill">
+                    <UsersIcon />
                     {formatNumber(followers, loc)}
                   </span>
                 )}
-              </div>
+              </span>
             )}
           </div>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <p className="line-clamp-2 text-sm font-medium text-slate-900">
-          {inspiration.titre || (
-            <span className="text-slate-400">{tr("sansTitre")}</span>
-          )}
+      <div className="jv-bibliotheque-vm">
+        <p className="jv-bibliotheque-vt" title={inspiration.titre || undefined}>
+          {inspiration.titre || <span className="mut3">{tr("sansTitre")}</span>}
         </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <PlatformBadge plateforme={inspiration.plateforme} />
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
-            {typeLabel}
+        <p className="jv-bibliotheque-vs">
+          <span className="shrink-0">
+            {inspiration.plateforme} · {typeLabel}
           </span>
           {folder && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium",
-                folderColor.badgeClass,
-              )}
-            >
-              <span className={cn("size-1.5 rounded-full", folderColor.dotClass)} />
-              <span className="truncate max-w-[10ch]">{folder.name}</span>
-            </span>
+            <>
+              <span aria-hidden className="shrink-0">
+                ·
+              </span>
+              <i
+                aria-hidden
+                className={cn("jv-bibliotheque-dot", folderColor.dotClass)}
+              />
+              <span>{folder.name}</span>
+            </>
           )}
-        </div>
+        </p>
         {inspiration.notes && (
-          <p className="line-clamp-1 text-xs text-slate-500">
-            {inspiration.notes}
-          </p>
+          <p className="jv-bibliotheque-vn">{inspiration.notes}</p>
         )}
       </div>
     </div>

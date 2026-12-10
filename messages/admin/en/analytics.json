@@ -35,5 +35,74 @@
         "panne": "The error is on their side."
       }
     }
+  },
+  "Refonte": {
+    "page": {
+      "sousTitre": "{projet} · {du} to {au}",
+      "sousTitreJour": "{projet} · {jour}",
+      "periode": "Period",
+      "chargement": "Loading product data"
+    },
+    "vues": {
+      "titre": "Views gained",
+      "mesurees": "Measured",
+      "estimees": "Estimated",
+      "moyenne": "Average {n}",
+      "tipVues": "{n} views",
+      "tipEstimees": "incl. {n} estimated",
+      "aria": "Views gained per day, {du} to {au}: {total} views",
+      "lecture": "Reading view snapshots…",
+      "vide": "No views gained over the period.",
+      "relancer": "Retry",
+      "tronquee": "Last {n} days",
+      "semaine": "Week of {jour}",
+      "lectureImpossible": "Couldn't load the views."
+    },
+    "revenu": {
+      "detail": "Details",
+      "ecart": "vs the previous {n} days",
+      "premiers": "First payments",
+      "renouvellements": "Renewals",
+      "moisAu": "in {mois}, through the {jour}",
+      "mois": "in {mois}",
+      "ariaPremiers": "First payments per month, {de} to {a}, one dot per {unite}",
+      "ariaRenouvellements": "Renewals per month, {de} to {a}, one dot per {unite}",
+      "titre": "Net revenue"
+    },
+    "pays": {
+      "titre": "Views by country",
+      "detail": "Details",
+      "sansPays": "No country",
+      "vide": "No views over the period."
+    },
+    "recit": {
+      "plus": "{jour}, {net} net: {ratio} times the average of the previous {n} days.",
+      "moins": "{jour}, {net} net: {pct}% below the average of the previous {n} days.",
+      "egal": "{jour}, {net} net: in line with the average of the previous {n} days.",
+      "seul": "{jour}, {net} net.",
+      "hier": "Yesterday",
+      "leJour": "On {date}",
+      "tip": "{net} net",
+      "lien": "Revenue",
+      "vide": "No revenue collected over the period yet."
+    },
+    "efficacite": {
+      "titre": "Promo efficiency by creator",
+      "compte": "{n, plural, one {# creator over the period} other {# creators over the period}}",
+      "lien": "See acquisition",
+      "createur": "Creator",
+      "videos": "Promo videos",
+      "mediane": "Median views",
+      "hits": "Over 50,000 views",
+      "vuesPromo": "Promo views",
+      "parrainage": "Referral link",
+      "ventes": "{ref} · {n, plural, one {# sale} other {# sales}} · {montant}",
+      "aucunLien": "No link set",
+      "vide": "No promo video over the period."
+    },
+    "orbe": {
+      "titre": "Product data — PostHog × Jarvia × Whop.",
+      "actualiser": "Refresh"
+    }
   }
 }

@@ -27,6 +27,22 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useConvexError } from "@/lib/use-convex-error";
+import { cn } from "@/lib/utils";
+
+/*
+ * Fenêtre à la maquette. Des UTILITAIRES : seuls à passer devant ceux des
+ * composants partagés (couche `utilities` > couche `components`).
+ */
+const FEN =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]";
+const FEN_TITRE = "pr-10 text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]";
+const FEN_DESC = "text-[14.5px] leading-relaxed text-[var(--jv-tx2)]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+const CHAMP = "h-10 px-4 text-[15px] md:text-[14.5px]";
+const COPIE = "h-[34px] shrink-0 rounded-full px-3.5 text-[13.5px] font-semibold";
+/** Rail de l'interrupteur visible aussi en clair quand il est éteint. */
+const INTER =
+  "data-unchecked:bg-[color-mix(in_srgb,var(--jv-tx3)_38%,transparent)] dark:data-unchecked:bg-[color-mix(in_srgb,var(--jv-tx3)_32%,transparent)]";
 
 /**
  * CONNECTER CLAUDE — deux voies vers le serveur MCP de l'app.
@@ -52,7 +68,7 @@ export function McpAccessDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className={cn(FEN, "max-h-[90vh] overflow-y-auto sm:max-w-2xl")}>
         {/* Monté à l'ouverture : une clé affichée ne survit pas à la fermeture. */}
         {open && <Contenu />}
       </DialogContent>
@@ -169,119 +185,125 @@ function Contenu() {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{tr("titre")}</DialogTitle>
-        <DialogDescription>{tr("description")}</DialogDescription>
+        <DialogTitle className={FEN_TITRE}>{tr("titre")}</DialogTitle>
+        <DialogDescription className={FEN_DESC}>{tr("description")}</DialogDescription>
       </DialogHeader>
 
-      <div className="min-w-0 space-y-5 py-2">
+      <div className="flex min-w-0 flex-col gap-[18px]">
         {oauth !== undefined && (
-          <section className="space-y-1.5" aria-label={tr("connecteurTitre")}>
-            <p className="text-sm font-medium text-slate-700">{tr("connecteurTitre")}</p>
+          <section className="jv-reglages-sec" aria-label={tr("connecteurTitre")}>
+            <p className="jv-reglages-secti">{tr("connecteurTitre")}</p>
             {oauth.pret ? (
               <>
-                <p className="text-xs text-slate-500">{tr("connecteurAide")}</p>
-                <div className="flex items-center gap-2">
-                  <code
-                    data-testid="mcp-adresse-connecteur"
-                    className="min-w-0 flex-1 truncate rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-800"
-                  >
-                    {url}
-                  </code>
-                  <CopyButton text={url} label={tr("copier")} copiedLabel={tr("copie")} />
+                <p className="jv-reglages-hint">{tr("connecteurAide")}</p>
+                <div className="jv-reglages-code">
+                  <code data-testid="mcp-adresse-connecteur">{url}</code>
+                  <CopyButton
+                    text={url}
+                    label={tr("copier")}
+                    copiedLabel={tr("copie")}
+                    className={COPIE}
+                  />
                 </div>
               </>
             ) : (
-              <p className="text-xs text-slate-500">{tr("connecteurIndisponible")}</p>
+              <p className="jv-reglages-hint">{tr("connecteurIndisponible")}</p>
             )}
           </section>
         )}
 
-        <p className="text-sm font-medium text-slate-700">{tr("cleTitre")}</p>
-        {nouvelle === null || commandes === null ? (
-          <form onSubmit={handleCreer} className="space-y-1.5">
-            <Label htmlFor="mcp-key-name">{tr("nomDeLaCle")}</Label>
-            <div className="flex gap-2">
-              <Input
-                id="mcp-key-name"
-                value={nom}
-                maxLength={60}
-                onChange={(e) => setNom(e.target.value)}
-                placeholder={tr("nomPlaceholder")}
+        <div className="jv-reglages-sec">
+          <p className="jv-reglages-secti">{tr("cleTitre")}</p>
+          {nouvelle === null || commandes === null ? (
+            <form onSubmit={handleCreer} className="jv-reglages-field">
+              <Label htmlFor="mcp-key-name">{tr("nomDeLaCle")}</Label>
+              <div className="flex flex-wrap gap-2.5">
+                <Input
+                  id="mcp-key-name"
+                  value={nom}
+                  maxLength={60}
+                  onChange={(e) => setNom(e.target.value)}
+                  placeholder={tr("nomPlaceholder")}
+                  className={cn(CHAMP, "min-w-0 flex-1 basis-56")}
+                />
+                <Button type="submit" disabled={creation} className={BTN}>
+                  {creation ? (
+                    <Loader2Icon className="size-4 animate-spin" />
+                  ) : (
+                    <KeyRoundIcon className="size-4" />
+                  )}
+                  {tr("creerUneCle")}
+                </Button>
+              </div>
+              <p className="jv-reglages-hint text-[13.5px]">{tr("aideDroits")}</p>
+            </form>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div role="status" className="jv-reglages-note flex flex-col gap-2.5 px-4 py-3.5">
+                <p className="font-semibold">{tr("copieMaintenant")}</p>
+                <div className="jv-reglages-code bg-[var(--jv-card-solid)]">
+                  <code data-testid="mcp-cle-en-clair">{nouvelle}</code>
+                  <CopyButton
+                    text={nouvelle}
+                    label={tr("copier")}
+                    copiedLabel={tr("copie")}
+                    className={COPIE}
+                  />
+                </div>
+              </div>
+
+              <Bloc
+                titre={tr("claudeCode")}
+                texte={commandes.code}
+                copier={tr("copier")}
+                copie={tr("copie")}
               />
-              <Button type="submit" disabled={creation}>
-                {creation ? (
-                  <Loader2Icon className="size-4 animate-spin" />
-                ) : (
-                  <KeyRoundIcon className="size-4" />
-                )}
-                {tr("creerUneCle")}
+              <Bloc
+                titre={tr("claudeDesktop")}
+                aide={tr("aideDesktop")}
+                texte={commandes.desktop}
+                copier={tr("copier")}
+                copie={tr("copie")}
+              />
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setNouvelle(null)}
+                className={cn(BTN, "self-start")}
+              >
+                {tr("termine")}
               </Button>
             </div>
-            <p className="text-xs text-slate-500">{tr("aideDroits")}</p>
-          </form>
-        ) : (
-          <div className="space-y-4">
-            <div
-              role="status"
-              className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5"
-            >
-              <p className="text-sm font-medium text-amber-900">{tr("copieMaintenant")}</p>
-              <div className="flex items-center gap-2">
-                <code
-                  data-testid="mcp-cle-en-clair"
-                  className="min-w-0 flex-1 truncate rounded bg-white px-2 py-1 font-mono text-xs text-slate-800"
-                >
-                  {nouvelle}
-                </code>
-                <CopyButton text={nouvelle} label={tr("copier")} copiedLabel={tr("copie")} />
-              </div>
-            </div>
+          )}
 
-            <Bloc
-              titre={tr("claudeCode")}
-              texte={commandes.code}
-              copier={tr("copier")}
-              copie={tr("copie")}
-            />
-            <Bloc
-              titre={tr("claudeDesktop")}
-              aide={tr("aideDesktop")}
-              texte={commandes.desktop}
-              copier={tr("copier")}
-              copie={tr("copie")}
-            />
+          {error && (
+            <p role="alert" className="jv-reglages-note r">
+              {error}
+            </p>
+          )}
+        </div>
 
-            <Button type="button" variant="outline" size="sm" onClick={() => setNouvelle(null)}>
-              {tr("termine")}
-            </Button>
-          </div>
-        )}
-
-        {error && (
-          <p role="alert" className="text-sm text-rose-600">
-            {error}
-          </p>
-        )}
-
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-700">{tr("applicationsConnectees")}</p>
+        <div className="jv-reglages-sec">
+          <p className="jv-reglages-secti">{tr("applicationsConnectees")}</p>
           {applications === undefined ? null : applications.length === 0 ? (
-            <p className="text-sm text-slate-500">{tr("aucuneApplication")}</p>
+            <p className="jv-reglages-hint">{tr("aucuneApplication")}</p>
           ) : (
             <ul
               aria-label={tr("applicationsConnectees")}
-              className="divide-y divide-slate-100 rounded-lg border border-slate-200"
+              className="jv-reglages-sub jv-reglages-lines px-4 py-1"
             >
               {applications.map((a) => {
                 const nomApp = a.clientName || tr("sansNom");
                 return (
-                  <li key={a._id} className="space-y-2 px-3 py-2">
+                  <li key={a._id} className="flex flex-col gap-2.5 py-3">
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-800">
-                          {nomApp} <span className="font-normal text-slate-500">· {a.hote}</span>
+                        <p className="truncate text-[15px] font-medium">
+                          {nomApp}{" "}
+                          <span className="font-normal text-[var(--jv-tx2)]">· {a.hote}</span>
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="mt-0.5 text-[13px] text-[var(--jv-tx2)]">
                           {tr("connecteeLe", { date: date(a.createdAt) })}
                           {" · "}
                           {a.lastUsedAt === null
@@ -289,15 +311,13 @@ function Contenu() {
                             : tr("utiliseeLe", { date: date(a.lastUsedAt) })}
                         </p>
                       </div>
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                        className="sp jv-reglages-i neg"
                         onClick={() => void handleCouper(a._id, nomApp)}
                       >
                         {tr("couper")}
-                      </Button>
+                      </button>
                     </div>
                     <Ecritures
                       actuels={a.writeScopes}
@@ -311,18 +331,18 @@ function Contenu() {
           )}
         </div>
 
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-700">{tr("mesCles")}</p>
+        <div className="jv-reglages-sec">
+          <p className="jv-reglages-secti">{tr("mesCles")}</p>
           {cles === undefined ? null : cles.length === 0 ? (
-            <p className="text-sm text-slate-500">{tr("aucuneCle")}</p>
+            <p className="jv-reglages-hint">{tr("aucuneCle")}</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            <ul className="jv-reglages-sub jv-reglages-lines px-4 py-1">
               {cles.map((c) => (
-                <li key={c._id} className="space-y-2 px-3 py-2">
+                <li key={c._id} className="flex flex-col gap-2.5 py-3">
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-800">{c.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="truncate text-[15px] font-medium">{c.name}</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--jv-tx2)]">
                         <span className="font-mono">{c.prefix}…</span>
                         {" · "}
                         {tr("creeeLe", { date: date(c.createdAt) })}
@@ -332,15 +352,13 @@ function Contenu() {
                           : tr("utiliseeLe", { date: date(c.lastUsedAt) })}
                       </p>
                     </div>
-                    <Button
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                      className="sp jv-reglages-i neg"
                       onClick={() => void handleRevoquer(c._id, c.name)}
                     >
                       {tr("revoquer")}
-                    </Button>
+                    </button>
                   </div>
                   <Ecritures
                     actuels={c.writeScopes}
@@ -351,30 +369,43 @@ function Contenu() {
               ))}
             </ul>
           )}
-          <p className="text-xs text-slate-500">{tr("ecritureAide")}</p>
+          <p className="jv-reglages-hint text-[13.5px]">{tr("ecritureAide")}</p>
         </div>
 
-        <div className="space-y-2" data-testid="mcp-journal">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-sm font-medium text-slate-700">{tr("journalTitre")}</p>
-            <span className="text-xs text-slate-400">{tr("journalPeriode")}</span>
+        <div className="jv-reglages-sec" data-testid="mcp-journal">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="jv-reglages-secti">{tr("journalTitre")}</p>
+            <span className="text-[13px] text-[var(--jv-tx3)]">{tr("journalPeriode")}</span>
           </div>
           {journal === undefined ? null : journal.length === 0 ? (
-            <p className="text-sm text-slate-500">{tr("journalVide")}</p>
+            <p className="jv-reglages-hint">{tr("journalVide")}</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            <ul className="jv-reglages-sub jv-reglages-lines px-4 py-1">
               {journal.map((l) => (
-                <li key={l._id} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-start gap-3 px-3 py-2">
-                  <span className="pt-0.5 text-xs tabular-nums text-slate-400">{instant(l.at)}</span>
+                <li
+                  key={l._id}
+                  className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 py-2.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
+                >
+                  <span className="pt-0.5 text-[12.5px] text-[var(--jv-tx3)] tabular-nums">
+                    {instant(l.at)}
+                  </span>
                   <div className="min-w-0">
-                    <p className={l.defaiteLe === null ? "text-sm text-slate-800" : "text-sm text-slate-400 line-through"}>
+                    <p
+                      className={
+                        l.defaiteLe === null
+                          ? "text-[14.5px]"
+                          : "text-[14.5px] text-[var(--jv-tx3)] line-through"
+                      }
+                    >
                       <span className="font-medium">{tr(`outil.${l.tool as OutilEcriture}`)}</span>
-                      <span className="text-slate-500"> — {l.summary}</span>
+                      <span className="text-[var(--jv-tx2)]"> — {l.summary}</span>
                     </p>
                     {l.defaiteLe !== null && (
-                      <p className="text-[11px] font-medium text-amber-700">{tr("defaiteLe", { date: instant(l.defaiteLe) })}</p>
+                      <p className="text-[12px] font-medium text-[var(--jv-warn)]">
+                        {tr("defaiteLe", { date: instant(l.defaiteLe) })}
+                      </p>
                     )}
-                    <p className="truncate text-[11px] text-slate-400">
+                    <p className="truncate text-[12px] text-[var(--jv-tx3)]">
                       {l.via.name}
                       {l.project ? ` · ${l.project.name}` : ""}
                     </p>
@@ -384,7 +415,7 @@ function Contenu() {
                     <Link
                       href={`/admin/${l.project.slug}/${l.path}`}
                       prefetch={false}
-                      className="inline-flex items-center gap-1 pt-0.5 text-xs font-medium text-primary hover:underline"
+                      className="inline-flex items-center gap-1 pt-0.5 text-[13px] font-medium text-[var(--jv-v-tx)] hover:underline max-sm:col-start-2"
                     >
                       {l.month
                         ? tr(`section.${l.section as "transfers"}`, { mois: mois(l.month) })
@@ -398,7 +429,7 @@ function Contenu() {
               ))}
             </ul>
           )}
-          <p className="text-[11px] text-slate-400">{tr("journalAide")}</p>
+          <p className="text-[12.5px] leading-normal text-[var(--jv-tx3)]">{tr("journalAide")}</p>
         </div>
       </div>
     </>
@@ -482,24 +513,20 @@ function Ecritures({
 }) {
   const tr = useTranslations("admin.common.McpAccessDialog");
   return (
-    <div className="space-y-1">
-      <p className="text-xs text-slate-500">{actuels.length === 0 ? tr("lectureSeule") : tr("peutModifier")}</p>
-      <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-col gap-2">
+      <p className="text-[13px] text-[var(--jv-tx2)]">
+        {actuels.length === 0 ? tr("lectureSeule") : tr("peutModifier")}
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
         {DOMAINES.map((d) => {
           const on = actuels.includes(d);
           return (
-            <label
-              key={d}
-              className={
-                on
-                  ? "inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xs text-primary"
-                  : "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-slate-500"
-              }
-            >
+            <label key={d} className="jv-reglages-dom" data-on={on || undefined}>
               <Switch
                 checked={on}
                 onCheckedChange={(v) => onChange(d, v)}
                 aria-label={tr(`domaine.${d}.aria`, { name: nom })}
+                className={INTER}
               />
               {tr(`domaine.${d}.titre`)}
             </label>
@@ -524,13 +551,13 @@ function Bloc({
   copie: string;
 }) {
   return (
-    <div className="space-y-1.5">
+    <div className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-slate-700">{titre}</p>
-        <CopyButton text={texte} label={copier} copiedLabel={copie} />
+        <p className="text-[14.5px] font-semibold">{titre}</p>
+        <CopyButton text={texte} label={copier} copiedLabel={copie} className={COPIE} />
       </div>
-      {aide && <p className="text-xs text-slate-500">{aide}</p>}
-      <pre className="max-h-48 overflow-auto rounded-lg bg-slate-900 px-3 py-2 font-mono text-xs whitespace-pre-wrap break-all text-slate-100">
+      {aide && <p className="jv-reglages-hint text-[13.5px]">{aide}</p>}
+      <pre className="jv-reglages-pre max-h-48 overflow-auto break-all whitespace-pre-wrap">
         {texte}
       </pre>
     </div>

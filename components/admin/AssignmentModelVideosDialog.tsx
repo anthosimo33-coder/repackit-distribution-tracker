@@ -178,20 +178,20 @@ export function ModelVideosDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6 max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         {/* min-w-0 sur les items de la grille (DialogContent est un `grid`) :
             sinon un enfant intrinsèquement large — ici le Textarea
             `field-sizing-content` — gonfle la piste de la grille au-delà de la
             carte (débordement horizontal, texte tronqué, bouton hors cadre). */}
         <DialogHeader className="min-w-0">
-          <DialogTitle className="break-words">{heading}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em] break-words">{heading}</DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">{description}</DialogDescription>
         </DialogHeader>
 
         <div className="min-w-0 space-y-4">
           {/* Liste */}
           {modelVideos.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-200 py-6 text-center text-sm text-slate-400">
+            <p className="rounded-2xl border border-dashed border-[var(--jv-line)] py-6 text-center text-sm text-[var(--jv-tx3)]">
               {emptyText}
             </p>
           ) : (
@@ -202,11 +202,11 @@ export function ModelVideosDialog({
                 return (
                   <li
                     key={mv.id}
-                    className="flex items-start gap-2 rounded-lg border border-slate-200 p-2.5"
+                    className="flex items-start gap-2 rounded-2xl border border-[var(--jv-line)] p-2.5"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
+                        <span className="shrink-0 rounded bg-[var(--jv-sub)] px-1.5 py-0.5 text-xs font-medium text-[var(--jv-tx2)]">
                           {platform}
                         </span>
                         <a
@@ -220,7 +220,7 @@ export function ModelVideosDialog({
                         </a>
                       </div>
                       {mv.note && (
-                        <p className="break-words text-xs text-slate-500">
+                        <p className="break-words text-xs text-[var(--jv-tx3)]">
                           {mv.note}
                         </p>
                       )}
@@ -228,7 +228,7 @@ export function ModelVideosDialog({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="size-8 shrink-0 p-0 text-rose-600 hover:text-rose-700"
+                      className="size-8 shrink-0 p-0 text-[var(--jv-neg)] hover:text-[var(--jv-neg)]"
                       onClick={() => onRemove(mv.id)}
                       aria-label={tr("retirer")}
                     >
@@ -243,7 +243,7 @@ export function ModelVideosDialog({
           {children}
 
           {/* Ajout */}
-          <div className="space-y-2.5 border-t border-slate-200 pt-4">
+          <div className="space-y-2.5 border-t border-[var(--jv-line)] pt-4">
             <div className="space-y-1.5">
               <Label htmlFor="mv-url">{tr("urlDeLaVideoModele")}</Label>
               <Input
@@ -283,12 +283,12 @@ export function ModelVideosDialog({
           </div>
 
           {/* 2e voie : piocher une inspiration existante (scopée projet). */}
-          <div className="space-y-2 border-t border-slate-200 pt-4">
+          <div className="space-y-2 border-t border-[var(--jv-line)] pt-4">
             <Label>{tr("ouChoisirDepuisMesInspirations")}</Label>
             {inspirations === undefined ? (
               <Skeleton className="h-24 w-full" />
             ) : pickableInspirations.length === 0 ? (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-[var(--jv-tx3)]">
                 {tr("aucuneInspirationVideoDisponible")}
               </p>
             ) : (
@@ -299,7 +299,7 @@ export function ModelVideosDialog({
                     type="button"
                     onClick={() => onAddFromInspiration(insp)}
                     disabled={busy}
-                    className="flex w-full items-center gap-2 rounded-lg border border-slate-200 p-2 text-left transition-colors hover:bg-slate-50 disabled:opacity-50"
+                    className="flex w-full items-center gap-2 rounded-2xl border border-[var(--jv-line)] p-2 text-left transition-colors hover:bg-[var(--jv-row-hov)] disabled:opacity-50"
                   >
                     {insp.thumbnailUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -309,17 +309,17 @@ export function ModelVideosDialog({
                         className="size-10 shrink-0 rounded object-cover"
                       />
                     ) : (
-                      <div className="grid size-10 shrink-0 place-items-center rounded bg-slate-100">
-                        <VideoIcon className="size-4 text-slate-400" />
+                      <div className="grid size-10 shrink-0 place-items-center rounded bg-[var(--jv-sub)]">
+                        <VideoIcon className="size-4 text-[var(--jv-tx3)]" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900">
+                      <p className="truncate text-sm font-medium text-[var(--jv-tx)]">
                         {insp.titre ?? insp.url}
                       </p>
-                      <p className="text-xs text-slate-400">{insp.plateforme}</p>
+                      <p className="text-xs text-[var(--jv-tx3)]">{insp.plateforme}</p>
                     </div>
-                    <PlusIcon className="size-4 shrink-0 text-slate-400" />
+                    <PlusIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
                   </button>
                 ))}
               </div>

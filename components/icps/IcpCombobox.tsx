@@ -127,8 +127,8 @@ export function IcpCombobox({
                   </>
                 ) : (
                   <>
-                    <TargetIcon className="size-4 shrink-0 text-slate-300" />
-                    <span className="text-slate-500">
+                    <TargetIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+                    <span className="text-[var(--jv-tx2)]">
                       {required ? tr("selectionnerUnIcp") : tr("aucunIcp")}
                     </span>
                   </>
@@ -168,8 +168,8 @@ export function IcpCombobox({
                           setQuery("");
                         }}
                       >
-                        <TargetIcon className="size-4 text-slate-400" />
-                        <span className="text-slate-600">{tr("aucunIcp")}</span>
+                        <TargetIcon className="size-4 text-[var(--jv-tx3)]" />
+                        <span className="text-[var(--jv-tx2)]">{tr("aucunIcp")}</span>
                         {value === null && (
                           <CheckIcon className="ml-auto size-4 opacity-100" />
                         )}
@@ -211,7 +211,7 @@ export function IcpCombobox({
                           onSelect={handleCreateSelect}
                           disabled={creating}
                         >
-                          <PlusIcon className="size-4 text-slate-700" />
+                          <PlusIcon className="size-4 text-[var(--jv-tx)]" />
                           {trimmedQuery.length > 0 ? (
                             <span>
                               {tr("creer", { trimmedQuery: trimmedQuery })}

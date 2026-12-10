@@ -88,8 +88,8 @@ export function SourceIdCombobox({
                 <span className="truncate font-mono text-sm">{value}</span>
               ) : (
                 <>
-                  <FilmIcon className="size-4 shrink-0 text-slate-300" />
-                  <span className="text-slate-500">
+                  <FilmIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+                  <span className="text-[var(--jv-tx2)]">
                     {required ? placeholder : tr("aucuneSource")}
                   </span>
                 </>
@@ -129,8 +129,8 @@ export function SourceIdCombobox({
                       value="__none__"
                       onSelect={() => selectValue("")}
                     >
-                      <FilmIcon className="size-4 text-slate-400" />
-                      <span className="text-slate-600">{tr("aucuneSource")}</span>
+                      <FilmIcon className="size-4 text-[var(--jv-tx3)]" />
+                      <span className="text-[var(--jv-tx2)]">{tr("aucuneSource")}</span>
                     </CommandItem>
                   </CommandGroup>
                 )}
@@ -159,7 +159,7 @@ export function SourceIdCombobox({
                           <div className="truncate font-mono text-sm">
                             {s.displaySourceId}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-[var(--jv-tx2)]">
                             {tr("dejaSur3", { value: covered.join(", "), total: s.coverage.total })}
                           </div>
                         </div>
@@ -175,7 +175,7 @@ export function SourceIdCombobox({
                         value={`__create__${trimmedQuery}`}
                         onSelect={() => selectValue(trimmedQuery)}
                       >
-                        <PlusIcon className="size-4 text-slate-700" />
+                        <PlusIcon className="size-4 text-[var(--jv-tx)]" />
                         <span>
                           {tr("utiliser", { trimmedQuery: trimmedQuery })}
                         </span>

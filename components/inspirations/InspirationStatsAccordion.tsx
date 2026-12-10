@@ -64,22 +64,22 @@ export function InspirationStatsAccordion({
   }
 
   return (
-    <div className="rounded-md border border-slate-200">
+    <div className="rounded-[18px] bg-[var(--jv-sub)]">
       <button
         type="button"
         onClick={handleToggle}
         aria-expanded={open}
-        className="flex w-full items-center justify-between rounded-t-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+        className="flex w-full items-center justify-between rounded-[18px] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--jv-tx)]"
       >
         <span>{tr("statsOptionnel")}</span>
         {open ? (
-          <ChevronDownIcon className="size-4 text-slate-400" />
+          <ChevronDownIcon className="size-4 text-[var(--jv-tx3)]" />
         ) : (
-          <ChevronRightIcon className="size-4 text-slate-400" />
+          <ChevronRightIcon className="size-4 text-[var(--jv-tx3)]" />
         )}
       </button>
       {open && (
-        <div className="space-y-3 border-t border-slate-200 p-3">
+        <div className="space-y-3 border-t border-[var(--jv-line)] p-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="stats-views">{tr("vues")}</Label>

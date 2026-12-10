@@ -30,9 +30,9 @@ export function MarketPayback({
   const lignes = marches.filter((m) => m.clients > 0 || m.cost > 0);
   if (lignes.length === 0) {
     return (
-      <p className="px-1 py-6 text-center text-xs text-slate-400">
-        Aucun marché à comparer sur cette période.
-      </p>
+      <div className="jv-analytics-empty sm">
+        <p>Aucun marché à comparer sur cette période.</p>
+      </div>
     );
   }
 
@@ -45,7 +45,7 @@ export function MarketPayback({
   });
 
   return (
-    <div className="divide-y divide-slate-100">
+    <div className="flex flex-col">
       {ordonnees.map((m) => {
         const { state, day } = m.payback;
         const largeur = largeurRemboursement(m.payback) * 100;
@@ -65,30 +65,25 @@ export function MarketPayback({
             onClick={() => onSelect(m.key)}
             aria-pressed={selection === m.key}
             className={cn(
-              "grid w-full grid-cols-[minmax(0,9rem)_1fr_5.5rem] items-center gap-3 px-1 py-1.5 text-left transition-colors hover:bg-slate-50",
-              selection === m.key ? "bg-slate-50" : "",
+              "jv-analytics-pays-pb",
+              selection === m.key && "on",
             )}
           >
-            <span className="truncate text-xs text-slate-700">{m.label}</span>
-            <span className="h-3 overflow-hidden rounded bg-slate-100">
-              <span
-                className={cn(
-                  "block h-full rounded",
-                  horsMesure
-                    ? "border border-rose-300 bg-[repeating-linear-gradient(135deg,#fee2e6_0_5px,transparent_5px_10px)]"
-                    : "bg-emerald-500",
-                )}
+            <span className="truncate text-[14px]">{m.label}</span>
+            <span className="jv-analytics-hbar h-3">
+              <i
+                className={horsMesure ? "jv-analytics-pays-hors" : "g"}
                 style={{ width: `${largeur.toFixed(0)}%` }}
               />
             </span>
             <span
               className={cn(
-                "text-right font-mono text-xs tabular-nums",
+                "text-right text-[14px] font-semibold tabular-nums",
                 state === "jamais"
-                  ? "text-rose-600"
+                  ? "neg"
                   : state === "inconnu"
-                    ? "text-slate-400"
-                    : "text-emerald-600",
+                    ? "dim2"
+                    : "pos",
               )}
             >
               {texte}

@@ -6,13 +6,6 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation } from "@/components/project/use-project-convex";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useConvexError } from "@/lib/use-convex-error";
@@ -52,24 +45,22 @@ export function VideoReviewSkipCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{tr("titre")}</CardTitle>
-        <CardDescription>{tr("description")}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="skip-video-review">{tr("libelle")}</Label>
-          <Switch
-            id="skip-video-review"
-            data-testid="skip-video-review"
-            checked={enabled}
-            disabled={pending}
-            onCheckedChange={(v) => void onChange(v)}
-            aria-label={tr("libelle")}
-          />
-        </div>
-      </CardContent>
-    </Card>
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">{tr("titre")}</h2>
+      </div>
+      <p className="jv-createurs-desc">{tr("description")}</p>
+      <div className="jv-createurs-switch">
+        <Label htmlFor="skip-video-review">{tr("libelle")}</Label>
+        <Switch
+          id="skip-video-review"
+          data-testid="skip-video-review"
+          checked={enabled}
+          disabled={pending}
+          onCheckedChange={(v) => void onChange(v)}
+          aria-label={tr("libelle")}
+        />
+      </div>
+    </section>
   );
 }

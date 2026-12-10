@@ -10,6 +10,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { withoutAdmin } from "@/i18n/messages";
+import { switzerApp } from "@/components/brand/fonts";
+import { ADMIN_THEME_SCRIPT } from "@/lib/admin-theme";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -86,9 +88,16 @@ export default async function RootLayout({
     <ConvexAuthNextjsServerProvider>
       <html
         lang={locale}
-        className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
+        className={`${inter.variable} ${geistMono.variable} ${switzerApp.variable} h-full antialiased`}
+        // Le script ci-dessous pose les classes du thème de l'app interne
+        // avant l'hydratation : React ne doit pas les signaler comme écart.
+        suppressHydrationWarning
       >
         <body className="min-h-full bg-slate-50 font-sans text-slate-900">
+          {/* Thème noir/blanc de l'app interne, posé AVANT le premier
+              affichage — sans quoi un écran noir clignoterait en blanc à
+              chaque chargement (cf lib/admin-theme.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_SCRIPT }} />
           {/* Le provider englobe AUSSI le Toaster : les toasts sont du texte
               d'interface au même titre que le reste. */}
           <NextIntlClientProvider locale={locale} messages={messages}>

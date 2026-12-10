@@ -5,7 +5,6 @@ import { useMutation, useQuery } from "convex/react";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +17,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PersonneEditDialog } from "./PersonneEditDialog";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import {
   ArrowLeftIcon,
   Loader2Icon,
@@ -91,100 +92,90 @@ export function PersonnesManagerSection({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
+    <>
+      <button type="button" onClick={onBack} className="jv-createurs-back">
+        <ArrowLeftIcon aria-hidden />
+        {tr("retourAuxComptes")}
+      </button>
+      <AdminPageHeader
+        title={tr("personnes")}
+        subtitle={tr("gereLesGestionnairesAssignablesA")}
+        actions={
           <button
             type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900"
+            className="wp pp jv-createurs-h44"
+            onClick={openCreate}
           >
-            <ArrowLeftIcon className="size-4" />
-            {tr("retourAuxComptes")}
-          </button>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {tr("personnes")}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {tr("gereLesGestionnairesAssignablesA")}
-          </p>
-        </div>
-        <Button onClick={openCreate}>
-          <PlusIcon className="size-4" />
-          {tr("nouvellePersonne")}
-        </Button>
-      </div>
-
-      {personnes === undefined ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
-      ) : personnes.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-6 py-16 text-center">
-          <UsersIcon className="size-16 text-slate-300" strokeWidth={1.5} />
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-slate-900">
-              {tr("aucunePersonne")}
-            </h2>
-            <p className="text-sm text-slate-500">
-              {tr("creeTaPremierePersonnePour")}
-            </p>
-          </div>
-          <Button onClick={openCreate}>
-            <PlusIcon className="size-4" />
+            <PlusIcon aria-hidden />
             {tr("nouvellePersonne")}
-          </Button>
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {personnes.map((p) => {
-            const label = `${p.prenom} ${p.nom}`;
-            return (
-              <li
-                key={p._id}
-                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
-              >
-                <UsersIcon className="size-4 shrink-0 text-slate-400" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900">
-                    {label}
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-700">
-                  {tr("compte", { compteCount: p.compteCount })}
-                </span>
-                <div className="flex shrink-0 gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={tr("renommer", { label: label })}
-                    onClick={() => openEdit(p._id)}
-                  >
-                    <PencilIcon className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={tr("supprimer3", { label: label })}
-                    onClick={() =>
-                      setDeleteTarget({
-                        id: p._id,
-                        label,
-                        count: p.compteCount,
-                      })
-                    }
-                    className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Trash2Icon className="size-4" />
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+          </button>
+        }
+      />
+
+      <section className="card">
+        {personnes === undefined ? (
+          <div className="flex flex-col gap-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-14 w-full rounded-[18px]" />
+            ))}
+          </div>
+        ) : personnes.length === 0 ? (
+          <div className="jv-createurs-empty">
+            <UsersIcon aria-hidden />
+            <div className="flex flex-col gap-1">
+              <h2 className="text-[17px] font-semibold text-[var(--jv-tx)]">
+                {tr("aucunePersonne")}
+              </h2>
+              <p>{tr("creeTaPremierePersonnePour")}</p>
+            </div>
+            <button type="button" className="wp pp" onClick={openCreate}>
+              <PlusIcon aria-hidden className="size-[18px]" />
+              {tr("nouvellePersonne")}
+            </button>
+          </div>
+        ) : (
+          <ul className="lst">
+            {personnes.map((p) => {
+              const label = `${p.prenom} ${p.nom}`;
+              return (
+                <li key={p._id} className="tx">
+                  <CreatorAvatar name={label} avatarUrl={null} jv />
+                  <div className="txm">
+                    <span className="n">{label}</span>
+                  </div>
+                  <span className="tg jv-createurs-tn tabular-nums">
+                    {tr("compte", { compteCount: p.compteCount })}
+                  </span>
+                  <div className="flex shrink-0 gap-1.5">
+                    <button
+                      type="button"
+                      className="ib sm"
+                      aria-label={tr("renommer", { label: label })}
+                      onClick={() => openEdit(p._id)}
+                    >
+                      <PencilIcon aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      className="ib sm hover:!text-[var(--jv-neg)]"
+                      aria-label={tr("supprimer3", { label: label })}
+                      onClick={() =>
+                        setDeleteTarget({
+                          id: p._id,
+                          label,
+                          count: p.compteCount,
+                        })
+                      }
+                    >
+                      <Trash2Icon aria-hidden />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <PersonneEditDialog
         key={editDialogKey}
@@ -224,6 +215,6 @@ export function PersonnesManagerSection({ onBack }: { onBack: () => void }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

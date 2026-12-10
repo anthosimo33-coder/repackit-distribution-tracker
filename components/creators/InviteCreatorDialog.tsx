@@ -158,7 +158,7 @@ export function InviteCreatorDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--jv-tx2)]">
                 {tHint(KIND_HINT_KEYS[kind])}
               </p>
             </div>
@@ -179,7 +179,7 @@ export function InviteCreatorDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--jv-tx2)]">
                 {tr("langueDeLEMail")}
               </p>
             </div>
@@ -205,7 +205,7 @@ export function InviteCreatorDialog({
             <div className="space-y-1.5">
               <Label>{tr("lienDActivation")}</Label>
               <CopyableLink token={token} />
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--jv-tx2)]">
                 {tr("valable14JoursTuPourras")}
               </p>
             </div>

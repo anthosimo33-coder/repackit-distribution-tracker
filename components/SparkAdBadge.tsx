@@ -16,7 +16,7 @@ export function SparkAdBadge({ className }: { className?: string }) {
     <Badge
       variant="outline"
       data-testid="spark-ad-list-badge"
-      className={cn("gap-1 border-sky-200 bg-sky-50 text-sky-800", className)}
+      className={cn("gap-1 border-[color:color-mix(in_srgb,var(--jv-v-tx)_30%,transparent)] bg-[color:var(--jv-v-bg)] text-[color:var(--jv-v-tx)]", className)}
       title={tr("titre")}
     >
       <MegaphoneIcon />

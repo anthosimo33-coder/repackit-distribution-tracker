@@ -19,7 +19,7 @@ export function PostWarmupBadge({ className }: { className?: string }) {
     <Badge
       variant="outline"
       className={cn(
-        "gap-1 border-amber-200 bg-amber-50 text-amber-700",
+        "gap-1 border-[color:color-mix(in_srgb,var(--jv-warn)_35%,transparent)] bg-[color:var(--jv-warn-bg)] text-[color:var(--jv-warn)]",
         className,
       )}
       title={tr("postWarmupExcluDeLa")}

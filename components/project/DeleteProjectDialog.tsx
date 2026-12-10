@@ -28,6 +28,19 @@ import { useConvexError } from "@/lib/use-convex-error";
 
 type Compteur = { n: number; plus: boolean };
 
+/*
+ * Fenêtre à la maquette. Des UTILITAIRES : seuls à passer devant ceux du
+ * composant partagé (couche `utilities` > couche `components`).
+ */
+const FEN =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] sm:max-w-[30rem] [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]";
+const FEN_TITRE = "pr-10 text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]";
+const FEN_DESC = "text-[14.5px] leading-relaxed text-[var(--jv-tx2)]";
+const FEN_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+const CHAMP = "h-10 px-4 text-[15px] md:text-[14.5px]";
+
 /**
  * SUPPRIMER LE PROJET COURANT (superadmin) — irréversible.
  *
@@ -45,7 +58,7 @@ export function DeleteProjectDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className={FEN}>
         {open && <Confirmation onClose={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
@@ -91,27 +104,27 @@ function Confirmation({ onClose }: { onClose: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2 text-rose-700">
-          <TriangleAlertIcon className="size-5" />
+        <DialogTitle className={`flex items-center gap-2.5 ${FEN_TITRE}`}>
+          <TriangleAlertIcon className="size-5 shrink-0 text-[var(--jv-neg)]" aria-hidden />
           {tr("supprimerLeProjet", { name: project.name })}
         </DialogTitle>
-        <DialogDescription>{tr("irreversible")}</DialogDescription>
+        <DialogDescription className={FEN_DESC}>{tr("irreversible")}</DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-4 py-2">
+      <div className="jv-reglages-form">
         {impact === undefined ? (
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-28 w-full rounded-[18px]" />
         ) : impact === null ? null : impact.protege ? (
-          <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+          <p role="alert" className="jv-reglages-note">
             {tr("projetProtege", { name: impact.name })}
           </p>
         ) : (
           <>
-            <div className="rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900">
-              <p className="font-medium">{tr("serontEffaces")}</p>
+            <div className="jv-reglages-note r px-4 py-3.5">
+              <p className="font-semibold">{tr("serontEffaces")}</p>
               <ul
                 data-testid="impact-suppression"
-                className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 tabular-nums"
+                className="jv-reglages-impact"
               >
                 <li>{tr("creatrices", { n: nombre(impact.compteurs.creatrices) })}</li>
                 <li>{tr("comptes", { n: nombre(impact.compteurs.comptes) })}</li>
@@ -120,10 +133,12 @@ function Confirmation({ onClose }: { onClose: () => void }) {
                 <li>{tr("paiements", { n: nombre(impact.compteurs.paiements) })}</li>
                 <li>{tr("membres", { n: nombre(impact.compteurs.membres) })}</li>
               </ul>
-              <p className="mt-2 text-xs text-rose-800/80">{tr("etLeReste")}</p>
+              <p className="mt-2.5 text-[13px] leading-normal text-[var(--jv-tx2)]">
+                {tr("etLeReste")}
+              </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="delete-project-confirm">
                 {tr("tapeLeNom", { name: project.name })}
               </Label>
@@ -133,20 +148,21 @@ function Confirmation({ onClose }: { onClose: () => void }) {
                 onChange={(e) => setSaisie(e.target.value)}
                 autoComplete="off"
                 spellCheck={false}
+                className={CHAMP}
               />
             </div>
           </>
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-rose-600">
+          <p role="alert" className="jv-reglages-note r">
             {error}
           </p>
         )}
       </div>
 
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+      <DialogFooter className={FEN_PIED}>
+        <Button type="button" variant="outline" onClick={onClose} className={BTN}>
           {tr("annuler")}
         </Button>
         {impact && !impact.protege && (
@@ -155,6 +171,7 @@ function Confirmation({ onClose }: { onClose: () => void }) {
             variant="destructive"
             disabled={!confirme || submitting}
             onClick={supprimer}
+            className={BTN}
           >
             {submitting && <Loader2Icon className="size-4 animate-spin" />}
             {tr("supprimerDefinitivement")}

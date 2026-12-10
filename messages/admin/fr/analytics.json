@@ -35,5 +35,74 @@
         "panne": "L'erreur vient de chez eux."
       }
     }
+  },
+  "Refonte": {
+    "page": {
+      "sousTitre": "{projet} · du {du} au {au}",
+      "sousTitreJour": "{projet} · le {jour}",
+      "periode": "Période",
+      "chargement": "Chargement des données produit"
+    },
+    "vues": {
+      "titre": "Vues gagnées",
+      "mesurees": "Mesurées",
+      "estimees": "Estimées",
+      "moyenne": "Moyenne {n}",
+      "tipVues": "{n} vues",
+      "tipEstimees": "dont {n} estimées",
+      "aria": "Vues gagnées par jour, du {du} au {au} : {total} vues",
+      "lecture": "Lecture des relevés de vues…",
+      "vide": "Aucune vue gagnée sur la période.",
+      "relancer": "Relancer",
+      "tronquee": "{n} derniers jours",
+      "semaine": "Semaine du {jour}",
+      "lectureImpossible": "Lecture impossible."
+    },
+    "revenu": {
+      "detail": "Détail",
+      "ecart": "par rapport aux {n} jours d'avant",
+      "premiers": "1ers paiements",
+      "renouvellements": "Renouvellements",
+      "moisAu": "en {mois}, au {jour}",
+      "mois": "en {mois}",
+      "ariaPremiers": "Premiers paiements par mois, de {de} à {a}, un point pour {unite}",
+      "ariaRenouvellements": "Renouvellements par mois, de {de} à {a}, un point pour {unite}",
+      "titre": "Revenu net"
+    },
+    "pays": {
+      "titre": "Vues par pays",
+      "detail": "Détail",
+      "sansPays": "Sans pays",
+      "vide": "Aucune vue sur la période."
+    },
+    "recit": {
+      "plus": "{jour}, {net} nets : {ratio} fois la moyenne des {n} jours d'avant.",
+      "moins": "{jour}, {net} nets : {pct} % sous la moyenne des {n} jours d'avant.",
+      "egal": "{jour}, {net} nets : dans la moyenne des {n} jours d'avant.",
+      "seul": "{jour}, {net} nets.",
+      "hier": "Hier",
+      "leJour": "Le {date}",
+      "tip": "{net} nets",
+      "lien": "Revenus",
+      "vide": "Pas encore de revenu encaissé sur la période."
+    },
+    "efficacite": {
+      "titre": "Efficacité promo par créateur",
+      "compte": "{n, plural, one {# créateur sur la période} other {# créateurs sur la période}}",
+      "lien": "Voir l'acquisition",
+      "createur": "Créateur",
+      "videos": "Vidéos promo",
+      "mediane": "Vues médianes",
+      "hits": "Plus de 50 000 vues",
+      "vuesPromo": "Vues promo",
+      "parrainage": "Lien de parrainage",
+      "ventes": "{ref} · {n, plural, one {# vente} other {# ventes}} · {montant}",
+      "aucunLien": "Aucun lien posé",
+      "vide": "Aucune vidéo promo sur la période."
+    },
+    "orbe": {
+      "titre": "Données produit — PostHog × Jarvia × Whop.",
+      "actualiser": "Actualiser"
+    }
   }
 }

@@ -11,6 +11,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { usePermissions } from "@/components/project/use-permissions";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -22,7 +23,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -72,30 +72,29 @@ export default function ScenarioPage() {
     has("scripts.manage") ? { id } : "skip",
   );
 
-  if (chargement || scenario === undefined) return <Skeleton className="h-96 w-full" />;
+  if (chargement || scenario === undefined) return <Skeleton className="h-96 w-full rounded-[28px]" />;
   if (scenario === null) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center text-sm text-slate-500">{tr("introuvable")}</CardContent>
-      </Card>
+      <div className="main">
+        <AdminPageHeader className="jv-contenu-top"
+          title={tr("retour")}
+          subtitle={
+            <Link href={projectPath("/scenarios")} prefetch={false} className="jv-contenu-back">
+              <ArrowLeftIcon aria-hidden />
+              {tr("retour")}
+            </Link>
+          }
+        />
+        <section className="card">
+          <p className="jv-contenu-empty">{tr("introuvable")}</p>
+        </section>
+      </div>
     );
   }
-  return (
-    <div className="space-y-4">
-      <Link
-        href={projectPath("/scenarios")}
-        prefetch={false}
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeftIcon className="size-4" />
-        {tr("retour")}
-      </Link>
-      {/* Après un enregistrement, le texte en base REJOINT la saisie : rien à
-          remonter. Remonter à chaque version perdrait une saisie en cours au
-          moindre changement de statut. */}
-      <Editeur key={scenario._id} scenario={scenario} />
-    </div>
-  );
+  /* Après un enregistrement, le texte en base REJOINT la saisie : rien à
+     remonter. Remonter à chaque version perdrait une saisie en cours au
+     moindre changement de statut. */
+  return <Editeur key={scenario._id} scenario={scenario} />;
 }
 
 type Scenario = {
@@ -110,6 +109,7 @@ type Scenario = {
 function Editeur({ scenario }: { scenario: Scenario }) {
   const tr = useTranslations("admin.scripts.ScenarioPage");
   const tStatut = useTranslations("admin.scripts.scenarioStatut");
+  const projectPath = useProjectPath();
   const showError = useConvexError();
   const modifier = useProjectMutation(api.scenarios.modifierScenario);
   const changerStatut = useProjectMutation(api.scenarios.changerStatutScenario);
@@ -151,76 +151,111 @@ function Editeur({ scenario }: { scenario: Scenario }) {
   }
 
   return (
-    <>
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            <span className="font-mono">{scenario.code}</span> · {scenario.titre}
-          </h1>
-          <StatutScenario statut={scenario.statut} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={statutAffiche(scenario.statut)}
-            onValueChange={(v) => v && v !== statutAffiche(scenario.statut) && void statut(v as StatutAffiche)}
-          >
-            <SelectTrigger className="h-9 w-36" aria-label={tr("statut")} data-testid="scenario-statut-select">
-              <SelectValue>{tStatut(statutAffiche(scenario.statut))}</SelectValue>
-            </SelectTrigger>
-            <SelectContent align="start">
-              {STATUTS.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {tStatut(s)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={() => setDuplication(true)}>
-            <CopyIcon className="mr-2 size-4" />
-            {tr("dupliquer")}
-          </Button>
-          <Button
-            variant="outline"
-            className="text-rose-600 hover:text-rose-700"
-            onClick={() => setSuppression(true)}
-            data-testid="scenario-supprimer"
-          >
-            <Trash2Icon className="mr-2 size-4" />
-            {tr("supprimer")}
-          </Button>
-          <Button onClick={enregistrer} disabled={!lue.ok || !modifie || busy} data-testid="scenario-enregistrer">
-            {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
-            {tr("enregistrer")}
-          </Button>
-        </div>
-      </header>
+    <div className="main">
+      <AdminPageHeader className="jv-contenu-top"
+        title={
+          <>
+            {scenario.code} · {scenario.titre}
+          </>
+        }
+        subtitle={
+          <span className="jv-contenu-meta">
+            <Link href={projectPath("/scenarios")} prefetch={false} className="jv-contenu-back">
+              <ArrowLeftIcon aria-hidden />
+              {tr("retour")}
+            </Link>
+            <span className="dot" aria-hidden />
+            <StatutScenario statut={scenario.statut} />
+          </span>
+        }
+        actions={
+          <>
+            <Select
+              value={statutAffiche(scenario.statut)}
+              onValueChange={(v) => v && v !== statutAffiche(scenario.statut) && void statut(v as StatutAffiche)}
+            >
+              <SelectTrigger
+                className="h-11 w-36 rounded-full px-4 text-[14.5px] font-medium"
+                aria-label={tr("statut")}
+                data-testid="scenario-statut-select"
+              >
+                <SelectValue>{tStatut(statutAffiche(scenario.statut))}</SelectValue>
+              </SelectTrigger>
+              <SelectContent align="start">
+                {STATUTS.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {tStatut(s)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <button type="button" className="dd jv-contenu-b" onClick={() => setDuplication(true)}>
+              <CopyIcon className="size-[18px]" aria-hidden />
+              {tr("dupliquer")}
+            </button>
+            <button
+              type="button"
+              className="dd jv-contenu-b neg"
+              onClick={() => setSuppression(true)}
+              data-testid="scenario-supprimer"
+            >
+              <Trash2Icon className="size-[18px]" aria-hidden />
+              {tr("supprimer")}
+            </button>
+            <button
+              type="button"
+              className="wp pp jv-contenu-b jv-contenu-h"
+              onClick={enregistrer}
+              disabled={!lue.ok || !modifie || busy}
+              data-testid="scenario-enregistrer"
+            >
+              {busy && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
+              {tr("enregistrer")}
+            </button>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <section className="space-y-3" aria-label={tr("bible")}>
-          <div className="space-y-1.5">
-            <Label htmlFor="scenario-theme-edit">{tr("theme")}</Label>
+      <div className="row items-start">
+        {/* La bible : son thème, l'éditeur JSON vérifié à chaque frappe, les erreurs. */}
+        <section className="card min-w-[min(100%,420px)] flex-[1.2_1_0%]" aria-label={tr("bible")}>
+          <div className="ch">
+            <Label htmlFor="scenario-bible" className="cti text-[20px] leading-tight tracking-[-0.02em]">
+              {tr("bible")}
+            </Label>
+            {modifie && (
+              <div className="ca">
+                <span className="st w">{tr("nonEnregistre")}</span>
+              </div>
+            )}
+          </div>
+          <div className="jv-contenu-field">
+            <Label htmlFor="scenario-theme-edit" className="jv-contenu-lbl">
+              {tr("theme")}
+            </Label>
             <Input
               id="scenario-theme-edit"
               value={theme}
               onChange={(e) => setTheme(e.target.value)}
               placeholder={tr("themeExemple")}
+              className="h-11 rounded-full px-4"
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="scenario-bible">{tr("bible")}</Label>
-            <Textarea
-              id="scenario-bible"
-              value={texte}
-              onChange={(e) => setTexte(e.target.value)}
-              spellCheck={false}
-              className="h-[60vh] min-h-80 font-mono text-xs leading-relaxed"
-              data-testid="scenario-bible"
-            />
-          </div>
+          <Textarea
+            id="scenario-bible"
+            value={texte}
+            onChange={(e) => setTexte(e.target.value)}
+            spellCheck={false}
+            className="h-[60vh] min-h-80 rounded-[18px] p-4 font-mono text-xs leading-relaxed"
+            data-testid="scenario-bible"
+          />
           <BibleErreurs erreurs={lue.ok ? [] : lue.erreurs} />
-          {modifie && <p className="text-xs text-amber-700">{tr("nonEnregistre")}</p>}
         </section>
-        <section className="space-y-4 lg:sticky lg:top-4 lg:self-start" aria-label={tr("tester")}>
+        {/* Performance et banc d'essai : restent à l'écran pendant qu'on fait défiler la bible. */}
+        <section
+          className="flex min-w-[min(100%,360px)] flex-[1_1_0%] flex-col gap-4 lg:sticky lg:top-4"
+          aria-label={tr("tester")}
+        >
           <ScenarioPerformance scenarioId={scenario._id} />
           <ScenarioTesteur bible={lue.ok ? lue.bible : null} auto={auto.test} onAutoFait={auto.fait} />
         </section>
@@ -236,7 +271,7 @@ function Editeur({ scenario }: { scenario: Scenario }) {
         open={suppression}
         onOpenChange={setSuppression}
       />
-    </>
+    </div>
   );
 }
 
@@ -322,7 +357,7 @@ function SuppressionDialog({
               void valider();
             }}
             disabled={busy}
-            className="bg-rose-600 hover:bg-rose-700"
+            variant="destructive"
           >
             {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
             {tr("supprimer")}

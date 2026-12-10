@@ -6,14 +6,6 @@ import {
   showsMetric,
   type CollectAvailability,
 } from "@/convex/collectAvailability";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { PlatformBadge } from "@/components/VerdictBadge";
 import { PostWarmupBadge } from "@/components/PostWarmupBadge";
 import { formatNumber, formatPercent, formatDate } from "@/lib/format";
@@ -143,11 +135,14 @@ function Mesure({
     below,
   );
   return (
-    <span className="text-muted-foreground" title={label ?? undefined}>
+    <span className="text-muted-foreground admin:text-[color:var(--jv-tx3)]" title={label ?? undefined}>
       {vues && below !== undefined ? tr("maskedCell", { below }) : "—"}
     </span>
   );
 }
+
+/** Portée des en-têtes de colonne (attribut technique, pas du texte). */
+const COL = "col";
 
 export type SortKey = "vues" | "date" | "likes" | "engagement";
 export type SortDir = "asc" | "desc";
@@ -210,10 +205,10 @@ export function PostsList({
   const tr = useTranslations("admin.common.PostsList");
   const fmt = useFormatLabels();
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <Table>
-        <TableHeader>
-          <TableRow>
+    <div className="tw">
+      <table className="tb">
+        <thead>
+          <tr>
             <SortableHead
               active={sortKey === "date"}
               dir={sortDir}
@@ -225,7 +220,7 @@ export function PostsList({
               active={sortKey === "vues"}
               dir={sortDir}
               onClick={() => onToggleSort("vues")}
-              className="text-right"
+              className="nu"
             >
               {tr("vues")}
             </SortableHead>
@@ -233,74 +228,71 @@ export function PostsList({
               active={sortKey === "likes"}
               dir={sortDir}
               onClick={() => onToggleSort("likes")}
-              className="text-right"
+              className="nu"
             >
               {tr("likes")}
             </SortableHead>
-            <TableHead className="text-right">{tr("comm")}</TableHead>
+            <th scope={COL} className="nu">{tr("comm")}</th>
             <SortableHead
               active={sortKey === "engagement"}
               dir={sortDir}
               onClick={() => onToggleSort("engagement")}
-              className="text-right"
+              className="nu"
             >
               {tr("engagement")}
             </SortableHead>
-            <TableHead className="w-10 text-center">{tr("lien")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+            <th scope={COL} className="nu">{tr("lien")}</th>
+          </tr>
+        </thead>
+        <tbody>
           {posts.map((p) => {
             const eng = engagementRate(p.likes, p.comments, p.vues);
             const clickable = onRowClick !== undefined;
             return (
-              <TableRow
+              <tr
                 key={p._id}
-                className={clickable ? "cursor-pointer" : undefined}
+                className={clickable ? "jv-dashboard-click" : undefined}
                 onClick={clickable ? () => onRowClick(p._id) : undefined}
               >
-                <TableCell className="max-w-[420px]">
-                  <div className="flex items-center gap-1.5">
-                    <div
-                      className="truncate text-sm font-medium text-slate-900"
-                      title={p.label}
-                    >
-                      {p.label || (
-                        <span className="text-slate-400">{tr("sansTitre")}</span>
+                <td>
+                  <div className="jv-dashboard-tp">
+                    <div className="t">
+                      <span title={p.label}>
+                        {p.label || <span className="it">{tr("sansTitre")}</span>}
+                      </span>
+                      {p.isWarmup === true && (
+                        <PostWarmupBadge className="shrink-0" />
                       )}
                     </div>
-                    {p.isWarmup === true && (
-                      <PostWarmupBadge className="shrink-0" />
-                    )}
+                    <div className="m">
+                      <PlatformBadge plateforme={p.plateforme} />
+                      <span>{p.creatorName ?? tr("sansCreateur")}</span>
+                      <span aria-hidden>·</span>
+                      <span>
+                        {p.formatName ?? fmt.singular(p.mediaType)}
+                      </span>
+                      <span aria-hidden>·</span>
+                      <span className="whitespace-nowrap">
+                        {formatDate(p.datePubli, loc)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
-                    <PlatformBadge plateforme={p.plateforme} />
-                    <span>{p.creatorName ?? tr("sansCreateur")}</span>
-                    <span aria-hidden>·</span>
-                    <span>
-                      {p.formatName ?? fmt.singular(p.mediaType)}
-                    </span>
-                    <span aria-hidden>·</span>
-                    <span className="whitespace-nowrap">
-                      {formatDate(p.datePubli, loc)}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-sm">
+                </td>
+                <td className="nu tabular-nums">
                   <Mesure post={p} vues>
                     {formatNumber(p.vues, loc)}
                   </Mesure>
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-sm">
+                </td>
+                <td className="nu tabular-nums">
                   <Mesure post={p}>{formatNumber(p.likes, loc)}</Mesure>
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-sm">
+                </td>
+                <td className="nu tabular-nums">
                   <Mesure post={p}>{formatNumber(p.comments, loc)}</Mesure>
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-sm">
+                </td>
+                <td className="nu tabular-nums">
                   <Mesure post={p}>{formatPercent(eng, 2, loc)}</Mesure>
-                </TableCell>
-                <TableCell className="text-center">
+                </td>
+                <td className="nu">
                   {p.postUrl ? (
                     <a
                       href={p.postUrl}
@@ -309,21 +301,21 @@ export function PostsList({
                       // Le lien externe ne doit pas déclencher l'ouverture du
                       // détail quand la ligne est cliquable (dashboard).
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex text-slate-400 hover:text-primary"
+                      className="jv-dashboard-ext"
                       aria-label={tr("ouvrirLePostSur", { carouselId: p.carouselId, plateforme: p.plateforme })}
                       title={tr("ouvrirLePost")}
                     >
-                      <ExternalLinkIcon className="size-4" />
+                      <ExternalLinkIcon />
                     </a>
                   ) : (
-                    <span className="text-slate-300">—</span>
+                    <span className="dim2">—</span>
                   )}
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             );
           })}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -342,23 +334,23 @@ function SortableHead({
   className?: string;
 }) {
   return (
-    <TableHead className={className}>
-      <button
-        type="button"
-        onClick={onClick}
-        className="inline-flex items-center gap-1 hover:text-slate-900"
-      >
+    <th
+      scope={COL}
+      className={[className, active ? "on" : undefined].filter(Boolean).join(" ") || undefined}
+      aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : undefined}
+    >
+      <button type="button" onClick={onClick} className="so">
         {children}
         {active ? (
           dir === "asc" ? (
-            <ArrowUpIcon className="size-3" />
+            <ArrowUpIcon className="i" />
           ) : (
-            <ArrowDownIcon className="size-3" />
+            <ArrowDownIcon className="i" />
           )
         ) : (
-          <ArrowUpDownIcon className="size-3 opacity-40" />
+          <ArrowUpDownIcon className="i opacity-50" />
         )}
       </button>
-    </TableHead>
+    </th>
   );
 }

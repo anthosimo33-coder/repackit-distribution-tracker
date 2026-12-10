@@ -1,7 +1,6 @@
 "use client";
 
 import { FilterXIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -16,6 +15,12 @@ import type { CalendarStatusFilter } from "@/components/admin/AssignmentsCalenda
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { STATUS_FILTER_OPTIONS } from "@/lib/assignment-status-filter";
+
+/** Sélecteurs en pilule de 40 px (`.dd` de la maquette, au gabarit de la barre). */
+const PILL =
+  "h-10 data-[size=default]:h-10 rounded-full border-transparent pr-3 pl-4 text-[14.5px] font-medium shadow-[inset_0_0_0_1px_var(--jv-ctl-bd)]";
+/** Menus déroulants : coins de sous-bloc, racine `jv` (ils vivent dans <body>). */
+const MENU = "jv rounded-[18px] p-1.5";
 
 // Libellés : `admin.assignments.statusFilter.<valeur>` (le statut de PRODUCTION).
 export const STATUS_OPTIONS = STATUS_FILTER_OPTIONS;
@@ -112,7 +117,7 @@ export function AssignmentsFilters({
       className={cn(
         stacked
           ? "flex flex-col gap-4"
-          : "flex flex-wrap items-end gap-2",
+          : "flex flex-wrap items-end gap-3",
       )}
     >
       {/* Créateur MULTI (Set vide = tous) — partagé liste + calendrier. Les
@@ -156,87 +161,94 @@ export function AssignmentsFilters({
       />
 
       {/* ORIGINE : missions de l'équipe ou vidéos en plus des créateurs. */}
-      {stacked && (
-        <span className="-mb-3 text-sm font-medium text-slate-600">{tr("origine")}</span>
-      )}
-      <Select
-        value={kindFilter}
-        onValueChange={(v) => v && onKindFilterChange(v as AssignmentKindFilter)}
-      >
-        <SelectTrigger
-          className={fieldWidth("w-40")}
-          aria-label={tr("filtrerParOrigine")}
-          data-testid="assignments-kind-filter"
+      <div className="jv-missions-fx">
+        <span className="l">{tr("origine")}</span>
+        <Select
+          value={kindFilter}
+          onValueChange={(v) => v && onKindFilterChange(v as AssignmentKindFilter)}
         >
-          <SelectValue>{tr(`kind.${kindFilter}`)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {KIND_OPTIONS.map((o) => (
-            <SelectItem key={o} value={o}>
-              {tr(`kind.${o}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+          <SelectTrigger
+            className={cn(PILL, fieldWidth("w-40"))}
+            aria-label={tr("filtrerParOrigine")}
+            data-testid="assignments-kind-filter"
+          >
+            <SelectValue>{tr(`kind.${kindFilter}`)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent className={MENU}>
+            {KIND_OPTIONS.map((o) => (
+              <SelectItem key={o} value={o}>
+                {tr(`kind.${o}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
       {/* Filtre STATUT — MÊME emplacement, axe selon la vue : production en
           liste, calendrier (à l'heure/en retard/manqué/prévu) en calendrier. */}
-      {stacked && (
-        <span className="-mb-3 text-sm font-medium text-slate-600">{tr("statut")}</span>
-      )}
-      {viewMode === "calendar" ? (
-        <Select
-          value={calStatusFilter}
-          onValueChange={(v) =>
-            v && onCalStatusFilterChange(v as CalendarStatusFilter)
-          }
-        >
-          <SelectTrigger
-            className={fieldWidth("w-40")}
-            aria-label={tr("filtrerParStatutCalendrier")}
+      <div className="jv-missions-fx">
+        <span className="l">{tr("statut")}</span>
+        {viewMode === "calendar" ? (
+          <Select
+            value={calStatusFilter}
+            onValueChange={(v) =>
+              v && onCalStatusFilterChange(v as CalendarStatusFilter)
+            }
           >
-            <SelectValue>{tCal(calStatusFilter)}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {CAL_STATUS_OPTIONS.map((o) => (
-              <SelectItem key={o} value={o}>
-                {tCal(o)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      ) : (
-        <Select
-          value={statusFilter}
-          onValueChange={(v) => v && onStatusFilterChange(v)}
-        >
-          <SelectTrigger
-            className={fieldWidth("w-40")}
-            aria-label={tr("filtrerParStatut")}
+            <SelectTrigger
+              className={cn(PILL, fieldWidth("w-40"))}
+              aria-label={tr("filtrerParStatutCalendrier")}
+            >
+              <SelectValue>{tCal(calStatusFilter)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className={MENU}>
+              {CAL_STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o} value={o}>
+                  {tCal(o)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => v && onStatusFilterChange(v)}
           >
-            <SelectValue>{tStatus(statusFilter as (typeof STATUS_OPTIONS)[number])}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((o) => (
-              <SelectItem key={o} value={o}>
-                {tStatus(o)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+            <SelectTrigger
+              className={cn(PILL, fieldWidth("w-40"))}
+              aria-label={tr("filtrerParStatut")}
+            >
+              <SelectValue>{tStatus(statusFilter as (typeof STATUS_OPTIONS)[number])}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className={MENU}>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o} value={o}>
+                  {tStatus(o)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
 
+      {/* Interrupteur en pilule : elle se remplit d'encre quand il est actif.
+          La case reste une vraie case (rôle `checkbox`), la pilule en est le
+          libellé cliquable — 40 px de haut, une cible tactile confortable. */}
       <label
         className={cn(
-          "flex items-center gap-2 text-sm text-slate-600",
-          // Cible tactile : 44 px de haut sur téléphone, où la case seule
-          // (16 px) est en dessous du seuil confortable.
-          stacked && "min-h-11",
+          "jv-missions-tog",
+          overdueOnly && "on",
+          stacked && "w-full",
         )}
       >
         <Checkbox
           checked={overdueOnly}
           onCheckedChange={(c) => onOverdueOnlyChange(c === true)}
+          className={cn(
+            "border-[var(--jv-ol-bd)]",
+            overdueOnly &&
+              "data-checked:border-[var(--jv-sel-tx)] data-checked:bg-[var(--jv-sel-tx)] data-checked:text-[var(--jv-sel-bg)]",
+          )}
         />
         {tr("enRetardSeulement")}
       </label>
@@ -247,19 +259,14 @@ export function AssignmentsFilters({
           lorsqu'un filtre est actif — il est alors à la fois le signal et le
           remède. */}
       {activeFilterCount > 0 && (
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          className={cn(
-            "h-9 gap-1.5 border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100",
-            stacked && "w-full",
-          )}
+          className={cn("jv-missions-vp", stacked && "w-full justify-center")}
           onClick={onReset}
         >
-          <FilterXIcon className="size-3.5" />
+          <FilterXIcon />
           {tr("reinitialiserFiltre", { activeFilterCount: activeFilterCount })}
-        </Button>
+        </button>
       )}
     </div>
   );

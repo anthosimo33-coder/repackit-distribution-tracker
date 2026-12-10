@@ -6,11 +6,9 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { PlusIcon } from "lucide-react";
 import { FORMAT_CONFIGS, type FormatKey } from "@/lib/format-config";
 import { useProjectPath } from "@/components/project/ProjectProvider";
-import { cn } from "@/lib/utils";
 
 /**
  * Bouton "Nouveau Carrousel" / "Nouveau Short" du header de page format.
@@ -31,7 +29,7 @@ export function NewFormatButton({ format }: { format: FormatKey }) {
         // sur le bon modal.
         <a
           href={projectPath(`/dashboard?nouveau=open&format=${format}`)}
-          className={cn(buttonVariants({ size: "sm" }))}
+          className="jv-scripts-hb go"
         >
           <PlusIcon />
           {FORMAT_CONFIGS[format].newButtonLabel}
@@ -58,9 +56,9 @@ function NewFormatButtonInner({ format }: { format: FormatKey }) {
   }
 
   return (
-    <Button onClick={handleClick} size="sm">
+    <button type="button" onClick={handleClick} className="jv-scripts-hb go">
       <PlusIcon />
       {config.newButtonLabel}
-    </Button>
+    </button>
   );
 }

@@ -3,7 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowDownIcon, ArrowUpIcon, DownloadIcon, ImageUpIcon, PlusIcon, ScissorsIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  DownloadIcon,
+  ImageUpIcon,
+  MessagesSquareIcon,
+  PlusIcon,
+  ScissorsIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { domToPng } from "modern-screenshot";
 import { zipSync } from "fflate";
 import { api } from "@/convex/_generated/api";
@@ -12,8 +21,6 @@ import { useProjectMutation, useProjectQuery } from "@/components/project/use-pr
 import { useConvexError } from "@/lib/use-convex-error";
 import { convexErrorCode } from "@/lib/convex-error";
 import { ERR } from "@/convex/errorCodes";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -270,31 +277,34 @@ export function ConvStudio() {
     }
   }
 
-  if (liste === undefined) return <Skeleton className="h-[672px] w-full" />;
+  if (liste === undefined) return <Skeleton className="h-[672px] w-full rounded-[28px]" />;
 
   if (liste.length === 0) {
     return (
-      <Card>
-        <CardContent className="space-y-4 py-12 text-center">
-          <p className="text-sm font-medium text-slate-900">{tr("aucuneConversation")}</p>
-          <p className="mx-auto max-w-xl text-sm text-slate-500">{tr("avecClaude")}</p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button type="button" onClick={() => nouvelle()}>
-              <PlusIcon className="size-4" />
+      <section className="card">
+        <div className="jv-contenu-empty">
+          <span className="ic">
+            <MessagesSquareIcon className="size-6" aria-hidden />
+          </span>
+          <b>{tr("aucuneConversation")}</b>
+          <p className="max-w-xl text-[14.5px] leading-relaxed">{tr("avecClaude")}</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <button type="button" className="wp pp jv-contenu-b jv-contenu-h" onClick={() => nouvelle()}>
+              <PlusIcon className="size-[18px]" aria-hidden />
               {tr("nouvelle")}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => nouvelle(true)}>
-              <PlusIcon className="size-4" />
+            </button>
+            <button type="button" className="dd jv-contenu-b" onClick={() => nouvelle(true)}>
+              <PlusIcon className="size-[18px]" aria-hidden />
               {tr("nouvelleBlush")}
-            </Button>
+            </button>
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-        </CardContent>
-      </Card>
+          {error && <p className="neg text-sm">{error}</p>}
+        </div>
+      </section>
     );
   }
 
-  if (!conv || !base) return <Skeleton className="h-[672px] w-full" />;
+  if (!conv || !base) return <Skeleton className="h-[672px] w-full rounded-[28px]" />;
 
   const patch = (p: Partial<Conversation>) => setConv({ ...conv, ...p });
   const patchItem = (id: string, p: Partial<ConvItem>) =>
@@ -423,90 +433,110 @@ export function ConvStudio() {
     }
   }
 
+  // Champ posé dans un sous-bloc gris (un message du fil) : fond de carte pour
+  // qu'il s'en détache dans les deux thèmes (le fond des champs de l'admin est
+  // posé hors couche, d'où le `!`).
+  const champSub = "bg-[var(--jv-card-solid)]!";
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="min-w-0 space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{tr("bibliotheque")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-1.5" role="list" aria-label={tr("bibliotheque")}>
-              {liste.map((c) => (
-                <button
-                  key={c._id}
-                  type="button"
-                  role="listitem"
-                  aria-current={c._id === base.id ? "true" : undefined}
-                  onClick={() => ouvrir(c._id)}
-                  className={cn(
-                    "max-w-[16rem] truncate rounded-md border px-2.5 py-1 text-sm transition-colors",
-                    c._id === base.id
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 text-slate-700 hover:border-slate-400",
-                  )}
-                >
-                  {c.titre}
-                </button>
-              ))}
-              <Button type="button" variant="outline" size="sm" onClick={() => nouvelle()}>
-                <PlusIcon className="size-4" />
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-4">
+        {perime && (
+          <div role="alert" className="ban">
+            <span className="bic" aria-hidden>
+              !
+            </span>
+            <p>{tr("ecranPerime")}</p>
+            <button type="button" className="bcta jv-contenu-b" onClick={() => window.location.reload()}>
+              {tr("recharger")}
+            </button>
+          </div>
+        )}
+
+        {/* La bibliothèque : chaque brouillon enregistré, le titre de celui qui est ouvert. */}
+        <section className="card">
+          <div className="ch">
+            <h2 className="cti">{tr("bibliotheque")}</h2>
+            <span className="gp m-0">{liste.length}</span>
+            <div className="ca flex-wrap">
+              <button type="button" className="sp jv-contenu-b" onClick={() => nouvelle()}>
+                <PlusIcon aria-hidden />
                 {tr("nouvelle")}
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => nouvelle(true)}>
-                <PlusIcon className="size-4" />
+              </button>
+              <button type="button" className="sp jv-contenu-b" onClick={() => nouvelle(true)}>
+                <PlusIcon aria-hidden />
                 {tr("nouvelleBlush")}
-              </Button>
+              </button>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="min-w-0 flex-1">
-                <Field label={tr("titreConversation")} htmlFor="conv-titre">
-                  <Input
-                    id="conv-titre"
-                    value={titre}
-                    maxLength={80}
-                    onChange={(e) => setTitre(e.target.value)}
-                    onBlur={renommer}
-                    onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-                  />
-                </Field>
-              </div>
-              {confirmDelete ? (
-                <div className="flex gap-2">
-                  <Button type="button" variant="destructive" size="sm" onClick={supprimer}>
-                    {tr("confirmerSuppression")}
-                  </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                    {tr("annuler")}
-                  </Button>
-                </div>
-              ) : (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
-                  <Trash2Icon className="size-4" />
-                  {tr("supprimerConversation")}
-                </Button>
-              )}
+          </div>
+          <div className="jv-contenu-lib" role="list" aria-label={tr("bibliotheque")}>
+            {liste.map((c) => (
+              <button
+                key={c._id}
+                type="button"
+                role="listitem"
+                aria-current={c._id === base.id ? "true" : undefined}
+                onClick={() => ouvrir(c._id)}
+                className={cn("fc", c._id === base.id && "on")}
+              >
+                <span>{c.titre}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-3 border-t border-[var(--jv-line)] pt-5 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
+              <Field label={tr("titreConversation")} htmlFor="conv-titre">
+                <Input
+                  id="conv-titre"
+                  value={titre}
+                  maxLength={80}
+                  onChange={(e) => setTitre(e.target.value)}
+                  onBlur={renommer}
+                  onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+                  className="h-11 rounded-full px-4"
+                />
+              </Field>
             </div>
-            {perime ? (
-              <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                <span className="min-w-0 flex-1">{tr("ecranPerime")}</span>
-                <Button type="button" size="sm" onClick={() => window.location.reload()}>
-                  {tr("recharger")}
-                </Button>
+            {confirmDelete ? (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="ol jv-contenu-b neg h-11" onClick={supprimer}>
+                  {tr("confirmerSuppression")}
+                </button>
+                <button type="button" className="ol jv-contenu-b h-11" onClick={() => setConfirmDelete(false)}>
+                  {tr("annuler")}
+                </button>
               </div>
             ) : (
-              <p className="text-xs text-slate-500" aria-live="polite">
-                {error ? <span className="text-red-600">{error}</span> : saving ? tr("enregistrement") : tr("enregistre")}
-              </p>
+              <button type="button" className="ol jv-contenu-b neg h-11" onClick={() => setConfirmDelete(true)}>
+                <Trash2Icon className="size-4" aria-hidden />
+                {tr("supprimerConversation")}
+              </button>
             )}
-            <p className="text-xs text-slate-500">{tr("avecClaude")}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>{tr("ecran")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+          </div>
+          {!perime && (
+            <p className="flex items-center gap-2 text-[13.5px] text-[var(--jv-tx2)]" aria-live="polite">
+              {error ? (
+                <span className="neg">{error}</span>
+              ) : (
+                <>
+                  <i
+                    className={cn("block size-[7px] rounded-full", saving ? "bg-[var(--jv-warn)]" : "bg-[var(--jv-pos)]")}
+                    aria-hidden
+                  />
+                  {saving ? tr("enregistrement") : tr("enregistre")}
+                </>
+              )}
+            </p>
+          )}
+          <p className="jv-contenu-hint -mt-2">{tr("avecClaude")}</p>
+        </section>
+
+        {/* L'écran : interface, thème, barre d'état, défilement. */}
+        <section className="card">
+          <div className="ch">
+            <h2 className="cti">{tr("ecran")}</h2>
+          </div>
+          <div className="flex flex-wrap gap-x-8 gap-y-5">
             <Field label={tr("interface")}>
               <Choice
                 value={blush ? "blush" : "instagram"}
@@ -532,34 +562,38 @@ export function ConvStudio() {
                 </Field>
               </>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={tr("heure")} htmlFor="conv-time">
-                <Input
-                  id="conv-time"
-                  value={conv.status.time}
-                  onChange={(e) => patch({ status: { ...conv.status, time: e.target.value } })}
-                />
-              </Field>
-              <Field label={tr("batterie")} htmlFor="conv-battery">
-                <Input
-                  id="conv-battery"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={conv.status.battery}
-                  onChange={(e) =>
-                    patch({
-                      status: {
-                        ...conv.status,
-                        battery: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                      },
-                    })
-                  }
-                />
-              </Field>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={tr("heure")} htmlFor="conv-time">
+              <Input
+                id="conv-time"
+                value={conv.status.time}
+                onChange={(e) => patch({ status: { ...conv.status, time: e.target.value } })}
+                className="h-11 rounded-full px-4"
+              />
+            </Field>
+            <Field label={tr("batterie")} htmlFor="conv-battery">
+              <Input
+                id="conv-battery"
+                type="number"
+                min={0}
+                max={100}
+                value={conv.status.battery}
+                onChange={(e) =>
+                  patch({
+                    status: {
+                      ...conv.status,
+                      battery: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                    },
+                  })
+                }
+                className="h-11 rounded-full px-4"
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+            <div className="flex flex-col gap-3 pb-1">
+              <label className="jv-contenu-sw">
                 <Switch
                   checked={conv.status.lowPower}
                   onCheckedChange={(lowPower) => patch({ status: { ...conv.status, lowPower } })}
@@ -567,7 +601,7 @@ export function ConvStudio() {
                 {tr("economie")}
               </label>
               {!blush && (
-                <label className="flex items-center gap-2 text-sm text-slate-700" title={tr("debutDuFilAide")}>
+                <label className="jv-contenu-sw" title={tr("debutDuFilAide")}>
                   <Switch
                     checked={!!conv.threadStart}
                     onCheckedChange={(on) => patch({ threadStart: on || undefined })}
@@ -575,113 +609,110 @@ export function ConvStudio() {
                   {tr("debutDuFil")}
                 </label>
               )}
-              <Field label={tr("reseau")}>
-                <Choice
-                  value={String(conv.status.signal)}
-                  options={["0", "1", "2", "3", "4"].map((n) => [n, n] as const)}
-                  onChange={(n: string) => patch({ status: { ...conv.status, signal: Number(n) } })}
-                />
-              </Field>
             </div>
-            <Field label={tr("defilement")} htmlFor="conv-scroll" hint={tr("defilementAide")}>
-              <input
-                id="conv-scroll"
-                type="range"
-                min={-200}
-                max={1200}
-                step={1}
-                value={conv.scroll}
-                onChange={(e) => patch({ scroll: Number(e.target.value) })}
-                className="w-full accent-slate-900"
+            <Field label={tr("reseau")}>
+              <Choice
+                value={String(conv.status.signal)}
+                options={["0", "1", "2", "3", "4"].map((n) => [n, n] as const)}
+                onChange={(n: string) => patch({ status: { ...conv.status, signal: Number(n) } })}
               />
             </Field>
-          </CardContent>
-        </Card>
+          </div>
+          <Field label={tr("defilement")} htmlFor="conv-scroll" hint={tr("defilementAide")}>
+            <input
+              id="conv-scroll"
+              type="range"
+              min={-200}
+              max={1200}
+              step={1}
+              value={conv.scroll}
+              onChange={(e) => patch({ scroll: Number(e.target.value) })}
+              className="jv-contenu-range"
+            />
+          </Field>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{blush ? tr("blush.entete") : tr("contact")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {blush ? (
-              <BlushReglagesFields conversation={conv} tr={tr} onChange={patch} />
-            ) : (
+        {/* Le contact (Instagram) ou l'en-tête et la saisie (BLUSH). */}
+        <section className="card">
+          <div className="ch">
+            <h2 className="cti">{blush ? tr("blush.entete") : tr("contact")}</h2>
+          </div>
+          {blush ? (
+            <BlushReglagesFields conversation={conv} tr={tr} onChange={patch} />
+          ) : (
             <>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={tr("nom")} htmlFor="conv-name">
-                <Input
-                  id="conv-name"
-                  value={conv.contact.name}
-                  onChange={(e) => patch({ contact: { ...conv.contact, name: e.target.value } })}
-                />
-              </Field>
-              <Field label={tr("pseudo")} htmlFor="conv-username">
-                <Input
-                  id="conv-username"
-                  value={conv.contact.username}
-                  onChange={(e) => patch({ contact: { ...conv.contact, username: e.target.value } })}
-                />
-              </Field>
-            </div>
-            <Field label={tr("photo")}>
-              <div className="flex items-center gap-2">
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    void onAvatar(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-                <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-                  <ImageUpIcon className="size-4" />
-                  {tr("choisirPhoto")}
-                </Button>
-                {conv.contact.avatar && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => patch({ contact: { ...conv.contact, avatar: null } })}
-                  >
-                    {tr("retirerPhoto")}
-                  </Button>
-                )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={tr("nom")} htmlFor="conv-name">
+                  <Input
+                    id="conv-name"
+                    value={conv.contact.name}
+                    onChange={(e) => patch({ contact: { ...conv.contact, name: e.target.value } })}
+                    className="h-11 rounded-full px-4"
+                  />
+                </Field>
+                <Field label={tr("pseudo")} htmlFor="conv-username">
+                  <Input
+                    id="conv-username"
+                    value={conv.contact.username}
+                    onChange={(e) => patch({ contact: { ...conv.contact, username: e.target.value } })}
+                    className="h-11 rounded-full px-4"
+                  />
+                </Field>
               </div>
-            </Field>
+              <Field label={tr("photo")}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      void onAvatar(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <button type="button" className="sp jv-contenu-b" onClick={() => fileRef.current?.click()}>
+                    <ImageUpIcon aria-hidden />
+                    {tr("choisirPhoto")}
+                  </button>
+                  {conv.contact.avatar && (
+                    <button
+                      type="button"
+                      className="sp jv-contenu-b neg"
+                      onClick={() => patch({ contact: { ...conv.contact, avatar: null } })}
+                    >
+                      {tr("retirerPhoto")}
+                    </button>
+                  )}
+                </div>
+              </Field>
             </>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{tr("messages")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={decouper} disabled={conv.items.length < 2}>
-                <ScissorsIcon className="size-4" />
-                {tr("decoupageAuto")}
-              </Button>
+        {/* Le fil : un sous-bloc par message (violet pour ceux qu'on envoie), les coupures de slide entre eux. */}
+        <section className="card">
+          <div className="ch">
+            <h2 className="cti">{tr("messages")}</h2>
+            <span className="gp m-0">{tr("slides", { count: ends.length })}</span>
+            <div className="ca flex-wrap">
               {serie && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setCoupures(new Set())}>
+                <button type="button" className="sp jv-contenu-b" onClick={() => setCoupures(new Set())}>
                   {tr("retirerCoupures")}
-                </Button>
+                </button>
               )}
-              <span className="text-xs text-slate-500">{tr("slides", { count: ends.length })}</span>
+              <button type="button" className="sp jv-contenu-b" onClick={decouper} disabled={conv.items.length < 2}>
+                <ScissorsIcon aria-hidden />
+                {tr("decoupageAuto")}
+              </button>
             </div>
-            {conv.items.length === 0 && <p className="text-sm text-slate-500">{tr("aucunMessage")}</p>}
-            {conv.items.map((it, i) => (
-              <div key={it.id} className="space-y-3">
+          </div>
+          {conv.items.length === 0 && <p className="jv-contenu-dash">{tr("aucunMessage")}</p>}
+          {conv.items.map((it, i) => (
+            <div key={it.id} className="flex flex-col gap-3">
               <div
                 data-testid="conv-item"
-                className={cn(
-                  "space-y-2 rounded-lg border p-3",
-                  it.kind === "message" && it.side === "out" ? "border-violet-200 bg-violet-50/40" : "border-slate-200",
-                )}
+                className={cn("jv-contenu-sub", it.kind === "message" && it.side === "out" && "out")}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   {it.kind === "message" ? (
@@ -694,52 +725,47 @@ export function ConvStudio() {
                       onChange={(side: Side) => patchItem(it.id, { side })}
                     />
                   ) : (
-                    <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    <span className="pl-1 text-[12px] font-medium tracking-[.07em] text-[var(--jv-tx3)] uppercase">
                       {tr("separateur")}
                     </span>
                   )}
-                  <div className="ml-auto flex items-center gap-1">
-                    <Button
+                  <div className="ml-auto flex items-center gap-0.5">
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                      className="jv-contenu-ib"
                       aria-label={tr("monter")}
                       disabled={i === 0}
                       onClick={() => move(i, -1)}
                     >
-                      <ArrowUpIcon />
-                    </Button>
-                    <Button
+                      <ArrowUpIcon aria-hidden />
+                    </button>
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                      className="jv-contenu-ib"
                       aria-label={tr("descendre")}
                       disabled={i === conv.items.length - 1}
                       onClick={() => move(i, 1)}
                     >
-                      <ArrowDownIcon />
-                    </Button>
-                    <Button
+                      <ArrowDownIcon aria-hidden />
+                    </button>
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                      className="jv-contenu-ib"
                       aria-label={tr("finDeSlide")}
                       aria-pressed={!!it.cut}
                       disabled={i === conv.items.length - 1}
-                      className={cn(it.cut && "bg-slate-900 text-white hover:bg-slate-800 hover:text-white")}
                       onClick={() => patchItem(it.id, it.cut ? { cut: undefined } : { cut: true })}
                     >
-                      <ScissorsIcon />
-                    </Button>
-                    <Button
+                      <ScissorsIcon aria-hidden />
+                    </button>
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                      className="jv-contenu-ib neg"
                       aria-label={tr("supprimer")}
                       onClick={() => patch({ items: conv.items.filter((x) => x.id !== it.id) })}
                     >
-                      <Trash2Icon />
-                    </Button>
+                      <Trash2Icon aria-hidden />
+                    </button>
                   </div>
                 </div>
                 {it.kind === "message" && blush ? (
@@ -753,20 +779,21 @@ export function ConvStudio() {
                         rows={2}
                         value={it.text}
                         onChange={(e) => patchItem(it.id, { text: e.target.value })}
+                        className={cn("rounded-[14px]", champSub)}
                       />
                     )}
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                      <label className="flex items-center gap-2 text-sm text-slate-700">
+                      <label className="jv-contenu-sw">
                         <Switch
                           checked={!!it.edited}
                           onCheckedChange={(edited) => patchItem(it.id, { edited })}
                         />
                         {tr("modifie")}
                       </label>
-                      <label className="flex items-center gap-2 text-sm text-slate-700">
+                      <label className="jv-contenu-inl">
                         {tr("reaction")}
                         <Input
-                          className="h-8 w-20"
+                          className={cn("h-9 w-20 rounded-full px-3", champSub)}
                           maxLength={8}
                           placeholder={tr("reactionExemple")}
                           value={it.reaction ?? ""}
@@ -793,6 +820,7 @@ export function ConvStudio() {
                     aria-label={tr("texteSeparateur")}
                     value={it.text}
                     onChange={(e) => patchItem(it.id, { text: e.target.value })}
+                    className={cn("h-10 rounded-full px-4", champSub)}
                   />
                 )}
               </div>
@@ -806,112 +834,103 @@ export function ConvStudio() {
                 />
               )}
               {it.cut && i < conv.items.length - 1 && (
-                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-400">
-                  <span className="h-px flex-1 bg-slate-200" />
-                  {tr("slideN", { n: ends.indexOf(i) + 2 })}
-                  <span className="h-px flex-1 bg-slate-200" />
-                </div>
+                <div className="jv-contenu-cut py-1">{tr("slideN", { n: ends.indexOf(i) + 2 })}</div>
               )}
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => addMessage("in")}>
-                {blush ? tr("blush.ajouterBlush") : tr("ajouterRecu")}
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => addMessage("out")}>
-                {blush ? tr("blush.ajouterElle") : tr("ajouterEnvoye")}
-              </Button>
-              {blush && (
-                <Button type="button" variant="outline" size="sm" onClick={() => addMessage("in", { typing: true })}>
-                  {tr("blush.ajouterEcrit")}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  patch({ items: [...conv.items, { id: newItemId(), kind: "date", text: blush ? tr("blush.dateParDefaut") : tr("dateParDefaut") }] })
-                }
-              >
-                {tr("ajouterSeparateur")}
-              </Button>
             </div>
-          </CardContent>
-        </Card>
+          ))}
+          <div className="flex flex-wrap gap-2 border-t border-[var(--jv-line)] pt-5">
+            <button type="button" className="sp jv-contenu-b" onClick={() => addMessage("in")}>
+              {blush ? tr("blush.ajouterBlush") : tr("ajouterRecu")}
+            </button>
+            <button type="button" className="sp jv-contenu-b" onClick={() => addMessage("out")}>
+              {blush ? tr("blush.ajouterElle") : tr("ajouterEnvoye")}
+            </button>
+            {blush && (
+              <button type="button" className="sp jv-contenu-b" onClick={() => addMessage("in", { typing: true })}>
+                {tr("blush.ajouterEcrit")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="sp jv-contenu-b"
+              onClick={() =>
+                patch({ items: [...conv.items, { id: newItemId(), kind: "date", text: blush ? tr("blush.dateParDefaut") : tr("dateParDefaut") }] })
+              }
+            >
+              {tr("ajouterSeparateur")}
+            </button>
+          </div>
+        </section>
       </div>
 
-      <div className="lg:sticky lg:top-6 lg:self-start">
-        <div className="space-y-3">
-          <div
-            className="overflow-hidden rounded-[28px] shadow-lg ring-1 ring-slate-200"
-            style={{ width: SCREEN.width * PREVIEW_SCALE, height: SCREEN.height * PREVIEW_SCALE }}
-            aria-label={tr("apercu")}
-            role="img"
-          >
-            <div style={{ transform: `scale(${PREVIEW_SCALE})`, transformOrigin: "top left" }}>
-              <Ecran conversation={apercu} images={images} />
-            </div>
-          </div>
-          {serie && (
-            <div className="space-y-1.5">
-              <p className="max-w-[310px] text-xs text-slate-500">{tr("serieAide")}</p>
-              <div className="flex max-w-[310px] gap-1.5 overflow-x-auto pb-1" role="list" aria-label={tr("slides", { count: ends.length })}>
-                {ends.map((_, k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="listitem"
-                    aria-label={tr("slideN", { n: k + 1 })}
-                    aria-current={k === sel ? "true" : undefined}
-                    onClick={() => setSlide(k)}
-                    className={cn(
-                      "relative shrink-0 overflow-hidden rounded-md ring-1 transition",
-                      k === sel ? "ring-2 ring-slate-900" : "ring-slate-200 hover:ring-slate-400",
-                    )}
-                    style={{ width: SCREEN.width * THUMB_SCALE, height: SCREEN.height * THUMB_SCALE }}
-                  >
-                    <div style={{ transform: `scale(${THUMB_SCALE})`, transformOrigin: "top left" }} aria-hidden>
-                      <Ecran conversation={slideConv(k)} images={images} />
-                    </div>
-                    <span className="absolute right-0.5 bottom-0.5 rounded bg-black/60 px-1 text-[10px] font-medium text-white">
-                      {k + 1}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <Button type="button" className="w-full" onClick={onExport} disabled={exporting}>
-            <DownloadIcon className="size-4" />
-            {exporting && !serieProgress ? tr("exportEnCours") : serie ? tr("exporterSlide", { n: sel + 1 }) : tr("exporter")}
-          </Button>
-          {serie && (
-            <Button type="button" variant="outline" className="w-full" onClick={onExportSerie} disabled={exporting}>
-              <DownloadIcon className="size-4" />
-              {serieProgress ?? tr("exporterSerie", { count: ends.length })}
-            </Button>
-          )}
-          {exportError && <p className="text-sm text-red-600">{tr("exportEchec")}</p>}
-          {exportAuto && <AutoExport pret={idsImages.length === 0 || resolues !== undefined} lancer={exporterAuto} />}
-          {/* Fil complet, hors écran, à l'échelle 1 : sert à mesurer pour la découpe automatique. */}
-          <div aria-hidden style={{ position: "fixed", left: -10_000, top: 0, visibility: "hidden", pointerEvents: "none" }}>
-            <Ecran ref={measureRef} conversation={{ ...conv, scroll: 0 }} images={images} />
-          </div>
-          {/* Ce que téléchargent « Exporter » et le lien de Claude : pleine taille, visibles mais hors champ. */}
-          <div aria-hidden style={{ position: "fixed", left: -20_000, top: 0, pointerEvents: "none" }}>
-            {(serie ? ends.map((_, k) => slideConv(k)) : [conv]).map((c, k) => (
-              <Ecran
-                key={k}
-                ref={(h) => {
-                  exportRefs.current[k] = h;
-                }}
-                conversation={c}
-                images={images}
-              />
-            ))}
+      {/* L'aperçu : le téléphone à 75 %, la série en vignettes, l'export. Le
+          cadre est restylé ; ce qu'il contient (l'écran dessiné) ne l'est pas. */}
+      <aside className="card jv-contenu-preview items-center lg:sticky lg:top-4">
+        <div
+          className="jv-contenu-phone"
+          style={{ width: SCREEN.width * PREVIEW_SCALE, height: SCREEN.height * PREVIEW_SCALE }}
+          aria-label={tr("apercu")}
+          role="img"
+        >
+          <div style={{ transform: `scale(${PREVIEW_SCALE})`, transformOrigin: "top left" }}>
+            <Ecran conversation={apercu} images={images} />
           </div>
         </div>
+        {serie && (
+          <div className="flex w-full max-w-[310px] flex-col gap-2">
+            <p className="jv-contenu-hint">{tr("serieAide")}</p>
+            <div className="jv-contenu-thumbs" role="list" aria-label={tr("slides", { count: ends.length })}>
+              {ends.map((_, k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="listitem"
+                  aria-label={tr("slideN", { n: k + 1 })}
+                  aria-current={k === sel ? "true" : undefined}
+                  onClick={() => setSlide(k)}
+                  className="jv-contenu-thumb"
+                  style={{ width: SCREEN.width * THUMB_SCALE, height: SCREEN.height * THUMB_SCALE }}
+                >
+                  <div style={{ transform: `scale(${THUMB_SCALE})`, transformOrigin: "top left" }} aria-hidden>
+                    <Ecran conversation={slideConv(k)} images={images} />
+                  </div>
+                  <span className="jv-contenu-num">{k + 1}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex w-full max-w-[310px] flex-col gap-2">
+          <button type="button" className="wp pp jv-contenu-b w-full" onClick={onExport} disabled={exporting}>
+            <DownloadIcon className="size-[18px]" aria-hidden />
+            {exporting && !serieProgress ? tr("exportEnCours") : serie ? tr("exporterSlide", { n: sel + 1 }) : tr("exporter")}
+          </button>
+          {serie && (
+            <button type="button" className="ol jv-contenu-b h-11 w-full justify-center" onClick={onExportSerie} disabled={exporting}>
+              <DownloadIcon className="size-4" aria-hidden />
+              {serieProgress ?? tr("exporterSerie", { count: ends.length })}
+            </button>
+          )}
+          {exportError && <p className="neg text-sm">{tr("exportEchec")}</p>}
+        </div>
+      </aside>
+      {exportAuto && <AutoExport pret={idsImages.length === 0 || resolues !== undefined} lancer={exporterAuto} />}
+      {/* Fil complet, hors écran, à l'échelle 1 : sert à mesurer pour la découpe automatique. */}
+      <div aria-hidden style={{ position: "fixed", left: -10_000, top: 0, visibility: "hidden", pointerEvents: "none" }}>
+        <Ecran ref={measureRef} conversation={{ ...conv, scroll: 0 }} images={images} />
+      </div>
+      {/* Ce que téléchargent « Exporter » et le lien de Claude : pleine taille, visibles mais hors champ. */}
+      <div aria-hidden style={{ position: "fixed", left: -20_000, top: 0, pointerEvents: "none" }}>
+        {(serie ? ends.map((_, k) => slideConv(k)) : [conv]).map((c, k) => (
+          <Ecran
+            key={k}
+            ref={(h) => {
+              exportRefs.current[k] = h;
+            }}
+            conversation={c}
+            images={images}
+          />
+        ))}
       </div>
     </div>
   );
@@ -929,17 +948,17 @@ function Incruste({ n, value, tr, onChange }: { n: number; value: string; tr: Tr
       <button
         type="button"
         onClick={() => setOuvert(true)}
-        className="text-xs text-slate-400 transition-colors hover:text-slate-700"
+        className="w-fit pl-1 text-[13px] font-medium text-[var(--jv-tx3)] transition-colors hover:text-[var(--jv-tx)]"
       >
         {tr("ajouterIncrustation", { n })}
       </button>
     );
   }
   return (
-    <label className="flex items-center gap-2 rounded-md border border-dashed border-slate-200 px-2.5 py-1.5 text-xs text-slate-500">
+    <label className="flex items-center gap-3 rounded-[18px] border border-dashed border-[var(--jv-ol-bd)] py-1.5 pr-1.5 pl-4 text-[13px] text-[var(--jv-tx2)]">
       <span className="shrink-0 font-medium">{tr("incrustation", { n })}</span>
       <Input
-        className="h-8 flex-1 text-sm"
+        className="h-9 flex-1 rounded-full px-3 text-sm"
         maxLength={160}
         autoFocus={!value}
         placeholder={tr("incrustationExemple")}
@@ -1011,12 +1030,15 @@ function MessageOptions({
   const reply = item.reply;
   const actives = [item.media, item.reply, item.story, item.longPress, item.time].filter(Boolean).length;
   return (
-    <details className="group rounded-md bg-slate-50 px-2.5 py-1.5" open={actives > 0 ? true : undefined}>
-      <summary className="cursor-pointer text-xs font-medium text-slate-600 select-none">
+    <details
+      className="group rounded-[16px] bg-[var(--jv-card-solid)] px-3.5 py-2.5 shadow-[inset_0_0_0_1px_var(--jv-sub-bd)]"
+      open={actives > 0 ? true : undefined}
+    >
+      <summary className="cursor-pointer text-[13.5px] font-medium text-[var(--jv-tx2)] select-none hover:text-[var(--jv-tx)]">
         {tr("options")}
-        {actives > 0 && <span className="ml-1 text-slate-400">({actives})</span>}
+        {actives > 0 && <span className="ml-1.5 text-[var(--jv-tx3)]">({actives})</span>}
       </summary>
-      <div className="mt-2 space-y-3">
+      <div className="mt-3 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <Choice<Nature>
             value={nature}
@@ -1043,10 +1065,10 @@ function MessageOptions({
             />
           )}
           {item.media?.type === "voice" && (
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="jv-contenu-inl">
               {tr("duree")}
               <Input
-                className="h-8 w-20"
+                className="h-9 w-20 rounded-full px-3"
                 type="number"
                 min={1}
                 max={600}
@@ -1058,16 +1080,16 @@ function MessageOptions({
         </div>
         {card && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="jv-contenu-inl">
               {tr("compte")}
               <Input
-                className="h-8 w-40"
+                className="h-9 w-40 rounded-full px-3"
                 placeholder={tr("compteExemple")}
                 value={card.account}
                 onChange={(e) => onChange({ media: { ...card, account: e.target.value.replace(/^@+/, "") } })}
               />
             </label>
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="jv-contenu-sw">
               <Switch checked={!!card.verified} onCheckedChange={(on) => onChange({ media: { ...card, verified: on || undefined } })} />
               {tr("certifie")}
             </label>
@@ -1080,7 +1102,7 @@ function MessageOptions({
             />
             {card.type !== "storyShare" && (
               <Textarea
-                className="min-h-0"
+                className="min-h-0 rounded-[14px]"
                 rows={2}
                 aria-label={tr("legende")}
                 placeholder={tr("legende")}
@@ -1091,7 +1113,7 @@ function MessageOptions({
           </div>
         )}
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="jv-contenu-sw">
             <Switch
               checked={!!reply}
               onCheckedChange={(on) => onChange({ reply: on ? { side: item.side === "in" ? "out" : "in", text: "" } : undefined })}
@@ -1124,7 +1146,7 @@ function MessageOptions({
               />
               {!reply.kind && (
                 <Input
-                  className="h-8 min-w-48 flex-1"
+                  className="h-9 min-w-48 flex-1 rounded-full px-3"
                   aria-label={tr("texteCite")}
                   placeholder={tr("texteCite")}
                   value={reply.text}
@@ -1135,12 +1157,12 @@ function MessageOptions({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="jv-contenu-sw">
             <Switch checked={!!item.story} onCheckedChange={(on) => onChange({ story: on ? {} : undefined })} />
             {tr("story")}
           </label>
           {item.story && item.side === "in" && (
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="jv-contenu-sw">
               <Switch
                 checked={!!item.story.closeFriends}
                 onCheckedChange={(on) => onChange({ story: { ...item.story, closeFriends: on || undefined } })}
@@ -1149,7 +1171,7 @@ function MessageOptions({
             </label>
           )}
           {item.story && (
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="jv-contenu-sw">
               <Switch
                 checked={!!item.story.unavailable}
                 onCheckedChange={(on) => onChange({ story: { ...item.story, unavailable: on || undefined } })}
@@ -1168,14 +1190,14 @@ function MessageOptions({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="jv-contenu-sw">
             <Switch checked={!!item.longPress} onCheckedChange={onLongPress} />
             {tr("appuiLong")}
           </label>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="jv-contenu-inl">
             {tr("heureMessage")}
             <Input
-              className="h-8 w-24"
+              className="h-9 w-24 rounded-full px-3"
               placeholder={tr("heureExemple")}
               value={item.time ?? ""}
               onChange={(e) => onChange({ time: e.target.value || undefined })}

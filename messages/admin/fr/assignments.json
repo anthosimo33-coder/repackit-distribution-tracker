@@ -57,7 +57,8 @@
     "abandonnerPlutot": "Abandonner plutôt",
     "abandonnerCetteMission": "Abandonner cette mission",
     "retablirCetteMission": "Rétablir cette mission",
-    "videoEnPlus": "Vidéo en plus"
+    "videoEnPlus": "Vidéo en plus",
+    "titreListe": "Livrables"
   },
   "AccountCheckLine": {
     "compteCoherent": "✓ Compte cohérent (@{detected})",
@@ -318,7 +319,8 @@
     "planifie": "{count, plural, one {planifié} other {planifiés}}",
     "sansDate": "{total} {total, plural, one {livrable} other {livrables}} sans date de publication {total, plural, one {n'est} other {ne sont}} dans aucun de ces compteurs{aFaire, plural, =0 {} other { — dont {aFaire} pas encore {aFaire, plural, one {publié} other {publiés}}, donc {aFaire, plural, one {invisible} other {invisibles}} du calendrier}}.",
     "visibleCount": "{count} {count, plural, one {post} other {posts}} {status} {count, plural, one {affiché} other {affichés}} (filtres appliqués). Les assignments sans date de publication n'apparaissent pas.",
-    "abandonnees": "{total} {total, plural, one {mission abandonnée n'est} other {missions abandonnées ne sont}} plus au calendrier."
+    "abandonnees": "{total} {total, plural, one {mission abandonnée n'est} other {missions abandonnées ne sont}} plus au calendrier.",
+    "aujourdhuiTitre": "Aujourd'hui"
   },
   "CalendarPost": {
     "ouvrirLePost": "Ouvrir le post {platform}",

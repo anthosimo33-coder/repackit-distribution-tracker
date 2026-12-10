@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,6 +53,10 @@ import { useConvexError } from "@/lib/use-convex-error";
  *
  * Color picker : Popover inline pour le quick-change (pas le full Dialog
  * d'édition, qui requiert plus de friction).
+ *
+ * Refonte : en-tête de page commun, puis une carte avec la liste `.lst` de la
+ * maquette — pastille ronde à la couleur du dossier (comme un avatar), nom et
+ * description, compte en pilule, actions en boutons ronds `.ib.sm`.
  */
 export function FolderManagerSection({ onBack }: { onBack: () => void }) {
   const showError = useConvexError();
@@ -115,148 +119,149 @@ export function FolderManagerSection({ onBack }: { onBack: () => void }) {
     }
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900"
-          >
-            <ArrowLeftIcon className="size-4" />
-            {tr("retourAuxInspirations")}
-          </button>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {tr("dossiers")}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {tr("organiseTesInspirationsEnCollections")}
-          </p>
-        </div>
-        <Button onClick={openCreate}>
-          <PlusIcon className="size-4" />
-          {tr("nouveauDossier")}
-        </Button>
-      </div>
+  const totalCount =
+    folders?.reduce((n, f) => n + f.inspirationCount, 0) ?? 0;
 
-      {folders === undefined ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
+  return (
+    <div className="main">
+      <AdminPageHeader
+        title={tr("dossiers")}
+        subtitle={tr("organiseTesInspirationsEnCollections")}
+        actions={
+          <>
+            <button type="button" className="dd px-4" onClick={onBack}>
+              <ArrowLeftIcon className="size-[18px]" />
+              {tr("retourAuxInspirations")}
+            </button>
+            <button type="button" className="wp pp h-11 px-5" onClick={openCreate}>
+              <PlusIcon className="size-[18px]" />
+              {tr("nouveauDossier")}
+            </button>
+          </>
+        }
+      />
+
+      <section className="card">
+        <div className="ch">
+          <span className="cti">{tr("tousLesDossiers")}</span>
+          {folders !== undefined && folders.length > 0 && (
+            <span className="mut">
+              {tr("resume", { count: folders.length, items: totalCount })}
+            </span>
+          )}
         </div>
-      ) : folders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-6 py-16 text-center">
-          <FolderIcon
-            className="size-16 text-slate-300"
-            strokeWidth={1.5}
-          />
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-slate-900">
-              {tr("aucunDossier")}
-            </h2>
-            <p className="text-sm text-slate-500">
-              {tr("creeTonPremierDossierPour")}
-            </p>
+
+        {folders === undefined ? (
+          <div className="lst">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="tx">
+                <Skeleton className="size-10 rounded-full bg-[var(--jv-sub)]" />
+                <Skeleton className="h-4 w-48 rounded-full bg-[var(--jv-sub)]" />
+              </div>
+            ))}
           </div>
-          <Button onClick={openCreate}>
-            <PlusIcon className="size-4" />
-            {tr("nouveauDossier")}
-          </Button>
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {folders.map((f) => {
-            const folderColor = getFolderColor(f.color);
-            return (
-              <li
-                key={f._id}
-                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
-              >
-                <span
-                  className={cn("size-3 shrink-0 rounded-full", folderColor.dotClass)}
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900">
-                    {f.name}
-                  </p>
-                  {f.description && (
-                    <p className="line-clamp-1 text-xs text-slate-500">
-                      {f.description}
-                    </p>
-                  )}
-                </div>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-700">
-                  {f.inspirationCount}
-                </span>
-                <div className="flex shrink-0 gap-1">
-                  <Popover>
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={tr("changerLaCouleurDe", { name: f.name })}
-                        >
-                          <PaletteIcon className="size-4" />
-                        </Button>
-                      }
-                    />
-                    <PopoverContent
-                      align="end"
-                      className="w-auto p-2"
+        ) : folders.length === 0 ? (
+          <div className="jv-bibliotheque-empty">
+            <span className="jv-bibliotheque-eic">
+              <FolderIcon />
+            </span>
+            <h2>{tr("aucunDossier")}</h2>
+            <p>{tr("creeTonPremierDossierPour")}</p>
+            <button
+              type="button"
+              className="wp pp mt-1 h-11 px-5"
+              onClick={openCreate}
+            >
+              <PlusIcon className="size-[18px]" />
+              {tr("nouveauDossier")}
+            </button>
+          </div>
+        ) : (
+          <ul className="lst jv-bibliotheque-lst">
+            {folders.map((f) => {
+              const folderColor = getFolderColor(f.color);
+              return (
+                <li key={f._id}>
+                  <div className="tx">
+                    <span
+                      className={cn("av", folderColor.dotClass)}
+                      aria-hidden
                     >
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {FOLDER_COLORS.map((c) => (
-                          <button
-                            key={c.key}
-                            type="button"
-                            onClick={() => handleColorChange(f._id, c.key)}
-                            aria-label={tr("couleur", { label: c.label })}
-                            className={cn(
-                              "relative flex size-8 items-center justify-center rounded-md transition-colors hover:bg-slate-50",
-                            )}
-                          >
-                            <span className={cn("size-5 rounded-full", c.dotClass)} />
-                            {f.color === c.key && (
-                              <CheckIcon className="absolute size-3.5 text-white drop-shadow" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={tr("renommer", { name: f.name })}
-                    onClick={() => openEdit(f._id)}
-                  >
-                    <PencilIcon className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={tr("supprimer3", { name: f.name })}
-                    onClick={() =>
-                      setDeleteTarget({
-                        id: f._id,
-                        name: f.name,
-                        count: f.inspirationCount,
-                      })
-                    }
-                    className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Trash2Icon className="size-4" />
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                      <FolderIcon className="size-[18px]" />
+                    </span>
+                    <span className="txm">
+                      <span className="n">{f.name}</span>
+                      {f.description && (
+                        <span className="s">
+                          <span className="min-w-0 truncate">{f.description}</span>
+                        </span>
+                      )}
+                    </span>
+                    <span className="jv-bibliotheque-count">
+                      {f.inspirationCount}
+                    </span>
+                    <div className="jv-bibliotheque-ibs">
+                      <Popover>
+                        <PopoverTrigger
+                          render={
+                            <button
+                              type="button"
+                              className="ib sm"
+                              aria-label={tr("changerLaCouleurDe", { name: f.name })}
+                            >
+                              <PaletteIcon className="size-4" />
+                            </button>
+                          }
+                        />
+                        <PopoverContent align="end" className="w-auto p-2">
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {FOLDER_COLORS.map((c) => (
+                              <button
+                                key={c.key}
+                                type="button"
+                                onClick={() => handleColorChange(f._id, c.key)}
+                                aria-label={tr("couleur", { label: c.label })}
+                                className="relative flex size-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--jv-sub)]"
+                              >
+                                <span className={cn("size-6 rounded-full", c.dotClass)} />
+                                {f.color === c.key && (
+                                  <CheckIcon className="absolute size-3.5 text-white drop-shadow" />
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                      <button
+                        type="button"
+                        className="ib sm"
+                        aria-label={tr("renommer", { name: f.name })}
+                        onClick={() => openEdit(f._id)}
+                      >
+                        <PencilIcon className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className="ib sm jv-bibliotheque-del"
+                        aria-label={tr("supprimer3", { name: f.name })}
+                        onClick={() =>
+                          setDeleteTarget({
+                            id: f._id,
+                            name: f.name,
+                            count: f.inspirationCount,
+                          })
+                        }
+                      >
+                        <Trash2Icon className="size-4" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <FolderEditDialog
         key={editDialogKey}

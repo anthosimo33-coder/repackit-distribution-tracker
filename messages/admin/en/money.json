@@ -889,6 +889,200 @@
     "calcul": "calculating…",
     "retablirAide": "Both the clearing and the restore stay in the cycle's log. No email is sent.",
     "retablirConfirmer": "Restore amount due",
-    "retabliOk": "Amount due restored for {creatorName}: the cycle goes back to “To pay”."
+    "retabliOk": "Amount due restored for {creatorName}: the cycle goes back to “To pay”.",
+    "ligneSous": "Due erased, reason “{motif}”"
+  },
+  "PricingsPage": {
+    "baremes": "Pay scales"
+  },
+  "Paiements": {
+    "titre": "Payments",
+    "chargement": "Loading…",
+    "sousTitre": "{projet} · {count, plural, =0 {nothing to pay} one {# creator to pay} other {# creators to pay}}",
+    "exportCsv": "Download CSV",
+    "vide": "Payments will show up here as soon as creators publish their first video.",
+    "historique": "{count, plural, one {# cycle} other {# cycles}} · {total} in total across history",
+    "erreur": "Something went wrong.",
+    "payer": "Pay",
+    "solder": "Settle",
+    "cyclePaye": "Cycle marked as paid.",
+    "montantChange": "Nothing was paid: this cycle showed {seen}, it is now due {current}. The screen is up to date, check it and try again.",
+    "bonusOuvertPhrase": "{count, plural, one {# video from this cycle is less than 30 days old; its bonus will be settled in the next cycle.} other {# videos from this cycle are less than 30 days old; their bonus will be settled in the next cycle.}}",
+    "selectionner": "Select {name}'s due cycles",
+    "selectionnerCycle": "Select the {range} cycle",
+    "toutDu": "Everything due ({count})",
+    "toutDeselectionner": "Clear selection",
+    "payerSelection": "Pay the {count} selected · {amount}",
+    "plusOptions": "More options",
+    "nCycles": "{count} pay cycles",
+    "moyenAucun": "None",
+    "moyenAutre": "Other",
+    "coordonnees": "Payment details",
+    "methodeNonRenseignee": "no method on file",
+    "cyclesOuverts": "{count, plural, one {# open cycle} other {# open cycles}}",
+    "surTotal": "of {amount}",
+    "cyclesInfo": "30-day cycles specific to each creator (anchored on their first post).",
+    "cyclesInfoLabel": "About cycles",
+    "filtreVide": "No creator in this filter.",
+    "zeros": "{count, plural, one {# creator} other {# creators}} at {zero} on their current cycle",
+    "totalAVerser": "Total to pay",
+    "mesh": {
+      "titre": "Pay what's due",
+      "sous": "{creators, plural, one {# creator} other {# creators}}, {cycles, plural, one {# cycle} other {# cycles}}",
+      "age": "oldest open for {n, plural, one {# day} other {# days}}",
+      "toutPayer": "Pay all"
+    },
+    "semaine": {
+      "titre": "Settled since Monday",
+      "payes": "{count, plural, =0 {No cycle paid} one {# cycle paid} other {# cycles paid}}",
+      "effaces": "{count, plural, one {# erased due} other {# erased dues}}"
+    },
+    "tuiles": {
+      "sansMoyen": "No payment method",
+      "bonusOuvert": "Videos with an open bonus",
+      "bonusOuvertLabel": "About videos with an open bonus",
+      "bonusOuvertInfo": "Videos less than 30 days old: their per-video bonus can still grow. Paying now loses nothing, the rest is settled in the next cycle.",
+      "dontTop": "{count} from {name}",
+      "missions": "Unpaid missions",
+      "horsTotal": "not in total"
+    },
+    "ban": {
+      "texte": "{count, plural, one {# cycle is closed and not paid yet, since {date}.} other {# cycles are closed and not paid yet, the oldest since {date}.}}",
+      "voir": "See {count, plural, one {it} other {all #}}"
+    },
+    "graphe": {
+      "titre": "Due per creator",
+      "sous": "{n, plural, one {the largest} other {the # largest}}, {devise}",
+      "devise": "{currency, select, eur {in euros} usd {in dollars} gbp {in pounds} other {in {code}}}",
+      "autreDevise": "in another currency",
+      "autresDevises": "{count, plural, one {The creator paid {devise} is in the table} other {The # creators paid {devise} are in the table}}",
+      "vide": "Nothing due {devise} yet.",
+      "barre": "{name}: {amount}",
+      "tipCycle": "{name} · {range} cycle",
+      "tipCycles": "{name} · {count} open cycles",
+      "total": "Total due",
+      "fixe": "Fixed",
+      "bonus": "Bonuses",
+      "bonusVideo": "Per-video bonus",
+      "paliers": "Tier bonuses",
+      "defis": "Challenge prizes",
+      "autres": "Other lines",
+      "acomptes": "Already paid"
+    },
+    "reglements": {
+      "titre": "Latest settlements",
+      "region": "Settled cycles",
+      "periodeAria": "Period: {periode}",
+      "periode": {
+        "semaine": "This week",
+        "mois": "This month",
+        "tout": "All history"
+      },
+      "aujourdhui": "Today · {date}",
+      "hier": "Yesterday · {date}",
+      "cycle": "{range} cycle",
+      "partFixe": "fixed",
+      "partBonus": "bonuses",
+      "payeLe": "paid on {date}",
+      "annulationUtilisee": "Cancellation already used",
+      "paye": "Paid",
+      "vide": "Nothing settled in this period."
+    },
+    "pg": {
+      "semaine": "settled since Monday",
+      "mois": "settled this month",
+      "tout": "settled in total",
+      "restent": "left",
+      "aria": "{regles} settled, {restent} left"
+    },
+    "revert": {
+      "bouton": "Cancel",
+      "titre": "Cancel the payment — {name}",
+      "description": "{range} cycle, marked as paid for {amount}. It becomes due again, exactly as it was before the payment.",
+      "alerte": "A correction e-mail goes to {name}: they had received the payment e-mail. And this is the ONLY cancellation possible on this cycle.",
+      "retour": "Back",
+      "confirmer": "Cancel this payment",
+      "ok": "Payment cancelled — the cycle is due again."
+    },
+    "avance": {
+      "bouton": "Pay part of it…",
+      "titre": "Pay part — {name}",
+      "description": "{range} cycle. The cycle stays open: its amount keeps following the views, so what's left will still move.",
+      "montant": "Amount paid now",
+      "du": "Due right now",
+      "deja": "Already paid",
+      "reste": "Left after this payment",
+      "annuler": "Cancel",
+      "enregistrer": "Record the payment",
+      "ok": "Advance of {amount} recorded.",
+      "badgeTitre": "{amount} on {date}"
+    },
+    "tag": {
+      "acompte": "advance {amount} · of {total}",
+      "nonMesurees": "{count, plural, one {# unmeasured} other {# unmeasured}}",
+      "nonMesureesTitre": "{count, plural, one {# paid video with no measured view — counted as 0 views in the CPM} other {# paid videos with no measured view — counted as 0 views in the CPM}}",
+      "nonPayees": "{count, plural, one {# unpaid} other {# unpaid}}",
+      "nonPayeesTitre": "{count, plural, one {# published mission not paid: one of its posts is a duplicate, from another account, private or deleted. Details are on the mission's page.} other {# published missions not paid: one of their posts is a duplicate, from another account, private or deleted. Details are on each mission's page.}}",
+      "rush": "{count, plural, one {# raw clip} other {# raw clips}}"
+    },
+    "statut": {
+      "sansMoyen": "No method",
+      "clos": "Closed on {date}",
+      "aujourdhui": "Closes at {h}:{m}",
+      "enCours": "Running"
+    },
+    "table": {
+      "titre": "To pay",
+      "region": "Cycles to pay",
+      "filtres": "Filter creators"
+    },
+    "filtres": {
+      "tous": "All",
+      "clos": "Closed cycle",
+      "sansMoyen": "No method"
+    },
+    "col": {
+      "createur": "Creator",
+      "cycle": "Pay cycle",
+      "moyen": "Method",
+      "fixe": "Fixed",
+      "bonus": "Bonuses",
+      "reste": "Left to pay",
+      "statut": "Status",
+      "actions": "Row actions"
+    },
+    "detail": {
+      "fixe": "Fixed (published videos)",
+      "cpm": "CPM (cumulative views)",
+      "paliers": "Tier bonuses (cash)",
+      "bonusVideo": "{count, plural, one {Per-video bonus (# video)} other {Per-video bonus (# videos)}}",
+      "bonusReporte": "{count, plural, one {Video bonus carried over from a paid cycle (# video)} other {Video bonus carried over from a paid cycle (# videos)}}",
+      "acompteVerse": "Advance paid on {date}",
+      "aucuneLigne": "No lines."
+    },
+    "kind": {
+      "base": "Base pay",
+      "bonus": "Bonus pay",
+      "fixed": "Fixed",
+      "bonus_tier": "Tier",
+      "challenge": "Challenge prize",
+      "video_bonus": "Video bonus"
+    },
+    "bulk": {
+      "titre": "{count, plural, one {Mark # cycle as paid?} other {Mark # cycles as paid?}}",
+      "description": "{creators, plural, one {# creator} other {# creators}} · total {amount}.",
+      "note": "Cycles already paid are not touched. A cycle that fails doesn't stop the others and stays selected.",
+      "annuler": "Cancel",
+      "confirmer": "Confirm · {amount}",
+      "traitement": "Processing… {done}/{total}",
+      "ok": "{count, plural, one {# cycle marked as paid.} other {# cycles marked as paid.}}",
+      "change": "Amount changed since it was displayed, nothing was paid for: {names}. Check the new amounts and try again.",
+      "echecs": "{count, plural, one {# failure} other {# failures}}: {names}",
+      "geleAvant": "Each cycle's amount is",
+      "geleMot": "frozen",
+      "geleApres": "when paid (fixed, CPM and tier bonuses): it won't be recalculated afterwards.",
+      "nonMesureesTitre": "{count, plural, one {# paid video with no measured view.} other {# paid videos with no measured view.}}",
+      "nonMesureesCorps": "Their collection failed or hasn't happened yet: they count as 0 views in the CPM. Payment is still possible — this is a warning, not a block."
+    }
   }
 }

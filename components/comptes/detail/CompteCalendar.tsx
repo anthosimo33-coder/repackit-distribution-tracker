@@ -14,8 +14,6 @@ import {
   subMonths,
 } from "date-fns";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { getMediaType, type MediaType } from "@/lib/media-type";
 import { FORMAT_CONFIGS } from "@/lib/format-config";
 import { isLate, isPublished } from "@/lib/publication-status";
@@ -28,10 +26,12 @@ import { dateFnsLocale, WEEKDAY_KEYS } from "@/lib/date-fns-locale";
 
 // Identité couleur par format (l'icône reste le marqueur principal). Le statut
 // module le rendu : publié = solide, à venir = pâle, en retard = rose pâle.
+/** Une couleur par format : l'accent pour les carrousels, le neutre pour le
+ * reste — l'icône du format dit lequel. */
 const FORMAT_BADGE: Record<MediaType, string> = {
-  carousel: "border-blue-200 bg-blue-100 text-blue-700",
-  short: "border-rose-200 bg-rose-100 text-rose-700",
-  screenrecorder: "border-emerald-200 bg-emerald-100 text-emerald-700",
+  carousel: "bg-[var(--jv-v-bg)] text-[var(--jv-v-tx)]",
+  short: "bg-[var(--jv-ctl)] text-[var(--jv-tx)] ring-1 ring-inset ring-[var(--jv-ctl-bd)]",
+  screenrecorder: "bg-[var(--jv-ctl)] text-[var(--jv-tx2)] ring-1 ring-inset ring-[var(--jv-ctl-bd)]",
 };
 
 /**
@@ -101,85 +101,83 @@ export function CompteCalendar({
   }, []);
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold capitalize text-slate-900">
-            {/* i18n-exempt: « MMMM yyyy » est un MASQUE date-fns, pas du texte — la langue du rendu vient de la locale passée à format(), jamais de cette chaîne. */}
-            {format(currentMonth, "MMMM yyyy", { locale: dateFnsLocale(loc) })}
-          </h2>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={tr("moisPrecedent")}
-              onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
-            >
-              <ChevronLeftIcon className="size-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={tr("moisSuivant")}
-              onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
-            >
-              <ChevronRightIcon className="size-4" />
-            </Button>
-          </div>
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti capitalize">
+          {/* i18n-exempt: « MMMM yyyy » est un MASQUE date-fns, pas du texte — la langue du rendu vient de la locale passée à format(), jamais de cette chaîne. */}
+          {format(currentMonth, "MMMM yyyy", { locale: dateFnsLocale(loc) })}
+        </h2>
+        <div className="ca">
+          <button
+            type="button"
+            className="ib sm"
+            aria-label={tr("moisPrecedent")}
+            onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
+          >
+            <ChevronLeftIcon className="size-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="ib sm"
+            aria-label={tr("moisSuivant")}
+            onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
+          >
+            <ChevronRightIcon className="size-4" aria-hidden />
+          </button>
         </div>
+      </div>
 
-        <div className="grid grid-cols-7 gap-px">
-          {WEEKDAY_KEYS.map((w) => (
+      <div className="grid grid-cols-7 gap-1">
+        {WEEKDAY_KEYS.map((w) => (
+          <div
+            key={w}
+            className="pb-1 text-center text-[12px] font-medium uppercase tracking-[.07em] text-[var(--jv-tx3)]"
+          >
+            {twd(w)}
+          </div>
+        ))}
+        {days.map((day) => {
+          const key = format(day, "yyyy-MM-dd");
+          const pubs = byDay.get(key) ?? [];
+          const inMonth = isSameMonth(day, currentMonth);
+          const today = isToday(day);
+          return (
             <div
-              key={w}
-              className="pb-1 text-center text-[11px] font-medium text-slate-400"
+              key={key}
+              className={cn(
+                "min-h-20 min-w-0 rounded-[12px] p-1 sm:min-h-24",
+                inMonth ? "bg-[var(--jv-sub)]" : "opacity-50",
+                today && "ring-1 ring-inset ring-[var(--jv-tx)]",
+              )}
             >
-              {twd(w)}
-            </div>
-          ))}
-          {days.map((day) => {
-            const key = format(day, "yyyy-MM-dd");
-            const pubs = byDay.get(key) ?? [];
-            const inMonth = isSameMonth(day, currentMonth);
-            const today = isToday(day);
-            return (
               <div
-                key={key}
                 className={cn(
-                  "min-h-20 rounded-md border border-slate-100 p-1 sm:min-h-24",
-                  inMonth ? "bg-white" : "bg-slate-50/50",
-                  today && "border-slate-300 bg-slate-50",
+                  "mb-1 px-1 text-right text-xs tabular-nums",
+                  inMonth ? "text-[var(--jv-tx2)]" : "text-[var(--jv-tx3)]",
+                  today && "font-bold text-[var(--jv-tx)]",
                 )}
               >
-                <div
-                  className={cn(
-                    "mb-1 text-right text-xs",
-                    inMonth ? "text-slate-500" : "text-slate-300",
-                    today && "font-bold text-slate-900",
-                  )}
-                >
-                  {format(day, "d")}
-                </div>
-                <div className="space-y-0.5">
-                  {pubs.slice(0, 3).map((p) => (
-                    <CalendarBadge key={p._id} pub={p} onView={onView} />
-                  ))}
-                  {pubs.length > 3 && (
-                    <div className="px-1 text-[10px] font-medium text-slate-400">
-                      +{pubs.length - 3}
-                    </div>
-                  )}
-                </div>
+                {format(day, "d")}
               </div>
-            );
-          })}
-        </div>
+              <div className="space-y-0.5">
+                {pubs.slice(0, 3).map((p) => (
+                  <CalendarBadge key={p._id} pub={p} onView={onView} />
+                ))}
+                {pubs.length > 3 && (
+                  <div className="px-1 text-[10px] font-medium text-[var(--jv-tx3)]">
+                    +{pubs.length - 3}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
-        <p className="text-xs text-slate-400">
-          {tr("publicationCeMoisCi", { monthCount: monthCount })}
-        </p>
-      </CardContent>
-    </Card>
+      <p className="text-[14px] text-[var(--jv-tx3)]">
+        {tr("publicationCeMoisCi", { monthCount: monthCount })}
+      </p>
+    </section>
   );
 }
 
@@ -206,9 +204,9 @@ function CalendarBadge({
         late ? ` ${tr("enRetard2")}` : ""
       }`}
       className={cn(
-        "flex w-full items-center gap-1 rounded border px-1 py-0.5 text-left text-[10px] font-medium leading-tight transition-opacity hover:opacity-80",
+        "flex w-full items-center gap-1 rounded-[6px] px-1 py-0.5 text-left text-[10px] font-medium leading-tight transition-opacity hover:opacity-80",
         late
-          ? "border-rose-300 bg-rose-50 text-rose-700"
+          ? "bg-[var(--jv-neg-bg)] text-[var(--jv-neg)]"
           : published
             ? FORMAT_BADGE[mediaType]
             : cn(FORMAT_BADGE[mediaType], "opacity-50"),

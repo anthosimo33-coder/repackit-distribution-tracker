@@ -8,9 +8,7 @@ import {
   useProjectMutation,
   useProjectQuery,
 } from "@/components/project/use-project-convex";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,9 +54,30 @@ import {
   EyeIcon,
   Loader2Icon,
   PencilIcon,
+  SearchIcon,
   ShieldCheckIcon,
   UserXIcon,
 } from "lucide-react";
+
+/*
+ * Fenêtres et champs à la maquette. Des UTILITAIRES, pas des classes de
+ * app/refonte/reglages.css : seuls les utilitaires passent devant ceux des
+ * composants partagés (couche `utilities` > couche `components`).
+ */
+const ALERTE =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-[30rem]";
+const ALERTE_TETE = "place-items-start text-left";
+const ALERTE_TITRE = "text-[20px] leading-[1.25] font-semibold tracking-[-0.02em]";
+const ALERTE_DESC = "text-[14.5px] leading-relaxed text-pretty text-[var(--jv-tx2)]";
+const ALERTE_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 rounded-b-[28px] border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+const CHAMP = "h-10 px-4 text-[15px] md:text-[14.5px]";
+
+/** Initiale d'une adresse, pour la pastille de tête de ligne. */
+function initiale(email: string): string {
+  return (email.trim()[0] ?? "?").toUpperCase();
+}
 
 /**
  * Gestion des rôles et des droits d'un projet — SUPERADMIN uniquement.
@@ -104,7 +123,12 @@ export function TeamPermissions() {
   const membres = useProjectQuery(api.team.listMembers, {});
 
   if (catalogue === undefined || membres === undefined) {
-    return <Skeleton className="h-96 w-full" />;
+    return (
+      <>
+        <Skeleton className="h-44 w-full rounded-[28px]" />
+        <Skeleton className="h-96 w-full rounded-[28px]" />
+      </>
+    );
   }
   // Une personne = UNE ligne, plusieurs étiquettes. La partition porte sur
   // « porte-t-il le rôle manager ? », pas sur « son rôle EST manager » : une
@@ -122,43 +146,43 @@ export function TeamPermissions() {
   const nbDefauts = catalogue.blocs.filter((b) => b.defaultForManager).length;
 
   return (
-    <div className="space-y-6">
+    <>
       <AjoutMembre nbDefauts={nbDefauts} />
 
       {managers.length === 0 && (
-        <Card>
-          <CardContent className="py-8 text-center text-sm text-slate-500">
+        <section className="card">
+          <p className="jv-reglages-empty">
             Aucun manager sur ce projet. Ajoute quelqu&apos;un ci-dessus, ou
             choisis un membre ci-dessous et passe-le manager pour lui ouvrir des
             droits.
-          </CardContent>
-        </Card>
+          </p>
+        </section>
       )}
 
       {managers.map((m) => (
         <CarteManager key={m.membershipId} membre={m} catalogue={catalogue} />
       ))}
 
-      <Card>
-        <CardContent className="space-y-3 py-5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Autres membres
-          </div>
-          {autres.length === 0 ? (
-            <p className="text-sm text-slate-500">Aucun autre membre.</p>
-          ) : (
-            autres.map((m) => (
+      <section className="card" aria-labelledby="equipe-autres-membres">
+        <h2 id="equipe-autres-membres" className="cti">
+          Autres membres
+        </h2>
+        {autres.length === 0 ? (
+          <p className="jv-reglages-hint">Aucun autre membre.</p>
+        ) : (
+          <div className="lst jv-reglages-lines -mt-2.5">
+            {autres.map((m) => (
               <LigneAutreMembre
                 key={m.membershipId}
                 membre={m}
                 dernierAdmin={nbAdmins <= 1}
                 nbDefauts={nbDefauts}
               />
-            ))
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -206,13 +230,12 @@ function AjoutMembre({ nbDefauts }: { nbDefauts: number }) {
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-3 py-5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+    <section className="card" aria-labelledby="equipe-ajout-membre">
+        <h2 id="equipe-ajout-membre" className="cti">
           Ajouter un membre d&apos;équipe
-        </div>
+        </h2>
         <form
-          className="flex flex-wrap items-end gap-2"
+          className="flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (saisie === "" || busy) return;
@@ -220,10 +243,8 @@ function AjoutMembre({ nbDefauts }: { nbDefauts: number }) {
             else void go();
           }}
         >
-          <div className="min-w-0 flex-1 basis-56 space-y-1.5">
-            <Label htmlFor="ajout-membre-email" className="text-xs text-slate-600">
-              E-mail
-            </Label>
+          <div className="jv-reglages-field min-w-0 flex-1 basis-64">
+            <Label htmlFor="ajout-membre-email">E-mail</Label>
             <Input
               id="ajout-membre-email"
               type="email"
@@ -231,29 +252,32 @@ function AjoutMembre({ nbDefauts }: { nbDefauts: number }) {
               placeholder="prenom.nom@exemple.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className={CHAMP}
             />
           </div>
-          <div role="radiogroup" aria-label="Rôle" className="flex gap-1">
+          <div role="radiogroup" aria-label="Rôle" className="jv-reglages-seg">
             {(["manager", "admin"] as const).map((r) => (
-              <Button
+              <button
                 key={r}
                 type="button"
-                size="sm"
                 role="radio"
                 aria-checked={role === r}
-                variant={role === r ? "default" : "outline"}
                 onClick={() => setRole(r)}
               >
                 {r === "admin" ? "Administrateur" : "Manager"}
-              </Button>
+              </button>
             ))}
           </div>
-          <Button type="submit" size="sm" disabled={busy || saisie === ""}>
-            {busy && <Loader2Icon className="size-3.5 animate-spin" />}
+          <button
+            type="submit"
+            className="jv-reglages-hb go h-10"
+            disabled={busy || saisie === ""}
+          >
+            {busy && <Loader2Icon className="animate-spin" aria-hidden />}
             Ajouter
-          </Button>
+          </button>
         </form>
-        <p className="text-xs leading-relaxed text-slate-500">
+        <p className="jv-reglages-hint">
           {role === "manager"
             ? `Un manager démarre avec les ${nbDefauts} droits par défaut (aucun de la section Argent), sur tous les créateurs. `
             : "Un administrateur peut tout faire sur ce projet. "}
@@ -261,24 +285,23 @@ function AjoutMembre({ nbDefauts }: { nbDefauts: number }) {
           connexion. Sinon, un compte est créé et tu reçois un lien pour qu&apos;il
           choisisse son mot de passe — rien ne lui est envoyé automatiquement.
         </p>
-      </CardContent>
 
       <AlertDialog open={confirmAdmin} onOpenChange={setConfirmAdmin}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+        <AlertDialogContent className={ALERTE}>
+          <AlertDialogHeader className={ALERTE_TETE}>
+            <AlertDialogTitle className={ALERTE_TITRE}>
               Ajouter {saisie} comme administrateur ?
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              Il pourra <strong>tout</strong>{" "}faire sur {project.name} —
+            <AlertDialogDescription className={ALERTE_DESC}>
+              Il pourra <strong>tout</strong>{" "}faire sur {project.name}{" "}—
               paiements, barèmes, revenus, réglages, suppressions. Aucune case
               ne le limite : un administrateur passe avant l&apos;endroit où les
               droits se lisent.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <Button size="sm" disabled={busy} onClick={() => void go()}>
+          <AlertDialogFooter className={ALERTE_PIED}>
+            <AlertDialogCancel className={BTN}>Annuler</AlertDialogCancel>
+            <Button className={BTN} disabled={busy} onClick={() => void go()}>
               {busy && <Loader2Icon className="size-3.5 animate-spin" />}
               Ajouter comme administrateur
             </Button>
@@ -287,10 +310,12 @@ function AjoutMembre({ nbDefauts }: { nbDefauts: number }) {
       </AlertDialog>
 
       <Dialog open={lien !== null} onOpenChange={(o) => !o && setLien(null)}>
-        <DialogContent>
+        <DialogContent className="jv gap-[18px] rounded-[28px] p-[26px] text-[15px] sm:max-w-[30rem] [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]">
           <DialogHeader>
-            <DialogTitle>Compte créé pour {lien?.email}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className={`pr-10 ${ALERTE_TITRE}`}>
+              Compte créé pour {lien?.email}
+            </DialogTitle>
+            <DialogDescription className={ALERTE_DESC}>
               Il fait partie de l&apos;équipe de {project.name}. Envoie-lui ce lien
               pour qu&apos;il choisisse son mot de passe : il est valable 48 h et ne
               sert qu&apos;une fois. Rien ne lui a été envoyé. Passé ce délai, il
@@ -307,7 +332,7 @@ function AjoutMembre({ nbDefauts }: { nbDefauts: number }) {
           )}
         </DialogContent>
       </Dialog>
-    </Card>
+    </section>
   );
 }
 
@@ -337,7 +362,7 @@ function PromotionAdmin({ membre }: { membre: Membre }) {
 
   if (portail !== undefined) {
     return (
-      <p className="max-w-md text-xs leading-relaxed text-slate-400">
+      <p className="max-w-sm text-[13px] leading-normal text-[var(--jv-tx3)]">
         Non promouvable : le cumul administrateur + espace créateur n&apos;est
         pas ouvert. Un administrateur franchit toutes les gardes, y compris
         celles qui décident de sa propre paie.
@@ -361,15 +386,14 @@ function PromotionAdmin({ membre }: { membre: Membre }) {
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="text-slate-500"
+      <button
+        type="button"
+        className="sp jv-reglages-i"
         onClick={() => setOuvert(true)}
       >
-        <ArrowUpIcon className="size-3.5" />
+        <ArrowUpIcon aria-hidden />
         Passer administrateur
-      </Button>
+      </button>
       <AlertDialog
         open={ouvert}
         onOpenChange={(o) => {
@@ -377,12 +401,12 @@ function PromotionAdmin({ membre }: { membre: Membre }) {
           if (!o) setSaisie("");
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+        <AlertDialogContent className={ALERTE}>
+          <AlertDialogHeader className={ALERTE_TETE}>
+            <AlertDialogTitle className={ALERTE_TITRE}>
               Passer {membre.email} administrateur ?
             </AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className={ALERTE_DESC}>
               Ses cases disparaissent : un administrateur n&apos;en a pas. Il
               pourra <strong>tout</strong>{" "}faire sur ce projet — paiements,
               barèmes, revenus, réglages, suppressions. Ses droits actuels
@@ -390,8 +414,8 @@ function PromotionAdmin({ membre }: { membre: Membre }) {
               rétrogradé plus tard.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="space-y-1.5">
-            <Label htmlFor="confirm-promo" className="text-xs text-slate-600">
+          <div className="jv-reglages-field">
+            <Label htmlFor="confirm-promo">
               Recopie son e-mail pour confirmer
             </Label>
             <Input
@@ -400,12 +424,13 @@ function PromotionAdmin({ membre }: { membre: Membre }) {
               autoComplete="off"
               placeholder={membre.email}
               onChange={(e) => setSaisie(e.target.value)}
+              className={CHAMP}
             />
           </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+          <AlertDialogFooter className={ALERTE_PIED}>
+            <AlertDialogCancel className={BTN}>Annuler</AlertDialogCancel>
             <Button
-              size="sm"
+              className={BTN}
               disabled={busy || saisie.trim() !== membre.email}
               onClick={() => void go()}
             >
@@ -458,17 +483,21 @@ function Retrogradation({
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOuvert(true)}>
-        <ArrowDownIcon className="size-3.5" />
+      <button
+        type="button"
+        className="sp jv-reglages-i"
+        onClick={() => setOuvert(true)}
+      >
+        <ArrowDownIcon aria-hidden />
         Rétrograder en manager
-      </Button>
+      </button>
       <AlertDialog open={ouvert} onOpenChange={setOuvert}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+        <AlertDialogContent className={ALERTE}>
+          <AlertDialogHeader className={ALERTE_TETE}>
+            <AlertDialogTitle className={ALERTE_TITRE}>
               Rétrograder {membre.email} en manager ?
             </AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className={ALERTE_DESC}>
               Il perd l&apos;accès à tout ce qui n&apos;est pas coché pour lui.
               Il repart avec{" "}
               <strong>
@@ -482,8 +511,8 @@ function Retrogradation({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {dernierAdmin && (
-            <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-              <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+            <div className="jv-reglages-note">
+              <AlertTriangleIcon aria-hidden />
               <div>
                 C&apos;est le <strong>dernier administrateur</strong> de ce
                 projet. Après ce geste, seul le superadmin pourra encore tout y
@@ -491,9 +520,9 @@ function Retrogradation({
               </div>
             </div>
           )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={() => void go()}>
+          <AlertDialogFooter className={ALERTE_PIED}>
+            <AlertDialogCancel className={BTN}>Annuler</AlertDialogCancel>
+            <AlertDialogAction className={BTN} disabled={busy} onClick={() => void go()}>
               {busy && <Loader2Icon className="size-3.5 animate-spin" />}
               Rétrograder
             </AlertDialogAction>
@@ -567,17 +596,16 @@ function RetraitDuProjet({
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="text-red-600 hover:bg-red-50 hover:text-red-700"
+      <button
+        type="button"
+        className="sp jv-reglages-i neg"
         // Le libellé visible, ET la personne : une page en porte un par membre.
         aria-label={`Retirer du projet : ${membre.email}`}
         onClick={() => setOuvert(true)}
       >
-        <UserXIcon className="size-3.5" />
+        <UserXIcon aria-hidden />
         Retirer du projet
-      </Button>
+      </button>
       <AlertDialog
         open={ouvert}
         onOpenChange={(o) => {
@@ -585,12 +613,12 @@ function RetraitDuProjet({
           if (!o) setSaisie("");
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+        <AlertDialogContent className={ALERTE}>
+          <AlertDialogHeader className={ALERTE_TETE}>
+            <AlertDialogTitle className={ALERTE_TITRE}>
               Retirer {membre.email} de {project.name} ?
             </AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className={ALERTE_DESC}>
               Sa ligne sur ce projet disparaît : rôle, droits cochés, périmètre.
               Il perd l&apos;accès à {project.name} dès la prochaine page
               chargée ; ses accès aux <strong>autres projets</strong>{" "}ne
@@ -599,13 +627,13 @@ function RetraitDuProjet({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {bloque !== null ? (
-            <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-              <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+            <div className="jv-reglages-note">
+              <AlertTriangleIcon aria-hidden />
               <div>{bloque}</div>
             </div>
           ) : (
-            <div className="space-y-1.5">
-              <Label htmlFor={`confirm-retrait-${membre.membershipId}`} className="text-xs text-slate-600">
+            <div className="jv-reglages-field">
+              <Label htmlFor={`confirm-retrait-${membre.membershipId}`}>
                 Recopie son e-mail pour confirmer
               </Label>
               <Input
@@ -614,14 +642,17 @@ function RetraitDuProjet({
                 autoComplete="off"
                 placeholder={membre.email}
                 onChange={(e) => setSaisie(e.target.value)}
+                className={CHAMP}
               />
             </div>
           )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>{bloque !== null ? "Fermer" : "Annuler"}</AlertDialogCancel>
+          <AlertDialogFooter className={ALERTE_PIED}>
+            <AlertDialogCancel className={BTN}>
+              {bloque !== null ? "Fermer" : "Annuler"}
+            </AlertDialogCancel>
             {bloque === null && (
               <Button
-                size="sm"
+                className={BTN}
                 variant="destructive"
                 disabled={busy || saisie.trim() !== membre.email}
                 onClick={() => void go()}
@@ -668,33 +699,41 @@ function LigneAutreMembre({
   }
 
   return (
-    <div className="flex items-center gap-3 border-t border-slate-100 py-2 first:border-t-0">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm text-slate-900">{membre.email}</div>
+    <div className="tx jv-reglages-mb">
+      <span className="jv-reglages-ic n jv-reglages-ini" aria-hidden>
+        {initiale(membre.email)}
+      </span>
+      <div className="txm">
+        <span className="n">{membre.email}</span>
         <EtiquettesDeRole membre={membre} />
       </div>
-      {membre.isSuperadmin ? (
-        <Badge variant="outline" className="text-[10px]">
-          tous les droits
-        </Badge>
-      ) : estAdmin ? (
-        <Retrogradation
-          membre={membre}
-          dernierAdmin={dernierAdmin}
-          nbDefauts={nbDefauts}
-        />
-      ) : (
-        <Button size="sm" variant="outline" onClick={go} disabled={busy}>
-          {busy && <Loader2Icon className="size-3.5 animate-spin" />}
-          Ajouter le rôle manager
-        </Button>
-      )}
-      {peutPartir(membre) && (
-        <RetraitDuProjet
-          membre={membre}
-          bloque={retraitBloque(membre, dernierAdmin)}
-        />
-      )}
+      <div className="ca flex-wrap justify-end">
+        {membre.isSuperadmin ? (
+          <span className="tg v">tous les droits</span>
+        ) : estAdmin ? (
+          <Retrogradation
+            membre={membre}
+            dernierAdmin={dernierAdmin}
+            nbDefauts={nbDefauts}
+          />
+        ) : (
+          <button
+            type="button"
+            className="sp jv-reglages-i"
+            onClick={go}
+            disabled={busy}
+          >
+            {busy && <Loader2Icon className="animate-spin" aria-hidden />}
+            Ajouter le rôle manager
+          </button>
+        )}
+        {peutPartir(membre) && (
+          <RetraitDuProjet
+            membre={membre}
+            bloque={retraitBloque(membre, dernierAdmin)}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -707,23 +746,23 @@ function LigneAutreMembre({
 function EtiquettesDeRole({ membre }: { membre: Membre }) {
   if (membre.isSuperadmin) {
     return (
-      <div className="text-xs text-slate-400">
+      <span className="text-[13.5px] text-[var(--jv-tx3)]">
         Superadmin — accès à tout, sur tous les projets
-      </div>
+      </span>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <span className="flex flex-wrap items-center gap-1.5">
       {membre.roles.length === 0 ? (
-        <span className="text-xs text-slate-400">Aucun rôle</span>
+        <span className="text-[13.5px] text-[var(--jv-tx3)]">Aucun rôle</span>
       ) : (
         membre.roles.map((r) => (
-          <Badge key={r} variant="outline" className="text-[10px]">
+          <span key={r} className="tg jv-reglages-tg0 jv-reglages-tgs">
             {ROLE_LABELS[r] ?? r}
-          </Badge>
+          </span>
         ))
       )}
-    </div>
+    </span>
   );
 }
 
@@ -782,50 +821,59 @@ function CarteManager({
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-5 py-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium text-slate-900">
+    <section className="card">
+        <div className="ch items-start">
+          <span className="jv-reglages-ic n jv-reglages-ini" aria-hidden>
+            {initiale(membre.email)}
+          </span>
+          <div className="txm basis-60">
+            <span className="n text-[17px] font-semibold tracking-[-0.01em]">
               {membre.email}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+            </span>
+            <span className="s flex-wrap whitespace-normal">
               <EtiquettesDeRole membre={membre} />
-              <span className="text-xs text-slate-400">
+              <span>
                 {choix.length} droit{choix.length > 1 ? "s" : ""} sur{" "}
                 {catalogue.blocs.length}
               </span>
-            </div>
+            </span>
           </div>
-          <PromotionAdmin membre={membre} />
-          {peutPartir(membre) && (
-            <RetraitDuProjet membre={membre} bloque={retraitBloque(membre, false)} />
-          )}
-          {choix.length > 0 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-slate-500"
-              onClick={() => setVideConfirm(true)}
-              disabled={busy}
+          <div className="ca jv-reglages-caw flex-wrap justify-end">
+            <PromotionAdmin membre={membre} />
+            {peutPartir(membre) && (
+              <RetraitDuProjet membre={membre} bloque={retraitBloque(membre, false)} />
+            )}
+            {choix.length > 0 && (
+              <button
+                type="button"
+                className="sp jv-reglages-i"
+                onClick={() => setVideConfirm(true)}
+                disabled={busy}
+              >
+                Tout retirer
+              </button>
+            )}
+            <button
+              type="button"
+              className="sp go jv-reglages-i"
+              onClick={() => go()}
+              disabled={busy || !modifie}
             >
-              Tout retirer
-            </Button>
-          )}
-          <Button size="sm" onClick={() => go()} disabled={busy || !modifie}>
-            {busy && <Loader2Icon className="size-3.5 animate-spin" />}
-            Enregistrer
-          </Button>
+              {busy && <Loader2Icon className="animate-spin" aria-hidden />}
+              Enregistrer
+            </button>
+          </div>
         </div>
 
         {membre.ignored.length > 0 && (
-          <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-            <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+          <div className="jv-reglages-note">
+            <AlertTriangleIcon aria-hidden />
             <div>
               <strong>
                 {membre.ignored.length} valeur
                 {membre.ignored.length > 1 ? "s" : ""} stockée
-                {membre.ignored.length > 1 ? "s" : ""} n&apos;ouvre
+                {membre.ignored.length > 1 ? "s" : ""}{" "}
+                n&apos;ouvre
                 {membre.ignored.length > 1 ? "nt" : ""} rien.
               </strong>{" "}
               Un bloc renommé, retiré du catalogue, ou une faute de frappe :{" "}
@@ -835,50 +883,58 @@ function CarteManager({
           </div>
         )}
 
-        {parSection.map(([section, blocs]) => (
-          <div key={section} className="space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {section === "Argent" && (
-                <CoinsIcon className="size-3.5 text-amber-600" />
-              )}
-              {section}
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {blocs.map((b) => (
-                <CaseBloc
-                  key={b.id}
-                  bloc={b}
-                  coche={choix.includes(b.id)}
-                  onChange={(v) => bascule(b, v)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+        {/* La matrice : une section du catalogue = un groupe de lignes. */}
+        <div className="tw">
+          <table className="tb jv-reglages-mx">
+            {parSection.map(([section, blocs]) => (
+              <tbody key={section}>
+                <tr className="jv-reglages-mxs">
+                  <th colSpan={3} scope="colgroup">
+                    <span className="jv-reglages-cap">
+                      {section === "Argent" && (
+                        <CoinsIcon className="text-[var(--jv-warn)]" aria-hidden />
+                      )}
+                      {section}
+                    </span>
+                  </th>
+                </tr>
+                {blocs.map((b) => (
+                  <CaseBloc
+                    key={b.id}
+                    bloc={b}
+                    membershipId={membre.membershipId}
+                    coche={choix.includes(b.id)}
+                    onChange={(v) => bascule(b, v)}
+                  />
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
 
         <PerimetreCreatrices membre={membre} />
 
         <RemunerationCpm membre={membre} />
-      </CardContent>
 
       <AlertDialog
         open={aConfirmer !== null}
         onOpenChange={(o) => !o && setAConfirmer(null)}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+        <AlertDialogContent className={ALERTE}>
+          <AlertDialogHeader className={ALERTE_TETE}>
+            <AlertDialogTitle className={ALERTE_TITRE}>
               Accorder « {aConfirmer?.label} » ?
             </AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className={ALERTE_DESC}>
               C&apos;est un droit de la section Argent. {aConfirmer?.description}{" "}
               {membre.email} y aura accès dès la prochaine page chargée, sans
               avoir à se reconnecter.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+          <AlertDialogFooter className={ALERTE_PIED}>
+            <AlertDialogCancel className={BTN}>Annuler</AlertDialogCancel>
             <AlertDialogAction
+              className={BTN}
               onClick={() => {
                 if (aConfirmer) setChoix((c) => [...c, aConfirmer.id]);
                 setAConfirmer(null);
@@ -891,18 +947,21 @@ function CarteManager({
       </AlertDialog>
 
       <AlertDialog open={videConfirm} onOpenChange={setVideConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Retirer tous les droits ?</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className={ALERTE}>
+          <AlertDialogHeader className={ALERTE_TETE}>
+            <AlertDialogTitle className={ALERTE_TITRE}>
+              Retirer tous les droits ?
+            </AlertDialogTitle>
+            <AlertDialogDescription className={ALERTE_DESC}>
               {membre.email} restera manager mais ne pourra plus RIEN faire sur ce
               projet — ni consulter, ni modifier. Le geste est enregistré
               immédiatement.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+          <AlertDialogFooter className={ALERTE_PIED}>
+            <AlertDialogCancel className={BTN}>Annuler</AlertDialogCancel>
             <AlertDialogAction
+              className={BTN}
               onClick={() => {
                 setVideConfirm(false);
                 void go([]);
@@ -913,7 +972,7 @@ function CarteManager({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </section>
   );
 }
 
@@ -981,51 +1040,56 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
   }
 
   return (
-    <div className="space-y-3" aria-label="Créateurs gérés">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Créateurs
+    <div className="jv-reglages-sec" aria-label="Créateurs gérés">
+      <div className="jv-reglages-sech">
+        <span className="jv-reglages-secti">Créateurs</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="jv-reglages-seg">
+            <button
+              type="button"
+              aria-pressed={toutes}
+              onClick={() => setToutes(true)}
+              disabled={busy}
+            >
+              Tous
+            </button>
+            <button
+              type="button"
+              aria-pressed={!toutes}
+              onClick={() => setToutes(false)}
+              disabled={busy}
+            >
+              Seulement ceux-ci
+            </button>
+          </div>
+          <button
+            type="button"
+            className="sp go jv-reglages-i"
+            onClick={go}
+            disabled={busy || !modifie}
+          >
+            {busy && <Loader2Icon className="animate-spin" aria-hidden />}
+            Enregistrer les créateurs
+          </button>
         </div>
-        <Button
-          size="sm"
-          variant={toutes ? "default" : "outline"}
-          aria-pressed={toutes}
-          onClick={() => setToutes(true)}
-          disabled={busy}
-        >
-          Tous
-        </Button>
-        <Button
-          size="sm"
-          variant={toutes ? "outline" : "default"}
-          aria-pressed={!toutes}
-          onClick={() => setToutes(false)}
-          disabled={busy}
-        >
-          Seulement ceux-ci
-        </Button>
-        <Button size="sm" onClick={go} disabled={busy || !modifie}>
-          {busy && <Loader2Icon className="size-3.5 animate-spin" />}
-          Enregistrer les créateurs
-        </Button>
       </div>
 
       {toutes ? (
-        <p className="text-xs text-slate-500">
+        <p className="jv-reglages-hint">
           Ce manager exerce ses droits sur tous les créateurs du projet, y
           compris ceux qui arriveront.
         </p>
       ) : (
         <>
-          <p className="text-xs text-slate-500">
+          <p className="jv-reglages-hint">
             Hors de cette liste, un créateur est invisible pour lui (fiche,
             comptes, assignments, validation, rushes) et le serveur refuse tout
             geste sur ce créateur. Le Dashboard et le Tracker restent à l&apos;échelle du
             projet. Un créateur qu&apos;il invite lui-même s&apos;ajoute ici.
           </p>
           {supprimees.length > 0 && (
-            <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-              <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+            <div className="jv-reglages-note">
+              <AlertTriangleIcon aria-hidden />
               <div>
                 <strong>
                   {supprimees.length === 1
@@ -1038,30 +1102,32 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
             </div>
           )}
           {choixValides.length === 0 && (
-            <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-              <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+            <div className="jv-reglages-note">
+              <AlertTriangleIcon aria-hidden />
               <div>
                 <strong>Aucun créateur coché.</strong> Ce n&apos;est pas « tous » :
                 il ne verra aucune fiche, aucun compte, aucun assignment.
               </div>
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher un créateur"
-              aria-label="Rechercher un créateur"
-              className="h-8 max-w-xs"
-            />
-            <span className="text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="jv-reglages-srch">
+              <SearchIcon aria-hidden />
+              <input
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Rechercher un créateur"
+                aria-label="Rechercher un créateur"
+              />
+            </label>
+            <span className="jv-reglages-hint">
               {choixValides.length} cochée{choixValides.length > 1 ? "s" : ""}
             </span>
           </div>
           {candidates === undefined ? (
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full rounded-[18px]" />
           ) : (
-            <div className="grid max-h-72 gap-1.5 overflow-y-auto sm:grid-cols-2">
+            <div className="jv-reglages-sub grid max-h-72 gap-0.5 overflow-y-auto p-1.5 sm:grid-cols-2">
               {visibles.map((c) => {
                 const id = `perimetre-${membre.membershipId}-${c._id}`;
                 const coche = choix.includes(c._id);
@@ -1069,10 +1135,7 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
                   <label
                     key={c._id}
                     htmlFor={id}
-                    className={cn(
-                      "flex min-w-0 cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm hover:bg-slate-50",
-                      coche ? "border-slate-400" : "border-slate-200",
-                    )}
+                    className="jv-reglages-chk items-center py-2"
                   >
                     <Checkbox
                       id={id}
@@ -1085,13 +1148,11 @@ function PerimetreCreatrices({ membre }: { membre: Membre }) {
                         )
                       }
                     />
-                    <span className="min-w-0 flex-1 truncate text-slate-900">
-                      {c.name}
-                    </span>
+                    <span className="n min-w-0 flex-1">{c.name}</span>
                     {(c.status === "paused" || c.status === "churned") && (
-                      <Badge variant="outline" className="text-[10px] font-normal text-slate-500">
+                      <span className="tg jv-reglages-tg0 jv-reglages-tgs">
                         {c.status === "paused" ? "en pause" : "parti"}
-                      </Badge>
+                      </span>
                     )}
                   </label>
                 );
@@ -1265,25 +1326,32 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
   }
 
   return (
-    <div className="space-y-3" aria-label="Rémunération au CPM">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-1 items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          <CoinsIcon className="size-3.5 text-amber-600" />
+    <div className="jv-reglages-sec" aria-label="Rémunération au CPM">
+      <div className="jv-reglages-sech">
+        <span className="jv-reglages-secti inline-flex items-center gap-2">
+          <CoinsIcon className="size-4 text-[var(--jv-tx3)]" aria-hidden />
           Rémunération au CPM
+        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            className="sp jv-reglages-i"
+            onClick={() => setVoirReleve((v) => !v)}
+          >
+            {voirReleve ? "Masquer le relevé" : "Voir son relevé"}
+          </button>
+          <button
+            type="button"
+            className="sp go jv-reglages-i"
+            onClick={go}
+            disabled={busy || !modifie || erreurs.length > 0}
+          >
+            {busy && <Loader2Icon className="animate-spin" aria-hidden />}
+            Enregistrer la rémunération
+          </button>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setVoirReleve((v) => !v)}
-        >
-          {voirReleve ? "Masquer le relevé" : "Voir son relevé"}
-        </Button>
-        <Button size="sm" onClick={go} disabled={busy || !modifie || erreurs.length > 0}>
-          {busy && <Loader2Icon className="size-3.5 animate-spin" />}
-          Enregistrer la rémunération
-        </Button>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="jv-reglages-hint">
         Pour chaque créateur : ce que le manager touche pour 1 000 vues rémunérées
         de ses vidéos assignées{devise ? ` (en ${devise})` : ""}, et{" "}
         <strong>à partir de quelle date</strong> (vidéos publiées à partir de ce
@@ -1294,48 +1362,52 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
         chiffres dans « Ma rémunération ».
       </p>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="jv-reglages-sub flex flex-wrap items-center gap-2.5 px-3 py-3">
         <Input
           value={pourToutes}
           onChange={(e) => setPourToutes(e.target.value)}
           placeholder="ex. 0,20"
           inputMode="decimal"
           aria-label="CPM pour tous les créateurs listés"
-          className="h-8 w-24"
+          className="h-10 w-28 px-4 text-[15px] tabular-nums md:text-[14.5px]"
         />
-        <span className="text-xs text-slate-500">à partir du</span>
+        <span className="jv-reglages-hint">à partir du</span>
         <Input
           type="date"
           value={jourPourToutes}
           max={aujourdhui}
           onChange={(e) => setJourPourToutes(e.target.value)}
           aria-label="Date d'effet pour tous les créateurs listés"
-          className="h-8 w-40"
+          className="h-10 w-44 px-4 text-[15px] md:text-[14.5px]"
         />
-        <Button
-          size="sm"
-          variant="outline"
+        <button
+          type="button"
+          className="sp jv-reglages-i h-10"
           onClick={appliquerPartout}
           disabled={listees.length === 0 || (lireCpm(pourToutes) === null && nbTaux === 0)}
         >
           Appliquer aux {listees.length} créateur{listees.length > 1 ? "s" : ""} listé
           {listees.length > 1 ? "s" : ""}
-        </Button>
-        <Input
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-          placeholder="Rechercher un créateur"
-          aria-label="Rechercher un créateur (CPM)"
-          className="h-8 max-w-xs"
-        />
-        <span className="text-xs text-slate-400">
-          {nbTaux} taux posé{nbTaux > 1 ? "s" : ""}
+        </button>
+        <span className="flex flex-1 basis-60 flex-wrap items-center justify-end gap-3">
+          <label className="jv-reglages-srch">
+            <SearchIcon aria-hidden />
+            <input
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Rechercher un créateur"
+              aria-label="Rechercher un créateur (CPM)"
+            />
+          </label>
+          <span className="jv-reglages-hint">
+            {nbTaux} taux posé{nbTaux > 1 ? "s" : ""}
+          </span>
         </span>
       </div>
 
       {erreurs.length > 0 && (
-        <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-          <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="jv-reglages-note">
+          <AlertTriangleIcon aria-hidden />
           <div>
             {CPM_PROBLEME[erreurs[0].p]} (entre 0,01 et {MANAGER_CPM_MAX}, champ vide
             pour aucun taux).
@@ -1344,9 +1416,9 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
       )}
 
       {candidates === undefined ? (
-        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full rounded-[18px]" />
       ) : listees.length === 0 ? (
-        <p className="text-xs text-slate-500">
+        <p className="jv-reglages-hint">
           {recherche.trim() !== ""
             ? "Aucun créateur ne correspond à la recherche."
             : perimetre === null
@@ -1354,7 +1426,7 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
               : "Aucun créateur dans son périmètre : coche d'abord ceux qu'il gère."}
         </p>
       ) : (
-        <div className="grid max-h-96 gap-1.5 overflow-y-auto lg:grid-cols-2">
+        <div className="grid max-h-96 gap-2 overflow-y-auto lg:grid-cols-2">
           {listees.map((c) => {
             const id = `cpm-${membre.membershipId}-${c._id}`;
             const s = saisies.get(c._id) ?? vide;
@@ -1364,46 +1436,42 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
             return (
               <div
                 key={c._id}
-                className={cn(
-                  "flex min-w-0 flex-wrap items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm",
-                  aUnTaux ? "border-amber-300" : "border-slate-200",
-                )}
+                className="jv-reglages-cpm"
+                data-on={aUnTaux || undefined}
               >
-                <label htmlFor={id} className="min-w-0 flex-1">
-                  <span className="block truncate text-slate-900">{c.name}</span>
+                <label htmlFor={id} className="min-w-0 flex-1 basis-32">
+                  <span className="n">{c.name}</span>
                   {cur !== undefined && cur.cpm === 0 && cur.from !== undefined && (
-                    <span className="block text-[11px] text-slate-400">
-                      arrêtée le {formatDate(cur.from)}
-                    </span>
+                    <span className="s">arrêtée le {formatDate(cur.from)}</span>
                   )}
                 </label>
                 {horsPerimetre && (
-                  <Badge variant="outline" className="text-[10px] font-normal text-amber-700">
-                    hors périmètre
-                  </Badge>
+                  <span className="tg a jv-reglages-tgs">hors périmètre</span>
                 )}
-                <Input
-                  id={id}
-                  value={s.cpm}
-                  onChange={(e) => changerTaux(c._id, e.target.value)}
-                  placeholder="—"
-                  inputMode="decimal"
-                  className="h-7 w-16 text-right"
-                />
-                <span className="shrink-0 text-xs text-slate-400">/ 1k dès le</span>
-                <Input
-                  type="date"
-                  value={s.jour}
-                  max={aujourdhui}
-                  disabled={!aUnTaux}
-                  onChange={(e) => changerJour(c._id, e.target.value)}
-                  aria-label={`Date d'effet du taux (${c.name})`}
-                  title={s.jour === "" ? "Vide = depuis toujours" : undefined}
-                  className="h-7 w-36"
-                />
-                {aUnTaux && s.jour === "" && (
-                  <span className="shrink-0 text-[11px] text-slate-400">depuis toujours</span>
-                )}
+                <span className="flex flex-wrap items-center gap-2">
+                  <Input
+                    id={id}
+                    value={s.cpm}
+                    onChange={(e) => changerTaux(c._id, e.target.value)}
+                    placeholder="—"
+                    inputMode="decimal"
+                    className="h-9 w-[4.5rem] px-3 text-right text-[15px] tabular-nums md:text-[14.5px]"
+                  />
+                  <span className="shrink-0 text-[13px] text-[var(--jv-tx3)]">/ 1k dès le</span>
+                  <Input
+                    type="date"
+                    value={s.jour}
+                    max={aujourdhui}
+                    disabled={!aUnTaux}
+                    onChange={(e) => changerJour(c._id, e.target.value)}
+                    aria-label={`Date d'effet du taux (${c.name})`}
+                    title={s.jour === "" ? "Vide = depuis toujours" : undefined}
+                    className="h-9 w-[9.5rem] px-3 text-[14px]"
+                  />
+                  {aUnTaux && s.jour === "" && (
+                    <span className="shrink-0 text-[13px] text-[var(--jv-tx3)]">depuis toujours</span>
+                  )}
+                </span>
               </div>
             );
           })}
@@ -1414,7 +1482,7 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
         (releve === undefined ? (
           <Skeleton className="h-48 w-full" />
         ) : releve === null || releve.creators.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="jv-reglages-hint">
             Aucun taux enregistré : rien à relever pour l&apos;instant.
           </p>
         ) : (
@@ -1430,64 +1498,56 @@ function RemunerationCpm({ membre }: { membre: Membre }) {
 /** Une case : libellé, phrase d'explication, et ce que le droit permet vraiment. */
 function CaseBloc({
   bloc,
+  membershipId,
   coche,
   onChange,
 }: {
   bloc: Bloc;
+  membershipId: Membre["membershipId"];
   coche: boolean;
   onChange: (v: boolean) => void;
 }) {
-  const argent = bloc.section === "Argent";
   const ecrit = bloc.writes > 0;
-  return (
-    <label
-      htmlFor={`bloc-${bloc.id}`}
-      className={cn(
-        "flex cursor-pointer gap-3 rounded-lg border px-3 py-2.5 transition-colors",
-        argent
-          ? "border-amber-200 bg-amber-50/40 hover:bg-amber-50"
-          : "border-slate-200 hover:bg-slate-50",
-        coche && (argent ? "border-amber-400" : "border-slate-400"),
-      )}
+  // Un id PAR MEMBRE : deux managers à l'écran portaient le même `bloc-…`, et
+  // le libellé du second cochait la case du premier.
+  const id = `bloc-${membershipId}-${bloc.id}`;
+  const portee = (
+    <span
+      className={cn("tg jv-reglages-tg0 jv-reglages-tgs", ecrit && "jv-reglages-w")}
+      title={`${bloc.reads} lecture(s), ${bloc.writes} modification(s)`}
     >
-      <Checkbox
-        id={`bloc-${bloc.id}`}
-        checked={coche}
-        onCheckedChange={(v) => onChange(v === true)}
-        className="mt-0.5"
-      />
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-sm font-medium text-slate-900">{bloc.label}</span>
-          <Badge
-            variant="outline"
-            className={cn(
-              "gap-1 text-[10px] font-normal",
-              ecrit ? "text-slate-700" : "text-slate-500",
-            )}
-            title={`${bloc.reads} lecture(s), ${bloc.writes} modification(s)`}
-          >
-            {ecrit ? (
-              <PencilIcon className="size-2.5" />
-            ) : (
-              <EyeIcon className="size-2.5" />
-            )}
-            {ecrit ? "Lecture + modification" : "Lecture"}
-          </Badge>
-        </div>
-        <p className="text-xs leading-relaxed text-slate-500">
-          {bloc.description}
-        </p>
-      </div>
-    </label>
+      {ecrit ? <PencilIcon aria-hidden /> : <EyeIcon aria-hidden />}
+      {ecrit ? "Lecture + modification" : "Lecture"}
+    </span>
+  );
+  return (
+    <tr data-on={coche || undefined}>
+      <td>
+        <Checkbox
+          id={id}
+          checked={coche}
+          onCheckedChange={(v) => onChange(v === true)}
+          className="mt-0.5"
+        />
+      </td>
+      <th scope="row">
+        <label htmlFor={id}>
+          <span className="n">{bloc.label}</span>
+          {/* Sur téléphone, la portée passe sous le libellé (une colonne de moins). */}
+          <span className="jv-reglages-mxm">{portee}</span>
+          <span className="s">{bloc.description}</span>
+        </label>
+      </th>
+      <td className="nu jv-reglages-mxt">{portee}</td>
+    </tr>
   );
 }
 
 /** Bandeau d'en-tête — rappelle que masquer n'est pas protéger. */
 export function TeamPermissionsIntro() {
   return (
-    <div className="flex gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-      <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-slate-400" />
+    <div className="jv-reglages-note v">
+      <ShieldCheckIcon aria-hidden />
       <div>
         Un <strong>administrateur</strong> peut déjà tout : ces cases ne
         concernent que les <strong>managers</strong>. Un droit décoché n&apos;est
