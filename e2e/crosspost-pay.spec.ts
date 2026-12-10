@@ -179,6 +179,10 @@ test.describe("Crosspost : un mauvais post et la mission n'est pas payée", () =
     await page.locator("button").filter({ hasText: "Tous créateurs" }).click();
     await page.locator('[role="option"]').filter({ hasText: lina }).click();
     await page.keyboard.press("Escape");
+    // Ses trois posts sont prévus demain, après-demain et le jour d'après : la
+    // semaine (vue par défaut) peut en laisser à la suivante — la grille du
+    // mois les montre ensemble, avec leur titre.
+    await page.getByRole("radio", { name: "Mois" }).click();
     const lignes = page.getByTitle(new RegExp(lina.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     await expect(lignes).toHaveCount(3);
     // La fiche se reconnaît au lien de SON TikTok (rendu avec la ligne) ; la note,
