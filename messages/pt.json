@@ -1954,19 +1954,23 @@
       "body": "Um só espaço, no celular entre duas gravações ou no computador.",
       "missions": {
         "title": "Missões claras",
-        "body": "Cada missão chega com a orientação, a data e a conta onde publicar. Você sabe o que gravar, e quando."
+        "body": "Cada missão chega com a orientação, a data e a conta onde publicar. Você sabe o que gravar, e quando.",
+        "alt": "O calendário de publicação do estúdio: as missões de hoje e de amanhã, com o criador e as contas de cada publicação"
       },
       "scripts": {
         "title": "Roteiros prontos para gravar",
-        "body": "Hook, corpo e CTA, já separados entre o que vai no vídeo e o que vai na legenda. Com vídeos de exemplo para o tom."
+        "body": "Hook, corpo e CTA, já separados entre o que vai no vídeo e o que vai na legenda. Com vídeos de exemplo para o tom.",
+        "alt": "Um roteiro no Jarvia, como o criador o vê: o hook, o corpo e a legenda para copiar"
       },
       "views": {
         "title": "Visualizações acompanhadas para você",
-        "body": "Você cola o link do post uma vez. As visualizações são coletadas todo dia, post a post, sem print."
+        "body": "Você cola o link do post uma vez. As visualizações são coletadas todo dia, post a post, sem print.",
+        "alt": "Gráfico das visualizações ganhas por dia durante uma semana, medidas e estimadas"
       },
       "earnings": {
         "title": "Ganhos transparentes",
-        "body": "Fixo, CPM e bônus: você vê o que tem a receber, ciclo a ciclo, e o próximo nível a desbloquear."
+        "body": "Fixo, CPM e bônus: você vê o que tem a receber, ciclo a ciclo, e o próximo nível a desbloquear.",
+        "alt": "O que é devido a um criador no ciclo: total, fixo, CPM e bônus por vídeo"
       }
     },
     "paid": {
@@ -2095,26 +2099,6 @@
       "swipe": "Arraste para ver os 6"
     },
     "mock": {
-      "nextAction": "Sua próxima ação",
-      "due": "Até sexta",
-      "start": "Começar",
-      "todo": "A fazer",
-      "missionTitle": "Gravar “Snytch — o ex”",
-      "inVideo": "No vídeo",
-      "inCaption": "Na legenda",
-      "copy": "Copiar",
-      "hook": "“POV: você descobre quem seu ex deixou de seguir ontem à noite”",
-      "cta": "Snytch, o link está na bio.",
-      "totalViews": "Visualizações acumuladas",
-      "dailyPull": "Coletado todo dia",
-      "yesterday": "+{n} ontem",
-      "postMetaTiktok": "TikTok · há 2 dias",
-      "postMetaInstagram": "Instagram · há 4 dias",
-      "cycle": "Este ciclo",
-      "paidIn": "Pago em 30 dias",
-      "fixed": "Fixo",
-      "views": "Visualizações",
-      "bonus": "Bônus",
       "nextTier": "Próximo nível",
       "tierGoal": "300 000 visualizações pagas",
       "tierUnlocked": "Nível 1 · desbloqueado",

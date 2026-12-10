@@ -1954,19 +1954,23 @@
       "body": "One space, on your phone between two shoots or on your computer.",
       "missions": {
         "title": "Clear missions",
-        "body": "Every mission comes with its brief, its date and the account to post on. You know what to film, and when."
+        "body": "Every mission comes with its brief, its date and the account to post on. You know what to film, and when.",
+        "alt": "The studio's publishing calendar: today's and tomorrow's missions, with the creator and the accounts for each post"
       },
       "scripts": {
         "title": "Scripts ready to film",
-        "body": "Hook, body and CTA, already split between what goes in the video and what goes in the caption. With example videos for the tone."
+        "body": "Hook, body and CTA, already split between what goes in the video and what goes in the caption. With example videos for the tone.",
+        "alt": "A script in Jarvia, as the creator sees it: the hook, the body and the caption to copy"
       },
       "views": {
         "title": "Views tracked for you",
-        "body": "Paste the post link once. Views are pulled every day, post by post, no screenshots."
+        "body": "Paste the post link once. Views are pulled every day, post by post, no screenshots.",
+        "alt": "Chart of views gained per day over a week, measured and estimated"
       },
       "earnings": {
         "title": "Clear earnings",
-        "body": "Flat fee, CPM and bonus: you see what you're owed, cycle by cycle, and the next tier to unlock."
+        "body": "Flat fee, CPM and bonus: you see what you're owed, cycle by cycle, and the next tier to unlock.",
+        "alt": "What a creator is owed for their cycle: total, fixed fee, CPM and per-video bonus"
       }
     },
     "paid": {
@@ -2095,26 +2099,6 @@
       "swipe": "Swipe to see all 6"
     },
     "mock": {
-      "nextAction": "Your next action",
-      "due": "Due Friday",
-      "start": "Start",
-      "todo": "To do",
-      "missionTitle": "Film “Snytch — the ex”",
-      "inVideo": "In the video",
-      "inCaption": "In the caption",
-      "copy": "Copy",
-      "hook": "“POV: you find out who your ex unfollowed last night”",
-      "cta": "Snytch, link's in my bio.",
-      "totalViews": "Total views",
-      "dailyPull": "Pulled every day",
-      "yesterday": "+{n} yesterday",
-      "postMetaTiktok": "TikTok · 2 days ago",
-      "postMetaInstagram": "Instagram · 4 days ago",
-      "cycle": "This cycle",
-      "paidIn": "Paid in 30 days",
-      "fixed": "Flat",
-      "views": "Views",
-      "bonus": "Bonus",
       "nextTier": "Next tier",
       "tierGoal": "300,000 paid views",
       "tierUnlocked": "Tier 1 · unlocked",

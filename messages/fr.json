@@ -1954,19 +1954,23 @@
       "body": "Un seul espace, sur ton téléphone entre deux tournages ou sur ton ordinateur.",
       "missions": {
         "title": "Des missions claires",
-        "body": "Chaque mission arrive avec sa consigne, sa date et le compte sur lequel publier. Tu sais quoi filmer, et quand."
+        "body": "Chaque mission arrive avec sa consigne, sa date et le compte sur lequel publier. Tu sais quoi filmer, et quand.",
+        "alt": "Calendrier de publication du studio : les missions du jour et du lendemain, avec le créateur et les comptes de chaque publication"
       },
       "scripts": {
         "title": "Des scripts prêts à filmer",
-        "body": "Hook, corps et CTA, déjà séparés entre ce qui va dans la vidéo et ce qui va en description. Avec des vidéos exemples pour le ton."
+        "body": "Hook, corps et CTA, déjà séparés entre ce qui va dans la vidéo et ce qui va en description. Avec des vidéos exemples pour le ton.",
+        "alt": "Un script dans Jarvia, tel que le créateur le voit : le hook, le corps et la description à copier"
       },
       "views": {
         "title": "Des vues suivies pour toi",
-        "body": "Tu colles le lien du post une fois. Les vues sont relevées chaque jour, post par post, sans capture d'écran."
+        "body": "Tu colles le lien du post une fois. Les vues sont relevées chaque jour, post par post, sans capture d'écran.",
+        "alt": "Graphique des vues gagnées par jour sur une semaine, mesurées et estimées"
       },
       "earnings": {
         "title": "Des gains transparents",
-        "body": "Fixe, CPM et bonus : tu vois ce qui t'est dû, cycle par cycle, et le prochain palier à débloquer."
+        "body": "Fixe, CPM et bonus : tu vois ce qui t'est dû, cycle par cycle, et le prochain palier à débloquer.",
+        "alt": "Le dû d'un créateur sur son cycle : total, fixe, CPM et bonus par vidéo"
       }
     },
     "paid": {
@@ -2095,26 +2099,6 @@
       "swipe": "Glisse pour voir les 6"
     },
     "mock": {
-      "nextAction": "Ta prochaine action",
-      "due": "À envoyer avant vendredi",
-      "start": "Commencer",
-      "todo": "À faire",
-      "missionTitle": "Tourner « Snytch — l'ex »",
-      "inVideo": "Dans la vidéo",
-      "inCaption": "En description",
-      "copy": "Copier",
-      "hook": "« POV : tu découvres qui ton ex a unfollow cette nuit »",
-      "cta": "Snytch, le lien est dans ma bio.",
-      "totalViews": "Vues cumulées",
-      "dailyPull": "Relevé chaque jour",
-      "yesterday": "+{n} hier",
-      "postMetaTiktok": "TikTok · il y a 2 j",
-      "postMetaInstagram": "Instagram · il y a 4 j",
-      "cycle": "Ce cycle",
-      "paidIn": "Payé dans 30 jours",
-      "fixed": "Fixe",
-      "views": "Vues",
-      "bonus": "Bonus",
       "nextTier": "Prochain palier",
       "tierGoal": "300 000 vues payées",
       "tierUnlocked": "Palier 1 · débloqué",
