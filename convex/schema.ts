@@ -3946,6 +3946,13 @@ export default defineSchema({
     // « tofu » = parlé (haut du tunnel, midi), « bofu » = réaction + démo muette
     // (bas du tunnel, soir). Absent = campagne hors du pilote, 0 migration.
     funnelStage: v.optional(v.union(v.literal("tofu"), v.literal("bofu"))),
+    // PAYS de la campagne (code de la liste fermée convex/countries), posé dans
+    // la fenêtre de création / modification de l'écran Scripts. Absent = le
+    // pays se DÉDUIT du drapeau emoji du nom (« Format parlé 🇧🇷 »), comme
+    // l'équipe le notait avant ce champ : 0 migration, les noms ne sont jamais
+    // réécrits. `null` = « sans pays » choisi exprès (le drapeau n'est plus lu).
+    // Règle de lecture : convex/scriptCampaignCountry.effectiveCampaignCountry.
+    country: v.optional(v.union(countryValidator, v.null())),
     // NOTIF — la campagne a-t-elle une brique « notif » (texte de la notif
     // affichée à l'écran) ? true = chaque vidéo assignée en porte une, tirée
     // en rotation équilibrée hors combo (convex/scriptNotif). Absent = non :
