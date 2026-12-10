@@ -181,7 +181,8 @@
     "vuesGagneesCeJourLa": "{count} views gained that day, spread across {count2} {count2, plural, one {post} other {posts}}",
     "sansTitre": "Untitled",
     "chauffe": "· warming up",
-    "sansMarche": "no market"
+    "sansMarche": "no market",
+    "lectureImpossible": "This day's breakdown couldn't be loaded."
   },
   "TrackerDataView": {
     "du": "From",
@@ -228,7 +229,9 @@
     "vuesParFormat": "Views by format",
     "vuesParCampagne": "Views by campaign",
     "sansMarche": "No market",
-    "vuesGagnees": "Views gained"
+    "vuesGagnees": "Views gained",
+    "lectureImpossible": "The chart couldn't be loaded.",
+    "reessayer": "Try again"
   },
   "ComparisonChart": {
     "aucuneDonnee": "No data.",

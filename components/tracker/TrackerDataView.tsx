@@ -21,6 +21,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { isoCountryLabel } from "@/lib/country-name";
 import { DayDetailSheet } from "./DayDetailSheet";
+import { useActionLue } from "./useActionLue";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -166,6 +167,7 @@ export type TrackerFilterState = ReturnType<typeof useTrackerFilterState>;
 export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.dashboard.TrackerDataView");
+  const tChart = useTranslations("admin.dashboard.ChartsPanel");
   const {
     dateFrom, setDateFrom, dateTo, setDateTo,
     creatorIds, setCreatorIds, comptes_, setComptes,
@@ -215,10 +217,15 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
   ) as TrackerPost[] | undefined;
 
   // La courbe (et donc la query snapshots bornée) n'est chargée qu'en mode Charts.
-  const series = useProjectQuery(
-    api.trackerData.trackerViewsDaily,
-    mode === "charts" ? queryArgs : "skip",
+  // La courbe (et donc la lecture des relevés) n'est chargée qu'en mode Charts.
+  // Une ACTION paginée : en une query, l'historique de Snytch dépasse ce que
+  // Convex peut lire (cf convex/trackerCourbe.ts). Un échec reste dans la carte.
+  const courbe = useActionLue(
+    api.trackerCourbe.lireCourbe,
+    mode === "charts" ? { filters: queryArgs } : "skip",
+    tChart("lectureImpossible"),
   );
+  const series = courbe.data;
   const daily = series?.daily;
 
   // DATES des posts que le filtre warmup retire de la lecture. La carte quadrant
@@ -559,6 +566,8 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
       ) : (
         <ChartsPanel
           daily={daily}
+          dailyError={courbe.error}
+          onRetryDaily={courbe.retry}
           byMarket={series?.byMarket}
           marketLabels={series?.marketLabels}
           queryArgs={queryArgs}
@@ -684,6 +693,8 @@ type CategoryAggregate = ReturnType<typeof aggregateByCategory>[number];
 
 function ChartsPanel({
   daily,
+  dailyError,
+  onRetryDaily,
   posts,
   warmup,
   hiddenWarmupDates,
@@ -697,6 +708,9 @@ function ChartsPanel({
   byCampaign,
 }: {
   daily: DailyPoint[] | undefined;
+  /** La lecture de la courbe a échoué : le message, à la place du graphique. */
+  dailyError: string | null;
+  onRetryDaily: () => void;
   /** La même série, ventilée par marché (somme des tranches = total du jour). */
   byMarket: DailyByGroup[] | undefined;
   /** Clé de groupe → libellé lisible. */
@@ -787,7 +801,16 @@ function ChartsPanel({
               </div>
             ) : null}
           </div>
-          {daily === undefined ? (
+          {dailyError !== null ? (
+            <ChartPlaceholder>
+              <span className="flex flex-col items-center gap-3 px-6 text-center">
+                <span>{dailyError}</span>
+                <button type="button" className="ol" onClick={onRetryDaily}>
+                  {tr("reessayer")}
+                </button>
+              </span>
+            </ChartPlaceholder>
+          ) : daily === undefined ? (
             <ChartPlaceholder>{tr("chargement")}</ChartPlaceholder>
           ) : daily.length === 0 ? (
             <ChartPlaceholder>

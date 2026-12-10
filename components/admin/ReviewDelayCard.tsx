@@ -9,6 +9,7 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useIsMobile } from "@/components/layout/use-is-mobile";
 import { decoupeDuree, type Fenetre } from "@/convex/reviewDelay";
 import { cn } from "@/lib/utils";
+import { VisageAv } from "@/components/creators/VisageAv";
 
 /**
  * Une durée lisible (« 45 min », « 3 h 05 », « 2 j 4 h ») dans la langue de
@@ -65,13 +66,13 @@ export function InitialAvatar({ name, className }: { name: string; className?: s
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <span
-      aria-hidden
+    <VisageAv
+      nom={name}
       className={cn("av", className)}
       style={{ background: AVATAR_TEINTES[h % AVATAR_TEINTES.length] }}
     >
       {initiales.toUpperCase()}
-    </span>
+    </VisageAv>
   );
 }
 

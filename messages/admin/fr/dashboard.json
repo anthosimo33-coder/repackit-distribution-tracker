@@ -181,7 +181,8 @@
     "vuesGagneesCeJourLa": "{count} vues gagnées ce jour-là, réparties entre {count2} {count2, plural, one {publication} other {publications}}",
     "sansTitre": "Sans titre",
     "chauffe": "· chauffe",
-    "sansMarche": "sans marché"
+    "sansMarche": "sans marché",
+    "lectureImpossible": "Le détail de ce jour n'a pas pu être lu."
   },
   "TrackerDataView": {
     "du": "Du",
@@ -228,7 +229,9 @@
     "vuesParFormat": "Vues par format",
     "vuesParCampagne": "Vues par campagne",
     "sansMarche": "Sans marché",
-    "vuesGagnees": "Vues gagnées"
+    "vuesGagnees": "Vues gagnées",
+    "lectureImpossible": "La courbe n'a pas pu être lue.",
+    "reessayer": "Réessayer"
   },
   "ComparisonChart": {
     "aucuneDonnee": "Aucune donnée.",

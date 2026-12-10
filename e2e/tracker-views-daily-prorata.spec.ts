@@ -265,6 +265,13 @@ test.describe("Vue tracker — vues gagnées par jour", () => {
       filtres,
     );
 
+    // L'écran lit la courbe par l'ACTION paginée (convex/trackerCourbe.ts) :
+    // même contexte, même assemblage — le même résultat, au chiffre près.
+    const projectId = await admin.getProjectId();
+    expect(
+      await admin.action(api.trackerCourbe.lireCourbe, { projectId, filters: filtres }),
+    ).toEqual({ daily, byMarket, marketLabels });
+
     // ── Les trois marchés sont là, et l'orphelin à part ────────────────────
     const cles = new Set(byMarket.flatMap((j) => j.parts.map((p) => p.group)));
     expect(cles).toEqual(new Set(["FR", "RS", ""]));
@@ -296,6 +303,13 @@ test.describe("Vue tracker — vues gagnées par jour", () => {
       });
       expect(detail.total).toBe(point.value);
       expect(detail.rows.reduce((s, r) => s + r.value, 0)).toBe(point.value);
+      expect(
+        await admin.action(api.trackerCourbe.lireDetailJour, {
+          projectId,
+          filters: filtres,
+          day: point.date,
+        }),
+      ).toEqual(detail);
     }
 
     // ── Et il nomme le marché de chaque ligne ─────────────────────────────

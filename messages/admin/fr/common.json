@@ -46,9 +46,6 @@
     "icpCree": "ICP \"{trimmed}\" créé",
     "uneErreurEstSurvenue": "Une erreur est survenue."
   },
-  "NewButtonInner": {
-    "nouveau": "Nouveau"
-  },
   "HookCombobox": {
     "aucunHookTrouve": "Aucun hook trouvé.",
     "selectionneUnHookDeLa": "Sélectionne un hook de la bibliothèque...",

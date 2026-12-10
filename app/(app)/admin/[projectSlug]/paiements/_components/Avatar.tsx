@@ -1,5 +1,6 @@
 import { teinteAvatar } from "@/components/creators/CreatorAvatar";
 import { cn } from "@/lib/utils";
+import { VisageAv } from "@/components/creators/VisageAv";
 
 /**
  * Le rond `.av` de la maquette Paiements : la teinte sourde propre à la
@@ -16,8 +17,8 @@ export function initialesMaquette(nom: string): string {
 
 export function Av({ name, className }: { name: string; className?: string }) {
   return (
-    <span aria-hidden className={cn("av", className)} style={{ background: teinteAvatar(name) }}>
+    <VisageAv nom={name} className={cn("av", className)} style={{ background: teinteAvatar(name) }}>
       {initialesMaquette(name)}
-    </span>
+    </VisageAv>
   );
 }

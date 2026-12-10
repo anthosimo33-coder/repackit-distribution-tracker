@@ -8,6 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { VisageAv } from "@/components/creators/VisageAv";
 import { formatNumber } from "@/lib/format";
 import {
   AlertTriangleIcon,
@@ -938,12 +939,12 @@ export function teinteAvatar(nom: string): string {
 /** Avatar rond `.av` à initiales. */
 export function Avatar({ nom, className }: { nom: string; className?: string }) {
   return (
-    <span
+    <VisageAv
+      nom={nom}
       className={cn("av jv-analytics-av", className)}
       style={{ background: teinteAvatar(nom) }}
-      aria-hidden="true"
     >
       {initiales(nom)}
-    </span>
+    </VisageAv>
   );
 }

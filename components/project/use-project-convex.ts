@@ -24,7 +24,7 @@ import { useProjectId } from "./ProjectProvider";
  * api.storage.*) : garder useQuery/useMutation bruts pour celles-là.
  */
 // i18n-exempt: faux positif du détecteur : générique TypeScript, pas du texte
-type WithoutProject<T> = Omit<T, "projectId">;
+export type WithoutProject<T> = Omit<T, "projectId">;
 
 export function useProjectQuery<Query extends FunctionReference<"query">>(
   query: Query,

@@ -313,6 +313,7 @@ import type * as team from "../team.js";
 import type * as tiktokInternal from "../tiktokInternal.js";
 import type * as tiktokMedia from "../tiktokMedia.js";
 import type * as tiktokPublicPage from "../tiktokPublicPage.js";
+import type * as trackerCourbe from "../trackerCourbe.js";
 import type * as trackerData from "../trackerData.js";
 import type * as unitEconomics from "../unitEconomics.js";
 import type * as ventesParJour from "../ventesParJour.js";
@@ -655,6 +656,7 @@ declare const fullApi: ApiFromModules<{
   tiktokInternal: typeof tiktokInternal;
   tiktokMedia: typeof tiktokMedia;
   tiktokPublicPage: typeof tiktokPublicPage;
+  trackerCourbe: typeof trackerCourbe;
   trackerData: typeof trackerData;
   unitEconomics: typeof unitEconomics;
   ventesParJour: typeof ventesParJour;

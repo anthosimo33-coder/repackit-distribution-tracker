@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/tooltip";
 import { AdminSidebarItem } from "./AdminSidebarItem";
 import { VersMonEspace } from "./EspaceSwitch";
-import { NewButton } from "./NewButton";
 import { LanguageSelector } from "./LanguageSelector";
 import { TEAM_LOCALES } from "@/i18n/locales";
 import { ProjectSwitcher } from "@/components/project/ProjectSwitcher";
@@ -49,7 +48,7 @@ export function Sidebar({
   const router = useRouter();
   const { signOut } = useAuthActions();
   const t = useTranslations("nav");
-  const { groups, externalLinkItems, me, droits } = useAdminNav();
+  const { groups, externalLinkItems, me } = useAdminNav();
   const collapsed = isMobileDrawer ? false : isCollapsed;
 
   // Remédiation sécurité — déconnexion Convex Auth. push /login explicite :
@@ -98,15 +97,6 @@ export function Sidebar({
       </div>
 
       <ProjectSwitcher isCollapsed={collapsed} onNavigate={onNavigate} />
-
-      {/* Bouton + Nouveau — ouvre le modal de création de publication, qui écrit
-          sous `tracker.manage`. Proposé sans ce bloc, il mène à un formulaire
-          dont les étapes lèvent une à une : on ne propose pas la porte. Comme
-          partout, ce n'est pas la barrière (le serveur refuse `createPublication`
-          de toute façon). */}
-      {droits.has("tracker.manage") && (
-        <NewButton isCollapsed={collapsed} onNavigate={onNavigate} />
-      )}
 
       <div className="jv-side-scroll">
         <nav className="nav" aria-label={t("section.navigation")}>
