@@ -26,6 +26,8 @@ import {
   mustCheckToday,
   isAccountAvailable,
   effectiveTargetDays,
+  cleanWarmupKeywords,
+  effectiveWarmupKeywords,
 } from "./warmup";
 
 /**
@@ -1223,7 +1225,7 @@ function normalizeHandle(h: string): string {
 /**
  * Édite le protocole de warmup d'un compte (keywords / instructions /
  * targetDays). Préserve dailyChecks. Les keywords sont trim + dédupliqués DANS
- * le compte (insensible à la casse, garde la 1re forme). AUCUNE contrainte
+ * le compte ; non vides, ils REMPLACENT la liste du projet pour ce compte (insensible à la casse, garde la 1re forme). AUCUNE contrainte
  * d'unicité inter-comptes : un même mot-clé peut être partagé entre plusieurs
  * comptes (la règle « unique par compte dans le projet » a été retirée — elle
  * bloquait l'admin qui assigne des niches communes aux comptes d'un créateur).
@@ -1251,22 +1253,11 @@ export const updateWarmupProtocol = permissionMutation("accounts.manage")({
       updatedAt: Date.now(),
     };
 
-    let keywords = current.keywords;
-    if (args.keywords !== undefined) {
-      // Trim + dedupe intra-compte (insensible à la casse, garde la 1re forme).
-      // Pas d'unicité inter-comptes : un mot-clé peut servir sur plusieurs comptes.
-      const seen = new Set<string>();
-      const cleaned: string[] = [];
-      for (const raw of args.keywords) {
-        const k = raw.trim();
-        if (k.length === 0) continue;
-        const low = k.toLowerCase();
-        if (seen.has(low)) continue;
-        seen.add(low);
-        cleaned.push(k);
-      }
-      keywords = cleaned;
-    }
+    // Trim + dedupe intra-compte (insensible à la casse, garde la 1re forme).
+    // Pas d'unicité inter-comptes : un mot-clé peut servir sur plusieurs comptes.
+    // Une liste VIDE remet le compte sur la liste du projet.
+    const keywords =
+      args.keywords !== undefined ? cleanWarmupKeywords(args.keywords) : current.keywords;
 
     const targetDays = args.targetDays ?? current.targetDays;
     if (!Number.isInteger(targetDays) || targetDays < 1 || targetDays > 60) {
@@ -1284,6 +1275,18 @@ export const updateWarmupProtocol = permissionMutation("accounts.manage")({
       },
     });
   },
+});
+
+/**
+ * Liste de mots-clés de warmup DU PROJET, pour la fiche compte : elle montre
+ * ce que voit le créateur quand le compte n'a pas ses propres mots-clés. Lecture
+ * seule ici ; la liste s'écrit dans le réglage du projet
+ * (projects.setWarmupKeywords, droit project.settings).
+ */
+export const warmupKeywordsDuProjet = permissionQuery("accounts.manage")({
+  args: {},
+  handler: async (ctx): Promise<string[]> =>
+    (await ctx.db.get(ctx.projectId))?.warmupKeywords ?? [],
 });
 
 // ─── Bio à mettre (par compte) ───────────────────────────────────────────────
@@ -1410,6 +1413,8 @@ async function comptesForCreator(
   // publiable tant que l'admin ne l'a pas repassé actif. Résolu SERVEUR, comme
   // targetDays / dueToday juste en dessous.
   const strict = await isStrictAccountValidationFor(ctx, projectId);
+  // Liste de mots-clés du projet : lue ici, jamais recopiée sur les comptes.
+  const motsClesProjet = (await ctx.db.get(projectId))?.warmupKeywords;
   return comptes
     .sort((a, b) => a.handle.localeCompare(b.handle, "fr", { sensitivity: "base" }))
     .map((c) => {
@@ -1439,6 +1444,12 @@ async function comptesForCreator(
         doneToday: checkedToday(c.warmupProtocol?.dailyChecks ?? [], now, tz),
         // Fuseau retenu pour ces calculs (null = à définir).
         creatorTimezone: tz,
+        // Mots-clés à rechercher, RÉSOLUS serveur : ceux du compte s'il en a,
+        // sinon la liste du projet — le portail n'a pas à connaître la règle.
+        warmupKeywords: effectiveWarmupKeywords(
+          c.warmupProtocol?.keywords,
+          motsClesProjet,
+        ).keywords,
       };
     });
 }

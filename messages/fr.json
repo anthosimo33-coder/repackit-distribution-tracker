@@ -626,6 +626,10 @@
       "doneToday": "Fait aujourd'hui ✓",
       "keywords": "Mots-clés à rechercher",
       "keywordsWait": "En attente des mots-clés définis par l'admin.",
+      "keywordsHelp": "Touche un mot-clé pour le copier, puis colle-le dans la recherche {platform}.",
+      "copyKeyword": "Copier « {k} »",
+      "copied": "« {k} » copié",
+      "copyFailed": "Impossible de copier ce mot-clé.",
       "instructions": "Instructions",
       "dayOf": "Jour {day} / {target}"
     },

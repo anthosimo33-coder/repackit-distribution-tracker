@@ -1,12 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { useProjectMutation } from "@/components/project/use-project-convex";
+import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
+import { usePermissions } from "@/components/project/use-permissions";
+import { WarmupKeywordsEditor } from "@/components/warmup/WarmupKeywordsEditor";
+import { WarmupSettingsButton } from "@/components/warmup/WarmupSettingsButton";
 import { api } from "@/convex/_generated/api";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckIcon, FlameIcon, Loader2Icon, XIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ClockIcon,
+  FlameIcon,
+  Loader2Icon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+  Undo2Icon,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { Compte } from "@/components/comptes/CompteDialog";
 import {
@@ -18,10 +30,18 @@ import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 
 /**
- * P5 — section admin « Protocole de warmup » d'une fiche compte : keywords
- * (tags, UNIQUES par compte côté serveur), instructions (markdown), targetDays
+ * P5 — section admin « Protocole de warmup » d'une fiche compte : keywords,
+ * instructions (markdown), targetDays
  * (surcharge la durée plateforme) + compliance (checks récents, jours manqués,
  * dernière activité) + « Passer en actif ».
+ *
+ * Mots-clés, trois états (décision du 2026-12-10) :
+ *  - le compte n'a pas les siens et le projet a une liste → la liste du projet,
+ *    en lecture : c'est ce que le créateur voit déjà ;
+ *  - le compte a les siens → ils remplacent la liste du projet pour lui seul ;
+ *    « Revenir à la liste du projet » les vide ;
+ *  - ni l'un ni l'autre → le créateur attend : on le dit, et on mène à la liste
+ *    du projet (droit project.settings) ou aux mots-clés de ce compte.
  */
 export function WarmupProtocolSection({ compte }: { compte: Compte }) {
   const showError = useConvexError();
@@ -31,7 +51,12 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
 
   const protocol = compte.warmupProtocol;
   const [keywords, setKeywords] = useState<string[]>(protocol?.keywords ?? []);
-  const [keywordInput, setKeywordInput] = useState("");
+  // « Personnaliser pour ce compte » cliqué : le bloc passe en édition même si
+  // la liste du compte est encore vide.
+  const [personnalise, setPersonnalise] = useState(false);
+  const motsClesProjet = useProjectQuery(api.comptes.warmupKeywordsDuProjet, {});
+  const tk = useTranslations("admin.accounts.WarmupKeywords");
+  const droits = usePermissions();
   const [instructions, setInstructions] = useState(
     protocol?.instructions ?? "",
   );
@@ -63,20 +88,9 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
       : 0;
   const last = lastCheck(dailyChecks);
 
-  function addKeyword() {
-    const k = keywordInput.trim();
-    if (!k) return;
-    if (keywords.some((x) => x.toLowerCase() === k.toLowerCase())) {
-      setKeywordInput("");
-      return;
-    }
-    setKeywords([...keywords, k]);
-    setKeywordInput("");
-  }
-
-  function removeKeyword(k: string) {
-    setKeywords(keywords.filter((x) => x !== k));
-  }
+  const projet = motsClesProjet ?? [];
+  const etat: "compte" | "projet" | "vide" =
+    keywords.length > 0 || personnalise ? "compte" : projet.length > 0 ? "projet" : "vide";
 
   async function handleSave() {
     const td = Number(targetDays);
@@ -155,44 +169,80 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
       </div>
 
       <div className="jv-createurs-form">
-        {/* Mots-clés */}
+        {/* Mots-clés : liste du projet, liste du compte, ou rien encore. */}
         <div className="jv-createurs-f jv-createurs-full">
-          <Label>{tr("motsCles")}</Label>
-          <div className="flex flex-wrap gap-1.5">
-            {keywords.length === 0 && (
-              <span className="text-[14px] text-[var(--jv-tx3)]">{tr("aucunMotCle")}</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Label>{tr("motsCles")}</Label>
+            {etat === "projet" && (
+              <span className="tg jv-createurs-tn">{tk("listeDuProjet", { count: projet.length })}</span>
             )}
-            {keywords.map((k) => (
-              <span key={k} className="tg jv-createurs-tn gap-1.5">
-                {k}
-                <button
-                  type="button"
-                  onClick={() => removeKeyword(k)}
-                  aria-label={tr("retirer", { k: k })}
-                  className="text-[var(--jv-tx3)] hover:text-[var(--jv-tx)]"
-                >
-                  <XIcon className="size-3" />
-                </button>
-              </span>
-            ))}
+            {etat === "compte" && (
+              <span className="tg v">{tk("propresACeCompte", { count: keywords.length })}</span>
+            )}
+            {etat === "projet" && (
+              <button
+                type="button"
+                className="ol ml-auto"
+                onClick={() => {
+                  setKeywords([...projet]);
+                  setPersonnalise(true);
+                }}
+              >
+                <PencilIcon aria-hidden />
+                {tk("personnaliser")}
+              </button>
+            )}
+            {etat === "compte" && projet.length > 0 && (
+              <button
+                type="button"
+                className="ol ml-auto"
+                onClick={() => {
+                  setKeywords([]);
+                  setPersonnalise(false);
+                }}
+              >
+                <Undo2Icon aria-hidden />
+                {tk("revenirALaListe")}
+              </button>
+            )}
           </div>
-          <div className="flex gap-2">
-            <Input
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addKeyword();
-                }
-              }}
-              placeholder={tr("ajouterUnMotClePuis")}
-              aria-label={tr("ajouterUnMotCle")}
-            />
-            <button type="button" className="ol shrink-0" onClick={addKeyword}>
-              {tr("ajouter")}
-            </button>
-          </div>
+
+          {motsClesProjet === undefined && keywords.length === 0 ? (
+            <Skeleton className="h-9 w-full" />
+          ) : etat === "projet" ? (
+            <>
+              <WarmupKeywordsEditor keywords={projet} />
+              <p className="jv-createurs-help">{tk("aideListeProjet")}</p>
+            </>
+          ) : etat === "compte" ? (
+            <>
+              <WarmupKeywordsEditor keywords={keywords} onChange={setKeywords} />
+              <p className="jv-createurs-help">{tk("aideListeCompte")}</p>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--jv-warn-bg)] px-4 py-3 text-[14px] text-[var(--jv-warn)]">
+                <ClockIcon className="size-4 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <strong className="font-semibold">{tk("createurAttend")}</strong>{" "}
+                  {droits.has("project.settings") ? tk("ecrisLaListe") : tk("ajouteLesPourCeCompte")}
+                </span>
+                <WarmupSettingsButton
+                  trigger={
+                    <button type="button" className="ol shrink-0">
+                      <SlidersHorizontalIcon aria-hidden />
+                      {tk("ecrireLaListe")}
+                    </button>
+                  }
+                />
+              </div>
+              <WarmupKeywordsEditor
+                keywords={keywords}
+                onChange={setKeywords}
+                placeholder={tk("ajouterPourCeCompte")}
+              />
+            </>
+          )}
         </div>
 
         {/* Instructions */}

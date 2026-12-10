@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,7 @@ export function WarmupSettingsCard() {
   const save = useProjectMutation(api.projects.setWarmupSettings);
   const [draft, setDraft] = useState<Record<PlatformKey, string> | null>(null);
   const [saving, setSaving] = useState(false);
+  const titreId = useId();
 
   if (settings === undefined) return <Skeleton className="h-48 w-full" />;
 
@@ -90,13 +91,16 @@ export function WarmupSettingsCard() {
   }
 
   return (
-    <div className="space-y-4 rounded-[20px] bg-[var(--jv-sub)] p-5 ring-1 ring-inset ring-[var(--jv-sub-bd)]">
+    <section
+      aria-labelledby={titreId}
+      className="space-y-4 rounded-[20px] bg-[var(--jv-sub)] p-5 ring-1 ring-inset ring-[var(--jv-sub-bd)]"
+    >
       <div className="flex items-start gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--jv-ctl)] text-[var(--jv-tx2)]">
           <TimerIcon className="size-4" />
         </span>
         <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-[var(--jv-tx)]">
+          <h2 id={titreId} className="text-sm font-semibold text-[var(--jv-tx)]">
             {tr("dureeDeWarmupParPlateforme")}
           </h2>
           <p className="text-xs text-[var(--jv-tx2)]">
@@ -142,6 +146,6 @@ export function WarmupSettingsCard() {
           {tr("enregistrer")}
         </Button>
       </div>
-    </div>
+    </section>
   );
 }

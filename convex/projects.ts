@@ -15,8 +15,9 @@ import {
   type PermissionId,
 } from "./permissions";
 import { normalizeRef } from "./conversionAttribution";
-import { isAccountAvailable, warmupTargetDaysOf } from "./warmup";
+import { cleanWarmupKeywords, isAccountAvailable, warmupTargetDaysOf } from "./warmup";
 import type { PlateformeKey } from "./platforms";
+import { effectiveStatus } from "./compteStatut";
 import {
   accountValidationModeOf,
   isStrictAccountValidation,
@@ -1106,6 +1107,50 @@ export const getWarmupSettings = permissionQuery("project.settings")({
       },
       effective: warmupTargetDaysOf(project ?? {}),
     };
+  },
+});
+
+/**
+ * MOTS-CLÉS DE WARMUP DU PROJET — lecture et écriture par l'admin (décision du
+ * 2026-12-10). Une liste pour toutes les plateformes, que le créateur voit dès
+ * qu'il déclare son compte. Les comptes qui ont leurs PROPRES mots-clés les
+ * gardent : ils sont listés ici pour que l'écran dise lesquels ne suivront pas
+ * la liste. Archivés exclus : ils ne chaufferont plus.
+ */
+export const getWarmupKeywords = permissionQuery("project.settings")({
+  args: {},
+  handler: async (
+    ctx,
+  ): Promise<{
+    keywords: string[];
+    comptesPropres: Pick<Doc<"comptes">, "_id" | "handle" | "plateforme">[];
+  }> => {
+    const project = await ctx.db.get(ctx.projectId);
+    const comptes = await ctx.db
+      .query("comptes")
+      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+      .collect();
+    return {
+      keywords: project?.warmupKeywords ?? [],
+      comptesPropres: comptes
+        .filter(
+          (c) => effectiveStatus(c) !== "archived" && (c.warmupProtocol?.keywords.length ?? 0) > 0,
+        )
+        .sort((a, b) => a.handle.localeCompare(b.handle, "fr", { sensitivity: "base" }))
+        .map((c) => ({ _id: c._id, handle: c.handle, plateforme: c.plateforme })),
+    };
+  },
+});
+
+export const setWarmupKeywords = permissionMutation("project.settings")({
+  args: { keywords: v.array(v.string()) },
+  handler: async (ctx, { keywords }): Promise<{ updated: true }> => {
+    const clean = cleanWarmupKeywords(keywords);
+    // Liste vide ⇒ champ retiré : « pas de liste », comme avant la décision.
+    await ctx.db.patch(ctx.projectId, {
+      warmupKeywords: clean.length > 0 ? clean : undefined,
+    });
+    return { updated: true };
   },
 });
 

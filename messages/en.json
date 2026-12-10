@@ -626,6 +626,10 @@
       "doneToday": "Done today ✓",
       "keywords": "Keywords to search for",
       "keywordsWait": "Waiting for the keywords the admin sets.",
+      "keywordsHelp": "Tap a keyword to copy it, then paste it into the {platform} search.",
+      "copyKeyword": "Copy “{k}”",
+      "copied": "“{k}” copied",
+      "copyFailed": "Couldn't copy this keyword.",
       "instructions": "Brief",
       "dayOf": "Day {day} / {target}"
     },

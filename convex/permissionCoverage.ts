@@ -12,7 +12,7 @@
 export type BlocCoverage = { queries: number; mutations: number };
 
 export const PERMISSION_COVERAGE: Record<string, BlocCoverage> = {
-  "accounts.manage": { queries: 9, mutations: 14 },
+  "accounts.manage": { queries: 10, mutations: 14 },
   "assignments.manage": { queries: 16, mutations: 19 },
   "business.read": { queries: 24, mutations: 22 },
   "challenges.money": { queries: 1, mutations: 3 },
@@ -30,7 +30,7 @@ export const PERMISSION_COVERAGE: Record<string, BlocCoverage> = {
   "notifications.manage": { queries: 1, mutations: 1 },
   "payments.manage": { queries: 8, mutations: 11 },
   "pricing.manage": { queries: 9, mutations: 11 },
-  "project.settings": { queries: 5, mutations: 6 },
+  "project.settings": { queries: 6, mutations: 7 },
   "review.manage": { queries: 7, mutations: 7 },
   "scripts.manage": { queries: 18, mutations: 34 },
   "tracker.manage": { queries: 5, mutations: 10 },
