@@ -325,6 +325,8 @@
     "components/ui/tabs.tsx",
     "components/ui/textarea.tsx",
     "components/warmup/AccountValidationSettingsCard.tsx",
+    "components/warmup/WarmupKeywordsCard.tsx",
+    "components/warmup/WarmupKeywordsEditor.tsx",
     "components/warmup/WarmupSettingsButton.tsx",
     "components/warmup/WarmupSettingsCard.tsx",
     "components/whop/WhopRevenueCard.tsx",

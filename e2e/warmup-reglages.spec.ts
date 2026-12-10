@@ -44,14 +44,17 @@ test.describe("Réglages — durée de warmup du projet", () => {
     // Régler TikTok et Instagram à 4, laisser YouTube vide (hors périmètre).
     // 4 et pas 3 : 3 est le repli de l'app sur ces deux plateformes depuis le
     // 2026-12-04, un réglage ignoré passerait inaperçu.
-    await panel.getByLabel("TikTok").fill("4");
-    await panel.getByLabel("Instagram").fill("4");
-    await panel.getByLabel("YouTube").fill("");
+    // Le panneau a plusieurs sections enregistrables (mots-clés, durées) : on
+    // vise celle des durées par son titre.
+    const durees = panel.getByRole("region", { name: /durée de warmup, par plateforme/i });
+    await durees.getByLabel("TikTok").fill("4");
+    await durees.getByLabel("Instagram").fill("4");
+    await durees.getByLabel("YouTube").fill("");
     // Facebook réglé, Snapchat laissé vide : les deux nouvelles plateformes
     // suivent la même règle que les trois premières.
-    await panel.getByLabel("Facebook").fill("5");
-    await panel.getByLabel("Snapchat").fill("");
-    await panel.getByRole("button", { name: /enregistrer/i }).click();
+    await durees.getByLabel("Facebook").fill("5");
+    await durees.getByLabel("Snapchat").fill("");
+    await durees.getByRole("button", { name: /enregistrer/i }).click();
     await expect(page.getByText(/durées de warmup enregistrées/i)).toBeVisible({
       timeout: 10_000,
     });

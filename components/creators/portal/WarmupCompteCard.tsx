@@ -7,10 +7,9 @@ import type { FunctionReturnType } from "convex/server";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { PlatformBadge } from "@/components/VerdictBadge";
 import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
-import { CheckCircle2Icon, Loader2Icon } from "lucide-react";
+import { CheckCircle2Icon, CheckIcon, CopyIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useConvexError } from "@/lib/use-convex-error";
 import { cn } from "@/lib/utils";
@@ -49,6 +48,8 @@ export function WarmupCompteCard({
   const t = useTranslations("portal");
   const markCheck = useMutation(api.comptes.markWarmupCheck);
   const [submitting, setSubmitting] = useState(false);
+  // Dernier mot-clé copié : sa pastille passe au vert deux secondes.
+  const [copie, setCopie] = useState<string | null>(null);
 
   const status = getEffectiveStatus(compte);
   const badge = getStatusBadge(compte);
@@ -77,6 +78,25 @@ export function WarmupCompteCard({
   // Bio à mettre (indépendante du warmup) : présente ssi l'admin l'a définie.
   const hasBio = !!compte.bioToApply;
   const bioPending = hasBio && compte.bioStatus === "to_apply";
+
+  // Mots-clés RÉSOLUS par le serveur : ceux du compte s'il en a, sinon la
+  // liste du projet — visibles dès la déclaration du compte.
+  const keywords = compte.warmupKeywords;
+
+  // Un toucher copie le mot-clé : le créateur le colle dans la recherche de
+  // l'app au lieu de le retaper (et de le mal orthographier).
+  async function copier(k: string) {
+    try {
+      await navigator.clipboard.writeText(k);
+    } catch {
+      toast.error(tw("copyFailed"));
+      return;
+    }
+    haptic("tap");
+    setCopie(k);
+    toast.success(tw("copied", { k }));
+    window.setTimeout(() => setCopie((c) => (c === k ? null : c)), 2000);
+  }
 
   async function handleCheck() {
     setSubmitting(true);
@@ -179,14 +199,35 @@ export function WarmupCompteCard({
 
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{tw("keywords")}</p>
-            {protocol && protocol.keywords.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {protocol.keywords.map((k) => (
-                  <Badge key={k} variant="secondary" className="font-normal">
-                    {k}
-                  </Badge>
-                ))}
-              </div>
+            {keywords.length > 0 ? (
+              <>
+                <p className="text-[13px] leading-snug text-slate-500">
+                  {tw("keywordsHelp", { platform: compte.plateforme })}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  {keywords.map((k) => {
+                    const ok = copie === k;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => copier(k)}
+                        aria-label={tw("copyKeyword", { k })}
+                        className={cn(
+                          "inline-flex h-10 items-center gap-1.5 rounded-full border text-sm font-medium transition-colors",
+                          ok
+                            ? "border-emerald-300 bg-emerald-50 pr-3.5 pl-3 text-emerald-700"
+                            : "border-slate-200 bg-slate-50 pr-3 pl-3.5 text-slate-900 hover:bg-slate-100",
+                        )}
+                      >
+                        {ok && <CheckIcon className="size-3.5 text-emerald-600" aria-hidden />}
+                        {k}
+                        {!ok && <CopyIcon className="size-3.5 text-slate-400" aria-hidden />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             ) : (
               <p className="text-sm text-slate-400">{tw("keywordsWait")}</p>
             )}

@@ -218,6 +218,12 @@ export default defineSchema({
         snapchat: v.optional(v.number()),
       }),
     ),
+    // Mots-clés de warmup DU PROJET, une liste pour toutes les plateformes
+    // (décision du 2026-12-10). Le créateur les voit dès la déclaration de son
+    // compte ; un compte qui a ses propres mots-clés
+    // (comptes.warmupProtocol.keywords non vide) garde les siens. Lue à
+    // l'affichage, jamais recopiée sur les comptes. Absent = pas de liste.
+    warmupKeywords: v.optional(v.array(v.string())),
     fileDropEnabled: v.optional(v.boolean()),
     // Dossier Drive RACINE du projet : les dossiers de ses créatrices y sont
     // créés. ABSENT ⇒ Snytch retombe sur l'env SNYTCH_DRIVE_ROOT_FOLDER_ID
@@ -1257,8 +1263,9 @@ export default defineSchema({
     // @ écrit devant.
     tiktokOwnerIds: v.optional(v.array(v.string())),
     // Protocole de warmup défini par l'admin + checks quotidiens du créateur.
-    // Complète status/warmupStartedAt (décompte) : keywords UNIQUES par compte
-    // (imposé serveur), instructions markdown, targetDays (surcharge la durée
+    // Complète status/warmupStartedAt (décompte) : keywords PROPRES au compte,
+    // dédoublonnés (imposé serveur) — vides, le compte suit la liste du projet
+    // (projects.warmupKeywords) —, instructions markdown, targetDays (surcharge la durée
     // plateforme par défaut, cf lib/warmup), dailyChecks = dates "YYYY-MM-DD"
     // (1 max/jour, imposé serveur). Optional → aucune migration.
     warmupProtocol: v.optional(

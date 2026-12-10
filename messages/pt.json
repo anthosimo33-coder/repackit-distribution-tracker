@@ -626,6 +626,10 @@
       "doneToday": "Feito hoje ✓",
       "keywords": "Palavras-chave para pesquisar",
       "keywordsWait": "Aguardando as palavras-chave definidas pelo admin.",
+      "keywordsHelp": "Toque em uma palavra-chave para copiar e cole na busca do {platform}.",
+      "copyKeyword": "Copiar “{k}”",
+      "copied": "“{k}” copiada",
+      "copyFailed": "Não foi possível copiar esta palavra-chave.",
       "instructions": "Orientações",
       "dayOf": "Dia {day} / {target}"
     },

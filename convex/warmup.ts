@@ -189,3 +189,41 @@ export function isAccountAvailable(
     return opts?.strict ? false : isWarmupComplete(c, days);
   return false;
 }
+
+// ─── Mots-clés de warmup : liste du projet, liste propre au compte ────────────
+//
+// Décision du 2026-12-10 : chaque projet a UNE liste de mots-clés (toutes
+// plateformes), que le créateur voit dès qu'il déclare son compte — il n'attend
+// plus que l'équipe passe compte par compte. Un compte qui a SES mots-clés les
+// garde : ils REMPLACENT la liste du projet pour lui seul, ils ne s'y ajoutent
+// pas. Rien n'est recopié sur les comptes : la liste du projet est lue à
+// l'affichage, donc la modifier vaut aussitôt pour tous ceux qui n'ont pas la
+// leur, et aucune migration n'est nécessaire.
+
+/** Nettoyage commun aux deux listes : espaces retirés, vides écartés, doublons
+ *  supprimés sans tenir compte de la casse (la 1re forme écrite est gardée). */
+export function cleanWarmupKeywords(raw: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const r of raw) {
+    const k = r.trim();
+    if (k.length === 0) continue;
+    const low = k.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    out.push(k);
+  }
+  return out;
+}
+
+export type WarmupKeywordsSource = "compte" | "projet" | "aucune";
+
+/** Les mots-clés qu'un compte en chauffe doit rechercher, et d'où ils viennent. */
+export function effectiveWarmupKeywords(
+  compte: readonly string[] | undefined,
+  projet: readonly string[] | undefined,
+): { keywords: string[]; source: WarmupKeywordsSource } {
+  if (compte && compte.length > 0) return { keywords: [...compte], source: "compte" };
+  if (projet && projet.length > 0) return { keywords: [...projet], source: "projet" };
+  return { keywords: [], source: "aucune" };
+}
