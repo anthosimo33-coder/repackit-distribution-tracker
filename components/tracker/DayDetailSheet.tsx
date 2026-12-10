@@ -10,7 +10,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import { useActionLue } from "./useActionLue";
 import { formatNumber } from "@/lib/format";
 import { isoCountryLabel } from "@/lib/country-name";
 import type { TrackerQueryArgs } from "./TrackerDataView";
@@ -46,10 +46,13 @@ export function DayDetailSheet({
 }) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.dashboard.DayDetailSheet");
-  const detail = useProjectQuery(
-    api.trackerData.trackerViewsDayDetail,
+  // Même lecture paginée que la courbe (cf convex/trackerCourbe.ts).
+  const lecture = useActionLue(
+    api.trackerCourbe.lireDetailJour,
     day === null ? "skip" : { filters: queryArgs, day },
+    tr("lectureImpossible"),
   );
+  const detail = lecture.data;
 
   return (
     <Sheet open={day !== null} onOpenChange={(o) => !o && onClose()}>

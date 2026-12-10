@@ -64,7 +64,7 @@ import { plateformeValidator, type Plateforme } from "./platforms";
 // client passe début-de-jour "Du" et fin-de-jour "Au"). Les listes de dimension
 // sont optionnelles ; vide/absente = "Tous". Le format est désormais le format
 // NOMMÉ (formatIds → formats), plus le mediaType.
-const filterArgs = {
+export const filterArgs = {
   dateFrom: v.optional(v.number()),
   dateTo: v.optional(v.number()),
   creatorIds: v.optional(v.array(v.id("creators"))),
@@ -531,92 +531,185 @@ async function buildMarketLabelMap(
   return out;
 }
 
+/**
+ * CE QUE LA COURBE ET LE DÉTAIL D'UN JOUR LISENT DES PUBLICATIONS : les posts
+ * retenus par les filtres, leur marché, et la borne basse du scan des relevés.
+ *
+ * Séparé des relevés pour qu'une ACTION puisse lire ceux-ci par pages
+ * (`convex/trackerCourbe.ts`) : en une seule query, l'historique de Snytch
+ * (44 565 relevés au 10/12/2026) dépasse ce qu'une query Convex peut lire, et
+ * la courbe du Tracker tombait en erreur. Les queries ci-dessous et l'action
+ * partagent ce contexte et l'assemblage : même calcul, au chiffre près.
+ */
+export type PostCourbe = {
+  publicationId: string;
+  datePubli: number;
+  /** Clé de marché : le marché composé, sinon le code pays, sinon "". */
+  marcheCle: string;
+  /** Son libellé : nom du marché composé, sinon code pays, sinon "". */
+  marcheLibelle: string;
+  titre: Doc<"publications">["titre"] | null;
+  compte: Doc<"publications">["compte"] | null;
+  plateforme: Doc<"publications">["plateforme"] | null;
+  isWarmup: boolean;
+  creatorName: string | null;
+};
+export type ContexteCourbe = { posts: PostCourbe[]; lower: number };
+
+export async function lireContexteCourbe(
+  ctx: QueryCtx & { projectId: Id<"projects"> },
+  filters: FilterArgs,
+): Promise<ContexteCourbe | null> {
+  const refs = await buildPublicationAssignmentMap(ctx);
+  const pubs = await ctx.db
+    .query("publications")
+    .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+    .collect();
+  const gardees: Doc<"publications">[] = [];
+  let minDatePubli = Number.POSITIVE_INFINITY;
+  for (const p of pubs) {
+    if (!publishedAndMatches(p, filters, (id) => refs.get(id))) continue;
+    gardees.push(p);
+    if (p.datePubli < minDatePubli) minDatePubli = p.datePubli;
+  }
+  if (gardees.length === 0) return null;
+  const marcheDe = await buildPublicationMarketMap(ctx, pubs);
+  const composeDe = await buildMarketLabelMap(ctx);
+  return {
+    // Borne basse du scan = « Du » si posé, sinon la 1re publication retenue
+    // (jamais 0 → jamais tout l'historique du projet sans raison). Chaque post
+    // retenu est publié APRÈS elle : sa vie entière est lue, son DÉPART peut
+    // donc être posé (cf convex/viewsDaily `ajouterDepartsDePublication`).
+    lower: filters.dateFrom ?? minDatePubli,
+    posts: gardees.map((p) => {
+      const id = p._id as string;
+      const pays = marcheDe.get(id) ?? "";
+      const compose = pays === "" ? undefined : composeDe.get(pays);
+      return {
+        publicationId: id,
+        datePubli: p.datePubli,
+        marcheCle: compose?.key ?? pays,
+        marcheLibelle: compose?.label ?? pays,
+        titre: p.titre ?? null,
+        compte: p.compte ?? null,
+        plateforme: p.plateforme ?? null,
+        isWarmup: p.isWarmup === true,
+        creatorName: refs.get(id)?.creatorName ?? null,
+      };
+    }),
+  };
+}
+
+/** Borne haute (exclue) des relevés : « Au » inclus s'il est posé, sinon le présent. */
+export function borneHauteReleves(dateTo: number | undefined): number {
+  return dateTo !== undefined ? dateTo + 1 : Number.MAX_SAFE_INTEGER;
+}
+
+/** Les relevés de la fenêtre en UNE lecture — pour les petits projets et les e2e. */
+async function relevesCourbe(
+  ctx: QueryCtx & { projectId: Id<"projects"> },
+  c: ContexteCourbe,
+  dateTo: number | undefined,
+): Promise<SnapshotPoint[]> {
+  const snaps = await ctx.db
+    .query("metricSnapshots")
+    .withIndex("by_project_capturedAt", (ix) =>
+      ix
+        .eq("projectId", ctx.projectId)
+        .gte("capturedAt", c.lower)
+        .lt("capturedAt", borneHauteReleves(dateTo)),
+    )
+    .collect();
+  return snaps.map((s) => ({
+    publicationId: s.publicationId as string,
+    capturedAt: s.capturedAt,
+    vues: s.vues,
+  }));
+}
+
+/** Les points de la courbe : les relevés des posts retenus, plus leurs départs. */
+function pointsCourbe(c: ContexteCourbe, releves: readonly SnapshotPoint[]) {
+  const retenus = new Map(c.posts.map((p) => [p.publicationId, p]));
+  const points = ajouterDepartsDePublication(
+    releves.filter((s) => retenus.has(s.publicationId)),
+    c.posts.map((p) => ({ publicationId: p.publicationId, publishedAt: p.datePubli })),
+    c.lower,
+  );
+  return { retenus, points };
+}
+
+export const COURBE_VIDE = { daily: [], byMarket: [], marketLabels: [] };
+export const DETAIL_JOUR_VIDE = { total: 0, rows: [] };
+
+/** La série des vues gagnées par jour, totale et ventilée par marché. */
+export function assemblerCourbe(c: ContexteCourbe, releves: readonly SnapshotPoint[]) {
+  const { retenus, points } = pointsCourbe(c, releves);
+  // ── VENTILATION PAR MARCHÉ ────────────────────────────────────────────
+  // Le pays visé du compte, puis le marché composé s'il en fait partie. Les
+  // deux séries sortent de la MÊME répartition : le total d'un jour et la
+  // somme de ses tranches ne peuvent pas diverger (cf convex/viewsDaily).
+  const libelles = new Map<string, string>();
+  const groupeDe = (publicationId: string): string => {
+    const p = retenus.get(publicationId);
+    const key = p?.marcheCle ?? "";
+    // Le groupe VIDE n'a pas de libellé à porter : l'absence de marché n'est
+    // pas un marché qui s'appellerait « ». C'est l'écran qui la nomme, et il
+    // la nomme une seule fois (« Sans marché »).
+    if (key !== "" && !libelles.has(key)) libelles.set(key, p?.marcheLibelle ?? key);
+    return key;
+  };
+  const parMarche = computeDailyViewDeltasBy(points, groupeDe);
+  return {
+    /** La série totale — inchangée, même forme qu'avant. */
+    daily: computeDailyViewDeltas(points),
+    /** La même, ventilée. Chaque jour : somme des tranches = total du jour. */
+    byMarket: parMarche,
+    /** Clé de groupe → libellé lisible (nom du marché composé, ou code pays). */
+    marketLabels: [...libelles.entries()].map(([key, label]) => ({ key, label })),
+  };
+}
+
+/** Ce qui a fait les vues d'un jour : MÊMES points que la courbe, donc même total. */
+export function assemblerDetailJour(
+  c: ContexteCourbe,
+  releves: readonly SnapshotPoint[],
+  day: string,
+  limit: number | undefined,
+) {
+  const { retenus, points } = pointsCourbe(c, releves);
+  const detail = computeDayContributions(points, day);
+  const limite = Math.max(1, Math.min(limit ?? 20, 100));
+  return {
+    /** Le total du jour — le MÊME chiffre que le point de la courbe. */
+    total: detail.total,
+    rows: detail.parts.slice(0, limite).map((x) => {
+      const p = retenus.get(x.publicationId);
+      return {
+        publicationId: x.publicationId as Id<"publications">,
+        value: x.value,
+        titre: p?.titre ?? null,
+        compte: p?.compte ?? null,
+        plateforme: p?.plateforme ?? null,
+        datePubli: p?.datePubli ?? null,
+        isWarmup: p?.isWarmup === true,
+        creatorName: p?.creatorName ?? null,
+        market: p !== undefined && p.marcheLibelle !== "" ? p.marcheLibelle : null,
+      };
+    }),
+  };
+}
+
+/**
+ * La courbe en UNE query. L'écran passe par l'action paginée
+ * (`trackerCourbe.lireCourbe`) ; celle-ci reste pour les e2e et les petits
+ * projets, avec le même contexte et le même assemblage.
+ */
 export const trackerViewsDaily = permissionQuery("content.analytics")({
   args: filterArgs,
   handler: async (ctx, args) => {
-    const refs = await buildPublicationAssignmentMap(ctx);
-
-    // 1) Déterminer l'ensemble des publications filtrées + la 1re date de publi
-    //    (borne basse de la fenêtre quand "Du" n'est pas posé). Lecture latest
-    //    uniquement (champs publication), pas de snapshot ici.
-    const pubs = await ctx.db
-      .query("publications")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect();
-
-    const filteredIds = new Set<string>();
-    const departs: PublicationDepart[] = [];
-    let minDatePubli = Number.POSITIVE_INFINITY;
-    for (const p of pubs) {
-      if (!publishedAndMatches(p, args, (id) => refs.get(id))) continue;
-      filteredIds.add(p._id as string);
-      departs.push({ publicationId: p._id as string, publishedAt: p.datePubli });
-      if (p.datePubli < minDatePubli) minDatePubli = p.datePubli;
-    }
-    if (filteredIds.size === 0)
-      return { daily: [], byMarket: [], marketLabels: [] };
-
-    // 2) Range-scan BORNÉ sur by_project_capturedAt. Borne basse = "Du" si posé,
-    //    sinon la 1re date de publication des posts filtrés (jamais 0 → jamais un
-    //    scan de tout l'historique du projet sans raison). Borne haute = "Au" si
-    //    posé, sinon le présent (fin naturelle de l'index). Un seul scan indexé,
-    //    puis filtrage en mémoire sur l'ensemble filtré (idiome aggregateTimeseries).
-    const lower = args.dateFrom ?? minDatePubli;
-    const snapsQuery = ctx.db
-      .query("metricSnapshots")
-      .withIndex("by_project_capturedAt", (ix) => {
-        const lo = ix.eq("projectId", ctx.projectId).gte("capturedAt", lower);
-        return args.dateTo !== undefined
-          ? lo.lte("capturedAt", args.dateTo)
-          : lo;
-      });
-    const snaps = await snapsQuery.collect();
-
-    // Chaque post retenu est publié APRÈS la borne du scan (`lower` = « Du », ou
-    // la plus ancienne publication) : sa vie entière est lue, son DÉPART peut
-    // donc être posé — les vues d'avant son premier relevé tombent enfin dans un
-    // jour (cf convex/viewsDaily `ajouterDepartsDePublication`).
-    const points = ajouterDepartsDePublication(
-      snaps
-        .filter((s) => filteredIds.has(s.publicationId as string))
-        .map((s) => ({
-          publicationId: s.publicationId as string,
-          capturedAt: s.capturedAt,
-          vues: s.vues,
-        })),
-      departs,
-      lower,
-    );
-
-    // ── VENTILATION PAR MARCHÉ ────────────────────────────────────────────
-    // Le pays visé du compte, puis le marché composé s'il en fait partie. Les
-    // deux séries sortent de la MÊME répartition : le total d'un jour et la
-    // somme de ses tranches ne peuvent pas diverger (cf convex/viewsDaily).
-    const marcheDe = await buildPublicationMarketMap(ctx, pubs);
-    const composeDe = await buildMarketLabelMap(ctx);
-    const libelles = new Map<string, string>();
-    const groupeDe = (publicationId: string): string => {
-      const pays = marcheDe.get(publicationId) ?? "";
-      const compose = pays === "" ? undefined : composeDe.get(pays);
-      const key = compose?.key ?? pays;
-      // Le groupe VIDE n'a pas de libellé à porter : l'absence de marché n'est
-      // pas un marché qui s'appellerait « ». C'est l'écran qui la nomme, et il
-      // la nomme une seule fois (« Sans marché »).
-      if (key !== "" && !libelles.has(key)) {
-        libelles.set(key, compose?.label ?? pays);
-      }
-      return key;
-    };
-
-    const parMarche = computeDailyViewDeltasBy(points, groupeDe);
-    return {
-      /** La série totale — inchangée, même forme qu'avant. */
-      daily: computeDailyViewDeltas(points),
-      /** La même, ventilée. Chaque jour : somme des tranches = total du jour. */
-      byMarket: parMarche,
-      /** Clé de groupe → libellé lisible (nom du marché composé, ou code pays). */
-      marketLabels: [...libelles.entries()].map(([key, label]) => ({ key, label })),
-    };
+    const c = await lireContexteCourbe(ctx, args);
+    if (c === null) return COURBE_VIDE;
+    return assemblerCourbe(c, await relevesCourbe(ctx, c, args.dateTo));
   },
 });
 
@@ -647,77 +740,12 @@ export const trackerViewsDayDetail = permissionQuery("content.analytics")({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { filters, day, limit }) => {
-    const refs = await buildPublicationAssignmentMap(ctx);
-    const pubs = await ctx.db
-      .query("publications")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect();
-
-    const gardees = new Map<string, Doc<"publications">>();
-    let minDatePubli = Number.POSITIVE_INFINITY;
-    for (const p of pubs) {
-      if (!publishedAndMatches(p, filters, (id) => refs.get(id))) continue;
-      gardees.set(p._id as string, p);
-      if (p.datePubli < minDatePubli) minDatePubli = p.datePubli;
-    }
-    if (gardees.size === 0) return { total: 0, rows: [] };
-
     // La fenêtre du scan est celle des FILTRES, pas celle du jour demandé : un
     // intervalle qui traverse minuit alimente le jour depuis un relevé de la
     // veille, et le borner au jour ferait disparaître cette part.
-    const lower = filters.dateFrom ?? minDatePubli;
-    const snaps = await ctx.db
-      .query("metricSnapshots")
-      .withIndex("by_project_capturedAt", (ix) => {
-        const lo = ix.eq("projectId", ctx.projectId).gte("capturedAt", lower);
-        return filters.dateTo !== undefined
-          ? lo.lte("capturedAt", filters.dateTo)
-          : lo;
-      })
-      .collect();
-
-    // MÊMES départs que la courbe : sans eux, le détail d'un jour ne sommerait
-    // plus au point cliqué.
-    const points = ajouterDepartsDePublication(
-      snaps
-        .filter((s) => gardees.has(s.publicationId as string))
-        .map((s) => ({
-          publicationId: s.publicationId as string,
-          capturedAt: s.capturedAt,
-          vues: s.vues,
-        })),
-      [...gardees.values()].map((p) => ({
-        publicationId: p._id as string,
-        publishedAt: p.datePubli,
-      })),
-      lower,
-    );
-    const detail = computeDayContributions(points, day);
-    const marcheDe = await buildPublicationMarketMap(ctx, pubs);
-    const composeDe = await buildMarketLabelMap(ctx);
-    const limite = Math.max(1, Math.min(limit ?? 20, 100));
-
-    return {
-      /** Le total du jour — le MÊME chiffre que le point de la courbe. */
-      total: detail.total,
-      rows: detail.parts.slice(0, limite).map((c) => {
-        const p = gardees.get(c.publicationId);
-        const pays = marcheDe.get(c.publicationId) ?? "";
-        const compose = pays === "" ? undefined : composeDe.get(pays);
-        const ref = refs.get(c.publicationId);
-        return {
-          publicationId: c.publicationId as Id<"publications">,
-          value: c.value,
-          titre: p?.titre ?? null,
-          compte: p?.compte ?? null,
-          plateforme: p?.plateforme ?? null,
-          datePubli: p?.datePubli ?? null,
-          isWarmup: p?.isWarmup === true,
-          creatorName: ref?.creatorName ?? null,
-          market: compose?.label ?? (pays === "" ? null : pays),
-        };
-      }),
-    };
+    const c = await lireContexteCourbe(ctx, filters);
+    if (c === null) return DETAIL_JOUR_VIDE;
+    return assemblerDetailJour(c, await relevesCourbe(ctx, c, filters.dateTo), day, limit);
   },
 });
 

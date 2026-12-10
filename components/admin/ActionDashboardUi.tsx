@@ -9,6 +9,7 @@
 
 import { createContext, useContext } from "react";
 import { cn } from "@/lib/utils";
+import { VisageAv } from "@/components/creators/VisageAv";
 
 /** Tracés de la maquette (viewBox 24). */
 export const IC = {
@@ -93,8 +94,8 @@ export function avatarTint(name: string, tints?: ReadonlyMap<string, number> | n
 export function Avatar({ name, className }: { name: string; className?: string }) {
   const tints = useContext(AvatarTints);
   return (
-    <span className={cn("av", avatarTint(name, tints), className)} aria-hidden="true">
+    <VisageAv nom={name} className={cn("av", avatarTint(name, tints), className)}>
       {initials(name)}
-    </span>
+    </VisageAv>
   );
 }

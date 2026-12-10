@@ -243,6 +243,37 @@ export const listCreatorActivity = permissionQuery("creators.read")({
 });
 
 /**
+ * LES VISAGES DU PROJET — nom de la créatrice → sa photo de profil.
+ *
+ * Pour les ronds des écrans qui ne connaissent que le NOM (Dashboard,
+ * Validation, Analytics, Paiements) : une seule lecture, partagée par tous les
+ * ronds de la page, au lieu d'une photo greffée sur chacune de leurs queries.
+ * Seules les créatrices AVEC photo sont rendues ; les autres gardent leurs
+ * initiales (cf CreatorAvatar). Même périmètre que la liste Créateurs.
+ */
+export const listVisages = permissionQuery("creators.read")({
+  args: {},
+  handler: async (ctx) => {
+    const [creators, comptes] = await Promise.all([
+      ctx.db
+        .query("creators")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+      ctx.db
+        .query("comptes")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+    ]);
+    const scope = await creatorScopeFor(ctx, ctx.userId, ctx.projectId);
+    const visages = await faceUrlsByCreator(ctx, comptes);
+    return filterByCreatorScope(creators, (c) => c._id, scope).flatMap((c) => {
+      const avatarUrl = visages.get(c._id);
+      return avatarUrl ? [{ creatorId: c._id, nom: c.name, avatarUrl }] : [];
+    });
+  },
+});
+
+/**
  * Cœur de `listCreatorActivity` — partagé avec l'outil MCP `createatrices` (convex/mcpTools).
  */
 export async function listCreatorActivityCore(
