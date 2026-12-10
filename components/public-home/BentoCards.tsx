@@ -1,17 +1,39 @@
+import Image, { type StaticImageData } from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
+import missionsEn from "@/public/landing/studio/missions-en.webp";
+import missionsFr from "@/public/landing/studio/missions-fr.webp";
+import scriptsEn from "@/public/landing/studio/scripts-en.webp";
+import scriptsFr from "@/public/landing/studio/scripts-fr.webp";
+import viewsEn from "@/public/landing/studio/views-en.webp";
+import viewsFr from "@/public/landing/studio/views-fr.webp";
+import earningsEn from "@/public/landing/studio/earnings-en.webp";
+import earningsFr from "@/public/landing/studio/earnings-fr.webp";
 import styles from "./home.module.css";
 
 /**
- * Les six cartes « Dans ton studio » : chacune porte une MINI-INTERFACE
- * dessinée en HTML (pas une capture) — carte de mission, script en deux zones,
- * relevé de vues, gains du cycle, palier, notifications.
+ * Les six cartes « Dans ton studio ».
  *
- * Dessinées plutôt que photographiées pour trois raisons : c'est net à toutes
- * les densités d'écran, c'est traduit comme le reste de la page, et ça ne pèse
- * rien. Les valeurs sont des EXEMPLES cohérents (une créatrice type), sauf les
- * vues cumulées qui reprennent le vrai total du studio.
+ * Les quatre premières (missions, scripts, vues, gains) montrent l'APP ELLE-MÊME :
+ * des captures de l'admin dans sa refonte noire, prises sur le banc local
+ * (export de la prod) à 2×. Les noms, handles et photos des créateurs y sont
+ * remplacés par des prénoms fictifs et des initiales avant la capture — la page
+ * et le dépôt sont publics. Une capture par langue d'admin : française pour
+ * `fr`, anglaise pour les autres langues de la vitrine.
+ *
+ * Les deux dernières (palier, notifications) restent des mini-interfaces
+ * dessinées en HTML : ce sont des moments de l'espace créateur, qui n'a pas
+ * encore la refonte.
  */
+
+const SHOTS = {
+  fr: { missions: missionsFr, scripts: scriptsFr, views: viewsFr, earnings: earningsFr },
+  en: { missions: missionsEn, scripts: scriptsEn, views: viewsEn, earnings: earningsEn },
+} as const;
+
+/** Largeurs affichées : carte étroite (4 colonnes), carte large (8), rail mobile. */
+const SIZES_NARROW = "(min-width: 1024px) 345px, 280px";
+const SIZES_WIDE = "(min-width: 1024px) 767px, 280px";
 
 const INK = "text-[#0a0a0b]";
 const MOCK =
@@ -21,21 +43,17 @@ function Mono({ children, className }: { children: React.ReactNode; className?: 
   return <span className={cn(styles.mono, "text-[10px]", className)}>{children}</span>;
 }
 
-function Line({ w }: { w: string }) {
-  return <span className="block h-2 rounded-full bg-[#0a0a0b]/[.09]" style={{ width: w }} />;
-}
-
 export async function BentoCards({ mobile = false }: { mobile?: boolean }) {
   const t = await getTranslations("home");
   const locale = await getLocale();
   const n = new Intl.NumberFormat(locale);
-  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const shots = locale === "fr" ? SHOTS.fr : SHOTS.en;
 
   const cards = [
-    { key: "missions", span: "lg:col-span-4", title: t("brief.missions.title"), body: t("brief.missions.body"), visual: <MissionVisual t={t} /> },
-    { key: "scripts", span: "lg:col-span-8", title: t("brief.scripts.title"), body: t("brief.scripts.body"), visual: <ScriptVisual t={t} /> },
-    { key: "views", span: "lg:col-span-8", title: t("brief.views.title"), body: t("brief.views.body"), visual: <ViewsVisual t={t} n={n} compact={compact} /> },
-    { key: "earnings", span: "lg:col-span-4", title: t("brief.earnings.title"), body: t("brief.earnings.body"), visual: <EarningsVisual t={t} /> },
+    { key: "missions", span: "lg:col-span-4", title: t("brief.missions.title"), body: t("brief.missions.body"), visual: <Shot src={shots.missions} alt={t("brief.missions.alt")} sizes={SIZES_NARROW} crop /> },
+    { key: "scripts", span: "lg:col-span-8", title: t("brief.scripts.title"), body: t("brief.scripts.body"), visual: <Shot src={shots.scripts} alt={t("brief.scripts.alt")} sizes={SIZES_WIDE} mobile={mobile} focus="0% 0%" /> },
+    { key: "views", span: "lg:col-span-8", title: t("brief.views.title"), body: t("brief.views.body"), visual: <Shot src={shots.views} alt={t("brief.views.alt")} sizes={SIZES_WIDE} mobile={mobile} focus="57% 50%" /> },
+    { key: "earnings", span: "lg:col-span-4", title: t("brief.earnings.title"), body: t("brief.earnings.body"), visual: <Shot src={shots.earnings} alt={t("brief.earnings.alt")} sizes={SIZES_NARROW} stage /> },
     { key: "tiers", span: "lg:col-span-4", title: t("bento.tiers.title"), body: t("bento.tiers.body"), visual: <TiersVisual t={t} n={n} /> },
     { key: "notif", span: "lg:col-span-8", title: t("bento.notif.title"), body: t("bento.notif.body"), visual: <NotifVisual t={t} /> },
   ] as const;
@@ -71,186 +89,67 @@ export async function BentoCards({ mobile = false }: { mobile?: boolean }) {
 
 type T = Awaited<ReturnType<typeof getTranslations<"home">>>;
 
-/** Carte « Ta prochaine action », avec deux cartes empilées derrière. */
-function MissionVisual({ t }: { t: T }) {
-  return (
-    <div className="relative h-[268px] md:h-[250px]">
-      <div className={cn(MOCK, "absolute inset-x-7 top-0 h-10 opacity-50")} />
-      <div className={cn(MOCK, "absolute inset-x-3.5 top-3.5 h-11 opacity-75")} />
-      <div className={cn(MOCK, "absolute inset-x-0 top-7 flex flex-col gap-3 p-4")}>
-        <div className="flex items-center justify-between gap-2">
-          <Mono className="text-[#7c5cbf]">{t("mock.nextAction")}</Mono>
-          <div className="flex shrink-0 gap-1.5">
-            <span className={cn(styles.mono, "rounded-full border border-[#0a0a0b]/15 px-2 py-1 text-[9px] whitespace-nowrap text-[#0a0a0b]/55")}>
-              {/* i18n-exempt: nom de plateforme (marque). */}
-              TikTok
-            </span>
-            <span className={cn(styles.mono, "rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[9px] whitespace-nowrap text-amber-700")}>
-              {/* i18n-exempt: délai affiché tel quel dans l'app. */}
-              &lt; 48 h
-            </span>
-          </div>
-        </div>
-        <span className={cn(styles.display, INK, "text-[19px] leading-tight")}>
-          {t("mock.missionTitle")}
-        </span>
-        <span className="text-[13px] text-[#0a0a0b]/55">{t("mock.due")}</span>
-        <span className="mt-1 inline-flex self-start items-center gap-2 rounded-[10px] bg-[#7c5cbf] px-4 py-2.5 text-[13px] font-semibold text-white">
-          {t("mock.start")} →
-        </span>
-      </div>
-      <div className={cn(MOCK, "absolute inset-x-4 bottom-0 flex items-center justify-between gap-2 px-3.5 py-3 md:inset-x-6")}>
-        <span className="truncate text-[13px] text-[#0a0a0b]/75">
-          {/* i18n-exempt: titre d'un script de démonstration (donnée). */}
-          Storytime : j&apos;ai tout vu
-        </span>
-        <span className={cn(styles.mono, "rounded-full border border-[#0a0a0b]/15 px-2 py-1 text-[9px] text-[#0a0a0b]/55")}>
-          {t("mock.todo")}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/** Les deux zones du script : ce qui va dans la vidéo, ce qui va en description. */
-function ScriptVisual({ t }: { t: T }) {
-  return (
-    <div className="flex flex-col gap-3.5 sm:flex-row sm:items-stretch">
-      <div className={cn(MOCK, "flex flex-1 flex-col gap-2.5 p-4")}>
-        <div className="flex items-center gap-2">
-          <span className="text-[15px]">🎬</span>
-          <Mono className="text-[#7c5cbf]">{t("mock.inVideo")}</Mono>
-        </div>
-        <span className={cn(INK, "text-sm leading-relaxed")}>{t("mock.hook")}</span>
-        <div className="mt-0.5 flex flex-col gap-1.5">
-          <Line w="100%" />
-          <Line w="86%" />
-          <Line w="64%" />
-        </div>
-      </div>
-      <div className={cn(MOCK, "flex flex-1 flex-col gap-2.5 p-4")}>
-        <div className="flex items-center gap-2">
-          <span className="text-[15px]">📝</span>
-          <Mono className="text-teal-700">{t("mock.inCaption")}</Mono>
-        </div>
-        <span className={cn(INK, "text-sm leading-relaxed")}>{t("mock.cta")}</span>
-        <Line w="78%" />
-        <span className="mt-auto inline-flex self-start items-center gap-1.5 rounded-lg border border-[#0a0a0b]/15 px-2.5 py-1.5 text-xs text-[#0a0a0b]/70">
-          ⧉ {t("mock.copy")}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/** Relevé de vues : compteur, courbe, et les deux derniers posts. */
-function ViewsVisual({
-  t,
-  n,
-  compact,
+/**
+ * Une capture de l'app.
+ *
+ *   - par défaut : une carte entière de l'admin, coins déjà détourés dans
+ *     l'image (transparents) — affichée telle quelle, avec son ombre ;
+ *   - `crop` : un extrait haut et étroit (le calendrier) — cadre fixe 4/5,
+ *     calé en haut, le bas de la colonne coupé par le cadre ;
+ *   - `stage` : un extrait plus petit que la zone (les gains) — posé au centre
+ *     d'un fond du même noir que la carte capturée, qui remplit la hauteur de
+ *     la rangée pour ne pas laisser l'image flotter ;
+ *   - `focus` (rail mobile seulement) : une carte LARGE réduite à 280 px
+ *     deviendrait illisible ; elle passe dans le même cadre 4/5 que le
+ *     calendrier, recadrée sur `focus` (object-position) à une taille lisible.
+ */
+function Shot({
+  src,
+  alt,
+  sizes,
+  crop = false,
+  stage = false,
+  mobile = false,
+  focus,
 }: {
-  t: T;
-  n: Intl.NumberFormat;
-  compact: Intl.NumberFormat;
+  src: StaticImageData;
+  alt: string;
+  sizes: string;
+  crop?: boolean;
+  stage?: boolean;
+  mobile?: boolean;
+  focus?: string;
 }) {
-  const rows = [
-    { meta: t("mock.postMetaTiktok"), views: 48_300, delta: 12_400 },
-    { meta: t("mock.postMetaInstagram"), views: 23_900, delta: 3_100 },
-  ];
-  return (
-    <div className={cn(MOCK, "overflow-hidden")}>
-      <div className="flex items-end justify-between gap-2.5 px-4 pt-4 pb-1.5">
-        <div className="flex flex-col gap-1">
-          <Mono className="text-[#0a0a0b]/45">{t("mock.totalViews")}</Mono>
-          <span className={cn(styles.display, INK, "text-3xl")}>{compact.format(8_400_000)}</span>
-        </div>
-        <span className={cn(styles.mono, "rounded-full border border-green-700/25 bg-green-700/[.08] px-2 py-1 text-[9px] text-green-700")}>
-          {t("mock.dailyPull")}
-        </span>
-      </div>
-      <svg
-        viewBox="0 0 320 70"
-        // i18n-exempt: valeur SVG, pas du texte
-        preserveAspectRatio="none"
-        aria-hidden
-        className="block h-[70px] w-full"
-      >
-        <defs>
-          {/* i18n-exempt: valeurs SVG/CSS, pas du texte. */}
-          <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">
-            {/* i18n-exempt: couleurs du dégradé, pas du texte. */}
-            <stop offset="0%" stopColor="rgba(124,92,191,.35)" />
-            {/* i18n-exempt: couleurs du dégradé, pas du texte. */}
-            <stop offset="100%" stopColor="rgba(124,92,191,0)" />
-          </linearGradient>
-        </defs>
-        {/* i18n-exempt: tracé SVG, pas du texte. */}
-        <path
-          d="M0,58 C40,52 60,30 96,34 C132,38 150,16 190,22 C230,28 250,8 290,6 L320,4 L320,70 L0,70 Z"
-          fill="url(#viewsGradient)"
+  const frame =
+    "overflow-hidden rounded-[22px] border border-white/[.07] bg-[#0f0f12] shadow-[0_24px_48px_rgba(10,10,11,.16)]";
+  if (crop || (mobile && focus)) {
+    return (
+      <div className={cn(frame, "relative aspect-[4/5] w-full")}>
+        <Image
+          src={src}
+          alt={alt}
+          sizes={crop ? sizes : "750px"}
+          fill
+          className={cn("object-cover", crop && "object-top")}
+          style={crop ? undefined : { objectPosition: focus }}
         />
-        <path
-          d="M0,58 C40,52 60,30 96,34 C132,38 150,16 190,22 C230,28 250,8 290,6 L320,4"
-          fill="none"
-          stroke="#7c5cbf"
-          strokeWidth={2}
-          strokeLinecap="round"
-        />
-      </svg>
-      {rows.map((r) => (
-        <div key={r.meta} className="flex items-center gap-2.5 border-t border-[#0a0a0b]/[.07] px-3 py-2.5">
-          <span className="h-[34px] w-[26px] rounded-md bg-gradient-to-br from-[#e7e4f5] to-[#d5d8e4]" />
-          <div className="flex flex-1 flex-col gap-0.5">
-            <span className={cn(INK, "text-[13px]")}>
-              {/* i18n-exempt: pseudo d'exemple (donnée). */}
-              @lea.snytch
-            </span>
-            <Mono className="text-[9px] text-[#0a0a0b]/45">{r.meta}</Mono>
-          </div>
-          <div className="flex flex-col items-end gap-0.5">
-            <span className={cn(styles.display, INK, "text-base")}>{n.format(r.views)}</span>
-            <span className="text-[11px] text-green-700">
-              {t("mock.yesterday", { n: n.format(r.delta) })}
-            </span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Gains du cycle : le montant, puis la barre fixe / vues / bonus. */
-function EarningsVisual({ t }: { t: T }) {
-  const legend = [
-    { color: "bg-[#0a0a0b]", label: t("mock.fixed"), value: "15,00 $" },
-    { color: "bg-[#7c5cbf]", label: t("mock.views"), value: "84,60 $" },
-    { color: "bg-green-700", label: t("mock.bonus"), value: "0,00 $" },
-  ];
+      </div>
+    );
+  }
+  if (stage) {
+    return (
+      <div className={cn(frame, "flex flex-1 items-center")}>
+        <Image src={src} alt={alt} sizes={sizes} className="h-auto w-full" />
+      </div>
+    );
+  }
   return (
-    <div className={cn(MOCK, "flex flex-col gap-3.5 p-4")}>
-      <div className="flex items-baseline justify-between gap-2">
-        <Mono className="text-[#0a0a0b]/45">{t("mock.cycle")}</Mono>
-        <span className="text-[11px] text-[#0a0a0b]/50">{t("mock.paidIn")}</span>
-      </div>
-      {/* i18n-exempt: montant d'exemple (donnée chiffrée). */}
-      <span className={cn(styles.display, INK, "text-[40px] leading-none")}>99,60 $</span>
-      <div className="flex gap-[3px]">
-        <span className="h-2 w-[15%] rounded-full bg-[#0a0a0b]" />
-        <span className="h-2 w-[83%] rounded-full bg-[#7c5cbf]" />
-        <span className="h-2 w-[2%] rounded-full bg-green-700" />
-      </div>
-      <div className="flex justify-between gap-2.5">
-        {legend.map((l) => (
-          <div key={l.label} className="flex flex-col gap-1">
-            <div className="flex items-center gap-1.5">
-              <span className={cn("size-[7px] rounded-full", l.color)} />
-              <span className="text-[11px] text-[#0a0a0b]/55">{l.label}</span>
-            </div>
-            <span className={cn(styles.display, INK, "text-[15px]")}>{l.value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <Image
+      src={src}
+      alt={alt}
+      sizes={sizes}
+      className="h-auto w-full drop-shadow-[0_24px_40px_rgba(10,10,11,.18)]"
+    />
   );
 }
 
