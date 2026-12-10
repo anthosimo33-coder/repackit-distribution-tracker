@@ -87,6 +87,16 @@ test("une créatrice anglophone lit son espace en anglais, heures comprises", as
     status: "to_publish",
   });
 
+  // ── Horloge du navigateur : jamais après 21 h (Paris) ce jour-là ────────────
+  // L'accueil juge « en retard » avec l'heure du NAVIGATEUR (`Date.now()` au
+  // montage). Joué entre 23 h et minuit à Paris, le créneau 21h30–23h était
+  // passé : la carte montrait « To shoot · due today » et la spec rougissait en
+  // CI chaque soir, quelle que soit la PR (vu le 10/12 sur #602). On fige donc
+  // l'horloge du navigateur à 21 h ce jour-là au plus tard. Jamais EN AVANCE sur
+  // le temps réel (Math.min) : avec un navigateur en avance, le jeton de session
+  // pourrait déjà paraître expiré.
+  await page.clock.setFixedTime(Math.min(Date.now(), postDate + 21 * 3_600_000));
+
   // ── Accueil : l'étape, le jour et l'heure du créneau, en anglais ────────────
   await page.goto("/app");
   const pill = page.getByTestId("home-next-pill");
