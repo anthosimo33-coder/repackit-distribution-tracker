@@ -15,7 +15,14 @@ import {
   type PermissionId,
 } from "./permissions";
 import { normalizeRef } from "./conversionAttribution";
-import { cleanWarmupKeywords, isAccountAvailable, warmupTargetDaysOf } from "./warmup";
+import {
+  cleanWarmupKeywordLists,
+  effectiveTargetDays,
+  effectiveWarmupKeywords,
+  isAccountAvailable,
+  warmupTargetDaysOf,
+} from "./warmup";
+import { countryValidator } from "./countries";
 import type { PlateformeKey } from "./platforms";
 import { effectiveStatus } from "./compteStatut";
 import {
@@ -1111,44 +1118,101 @@ export const getWarmupSettings = permissionQuery("project.settings")({
 });
 
 /**
- * MOTS-CLÉS DE WARMUP DU PROJET — lecture et écriture par l'admin (décision du
- * 2026-12-10). Une liste pour toutes les plateformes, que le créateur voit dès
- * qu'il déclare son compte. Les comptes qui ont leurs PROPRES mots-clés les
- * gardent : ils sont listés ici pour que l'écran dise lesquels ne suivront pas
- * la liste. Archivés exclus : ils ne chaufferont plus.
+ * MOTS-CLÉS DE WARMUP PAR PAYS — ce que lisent le panneau du projet et la fiche
+ * compte (décisions du 2026-12-10). Comptes archivés exclus partout : ils ne
+ * chaufferont plus. Les compteurs sont ceux du PROJET entier, parce qu'une
+ * liste vaut pour tout le projet : c'est sa portée qu'on affiche.
  */
-export const getWarmupKeywords = permissionQuery("project.settings")({
-  args: {},
-  handler: async (
-    ctx,
-  ): Promise<{
-    keywords: string[];
-    comptesPropres: Pick<Doc<"comptes">, "_id" | "handle" | "plateforme">[];
-  }> => {
-    const project = await ctx.db.get(ctx.projectId);
-    const comptes = await ctx.db
+export async function warmupListesDuProjet(ctx: QueryCtx, projectId: Id<"projects">) {
+  const project = await ctx.db.get(projectId);
+  const comptes = (
+    await ctx.db
       .query("comptes")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect();
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .collect()
+  ).filter((c) => effectiveStatus(c) !== "archived");
+  const parPays = new Map<string, { comptes: number; enChauffe: number }>();
+  for (const c of comptes) {
+    if (!c.targetCountry) continue;
+    const n = parPays.get(c.targetCountry) ?? { comptes: 0, enChauffe: 0 };
+    n.comptes += 1;
+    if (effectiveStatus(c) === "warmup") n.enChauffe += 1;
+    parPays.set(c.targetCountry, n);
+  }
+  const listes = (project?.warmupKeywordsByCountry ?? []).map((l) => ({
+    country: l.country as string,
+    keywords: l.keywords,
+  }));
+  // Pays des comptes du projet, les plus représentés d'abord : ce sont eux que
+  // les sélecteurs proposent en tête, et leurs compteurs disent la portée d'une
+  // liste (« 31 comptes · aucun en chauffe »).
+  const pays = [...parPays.entries()]
+    .map(([country, n]) => ({ country, comptes: n.comptes, enChauffe: n.enChauffe }))
+    .sort((a, b) => b.comptes - a.comptes || a.country.localeCompare(b.country));
+  return { project, comptes, listes, pays };
+}
+
+/**
+ * Le panneau « Warmup et validation » : les listes par pays, leur portée, et
+ * les comptes EN CHAUFFE dont le créateur n'a aucun mot-clé à chercher — parce
+ * qu'ils ne visent aucun pays, ou un pays qui n'a pas de liste (ceux qui ont
+ * leurs propres mots-clés n'y sont pas : ils ont de quoi chercher). Les comptes
+ * qui gardent leurs mots-clés sont nommés à part, pour qu'on ne croie pas
+ * qu'ils suivront la liste de leur pays.
+ */
+export const getWarmupKeywordLists = permissionQuery("project.settings")({
+  args: {},
+  handler: async (ctx) => {
+    const { project, comptes, listes, pays } = await warmupListesDuProjet(ctx, ctx.projectId);
+    const days = warmupTargetDaysOf(project ?? {});
+    const enAttenteDocs = comptes.filter(
+      (c) =>
+        effectiveStatus(c) === "warmup" &&
+        effectiveWarmupKeywords(c.warmupProtocol?.keywords, c.targetCountry, listes).keywords
+          .length === 0,
+    );
+    const createurs = new Map<string, string>();
+    for (const id of new Set(enAttenteDocs.map((c) => c.creatorId).filter((x) => x !== undefined))) {
+      const cr = await ctx.db.get(id);
+      if (cr) createurs.set(id, cr.name);
+    }
+    const parHandle = (a: { handle: string }, b: { handle: string }) =>
+      a.handle.localeCompare(b.handle, "fr", { sensitivity: "base" });
     return {
-      keywords: project?.warmupKeywords ?? [],
+      listes,
+      pays,
+      enAttente: enAttenteDocs.sort(parHandle).map((c) => ({
+        _id: c._id,
+        handle: c.handle,
+        plateforme: c.plateforme,
+        createur: c.creatorId ? (createurs.get(c.creatorId) ?? null) : null,
+        // null = aucun pays (→ « Donner un pays ») ; sinon un pays sans liste
+        // (→ « Écrire la liste »).
+        country: (c.targetCountry as string | undefined) ?? null,
+        countrySource: c.targetCountry ? (c.targetCountrySource ?? "admin") : null,
+        checks: c.warmupProtocol?.dailyChecks.length ?? 0,
+        targetDays: effectiveTargetDays(
+          { plateforme: c.plateforme, warmupProtocol: c.warmupProtocol },
+          days,
+        ),
+      })),
       comptesPropres: comptes
-        .filter(
-          (c) => effectiveStatus(c) !== "archived" && (c.warmupProtocol?.keywords.length ?? 0) > 0,
-        )
-        .sort((a, b) => a.handle.localeCompare(b.handle, "fr", { sensitivity: "base" }))
+        .filter((c) => (c.warmupProtocol?.keywords.length ?? 0) > 0)
+        .sort(parHandle)
         .map((c) => ({ _id: c._id, handle: c.handle, plateforme: c.plateforme })),
     };
   },
 });
 
-export const setWarmupKeywords = permissionMutation("project.settings")({
-  args: { keywords: v.array(v.string()) },
-  handler: async (ctx, { keywords }): Promise<{ updated: true }> => {
-    const clean = cleanWarmupKeywords(keywords);
-    // Liste vide ⇒ champ retiré : « pas de liste », comme avant la décision.
+export const setWarmupKeywordLists = permissionMutation("project.settings")({
+  args: {
+    listes: v.array(v.object({ country: countryValidator, keywords: v.array(v.string()) })),
+  },
+  handler: async (ctx, { listes }): Promise<{ updated: true }> => {
+    const clean = cleanWarmupKeywordLists(listes);
+    // Aucune liste ⇒ champ retiré.
     await ctx.db.patch(ctx.projectId, {
-      warmupKeywords: clean.length > 0 ? clean : undefined,
+      warmupKeywordsByCountry: clean.length > 0 ? clean : undefined,
     });
     return { updated: true };
   },

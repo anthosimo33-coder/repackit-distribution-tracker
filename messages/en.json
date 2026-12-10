@@ -593,7 +593,15 @@
       "cancel": "Cancel",
       "expectedHandle": "Expected @:",
       "submit": "Declare",
-      "handlePlaceholder": "@my_account"
+      "handlePlaceholder": "@my_account",
+      "country": "Audience country",
+      "countryPlaceholder": "Choose a country",
+      "countryRequired": "Choose your audience country.",
+      "countrySearch": "Search a country",
+      "countryMostChosen": "Most chosen",
+      "countryAll": "All countries",
+      "countryNone": "No country matches.",
+      "close": "Close"
     },
     "assignmentDetail": {
       "notFound": "This assignment can't be found.",
@@ -631,7 +639,44 @@
       "copied": "“{k}” copied",
       "copyFailed": "Couldn't copy this keyword.",
       "instructions": "Brief",
-      "dayOf": "Day {day} / {target}"
+      "dayOf": "Day {day} / {target}",
+      "keywordsPrep": "The team is preparing your keywords for {pays}.",
+      "paysPourDefaut": "{nom}",
+      "keywordsNeedCountry": "Choose your audience country to get your keywords.",
+      "chooseCountry": "Choose the country",
+      "countrySaved": "Country saved",
+      "paysPour": {
+        "FR": "France",
+        "ES": "Spain",
+        "BR": "Brazil",
+        "MX": "Mexico",
+        "US": "the United States",
+        "DE": "Germany",
+        "IT": "Italy",
+        "PT": "Portugal",
+        "GB": "the United Kingdom",
+        "BE": "Belgium",
+        "CH": "Switzerland",
+        "CA": "Canada",
+        "AR": "Argentina",
+        "CO": "Colombia",
+        "CL": "Chile",
+        "PE": "Peru",
+        "NL": "the Netherlands",
+        "AT": "Austria",
+        "PL": "Poland",
+        "MA": "Morocco",
+        "AU": "Australia",
+        "IE": "Ireland",
+        "SE": "Sweden",
+        "RS": "Serbia",
+        "HR": "Croatia",
+        "IN": "India",
+        "JP": "Japan",
+        "TR": "Turkey",
+        "RO": "Romania",
+        "GR": "Greece"
+      }
     },
     "celebration": {
       "reward": "Reward",
@@ -1799,7 +1844,8 @@
     "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Your hook is over {max} characters.",
     "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "The account {handle} is managed by the team: pick one of your own accounts.",
     "ERR_EXTRA_VIDEO_NO_CONTRACT": "You don't have a contract yet: the team has to set one up first.",
-    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "This video can no longer be withdrawn."
+    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "This video can no longer be withdrawn.",
+    "ERR_COUNTRY_ALREADY_CHOSEN": "This account's country is already set: only the team can change it."
   },
   "calendar": {
     "weekday": {

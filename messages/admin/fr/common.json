@@ -689,7 +689,7 @@
     "gestionnaire": "Gestionnaire",
     "optionnelQuiGereCeCompte": "Optionnel — qui gère ce compte.",
     "paysCible": "Pays ciblé",
-    "labelInterneInformatifNAffecte": "Label interne informatif — n'affecte ni le scraping ni les filtres. Invisible côté créateur.",
+    "labelInterneInformatifNAffecte": "Donne au compte la liste de mots-clés de warmup de ce pays. N'affecte ni le scraping ni les filtres.",
     "gereParLEquipe": "Géré par l'équipe",
     "lEquipeTientLeCompte": "L'équipe tient le compte (warmup, publication, lien) ; le créateur suit en lecture. N'affecte que les futurs assignments.",
     "annuler": "Annuler",

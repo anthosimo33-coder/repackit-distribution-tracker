@@ -192,13 +192,14 @@ export function isAccountAvailable(
 
 // ─── Mots-clés de warmup : liste du projet, liste propre au compte ────────────
 //
-// Décision du 2026-12-10 : chaque projet a UNE liste de mots-clés (toutes
-// plateformes), que le créateur voit dès qu'il déclare son compte — il n'attend
-// plus que l'équipe passe compte par compte. Un compte qui a SES mots-clés les
-// garde : ils REMPLACENT la liste du projet pour lui seul, ils ne s'y ajoutent
-// pas. Rien n'est recopié sur les comptes : la liste du projet est lue à
-// l'affichage, donc la modifier vaut aussitôt pour tous ceux qui n'ont pas la
-// leur, et aucune migration n'est nécessaire.
+// MOTS-CLÉS DU WARMUP, PAR PAYS (décisions du 2026-12-10). Le projet tient une
+// liste par pays visé ; un compte reçoit celle du pays qu'il vise
+// (`comptes.targetCountry`), dès qu'il est déclaré. Un compte qui a SES
+// mots-clés les garde : ils REMPLACENT la liste de son pays pour lui seul.
+// Il n'y a PAS de liste par défaut : un compte sans pays, ou dont le pays n'a
+// pas de liste, n'en reçoit aucune — l'écran le signale pour qu'on lui en donne
+// un. Rien n'est recopié sur les comptes : les listes sont lues à l'affichage,
+// donc en modifier une vaut aussitôt pour tous les comptes qui la suivent.
 
 /** Nettoyage commun aux deux listes : espaces retirés, vides écartés, doublons
  *  supprimés sans tenir compte de la casse (la 1re forme écrite est gardée). */
@@ -216,14 +217,92 @@ export function cleanWarmupKeywords(raw: readonly string[]): string[] {
   return out;
 }
 
-export type WarmupKeywordsSource = "compte" | "projet" | "aucune";
+/** Une liste de mots-clés du projet, pour les comptes qui visent `country`. */
+export type WarmupKeywordList = { country: string; keywords: string[] };
+
+/** La liste d'un pays, s'il en a une (non vide). */
+export function warmupListFor(
+  lists: readonly WarmupKeywordList[] | undefined,
+  country: string | undefined,
+): string[] | undefined {
+  if (!country) return undefined;
+  const l = lists?.find((x) => x.country === country);
+  return l && l.keywords.length > 0 ? [...l.keywords] : undefined;
+}
+
+/**
+ * Les listes telles qu'on les enregistre : mots-clés nettoyés, un seul exemplaire
+ * par pays (le premier gagne), listes VIDES écartées — une liste vide ne donne
+ * rien de plus que pas de liste, et la garder laisserait croire au sélecteur
+ * que ce pays « a sa liste ». L'ordre d'ajout est gardé.
+ */
+export function cleanWarmupKeywordLists<C extends string>(
+  raw: readonly { country: C; keywords: readonly string[] }[],
+): { country: C; keywords: string[] }[] {
+  const vus = new Set<string>();
+  const out: { country: C; keywords: string[] }[] = [];
+  for (const l of raw) {
+    if (vus.has(l.country)) continue;
+    vus.add(l.country);
+    const keywords = cleanWarmupKeywords(l.keywords);
+    if (keywords.length > 0) out.push({ country: l.country, keywords });
+  }
+  return out;
+}
+
+/**
+ * D'où viennent les mots-clés d'un compte :
+ *  - "compte" : les siens ;
+ *  - "pays" : la liste du pays qu'il vise ;
+ *  - "pays-sans-liste" : il vise un pays qui n'a pas de liste → rien ;
+ *  - "sans-pays" : il ne vise aucun pays → rien.
+ */
+export type WarmupKeywordsSource = "compte" | "pays" | "pays-sans-liste" | "sans-pays";
 
 /** Les mots-clés qu'un compte en chauffe doit rechercher, et d'où ils viennent. */
 export function effectiveWarmupKeywords(
   compte: readonly string[] | undefined,
-  projet: readonly string[] | undefined,
+  country: string | undefined,
+  lists: readonly WarmupKeywordList[] | undefined,
 ): { keywords: string[]; source: WarmupKeywordsSource } {
   if (compte && compte.length > 0) return { keywords: [...compte], source: "compte" };
-  if (projet && projet.length > 0) return { keywords: [...projet], source: "projet" };
-  return { keywords: [], source: "aucune" };
+  if (!country) return { keywords: [], source: "sans-pays" };
+  const liste = warmupListFor(lists, country);
+  return liste ? { keywords: liste, source: "pays" } : { keywords: [], source: "pays-sans-liste" };
+}
+
+/**
+ * PAYS PRÉ-REMPLI à la déclaration d'un compte (décision du 2026-12-10) :
+ * celui de l'autre compte du créateur dans ce projet — le plus récent qui en a
+ * un. Aucun ⇒ null : pour un PREMIER compte le champ reste vide (et
+ * obligatoire), jamais déduit de la langue ni du fuseau.
+ */
+export function paysPrerempli(
+  comptes: readonly { targetCountry?: string; _creationTime: number }[],
+): string | null {
+  let best: { targetCountry?: string; _creationTime: number } | null = null;
+  for (const c of comptes) {
+    if (!c.targetCountry) continue;
+    if (!best || c._creationTime > best._creationTime) best = c;
+  }
+  return best?.targetCountry ?? null;
+}
+
+/**
+ * « LES PLUS CHOISIS », en tête de la liste des pays à la déclaration : les
+ * pays des comptes du projet, du plus fréquent au moins fréquent (à égalité,
+ * par code, pour un ordre stable). Seuls des codes pays sortent d'ici.
+ */
+export function paysLesPlusChoisis(
+  comptes: readonly { targetCountry?: string }[],
+  max = 6,
+): string[] {
+  const n = new Map<string, number>();
+  for (const c of comptes) {
+    if (c.targetCountry) n.set(c.targetCountry, (n.get(c.targetCountry) ?? 0) + 1);
+  }
+  return [...n.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, max)
+    .map(([code]) => code);
 }

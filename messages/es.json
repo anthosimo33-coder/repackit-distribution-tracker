@@ -593,7 +593,15 @@
       "cancel": "Cancelar",
       "expectedHandle": "@ esperado:",
       "submit": "Registrar",
-      "handlePlaceholder": "@mi_cuenta"
+      "handlePlaceholder": "@mi_cuenta",
+      "country": "País de tu audiencia",
+      "countryPlaceholder": "Elige un país",
+      "countryRequired": "Elige el país de tu audiencia.",
+      "countrySearch": "Buscar un país",
+      "countryMostChosen": "Los más elegidos",
+      "countryAll": "Todos los países",
+      "countryNone": "Ningún país coincide.",
+      "close": "Cerrar"
     },
     "assignmentDetail": {
       "notFound": "No se encuentra esta misión.",
@@ -631,7 +639,44 @@
       "copied": "«{k}» copiada",
       "copyFailed": "No se pudo copiar esta palabra clave.",
       "instructions": "Indicaciones",
-      "dayOf": "Día {day} / {target}"
+      "dayOf": "Día {day} / {target}",
+      "keywordsPrep": "El equipo está preparando tus palabras clave para {pays}.",
+      "paysPourDefaut": "{nom}",
+      "keywordsNeedCountry": "Elige el país de tu audiencia para recibir tus palabras clave.",
+      "chooseCountry": "Elegir el país",
+      "countrySaved": "País guardado",
+      "paysPour": {
+        "FR": "Francia",
+        "ES": "España",
+        "BR": "Brasil",
+        "MX": "México",
+        "US": "Estados Unidos",
+        "DE": "Alemania",
+        "IT": "Italia",
+        "PT": "Portugal",
+        "GB": "el Reino Unido",
+        "BE": "Bélgica",
+        "CH": "Suiza",
+        "CA": "Canadá",
+        "AR": "Argentina",
+        "CO": "Colombia",
+        "CL": "Chile",
+        "PE": "Perú",
+        "NL": "los Países Bajos",
+        "AT": "Austria",
+        "PL": "Polonia",
+        "MA": "Marruecos",
+        "AU": "Australia",
+        "IE": "Irlanda",
+        "SE": "Suecia",
+        "RS": "Serbia",
+        "HR": "Croacia",
+        "IN": "la India",
+        "JP": "Japón",
+        "TR": "Turquía",
+        "RO": "Rumania",
+        "GR": "Grecia"
+      }
     },
     "celebration": {
       "reward": "Recompensa",
@@ -1799,7 +1844,8 @@
     "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Tu hook supera los {max} caracteres.",
     "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "La cuenta {handle} la gestiona el equipo: elige una de tus cuentas.",
     "ERR_EXTRA_VIDEO_NO_CONTRACT": "Todavía no tienes contrato: el equipo tiene que ponerte uno primero.",
-    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Este vídeo ya no se puede retirar."
+    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Este vídeo ya no se puede retirar.",
+    "ERR_COUNTRY_ALREADY_CHOSEN": "El país de esta cuenta ya está elegido: solo el equipo puede cambiarlo."
   },
   "calendar": {
     "weekday": {

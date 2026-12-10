@@ -593,7 +593,15 @@
       "cancel": "Annuler",
       "expectedHandle": "@ attendu :",
       "submit": "Déclarer",
-      "handlePlaceholder": "@mon_compte"
+      "handlePlaceholder": "@mon_compte",
+      "country": "Pays de ton audience",
+      "countryPlaceholder": "Choisis un pays",
+      "countryRequired": "Choisis le pays de ton audience.",
+      "countrySearch": "Chercher un pays",
+      "countryMostChosen": "Les plus choisis",
+      "countryAll": "Tous les pays",
+      "countryNone": "Aucun pays ne correspond.",
+      "close": "Fermer"
     },
     "assignmentDetail": {
       "notFound": "Cet assignment est introuvable.",
@@ -631,7 +639,44 @@
       "copied": "« {k} » copié",
       "copyFailed": "Impossible de copier ce mot-clé.",
       "instructions": "Instructions",
-      "dayOf": "Jour {day} / {target}"
+      "dayOf": "Jour {day} / {target}",
+      "keywordsPrep": "L'équipe prépare tes mots-clés pour {pays}.",
+      "paysPourDefaut": "{nom, select, other {ton pays}}",
+      "keywordsNeedCountry": "Choisis le pays de ton audience pour recevoir tes mots-clés.",
+      "chooseCountry": "Choisir le pays",
+      "countrySaved": "Pays enregistré",
+      "paysPour": {
+        "FR": "la France",
+        "ES": "l'Espagne",
+        "BR": "le Brésil",
+        "MX": "le Mexique",
+        "US": "les États-Unis",
+        "DE": "l'Allemagne",
+        "IT": "l'Italie",
+        "PT": "le Portugal",
+        "GB": "le Royaume-Uni",
+        "BE": "la Belgique",
+        "CH": "la Suisse",
+        "CA": "le Canada",
+        "AR": "l'Argentine",
+        "CO": "la Colombie",
+        "CL": "le Chili",
+        "PE": "le Pérou",
+        "NL": "les Pays-Bas",
+        "AT": "l'Autriche",
+        "PL": "la Pologne",
+        "MA": "le Maroc",
+        "AU": "l'Australie",
+        "IE": "l'Irlande",
+        "SE": "la Suède",
+        "RS": "la Serbie",
+        "HR": "la Croatie",
+        "IN": "l'Inde",
+        "JP": "le Japon",
+        "TR": "la Turquie",
+        "RO": "la Roumanie",
+        "GR": "la Grèce"
+      }
     },
     "celebration": {
       "reward": "Récompense",
@@ -1799,7 +1844,8 @@
     "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Ton hook dépasse {max} caractères.",
     "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "Le compte {handle} est géré par l'équipe : choisis un de tes comptes.",
     "ERR_EXTRA_VIDEO_NO_CONTRACT": "Tu n'as pas encore de contrat : l'équipe doit d'abord t'en poser un.",
-    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Cette vidéo ne peut plus être retirée."
+    "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Cette vidéo ne peut plus être retirée.",
+    "ERR_COUNTRY_ALREADY_CHOSEN": "Le pays de ce compte est déjà choisi : seule l'équipe peut le changer."
   },
   "calendar": {
     "weekday": {

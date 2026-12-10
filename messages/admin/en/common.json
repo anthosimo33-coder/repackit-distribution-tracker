@@ -689,7 +689,7 @@
     "gestionnaire": "Manager",
     "optionnelQuiGereCeCompte": "Optional — who manages this account.",
     "paysCible": "Target country",
-    "labelInterneInformatifNAffecte": "Internal informational label — doesn't affect scraping or filters. Invisible to the creator.",
+    "labelInterneInformatifNAffecte": "Gives the account this country's warm-up keyword list. Doesn't affect scraping or filters.",
     "gereParLEquipe": "Managed by the team",
     "lEquipeTientLeCompte": "The team runs the account (warm-up, publishing, link); the creator follows read-only. Only affects future assignments.",
     "annuler": "Cancel",

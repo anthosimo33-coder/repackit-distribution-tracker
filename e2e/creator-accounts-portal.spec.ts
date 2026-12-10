@@ -53,9 +53,12 @@ test.describe("Portail créateur — /app/comptes", () => {
       .getByRole("button", { name: /déclarer un compte/i })
       .first()
       .click();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog", { name: "Déclarer un compte" });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel("Handle *", { exact: true }).fill(handle);
+    // Pays de l'audience : obligatoire pour un premier compte (2026-12-10).
+    await dialog.getByTestId("declare-country").click();
+    await page.getByTestId("audience-country-FR").click();
     // L'URL telle qu'une créatrice la tape, SANS https:// (Kelly, 18/11/2026) :
     // un champ type="url" la refusait et bloquait l'envoi sans rien dire.
     await dialog

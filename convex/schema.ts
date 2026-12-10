@@ -218,12 +218,26 @@ export default defineSchema({
         snapchat: v.optional(v.number()),
       }),
     ),
-    // Mots-clés de warmup DU PROJET, une liste pour toutes les plateformes
-    // (décision du 2026-12-10). Le créateur les voit dès la déclaration de son
-    // compte ; un compte qui a ses propres mots-clés
-    // (comptes.warmupProtocol.keywords non vide) garde les siens. Lue à
-    // l'affichage, jamais recopiée sur les comptes. Absent = pas de liste.
+    // ⚠️ PLUS LU. Ancienne liste unique de mots-clés de warmup du projet,
+    // remplacée le 2026-12-10 par `warmupKeywordsByCountry` (une liste par pays).
+    // Gardé dans le schéma parce que des documents le portent encore ; ne pas
+    // le relire.
     warmupKeywords: v.optional(v.array(v.string())),
+    // MOTS-CLÉS DE WARMUP PAR PAYS (décisions du 2026-12-10). Un compte reçoit
+    // la liste du pays qu'il vise (`comptes.targetCountry`) dès sa déclaration ;
+    // un compte qui a ses propres mots-clés (comptes.warmupProtocol.keywords non
+    // vide) garde les siens. PAS de liste par défaut : sans pays, ou pays sans
+    // liste → aucun mot-clé. Un pays au plus une fois, listes jamais vides
+    // (cf convex/warmup.cleanWarmupKeywordLists), ordre d'ajout gardé. Lues à
+    // l'affichage, jamais recopiées sur les comptes. Absent = aucune liste.
+    warmupKeywordsByCountry: v.optional(
+      v.array(
+        v.object({
+          country: countryValidator,
+          keywords: v.array(v.string()),
+        }),
+      ),
+    ),
     fileDropEnabled: v.optional(v.boolean()),
     // Dossier Drive RACINE du projet : les dossiers de ses créatrices y sont
     // créés. ABSENT ⇒ Snytch retombe sur l'env SNYTCH_DRIVE_ROOT_FOLDER_ID
@@ -1264,8 +1278,8 @@ export default defineSchema({
     tiktokOwnerIds: v.optional(v.array(v.string())),
     // Protocole de warmup défini par l'admin + checks quotidiens du créateur.
     // Complète status/warmupStartedAt (décompte) : keywords PROPRES au compte,
-    // dédoublonnés (imposé serveur) — vides, le compte suit la liste du projet
-    // (projects.warmupKeywords) —, instructions markdown, targetDays (surcharge la durée
+    // dédoublonnés (imposé serveur) — vides, le compte suit la liste du pays
+    // qu'il vise (projects.warmupKeywordsByCountry) —, instructions markdown, targetDays (surcharge la durée
     // plateforme par défaut, cf lib/warmup), dailyChecks = dates "YYYY-MM-DD"
     // (1 max/jour, imposé serveur). Optional → aucune migration.
     warmupProtocol: v.optional(
@@ -1335,13 +1349,21 @@ export default defineSchema({
     // Dénormalisé sur assignments.managedByAdmin à la création de l'assignment.
     // Optional → 0 migration.
     managedByAdmin: v.optional(v.boolean()),
-    // ─── Pays CIBLÉ (label INFORMATIF, admin only) ───────────────────────────
+    // ─── Pays VISÉ (le marché de l'audience) ─────────────────────────────────
     // Code pays de la liste FERMÉE partagée (convex/countries.countryValidator).
-    // PUREMENT descriptif : ne
-    // pilote RIEN (ni scraping, ni proxy, ni filtre, ni affichage créatrice).
-    // Édité uniquement par l'admin (updateCompte). Optional → 0 migration ;
-    // absent = « non défini ».
+    // Ne pilote ni scraping, ni proxy, ni filtre ; il donne au compte sa liste
+    // de mots-clés de warmup (projects.warmupKeywordsByCountry, 2026-12-10) et
+    // porte les répartitions par marché. Choisi par le créateur à la
+    // déclaration (une seule fois), corrigé ensuite par l'admin seul.
+    // Optional → 0 migration ; absent = « non défini ».
     targetCountry: v.optional(countryValidator),
+    // QUI a posé `targetCountry`, sur le modèle de creators.timezoneSource :
+    //   "creator" — choisi par le créateur (déclaration, ou sa carte pour un
+    //               compte déclaré sans pays) ;
+    //   "admin"   — posé ou corrigé par l'équipe.
+    // Absent alors que `targetCountry` est présent ⇒ posé avant ce champ, donc
+    // par l'admin (seul l'admin l'éditait). Optional → 0 migration.
+    targetCountrySource: v.optional(v.union(v.literal("creator"), v.literal("admin"))),
     /**
      * PHOTO DE PROFIL du compte, RECOPIÉE dans le storage — jamais un lien
      * TikTok servi tel quel.
