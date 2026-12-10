@@ -784,6 +784,13 @@ test.describe("Compta", () => {
       await expect(page.getByTestId(`compta-transfer-wdrl_usd_${ts}`)).toContainText(/≈\s*26,87\s*€/);
       // 2 000 € + 26,87 € ; jamais les 304,47 € échoués, jamais 31,24 « € ».
       await expect(page.getByTestId("compta-transfers-total")).toHaveText(/2\s?026,87\s*€/);
+      // Le séparateur de milliers est une espace INSÉCABLE ORDINAIRE dans l'app
+      // interne, pas l'espace fine d'Intl : Switzer n'a pas l'espace fine, et
+      // « 2 026,87 € » s'y lisait « 2026,87 € » (cf lib/admin-digit-groups.ts).
+      // `textContent` brut : `toHaveText` ramène toute espace à une espace simple.
+      await expect
+        .poll(() => page.getByTestId("compta-transfers-total").textContent())
+        .toMatch(/2\u00A0026,87/);
 
       // ── Ventiler le virement de 2 000 € ────────────────────────────────────
       const virement = page.getByTestId(`compta-transfer-wdrl_e2e_${ts}`);

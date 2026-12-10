@@ -17,17 +17,26 @@ import {
   subscribeAdminTheme,
   type AdminTheme,
 } from "@/lib/admin-theme";
+import { keepDigitGroupsWide } from "@/lib/admin-digit-groups";
 import { cn } from "@/lib/utils";
 
 /**
  * Pose le thème sur <html> tant que l'app d'un projet est affichée, et le
  * retire en la quittant (vers le portail, la connexion…) sans rechargement.
  * `useLayoutEffect` : appliqué avant que le navigateur ne peigne l'écran.
+ *
+ * Il élargit aussi, le temps de l'admin, le séparateur de milliers, trop
+ * étroit en Switzer (cf lib/admin-digit-groups.ts). Le portail créateur, qui
+ * n'est pas en Switzer, garde le sien.
  */
 export function useAdminThemeController() {
   useLayoutEffect(() => {
     applyAdminTheme(readAdminTheme());
-    return () => removeAdminTheme();
+    const stopWideDigitGroups = keepDigitGroupsWide(document.body);
+    return () => {
+      stopWideDigitGroups();
+      removeAdminTheme();
+    };
   }, []);
 }
 
