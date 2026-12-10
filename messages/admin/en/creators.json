@@ -154,7 +154,9 @@
     "aConfirmer": "— to confirm",
     "refPlaceholder": "kelly (for snytch.co/kelly)",
     "heureChezElle": " · {heure} their time",
-    "aucunCycle": "no cycle"
+    "aucunCycle": "no cycle",
+    "fuseauAConfirmer": "Time zone to confirm",
+    "heureLocale": "Local time"
   },
   "BonusGridSection": {
     "bonusPaliersSurCumulDe": "Bonus (tiers on total views)",

@@ -1,8 +1,26 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* App interne : thème noir/blanc et composants de la refonte (n'agissent que
+   sous `html.jv-admin`, cf lib/admin-theme.ts). */
+@import "./admin-theme.css";
+@import "./admin-jarvia.css";
+@import "./refonte/dashboard.css";
+@import "./refonte/analytics.css";
+@import "./refonte/argent.css";
+@import "./refonte/validation.css";
+@import "./refonte/missions.css";
+@import "./refonte/createurs.css";
+@import "./refonte/scripts.css";
+@import "./refonte/contenu.css";
+@import "./refonte/bibliotheque.css";
+@import "./refonte/reglages.css";
 
 @custom-variant dark (&:is(.dark *));
+/* `admin:` — ne s'applique que dans l'app interne (html.jv-admin). Pour les
+   composants que le portail créateur partage : `admin:rounded-[28px]` change
+   l'admin sans toucher le portail. */
+@custom-variant admin (&:where(html.jv-admin *));
 
 @theme inline {
   --color-background: var(--background);

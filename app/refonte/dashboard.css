@@ -1,0 +1,183 @@
+/* Refonte admin — styles propres au groupe « dashboard » (classes préfixées `jv-dashboard-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans. Chaque règle est accrochée à
+   une classe `jv-dashboard-*` : rien ici ne déborde sur les écrans des autres. */
+@layer components {
+  /* ── Contrôle segmenté Action / Tracker ─────────────────────────────────
+     La maquette sélectionne par `aria-selected` (onglets) ; la bascule reste
+     un groupe de radios (rôle lu par les e2e) : même rendu sur `aria-checked`. */
+  .jv .seg.jv-dashboard-seg button{transition:color .15s}
+  .jv .seg.jv-dashboard-seg button[aria-checked="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .seg.jv-dashboard-seg button[aria-checked="false"]:hover{color:var(--jv-tx)}
+  /* Même contrôle pour les bascules à aria-pressed (Total / Par marché). */
+  .jv .seg.jv-dashboard-seg button[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .seg.jv-dashboard-seg button[aria-pressed="false"]:hover{color:var(--jv-tx)}
+  .jv .seg.jv-dashboard-seg-sm button{height:32px;padding:0 14px;font-size:13.5px}
+
+  /* Boutons de relevé (SyncButton, partagé) : pilules de 44 px de l'en-tête. */
+  .jv .jv-dashboard-sync{display:contents}
+  /* !important : le bouton porte ses utilitaires Tailwind (couche utilities),
+     qui l'emporteraient sur cette couche. */
+  .jv .jv-dashboard-sync [data-slot="button"]{height:44px!important;padding:0 18px 0 16px!important;gap:10px!important;border-radius:999px!important;border:0!important;background:var(--jv-ctl)!important;box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)!important;color:var(--jv-ctl-tx)!important;font-size:14.5px!important;font-weight:500!important}
+  .jv .jv-dashboard-sync [data-slot="button"] svg{width:16px!important;height:16px!important}
+
+  /* ── Rangée 1 ────────────────────────────────────────────────────────── */
+  .jv .jv-dashboard-mesh .wp{flex:none}
+  .jv .jv-dashboard-mesh .mh>div{min-width:0}
+  .jv .jv-dashboard-mesh .mh p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* Colonne de droite : la carte d'argent, puis le bandeau « À valider ». */
+  .jv .jv-dashboard-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .jv .jv-dashboard-col>.card{flex:1 1 auto}
+  .jv .jv-dashboard-col>.card.jv-dashboard-strip{flex:none}
+
+  /* Bandeau-carte : la géométrie du `.ban` (60 px, rayon 20) en couleurs de carte. */
+  .jv .card.jv-dashboard-strip{flex-direction:row;align-items:center;gap:14px;min-height:60px;padding:8px 8px 8px 10px;border-radius:20px;transition:background-color .15s}
+  .jv .card.jv-dashboard-strip:hover{background:color-mix(in oklab,var(--jv-card-solid) 95%,var(--jv-tx))}
+  .jv .jv-dashboard-sic{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx2)}
+  .jv .jv-dashboard-sic.on{background:var(--jv-v-bg);box-shadow:none;color:var(--jv-v-tx)}
+  .jv .jv-dashboard-strip .txm{flex-direction:row;align-items:baseline;gap:10px}
+  .jv .jv-dashboard-strip .txm .n{font-weight:600;flex:none}
+  .jv .jv-dashboard-strip .txm .s{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-dashboard-strip .hv{padding:0 4px}
+  .jv .jv-dashboard-strip .sp{display:inline-flex;align-items:center;flex:none}
+
+  /* ── À décider ───────────────────────────────────────────────────────── */
+  /* En-tête à la hauteur de celui de la maquette (bouton rond de 38 px). */
+  .jv .ch.jv-dashboard-ch{min-height:38px}
+  .jv .jv-dashboard-chips .fc{transition:color .15s}
+  .jv .jv-dashboard-chips .fc:not(.on):hover{color:var(--jv-tx)}
+  .jv .jv-dashboard-lst .tx{padding:4px 0}
+  .jv .jv-dashboard-lst .gp{margin:10px 0 2px}
+  .jv .jv-dashboard-lst .gp:first-child{margin-top:2px}
+  .jv .jv-dashboard-act{display:flex;align-items:center;gap:8px;flex:none}
+  .jv .jv-dashboard-act .sp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .jv .jv-dashboard-act .sp:disabled{opacity:.55;cursor:default}
+  .jv .txm .s.jv-dashboard-wrap{display:block;white-space:normal;line-height:1.4}
+  .jv .txm .n.jv-dashboard-wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .jv .more.jv-dashboard-more{cursor:pointer}
+  .jv .jv-dashboard-empty{display:flex;align-items:center;gap:10px;padding:18px 0;font-size:14.5px;color:var(--jv-tx3)}
+
+  /* Avatars : les teintes de la maquette, attribuées par nom. */
+  .jv .av.jv-dashboard-av0{background:#7C5CBF}
+  .jv .av.jv-dashboard-av1{background:#4E5D7A}
+  .jv .av.jv-dashboard-av2{background:#3F7468}
+  .jv .av.jv-dashboard-av3{background:#8A5A78}
+  .jv .av.jv-dashboard-av4{background:#5B4E9E}
+  .jv .av.jv-dashboard-av5{background:#8C6A3E}
+  .jv .av.jv-dashboard-av6{background:#2F6D8C}
+  .jv .av.jv-dashboard-av7{background:#6E6E7A}
+
+  /* ── Vues des 48 h ───────────────────────────────────────────────────── */
+  .jv .jv-dashboard-v48{--jv-dashboard-g:14px}
+  .jv .jv-dashboard-bars,.jv .jv-dashboard-xl{gap:var(--jv-dashboard-g)}
+  .jv .jv-dashboard-bars .bar{padding:0;cursor:pointer;outline:none}
+  .jv .jv-dashboard-bars .bar:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+  .jv .jv-dashboard-bars .tip{pointer-events:none}
+  .jv .jv-dashboard-xl span{cursor:pointer}
+
+  /* ── Posts des 48 h ──────────────────────────────────────────────────── */
+  .jv .ca.jv-dashboard-ca{gap:22px}
+  .jv .tb tbody tr.jv-dashboard-row{cursor:pointer}
+  .jv .tb tbody tr.jv-dashboard-row.on{background:var(--jv-row-hov)}
+  .jv .tb tbody tr.jv-dashboard-sub:hover{background:none}
+  .jv .tb tbody tr.jv-dashboard-sub>td{padding:2px 10px 14px;white-space:normal}
+  .jv .jv-dashboard-who{display:flex;flex-direction:column;gap:2px;min-width:0}
+  /* Le signal ne doit pas élargir la colonne : largeur propre nulle, il prend
+     celle de la cellule et passe à la ligne (répartition des colonnes de la maquette). */
+  .jv .jv-dashboard-flag{display:block;width:0;min-width:calc(100% - 48px);margin-left:48px;white-space:normal;font-size:13px;font-weight:500;line-height:1.35;color:var(--jv-neg)}
+  .jv .jv-dashboard-flag svg.i{width:14px;height:14px}
+  .jv .tb .jv-dashboard-sort{display:inline-flex;align-items:center;gap:5px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+  .jv .tb .jv-dashboard-sort svg.i{width:12px;height:12px;stroke-width:2.2}
+  .jv .tb thead th .jv-dashboard-sort:hover{color:var(--jv-tx)}
+
+  /* Détail d'un créateur : sous-bloc gris (rayon 18), une ligne par post. */
+  .jv .jv-dashboard-posts{background:var(--jv-sub);border:1px solid var(--jv-sub-bd);border-radius:18px;padding:2px 16px}
+  .jv .jv-dashboard-post{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,minmax(64px,96px)) minmax(96px,120px);gap:12px;align-items:center;padding:11px 0}
+  .jv .jv-dashboard-post+.jv-dashboard-post{border-top:1px solid var(--jv-line)}
+  .jv .jv-dashboard-pt{display:flex;align-items:center;gap:8px;min-width:0;font-size:14.5px;font-weight:500}
+  .jv .jv-dashboard-pt>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-dashboard-pt .tg{font-size:12px;padding:2px 7px;flex:none}
+  .jv .jv-dashboard-pm{margin-top:3px;font-size:13px;color:var(--jv-tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-dashboard-post .jv-dashboard-flag{width:auto;min-width:0;margin:3px 0 0}
+  .jv .jv-dashboard-met{text-align:right;min-width:0}
+  .jv .jv-dashboard-met b{display:block;font-size:14.5px;font-weight:500}
+  .jv .jv-dashboard-met span{display:block;margin-top:2px;font-size:12px;color:var(--jv-tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-dashboard-met .it{font-style:italic;font-weight:400;color:var(--jv-tx3)}
+  .jv .jv-dashboard-v{color:var(--jv-v-tx)}
+  .jv .tg.jv-dashboard-tg-n{color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+
+  /* ── Ce que ça a rapporté ────────────────────────────────────────────── */
+  .jv .jv-dashboard-meta{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--jv-tx3)}
+  .jv .jv-dashboard-meta b{font-weight:500;color:var(--jv-tx2)}
+  .jv .jv-dashboard-note{padding:10px 14px;border-radius:14px;background:var(--jv-warn-bg);color:var(--jv-warn);font-size:13.5px;line-height:1.45}
+  .jv .jv-dashboard-note b{font-weight:600}
+  .jv .jv-dashboard-ref{display:flex;flex-direction:column;gap:3px;min-width:0;white-space:normal}
+  .jv .jv-dashboard-ref .n{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:500}
+  .jv .jv-dashboard-ref .n em{font-style:normal;font-weight:400;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-dashboard-ref .n .tg{font-size:12px;padding:2px 7px}
+  .jv .jv-dashboard-ref .s{font-size:13px;color:var(--jv-tx3)}
+  .jv .jv-dashboard-ref .w{font-size:13px;color:var(--jv-warn)}
+  .jv .jv-dashboard-conv .tb tbody td.nu:last-child{font-weight:600}
+  .jv .jv-dashboard-conv .tb tbody tr.jv-dashboard-noref:hover{background:none}
+  .jv .jv-dashboard-conv .tb tbody tr.jv-dashboard-noref>th{padding-top:16px;padding-bottom:14px;white-space:normal}
+  .jv .jv-dashboard-noref .gp{margin:0 0 10px}
+  .jv .jv-dashboard-noref .gp::first-letter{text-transform:uppercase}
+  .jv .jv-dashboard-noref .fc{font-weight:500}
+  .jv .jv-dashboard-noref a.fc:hover{color:var(--jv-tx)}
+  .jv .jv-dashboard-conv .tb tbody tr.jv-dashboard-unattr>*{color:var(--jv-tx2)}
+  .jv .jv-dashboard-conv .tb tfoot tr+tr>*{border-top:0;padding-top:10px}
+  .jv .jv-dashboard-conv .tb tfoot .s{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--jv-tx3)}
+
+  /* ── Propositions de Claude ──────────────────────────────────────────── */
+  .jv .jv-dashboard-props{display:flex;flex-direction:column}
+  .jv .jv-dashboard-prop{display:flex;flex-direction:column;gap:10px;padding:16px 0}
+  .jv .jv-dashboard-prop+.jv-dashboard-prop{border-top:1px solid var(--jv-line)}
+  .jv .jv-dashboard-prop:first-child{padding-top:2px}
+  .jv .jv-dashboard-prop .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-dashboard-prop .r{font-size:15.5px;font-weight:500}
+  .jv .jv-dashboard-prop .y{font-size:14.5px;color:var(--jv-tx2)}
+  .jv .jv-dashboard-prop .ap{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-dashboard-prop .ap .k{font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .jv-dashboard-prop .ap .o{font-size:14.5px;font-weight:600}
+  .jv .jv-dashboard-prop .ap .m{max-height:20rem;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere;font-size:14.5px;color:var(--jv-tx2)}
+  .jv .jv-dashboard-prop .bt{display:flex;gap:8px;flex-wrap:wrap}
+  .jv .jv-dashboard-prop .bt .sp{display:inline-flex;align-items:center;gap:6px}
+  .jv .jv-dashboard-prop .bt .sp:disabled{opacity:.55;cursor:default}
+  .jv .jv-dashboard-prop .ko{padding:8px 12px;border-radius:12px;background:var(--jv-neg-bg);color:var(--jv-neg);font-size:13.5px}
+  .jv .jv-dashboard-dec{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-dashboard-dec .pos{font-weight:500}
+
+  /* ── Vue Tracker ───────────────────────────────────────────────────────── */
+  .jv .card.jv-dashboard-filters{padding:18px 20px;gap:0;border-radius:24px}
+  .jv .jv-dashboard-kpis>.card{flex:1 1 200px}
+  .jv .card.jv-dashboard-kpi{gap:6px;padding:22px 24px}
+  .jv .jv-dashboard-kpi .v{font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-0.035em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .jv .jv-dashboard-kpi .l{display:flex;align-items:center;gap:6px;font-size:14.5px;color:var(--jv-tx2)}
+  .jv .jv-dashboard-kpi .v+.l{margin-bottom:6px}
+  .jv .jv-dashboard-tp{display:flex;flex-direction:column;gap:6px;max-width:520px;min-width:0}
+  .jv .jv-dashboard-tp .t{display:flex;align-items:center;gap:8px;min-width:0;font-weight:500}
+  .jv .jv-dashboard-tp .t>span:first-child{overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-dashboard-tp .t .it{color:var(--jv-tx3);font-weight:400}
+  .jv .jv-dashboard-tp .m{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--jv-tx3)}
+  .jv .tb tbody tr.jv-dashboard-click{cursor:pointer}
+  .jv .jv-dashboard-ext{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--jv-tx3);transition:color .15s,background .15s}
+  .jv .jv-dashboard-ext:hover{color:var(--jv-tx);background:var(--jv-ctl)}
+  .jv .jv-dashboard-ext svg{width:16px;height:16px}
+
+  @media (max-width:760px){
+    .jv .jv-dashboard-kpis>.card{flex-basis:calc(50% - 8px)!important}
+    .jv .jv-dashboard-kpis>.card:first-child{flex-basis:100%!important}
+    .jv .jv-dashboard-kpi .v{font-size:26px}
+    .jv .jv-dashboard-tp{max-width:200px}
+    .jv .jv-dashboard-v48{--jv-dashboard-g:6px}
+    .jv .jv-dashboard-xl{font-size:11.5px}
+    .jv .jv-dashboard-xl span{overflow:hidden;text-overflow:ellipsis}
+    .jv .plot.jv-dashboard-plot{height:280px !important}
+    .jv .jv-dashboard-post{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}
+    .jv .jv-dashboard-post>:first-child{grid-column:1 / -1}
+    .jv .jv-dashboard-met{text-align:left}
+    .jv .jv-dashboard-lst .tx{flex-wrap:wrap;row-gap:8px}
+    .jv .jv-dashboard-lst .tx .jv-dashboard-act{margin-left:54px}
+    .jv .jv-dashboard-strip .txm .s{display:none}
+  }
+}

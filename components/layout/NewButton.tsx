@@ -7,14 +7,12 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { PlusIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 /**
  * Batch C — bouton "+ Nouveau" sidebar : déclenche l'ouverture du modal
@@ -61,15 +59,17 @@ function NewButtonInner({
   }
 
   // Réduit, l'icône seule ne nomme pas le bouton (cf SidebarItem).
+  // Pilule pleine de la maquette (encre en blanc, blanche en noir).
   const button = (
-    <Button
+    <button
+      type="button"
       onClick={handleClick}
-      className={cn("h-10 w-full", isCollapsed && "px-0")}
+      className="jv-side-new"
       aria-label={isCollapsed ? t("action.new") : undefined}
     >
-      <PlusIcon className="size-4" />
+      <PlusIcon className="size-[18px]" strokeWidth={2} />
       {!isCollapsed && <span>{t("action.new")}</span>}
-    </Button>
+    </button>
   );
 
   if (!isCollapsed) return button;
@@ -89,13 +89,14 @@ function NewButtonInner({
 function NewButtonShell({ isCollapsed }: { isCollapsed: boolean }) {
   const t = useTranslations("nav");
   return (
-    <Button
+    <button
+      type="button"
       disabled
-      className={cn("h-10 w-full", isCollapsed && "px-0")}
+      className="jv-side-new"
       aria-label={isCollapsed ? t("action.new") : undefined}
     >
-      <PlusIcon className="size-4" />
+      <PlusIcon className="size-[18px]" strokeWidth={2} />
       {!isCollapsed && <span>{t("action.new")}</span>}
-    </Button>
+    </button>
   );
 }

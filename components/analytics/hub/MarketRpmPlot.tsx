@@ -31,10 +31,12 @@ export function MarketRpmPlot({
   );
   if (points.length === 0) {
     return (
-      <p className="text-xs text-slate-400">
-        Aucun marché n&apos;a à la fois des vues promo et un coût convertible sur la
-        période.
-      </p>
+      <div className="jv-analytics-empty sm">
+        <p>
+          Aucun marché n&apos;a à la fois des vues promo et un coût convertible sur la
+          période.
+        </p>
+      </div>
     );
   }
   const brut = Math.max(
@@ -74,34 +76,75 @@ export function MarketRpmPlot({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="mx-auto h-auto w-full max-w-3xl"
+        className="jv-analytics-pays-rpm mx-auto h-auto w-full max-w-3xl overflow-visible"
         role="img"
         aria-label="Coût pour 1 000 vues contre RPM acquisition, par marché"
       >
         <polygon
           points={`${X(0)},${Y(0)} ${X(max)},${Y(max)} ${X(0)},${Y(max)}`}
-          fill="#10b981"
-          fillOpacity={0.06}
+          style={{ fill: "var(--jv-pos-bg)" }}
+          fillOpacity={0.75}
         />
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={G.l} x2={W - G.r} y1={Y(t)} y2={Y(t)} stroke="#e2e8f0" />
-            <text x={G.l - 8} y={Y(t) + 4} textAnchor="end" fontSize={11} fill="#64748b">
+            <line
+              x1={G.l}
+              x2={W - G.r}
+              y1={Y(t)}
+              y2={Y(t)}
+              style={{ stroke: "var(--jv-line)" }}
+            />
+            <text
+              x={G.l - 8}
+              y={Y(t) + 4}
+              textAnchor="end"
+              fontSize={12}
+              style={{ fill: "var(--jv-tx3)" }}
+            >
               {euros(t)}
             </text>
-            <text x={X(t)} y={H - G.b + 18} textAnchor="middle" fontSize={11} fill="#64748b">
+            <text
+              x={X(t)}
+              y={H - G.b + 18}
+              textAnchor="middle"
+              fontSize={12}
+              style={{ fill: "var(--jv-tx3)" }}
+            >
               {euros(t)}
             </text>
           </g>
         ))}
-        <line x1={X(0)} y1={Y(0)} x2={X(max)} y2={Y(max)} stroke="#059669" strokeWidth={1.2} />
-        <text x={X(max) - 4} y={Y(max) + 16} textAnchor="end" fontSize={11} fill="#059669">
+        <line
+          x1={X(0)}
+          y1={Y(0)}
+          x2={X(max)}
+          y2={Y(max)}
+          style={{ stroke: "var(--jv-pos)" }}
+          strokeWidth={1.5}
+          strokeDasharray="5 4"
+        />
+        <text
+          x={X(max) - 4}
+          y={Y(max) + 16}
+          textAnchor="end"
+          fontSize={12}
+          fontWeight={500}
+          style={{ fill: "var(--jv-pos)", stroke: "var(--jv-card-solid)" }}
+          strokeWidth={4}
+          paintOrder="stroke"
+        >
           rentable
         </text>
-        <text x={W - G.r} y={H - 4} textAnchor="end" fontSize={11} fill="#64748b">
+        <text
+          x={W - G.r}
+          y={H - 4}
+          textAnchor="end"
+          fontSize={12}
+          style={{ fill: "var(--jv-tx3)" }}
+        >
           coût pour 1 000 vues →
         </text>
         {points.map((m) => {
@@ -125,15 +168,24 @@ export function MarketRpmPlot({
                 }
               }}
             >
-              <circle cx={cx} cy={cy} r={r} fill={ui.stroke} fillOpacity={0.18} stroke={ui.stroke} strokeWidth={1.5} />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={r}
+                style={{ fill: ui.stroke, stroke: ui.stroke }}
+                fillOpacity={0.2}
+                strokeWidth={1.5}
+              />
               {etiquette === undefined ? null : (
                 <text
                   x={etiquette.x}
                   y={etiquette.y}
                   textAnchor={etiquette.anchor}
-                  fontSize={12}
+                  fontSize={12.5}
                   fontWeight={600}
-                  fill="#0f172a"
+                  style={{ fill: "var(--jv-tx)", stroke: "var(--jv-card-solid)" }}
+                  strokeWidth={4}
+                  paintOrder="stroke"
                 >
                   {m.label}
                 </text>
@@ -142,7 +194,7 @@ export function MarketRpmPlot({
           );
         })}
       </svg>
-      <p className="text-[11px] text-slate-400">
+      <p className="jv-analytics-foot">
         Ordonnée : RPM acquisition. Au-dessus de la diagonale, 1 000 vues valent plus
         qu&apos;elles ne coûtent. Taille = nouveaux clients · points gris sans
         étiquette = trop tôt pour juger.

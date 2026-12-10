@@ -14,9 +14,6 @@ import {
   type ManagerPeriodStatus,
 } from "@/convex/managerCpm";
 import { useProjectMutation } from "@/components/project/use-project-convex";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,14 +31,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { formatMoney } from "@/lib/format-rate";
@@ -50,6 +39,20 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
 import { cn } from "@/lib/utils";
 
 type Payload = NonNullable<FunctionReturnType<typeof api.managerPay.getMyManagerPay>>;
+
+// Refonte noir/blanc. Les fenêtres Base UI sont rendues dans <body>, hors du
+// conteneur `.jv` : leur contenu porte `jv` pour lire les jetons de la maquette.
+const ALERTE =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-[30rem]";
+const ALERTE_TETE = "place-items-start text-left";
+const ALERTE_TITRE = "text-[20px] leading-[1.25] font-semibold tracking-[-0.02em]";
+const ALERTE_DESC = "text-[14.5px] leading-relaxed text-pretty text-[var(--jv-tx2)]";
+const ALERTE_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 rounded-b-[28px] border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+/** La pilule `.sp.dd2` de la maquette (34 px) sur le déclencheur de la primitive. */
+const PILULE =
+  "data-[size=default]:h-[34px] w-56 rounded-full pl-3.5 pr-3 gap-1.5 text-[13.5px] font-medium text-[color:var(--jv-ctl-tx)]";
 
 const ALL = "all";
 
@@ -111,7 +114,7 @@ export function ManagerPayReport({
           {c.cpm > 0 ? cpmLabel(c.cpm) : tr("cpmArrete", { date: date ?? "—" })}
         </span>
         {c.cpm > 0 && date && (
-          <span className="block text-[11px] text-slate-400">
+          <span className="mut3 block text-[12.5px]">
             {prev
               ? tr("cpmDepuis", { date, ancien: money(prev.cpm) })
               : tr("cpmDepuisSeul", { date })}
@@ -145,11 +148,11 @@ export function ManagerPayReport({
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-500">{tr("periode")}</span>
+    <div className="jv-argent-mpr">
+      <div className="jv-argent-mpr-per">
+        <span className="mut">{tr("periode")}</span>
         <Select value={period} onValueChange={(v) => v && setPeriod(v)}>
-          <SelectTrigger className="h-8 w-52" aria-label={tr("periode")}>
+          <SelectTrigger className={PILULE} aria-label={tr("periode")}>
             <SelectValue>
               {period === ALL ? tr("toutesPeriodes") : monthLabel(period)}
             </SelectValue>
@@ -165,7 +168,7 @@ export function ManagerPayReport({
         </Select>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="tiles jv-argent-mpr-tiles">
         <Stat label={tr("remuneration")} value={money(due)} strong />
         <Stat label={tr("dejaVerse")} value={money(paid)} />
         <Stat
@@ -175,83 +178,67 @@ export function ManagerPayReport({
         />
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{tr("creatrice")}</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">{tr("videos")}</TableHead>
-                <TableHead className="text-right">{tr("vuesPayees")}</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">
-                  {tr("vuesTotales")}
-                </TableHead>
-                <TableHead className="hidden text-right sm:table-cell">{tr("cpm")}</TableHead>
-                <TableHead className="text-right">{tr("montant")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {creatorRows.map((r) => (
-                <TableRow key={r.creatorId}>
-                  <TableCell className="max-w-32 truncate font-medium sm:max-w-48">
-                    {nameOf.get(r.creatorId) ?? "—"}
-                  </TableCell>
-                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                    {formatNumber(r.videos, loc)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatNumber(r.payableViews, loc)}
-                  </TableCell>
-                  <TableCell className="hidden text-right tabular-nums text-slate-500 sm:table-cell">
-                    {formatNumber(r.totalViews, loc)}
-                  </TableCell>
-                  <TableCell className="hidden text-right text-slate-500 sm:table-cell">
-                    {cpmCell(r.creatorId)}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {money(r.amount)}
-                  </TableCell>
-                </TableRow>
-              ))}
-              <TableRow className="bg-slate-50">
-                <TableCell className="font-semibold">{tr("total")}</TableCell>
-                <TableCell className="hidden text-right font-semibold tabular-nums sm:table-cell">
-                  {formatNumber(totals.videos, loc)}
-                </TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">
-                  {formatNumber(totals.payableViews, loc)}
-                </TableCell>
-                <TableCell className="hidden text-right tabular-nums text-slate-500 sm:table-cell">
-                  {formatNumber(totals.totalViews, loc)}
-                </TableCell>
-                <TableCell className="hidden sm:table-cell" />
-                <TableCell className="text-right font-semibold tabular-nums">
-                  {money(totals.amount)}
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <div className="tw">
+        <table className="tb">
+          <thead>
+            <tr>
+              <th scope="col">{tr("creatrice")}</th>
+              <th scope="col" className="nu hidden sm:table-cell">{tr("videos")}</th>
+              <th scope="col" className="nu">{tr("vuesPayees")}</th>
+              <th scope="col" className="nu hidden sm:table-cell">{tr("vuesTotales")}</th>
+              <th scope="col" className="nu hidden sm:table-cell">{tr("cpm")}</th>
+              <th scope="col" className="nu">{tr("montant")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {creatorRows.map((r) => (
+              <tr key={r.creatorId}>
+                <td className="max-w-32 truncate font-medium sm:max-w-56">
+                  {nameOf.get(r.creatorId) ?? "—"}
+                </td>
+                <td className="nu hidden tabular-nums sm:table-cell">
+                  {formatNumber(r.videos, loc)}
+                </td>
+                <td className="nu tabular-nums">{formatNumber(r.payableViews, loc)}</td>
+                <td className="nu mut hidden tabular-nums sm:table-cell">
+                  {formatNumber(r.totalViews, loc)}
+                </td>
+                <td className="nu mut hidden sm:table-cell">{cpmCell(r.creatorId)}</td>
+                <td className="nu font-semibold tabular-nums">{money(r.amount)}</td>
+              </tr>
+            ))}
+            <tr className="jv-argent-mpr-tot">
+              <td>{tr("total")}</td>
+              <td className="nu hidden tabular-nums sm:table-cell">
+                {formatNumber(totals.videos, loc)}
+              </td>
+              <td className="nu tabular-nums">{formatNumber(totals.payableViews, loc)}</td>
+              <td className="nu mut hidden tabular-nums sm:table-cell">
+                {formatNumber(totals.totalViews, loc)}
+              </td>
+              <td className="hidden sm:table-cell" />
+              <td className="nu tabular-nums">{money(totals.amount)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       {periods.length > 0 && (
-        <Card>
-          <CardContent className="space-y-2 py-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {tr("parMois")}
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{tr("mois")}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{tr("vuesPayees")}</TableHead>
-                  <TableHead className="text-right">{tr("montant")}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{tr("verse")}</TableHead>
-                  <TableHead className="text-right">{tr("statut")}</TableHead>
-                  {admin && <TableHead />}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+        <section className="jv-argent-mpr-sec">
+          <h3 className="jv-argent-mpr-h">{tr("parMois")}</h3>
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">{tr("mois")}</th>
+                  <th scope="col" className="nu hidden sm:table-cell">{tr("vuesPayees")}</th>
+                  <th scope="col" className="nu">{tr("montant")}</th>
+                  <th scope="col" className="nu hidden sm:table-cell">{tr("verse")}</th>
+                  <th scope="col" className="nu">{tr("statut")}</th>
+                  {admin && <th scope="col" />}
+                </tr>
+              </thead>
+              <tbody>
                 {statuses.map((st) => (
                   <MonthRow
                     key={st.period}
@@ -262,21 +249,19 @@ export function ManagerPayReport({
                     admin={admin}
                   />
                 ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {data.payouts.length > 0 && (
         <PayoutHistory data={data} monthLabel={monthLabel} money={money} admin={admin} />
       )}
 
-      {totals.videos === 0 && (
-        <p className="text-sm text-slate-500">{tr("aucuneVideo")}</p>
-      )}
-      <p className="text-xs leading-relaxed text-slate-500">{tr("explication")}</p>
-      <p className="text-xs leading-relaxed text-slate-500">{tr("explicationVersements")}</p>
+      {totals.videos === 0 && <p className="mut text-[14px]">{tr("aucuneVideo")}</p>}
+      <p className="jv-argent-note">{tr("explication")}</p>
+      <p className="jv-argent-note">{tr("explicationVersements")}</p>
     </div>
   );
 }
@@ -327,47 +312,45 @@ function MonthRow({
   }
 
   return (
-    <TableRow>
-      <TableCell className="capitalize">{label}</TableCell>
-      <TableCell className="hidden text-right tabular-nums sm:table-cell">
-        {formatNumber(views, loc)}
-      </TableCell>
-      <TableCell className="text-right font-medium tabular-nums">{money(st.due)}</TableCell>
-      <TableCell className="hidden text-right tabular-nums text-slate-500 sm:table-cell">
-        {money(st.paid)}
-      </TableCell>
-      <TableCell className="text-right">
+    <tr>
+      <td className="capitalize">{label}</td>
+      <td className="nu hidden tabular-nums sm:table-cell">{formatNumber(views, loc)}</td>
+      <td className="nu font-semibold tabular-nums">{money(st.due)}</td>
+      <td className="nu mut hidden tabular-nums sm:table-cell">{money(st.paid)}</td>
+      <td className="nu">
         <StatusBadge st={st} money={money} />
-      </TableCell>
+      </td>
       {admin && (
-        <TableCell className="text-right">
+        <td className="nu">
           {st.remaining > 0 && (
-            <Button size="sm" variant="outline" onClick={() => setOuvert(true)}>
+            <button type="button" className="sp jv-argent-sp" onClick={() => setOuvert(true)}>
               {tr("marquerPaye")}
-            </Button>
+            </button>
           )}
           <AlertDialog open={ouvert} onOpenChange={setOuvert}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
+            <AlertDialogContent className={ALERTE}>
+              <AlertDialogHeader className={ALERTE_TETE}>
+                <AlertDialogTitle className={ALERTE_TITRE}>
                   {tr("confirmTitre", { montant: money(st.remaining), mois: label })}
                 </AlertDialogTitle>
-                <AlertDialogDescription>
+                <AlertDialogDescription className={ALERTE_DESC}>
                   {tr("confirmCorps", { manager: admin.managerLabel })}
                   {ouvertEncore && <> {tr("confirmMoisOuvert")}</>}
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel disabled={busy}>{tr("annuler")}</AlertDialogCancel>
-                <AlertDialogAction onClick={go} disabled={busy}>
+              <AlertDialogFooter className={ALERTE_PIED}>
+                <AlertDialogCancel className={BTN} disabled={busy}>
+                  {tr("annuler")}
+                </AlertDialogCancel>
+                <AlertDialogAction className={BTN} onClick={go} disabled={busy}>
                   {tr("confirmer")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </TableCell>
+        </td>
       )}
-    </TableRow>
+    </tr>
   );
 }
 
@@ -380,32 +363,16 @@ function StatusBadge({
 }) {
   const tr = useTranslations("admin.money.ManagerPayReport");
   if (st.state === "paid") {
-    return (
-      <Badge variant="outline" className="border-emerald-300 text-emerald-700">
-        {tr("etatPaye")}
-      </Badge>
-    );
+    return <span className="st ok">{tr("etatPaye")}</span>;
   }
   if (st.state === "overpaid") {
-    return (
-      <Badge variant="outline" className="border-slate-300 text-slate-600">
-        {tr("etatTropPercu", { montant: money(-st.remaining) })}
-      </Badge>
-    );
+    return <span className="st n">{tr("etatTropPercu", { montant: money(-st.remaining) })}</span>;
   }
   if (st.state === "partial") {
-    return (
-      <Badge variant="outline" className="border-amber-300 text-amber-700">
-        {tr("etatReste", { montant: money(st.remaining) })}
-      </Badge>
-    );
+    return <span className="st w">{tr("etatReste", { montant: money(st.remaining) })}</span>;
   }
-  if (st.remaining === 0) return <span className="text-xs text-slate-400">—</span>;
-  return (
-    <Badge variant="outline" className="border-amber-300 text-amber-700">
-      {tr("etatAPayer")}
-    </Badge>
-  );
+  if (st.remaining === 0) return <span className="dim2">—</span>;
+  return <span className="st w">{tr("etatAPayer")}</span>;
 }
 
 /** L'historique des versements — avec « Annuler » pour le superadmin. */
@@ -438,66 +405,65 @@ function PayoutHistory({
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-2 py-4">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-          {tr("versements")}
-        </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{tr("date")}</TableHead>
-              <TableHead>{tr("mois")}</TableHead>
-              <TableHead className="text-right">{tr("montant")}</TableHead>
-              {admin && <TableHead />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+    <section className="jv-argent-mpr-sec">
+      <h3 className="jv-argent-mpr-h">{tr("versements")}</h3>
+      <div className="tw">
+        <table className="tb">
+          <thead>
+            <tr>
+              <th scope="col">{tr("date")}</th>
+              <th scope="col">{tr("mois")}</th>
+              <th scope="col" className="nu">{tr("montant")}</th>
+              {admin && <th scope="col" />}
+            </tr>
+          </thead>
+          <tbody>
             {data.payouts.map((p) => (
-              <TableRow key={p._id} className={cn(p.cancelled && "text-slate-400")}>
-                <TableCell className="tabular-nums">{formatMoneyDate(p.paidAt, loc)}</TableCell>
-                <TableCell className="capitalize">{monthLabel(p.period)}</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <span className={cn(p.cancelled && "line-through")}>{money(p.amount)}</span>
-                  {p.cancelled && <span className="ml-2 text-xs">{tr("annule")}</span>}
-                </TableCell>
+              <tr key={p._id} className={cn(p.cancelled && "jv-argent-mpr-off")}>
+                <td className="tabular-nums">{formatMoneyDate(p.paidAt, loc)}</td>
+                <td className="capitalize">{monthLabel(p.period)}</td>
+                <td className="nu tabular-nums">
+                  <span className={cn(p.cancelled ? "line-through" : "font-semibold")}>
+                    {money(p.amount)}
+                  </span>
+                  {p.cancelled && <span className="tg jv-argent-k0 ml-2">{tr("annule")}</span>}
+                </td>
                 {admin && (
-                  <TableCell className="text-right">
+                  <td className="nu">
                     {!p.cancelled && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-slate-500"
-                        onClick={() => setAAnnuler(p)}
-                      >
+                      <button type="button" className="sp jv-argent-sp" onClick={() => setAAnnuler(p)}>
                         {tr("annuler")}
-                      </Button>
+                      </button>
                     )}
-                  </TableCell>
+                  </td>
                 )}
-              </TableRow>
+              </tr>
             ))}
-          </TableBody>
-        </Table>
-        <AlertDialog open={aAnnuler !== null} onOpenChange={(o) => !o && setAAnnuler(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {tr("annulerTitre", {
-                  montant: aAnnuler ? money(aAnnuler.amount) : "",
-                  mois: aAnnuler ? monthLabel(aAnnuler.period) : "",
-                })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>{tr("annulerCorps")}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{tr("garder")}</AlertDialogCancel>
-              <AlertDialogAction onClick={go}>{tr("annulerVersement")}</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </CardContent>
-    </Card>
+          </tbody>
+        </table>
+      </div>
+      <AlertDialog open={aAnnuler !== null} onOpenChange={(o) => !o && setAAnnuler(null)}>
+        <AlertDialogContent className={ALERTE}>
+          <AlertDialogHeader className={ALERTE_TETE}>
+            <AlertDialogTitle className={ALERTE_TITRE}>
+              {tr("annulerTitre", {
+                montant: aAnnuler ? money(aAnnuler.amount) : "",
+                mois: aAnnuler ? monthLabel(aAnnuler.period) : "",
+              })}
+            </AlertDialogTitle>
+            <AlertDialogDescription className={ALERTE_DESC}>
+              {tr("annulerCorps")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className={ALERTE_PIED}>
+            <AlertDialogCancel className={BTN}>{tr("garder")}</AlertDialogCancel>
+            <AlertDialogAction className={BTN} onClick={go}>
+              {tr("annulerVersement")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
   );
 }
 
@@ -513,20 +479,17 @@ function Stat({
   tone?: "default" | "amber";
 }) {
   return (
-    <Card>
-      <CardContent className="space-y-1 px-3 py-3 sm:px-4 sm:py-4">
-        <div className="truncate text-xs text-slate-500">{label}</div>
-        <div
-          className={cn(
-            strong
-              ? "text-lg font-semibold tabular-nums sm:text-2xl"
-              : "text-lg font-medium tabular-nums sm:text-xl",
-            tone === "amber" ? "text-amber-700" : "text-slate-900",
-          )}
-        >
-          {value}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="tile">
+      <div className="tl">{label}</div>
+      <div
+        className={cn(
+          "tv tabular-nums",
+          strong && "jv-argent-mpr-strong",
+          tone === "amber" && "jv-argent-warn",
+        )}
+      >
+        {value}
+      </div>
+    </div>
   );
 }

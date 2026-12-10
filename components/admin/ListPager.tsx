@@ -2,7 +2,6 @@
 
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import type { ListPage } from "@/lib/list-page";
 
 /**
@@ -22,39 +21,34 @@ export function ListPager({
   const isFirst = view.page === 0;
   const isLast = view.page >= view.pageCount - 1;
   return (
-    <nav
-      aria-label={tr("pagination")}
-      className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-sm text-slate-600"
-    >
+    // Pied de carte de la maquette : un filet, la plage en gris, deux pilules
+    // `.ol`. Sans marge latérale : il se pose dans le `.card` qui le contient.
+    <nav aria-label={tr("pagination")} className="jv-missions-pager">
       <span className="tabular-nums" data-testid="list-pager-range">
         {tr("plage", { from: view.from, to: view.to, total: view.total })}
       </span>
-      <div className="flex items-center gap-1">
-        <Button
+      <div className="pp">
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          className="gap-1"
+          className="ol"
           disabled={isFirst}
           onClick={() => onPage(view.page - 1)}
         >
-          <ChevronLeftIcon className="size-4" />
+          <ChevronLeftIcon />
           {tr("precedente")}
-        </Button>
+        </button>
         <span className="px-2 tabular-nums" data-testid="list-pager-page">
           {tr("pageSur", { page: view.page + 1, pageCount: view.pageCount })}
         </span>
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          className="gap-1"
+          className="ol"
           disabled={isLast}
           onClick={() => onPage(view.page + 1)}
         >
           {tr("suivante")}
-          <ChevronRightIcon className="size-4" />
-        </Button>
+          <ChevronRightIcon />
+        </button>
       </div>
     </nav>
   );

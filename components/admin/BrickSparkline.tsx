@@ -1,4 +1,5 @@
 
+import { useId } from "react";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useTranslations } from "next-intl";/**
  * COURBE MINIATURE d'une brique de script — les vues de ses derniers runs, dans
@@ -27,11 +28,12 @@ export function BrickSparkline({
 }) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.scripts.BrickSparkline");
+  const gradId = useId().replaceAll(":", "");
   if (values.length < 2) return null;
 
-  const width = 52;
-  const height = 16;
-  const pad = 1.5;
+  const width = 64;
+  const height = 20;
+  const pad = 2.5;
   const max = Math.max(...values);
   const min = Math.min(...values);
   // Une série constante (span 0) diviserait par zéro : on la trace à plat, au
@@ -48,6 +50,10 @@ export function BrickSparkline({
   // marqué. Sans lui, on ne sait pas de quel côté la courbe se lit.
   const dernier = values[values.length - 1];
 
+  const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  // Aire sous la courbe, fondue vers le bas : la courbe violette de la maquette.
+  const area = `M${points[0][0].toFixed(1)},${height} L${line.replaceAll(" ", " L")} L${last[0].toFixed(1)},${height} Z`;
+
   return (
     <svg
       width={width}
@@ -57,19 +63,25 @@ export function BrickSparkline({
       role="img"
       aria-label={tr("derniersRunsDuPlusAncien", { count: values.length, value: dernier.toLocaleString(loc) })}
     >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity={0.28} />
+          <stop offset="1" stopColor="currentColor" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#${gradId})`} />
       <polyline
-        points={points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}
+        points={line}
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.4}
+        strokeWidth={1.6}
         strokeLinecap="round"
         strokeLinejoin="round"
-        opacity={0.55}
       />
       <circle
         cx={last[0].toFixed(1)}
         cy={last[1].toFixed(1)}
-        r={1.9}
+        r={2.2}
         fill="currentColor"
       />
     </svg>

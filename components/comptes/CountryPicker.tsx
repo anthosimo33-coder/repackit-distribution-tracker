@@ -103,7 +103,7 @@ export function CountryPicker({
       <span aria-hidden>{countryFlag(c.code)}</span>
       <span className="truncate">{c.nom}</span>
       <span className="ml-auto flex items-center gap-2">
-        <span className="text-xs tabular-nums text-slate-400">{c.code}</span>
+        <span className="text-xs tabular-nums text-[var(--jv-tx3)]">{c.code}</span>
         {value === c.code && <CheckIcon className="size-4" />}
       </span>
     </CommandItem>
@@ -121,8 +121,8 @@ export function CountryPicker({
             className="w-full justify-between text-left font-normal"
           >
             {value === COUNTRY_NONE ? (
-              <span className="flex items-center gap-2 text-slate-500">
-                <GlobeIcon className="size-4 shrink-0 text-slate-300" />
+              <span className="flex items-center gap-2 text-[var(--jv-tx2)]">
+                <GlobeIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
                 {tr("nonDefini")}
               </span>
             ) : (
@@ -148,8 +148,8 @@ export function CountryPicker({
                   setOpen(false);
                 }}
               >
-                <GlobeIcon className="size-4 text-slate-400" />
-                <span className="text-slate-600">{tr("nonDefini")}</span>
+                <GlobeIcon className="size-4 text-[var(--jv-tx3)]" />
+                <span className="text-[var(--jv-tx2)]">{tr("nonDefini")}</span>
                 {value === COUNTRY_NONE && (
                   <CheckIcon className="ml-auto size-4" />
                 )}

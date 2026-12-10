@@ -1,22 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TimerIcon } from "lucide-react";
+import { ClockIcon, TimerIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { useProjectQuery } from "@/components/project/use-project-convex";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useIsMobile } from "@/components/layout/use-is-mobile";
 import { decoupeDuree, type Fenetre } from "@/convex/reviewDelay";
+import { cn } from "@/lib/utils";
 
 /**
  * Une durée lisible (« 45 min », « 3 h 05 », « 2 j 4 h ») dans la langue de
@@ -36,13 +28,66 @@ export function useFormatDuree(): (ms: number) => string {
   };
 }
 
+/**
+ * Les teintes des avatars de la maquette (Dashboard, Analytics, Paiements) :
+ * des tons sourds, lisibles sous un texte blanc dans les deux thèmes.
+ */
+const AVATAR_TEINTES = [
+  "#7C5CBF",
+  "#4E5D7A",
+  "#3F7468",
+  "#8A5A78",
+  "#2F6D8C",
+  "#8C6A3E",
+  "#5B4E9E",
+  "#6E6E7A",
+  "#6B5FA8",
+];
+
+/**
+ * Avatar rond à initiales (`.av` de la maquette) — les écrans du groupe
+ * Validation (file, envois ratés, publiées, bonus, rushes, vidéos supprimées)
+ * n'ont pas la photo du créateur : ses initiales, sur une teinte stable tirée
+ * de son nom (le même nom garde la même couleur d'un écran à l'autre).
+ *
+ * Une initiale pour un nom d'un mot (« Alice » → A), deux sinon (« Marie Da
+ * Silva » → MS), comme la maquette. `aria-hidden` : le nom est écrit à côté.
+ */
+export function InitialAvatar({ name, className }: { name: string; className?: string }) {
+  const mots = name.trim().split(/[\s/]+/).filter(Boolean);
+  const premiere = (mot: string) => Array.from(mot)[0] ?? "";
+  const initiales =
+    mots.length === 0
+      ? "?"
+      : mots.length === 1
+        ? premiere(mots[0])
+        : premiere(mots[0]) + premiere(mots[mots.length - 1]);
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (
+    <span
+      aria-hidden
+      className={cn("av", className)}
+      style={{ background: AVATAR_TEINTES[h % AVATAR_TEINTES.length] }}
+    >
+      {initiales.toUpperCase()}
+    </span>
+  );
+}
+
 type Ligne = { cle: string; label: string; f: Fenetre };
+
+const JOUR_MS = 86_400_000;
 
 /**
  * TEMPS DE RÉPONSE de la Validation — de l'envoi d'une vidéo à « Valider » ou
  * « Refuser ». Trois fenêtres (7 derniers jours, les 7 d'avant pour comparer,
  * 30 jours), la plus longue attente de la file en cours, et le détail par
  * personne dès que plusieurs décident.
+ *
+ * Carte de la refonte : un tableau `.tb` (la moyenne, colonne dominante, en
+ * gras), les personnes en second groupe du même tableau, l'attente en cours en
+ * pastille dans l'en-tête, les deux phrases de méthode en pied de carte.
  *
  * Même bloc que la file (`review.manage`) : la carte ne peut pas faire tomber
  * l'écran pour quelqu'un qui voit la file.
@@ -59,7 +104,7 @@ export function ReviewDelayCard({
   const isMobile = useIsMobile();
   const data = useProjectQuery(api.videoReviews.getReviewDelay, {});
 
-  if (data === undefined) return <Skeleton className="h-40 w-full" />;
+  if (data === undefined) return <Skeleton className="h-72 w-full rounded-[28px]" />;
 
   const cellule = (ms: number | null) => (ms === null ? "—" : duree(ms));
   const part = (p: number | null) => (p === null ? "—" : tr("pourcent", { p: Math.round(p * 100) }));
@@ -75,109 +120,133 @@ export function ReviewDelayCard({
       ? data.parPersonne.map((p) => ({ cle: `review-delay-personne-${p.userId ?? "?"}`, label: p.nom ?? tr("sansNom"), f: p }))
       : [];
 
-  // Téléphone : une ligne par période, les chiffres en dessous — un tableau à
+  // Téléphone : une rangée par période, les chiffres en dessous — un tableau à
   // six colonnes y défilerait de côté et cacherait « Plus long ».
-  const listeMobile = (lignes: Ligne[], titre: string) => (
-    <ul className="divide-y divide-slate-100">
-      <li className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">{titre}</li>
+  const listeMobile = (lignes: Ligne[], avatar: boolean) => (
+    <ul className="jv-validation-mlist">
       {lignes.map(({ cle, label, f }) => (
-        <li key={cle} data-testid={cle} className="space-y-1 px-4 py-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="font-medium text-slate-700">{label}</span>
-            <span className="font-semibold tabular-nums" data-testid={`${cle}-moyenne`}>
+        <li key={cle} data-testid={cle}>
+          <div className="l1">
+            <span className="who">
+              {avatar && <InitialAvatar name={label} />}
+              <span>{label}</span>
+            </span>
+            <span className="v" data-testid={`${cle}-moyenne`}>
               {cellule(f.moyenneMs)}
             </span>
           </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-slate-500">
-            <div className="flex justify-between gap-2"><dt>{tr("videos")}</dt><dd className="tabular-nums" data-testid={`${cle}-videos`}>{f.videos}</dd></div>
-            <div className="flex justify-between gap-2"><dt>{tr("mediane")}</dt><dd className="tabular-nums">{cellule(f.medianeMs)}</dd></div>
-            <div className="flex justify-between gap-2"><dt>{tr("rapide")}</dt><dd className="tabular-nums">{part(f.partRapide)}</dd></div>
-            <div className="flex justify-between gap-2"><dt>{tr("plusLong")}</dt><dd className="tabular-nums" data-testid={`${cle}-plus-long`}>{cellule(f.plusLongMs)}</dd></div>
+          <dl>
+            <div><dt>{tr("videos")}</dt><dd data-testid={`${cle}-videos`}>{f.videos}</dd></div>
+            <div><dt>{tr("mediane")}</dt><dd>{cellule(f.medianeMs)}</dd></div>
+            <div><dt>{tr("rapide")}</dt><dd>{part(f.partRapide)}</dd></div>
+            <div><dt>{tr("plusLong")}</dt><dd data-testid={`${cle}-plus-long`}>{cellule(f.plusLongMs)}</dd></div>
           </dl>
         </li>
       ))}
     </ul>
   );
-  const tableau = (lignes: Ligne[], premiere: string) => (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{premiere}</TableHead>
-          <TableHead className="text-right">{tr("videos")}</TableHead>
-          <TableHead className="text-right">{tr("moyenne")}</TableHead>
-          <TableHead className="text-right">{tr("mediane")}</TableHead>
-          <TableHead className="text-right">{tr("rapide")}</TableHead>
-          <TableHead className="text-right">{tr("plusLong")}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {lignes.map(({ cle, label, f }) => (
-          <TableRow key={cle} data-testid={cle}>
-            <TableCell className="font-medium text-slate-700">{label}</TableCell>
-            <TableCell className="text-right tabular-nums" data-testid={`${cle}-videos`}>
-              {f.videos}
-            </TableCell>
-            <TableCell className="text-right font-semibold tabular-nums" data-testid={`${cle}-moyenne`}>
-              {cellule(f.moyenneMs)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">{cellule(f.medianeMs)}</TableCell>
-            <TableCell className="text-right tabular-nums">{part(f.partRapide)}</TableCell>
-            <TableCell className="text-right tabular-nums" data-testid={`${cle}-plus-long`}>
-              {cellule(f.plusLongMs)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+  const rangee = ({ cle, label, f }: Ligne, avatar: boolean) => (
+    <tr key={cle} data-testid={cle}>
+      <th>
+        {avatar ? (
+          <span className="who">
+            <InitialAvatar name={label} />
+            {label}
+          </span>
+        ) : (
+          label
+        )}
+      </th>
+      <td className="nu" data-testid={`${cle}-videos`}>
+        {f.videos}
+      </td>
+      <td className="nu b" data-testid={`${cle}-moyenne`}>
+        {cellule(f.moyenneMs)}
+      </td>
+      <td className="nu m2">{cellule(f.medianeMs)}</td>
+      <td className="nu m2">{part(f.partRapide)}</td>
+      <td className="nu m2" data-testid={`${cle}-plus-long`}>
+        {cellule(f.plusLongMs)}
+      </td>
+    </tr>
   );
-  const bloc = isMobile ? listeMobile : tableau;
 
   return (
-    <section className="space-y-3" data-testid="review-delay">
-      <div className="space-y-0.5">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-slate-500">
-          <TimerIcon className="size-4" />
+    <section className="card" data-testid="review-delay">
+      <div className="ch">
+        <h2 className="cti">
+          <TimerIcon aria-hidden />
           {tr("titre")}
         </h2>
-        <p className="text-xs text-slate-500">{tr("explication")}</p>
+        {plusLongueAttente !== null && (
+          <div className="ca">
+            {/* Au-delà d'un jour, en ambre : un créateur attend. */}
+            <span
+              data-testid="review-delay-attente"
+              className={cn("jv-validation-chip", plusLongueAttente.ms > JOUR_MS && "w")}
+            >
+              <ClockIcon aria-hidden />
+              {tr("attenteEnCours", {
+                duree: duree(plusLongueAttente.ms),
+                createatrice: plusLongueAttente.createatrice,
+              })}
+            </span>
+          </div>
+        )}
       </div>
-      <Card className="gap-0 py-0">
-        <CardContent className="p-0">
-          {data.mesureDepuis === null ? (
-            <p className="p-4 text-sm text-slate-500" data-testid="review-delay-empty">
-              {tr("aucuneMesure")}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              {bloc(periodes, tr("periode"))}
-              {personnes.length > 0 && (
-                <div data-testid="review-delay-personnes" className="border-t border-slate-100">
-                  {bloc(personnes, tr("parPersonne"))}
-                </div>
-              )}
+
+      {data.mesureDepuis === null ? (
+        <p className="jv-validation-text" data-testid="review-delay-empty">
+          {tr("aucuneMesure")}
+        </p>
+      ) : isMobile ? (
+        <div>
+          {listeMobile(periodes, false)}
+          {personnes.length > 0 && (
+            <div data-testid="review-delay-personnes">
+              <p className="jv-validation-mgrp">{tr("parPersonne")}</p>
+              {listeMobile(personnes, true)}
             </div>
           )}
-          {(plusLongueAttente !== null || data.mesureDepuis !== null) && (
-            <div className="space-y-1 border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
-              {plusLongueAttente !== null && (
-                <p data-testid="review-delay-attente">
-                  {tr("attenteEnCours", {
-                    duree: duree(plusLongueAttente.ms),
-                    createatrice: plusLongueAttente.createatrice,
-                  })}
-                </p>
-              )}
-              {data.mesureDepuis !== null && (
-                <p>
-                  {tr("mesureDepuis", {
-                    date: new Date(data.mesureDepuis).toLocaleDateString(loc),
-                  })}
-                </p>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+      ) : (
+        <div className="tw">
+          <table className="tb">
+            <thead>
+              <tr>
+                <th>{tr("periode")}</th>
+                <th className="nu">{tr("videos")}</th>
+                <th className="nu on">{tr("moyenne")}</th>
+                <th className="nu">{tr("mediane")}</th>
+                <th className="nu">{tr("rapide")}</th>
+                <th className="nu">{tr("plusLong")}</th>
+              </tr>
+            </thead>
+            <tbody>{periodes.map((l) => rangee(l, false))}</tbody>
+            {personnes.length > 0 && (
+              <tbody data-testid="review-delay-personnes">
+                <tr className="grp">
+                  <th colSpan={6}>
+                    {tr("parPersonne")}
+                  </th>
+                </tr>
+                {personnes.map((l) => rangee(l, true))}
+              </tbody>
+            )}
+          </table>
+        </div>
+      )}
+
+      <div className="jv-validation-notes">
+        <p>{tr("explication")}</p>
+        {data.mesureDepuis !== null && (
+          <p>
+            {tr("mesureDepuis", {
+              date: new Date(data.mesureDepuis).toLocaleDateString(loc),
+            })}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

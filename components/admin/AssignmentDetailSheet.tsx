@@ -20,6 +20,7 @@ import {
   PlusIcon,
   RepeatIcon,
   RotateCcwIcon,
+  SendIcon,
   Trash2Icon,
   TypeIcon,
 } from "lucide-react";
@@ -84,10 +85,7 @@ import {
   type CalendarStatus,
 } from "@/lib/calendar-status";
 import { CALENDAR_STATUS_META } from "@/components/calendar/calendar-status-meta";
-import {
-  ASSIGNMENT_STATUS,
-  type AssignmentStatus,
-} from "@/lib/assignment-status";
+import { type AssignmentStatus } from "@/lib/assignment-status";
 import { AdminPublishForm } from "@/components/admin/AdminPublishForm";
 import { AddPublishedTargetDialog } from "@/components/admin/AddPublishedTargetDialog";
 import { AssignmentAttachments } from "@/components/admin/AssignmentAttachments";
@@ -97,6 +95,8 @@ import { AssignmentNotifPicker } from "@/components/admin/AssignmentNotifPicker"
 import { AssignmentConversationPicker } from "@/components/admin/AssignmentConversationPicker";
 import { AssignmentInstructionsDialog } from "@/components/admin/AssignmentInstructionsDialog";
 import { ImposedComboBadge } from "@/components/admin/ImposedComboBadge";
+import { MissionStatus } from "@/components/admin/AssignmentMobileList";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import { dayStartMs } from "@/components/admin/AssignmentPlanningCalendar";
 import { format as formatDay } from "date-fns";
 import { parisDayOf } from "@/convex/managerCpm";
@@ -303,29 +303,44 @@ export function AssignmentDetailSheet({
         side="right"
         // Téléphone : pleine largeur (le 3/4 par défaut d'un Sheet laissait
         // 270 px à un panneau dense).
-        className="w-full gap-0 p-0 data-[side=right]:w-full sm:max-w-lg"
+        // Racine `jv` : le panneau vit dans <body>, hors du conteneur de la page.
+        className="jv jv-missions-dlg w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[560px]"
         data-testid="assignment-detail-sheet"
       >
-        <SheetHeader className="border-b border-slate-100 p-4">
-          <SheetTitle className="break-words">{row.creatorName}</SheetTitle>
-          <SheetDescription>
-            {label}
-            {platforms.length > 0 ? ` · ${platforms.join(", ")}` : ""}
-          </SheetDescription>
-          <div className="flex flex-wrap items-center gap-2">
-            {row.comboImposed && <ImposedComboBadge className="mt-1" />}
-            {row.origin === "script" && (
-              <Button
-                variant="outline"
-                size="xs"
-                className="mt-1 w-fit gap-1.5"
-                onClick={() => setReplayOpen(true)}
-              >
-                <RepeatIcon className="size-3.5" />
-                {tr("rejouerCeScript")}
-              </Button>
-            )}
+        <SheetHeader className="gap-4 border-b border-[var(--jv-line)] px-6 pt-6 pb-5">
+          <div className="flex min-w-0 items-center gap-3.5 pr-9">
+            <CreatorAvatar
+              jv
+              name={row.creatorName}
+              avatarUrl={null}
+              className="size-12"
+              textClassName="text-base"
+            />
+            <div className="min-w-0">
+              <SheetTitle className="break-words pr-0 text-[22px] leading-tight font-semibold tracking-[-0.025em]">
+                {row.creatorName}
+              </SheetTitle>
+              <SheetDescription className="mt-1 text-[14px] text-[var(--jv-tx2)]">
+                {label}
+                {platforms.length > 0 ? ` · ${platforms.join(", ")}` : ""}
+              </SheetDescription>
+            </div>
           </div>
+          {(row.comboImposed || row.origin === "script") && (
+            <div className="flex flex-wrap items-center gap-2">
+              {row.comboImposed && <ImposedComboBadge />}
+              {row.origin === "script" && (
+                <button
+                  type="button"
+                  className="sp inline-flex items-center gap-1.5 pr-3.5 pl-3"
+                  onClick={() => setReplayOpen(true)}
+                >
+                  <RepeatIcon className="size-3.5" />
+                  {tr("rejouerCeScript")}
+                </button>
+              )}
+            </div>
+          )}
         </SheetHeader>
 
         {/* « Rejouer ce script » — résout le combo de CETTE assignation et ouvre
@@ -370,11 +385,11 @@ export function AssignmentDetailSheet({
             if (!o && !deleting) setConfirmDelete(false);
           }}
         >
-          <AlertDialogContent>
+          <AlertDialogContent className="jv rounded-[28px] p-6">
             <AlertDialogHeader>
-              <AlertDialogTitle>{tr("supprimerCetteAssignation")}</AlertDialogTitle>
-              <AlertDialogDescription>
-                <span className="font-medium text-slate-700">
+              <AlertDialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("supprimerCetteAssignation")}</AlertDialogTitle>
+              <AlertDialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
+                <span className="font-medium text-[var(--jv-tx)]">
                   {row.creatorName}
                 </span>{" "}
                 — {label}
@@ -383,7 +398,7 @@ export function AssignmentDetailSheet({
                   : ""}
                 .{" "}
                 {hasVideo ? (
-                  <span className="font-medium text-amber-700" data-testid="delete-video-warning">
+                  <span className="font-medium text-[var(--jv-warn)]" data-testid="delete-video-warning">
                     {tr("videoJointeConservee", { jours: DELETED_VIDEO_RETENTION_DAYS })}{" "}
                   </span>
                 ) : null}
@@ -392,7 +407,7 @@ export function AssignmentDetailSheet({
                   : tr("leComboSeraLibereEt")}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
+            <AlertDialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
               <AlertDialogCancel disabled={deleting}>{tr("annuler")}</AlertDialogCancel>
               {/* L'option SÛRE : la mission reste, et « Rétablir » la reprend. */}
               {cancellable && (
@@ -442,28 +457,23 @@ export function AssignmentDetailSheet({
           onClose={() => setAbandonOpen(false)}
         />
 
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
-          {/* Contexte */}
-          <dl className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3 text-sm">
+        <div className="jv-missions-sb">
+          {/* Contexte : lignes libellé / valeur séparées d'un filet. */}
+          <dl className="jv-missions-dl">
             <DetailRow label={tr("compte")}>
-              <div className="space-y-1">
+              <div className="jv-missions-tgts">
                 {row.targets.length === 0 ? (
-                  <span className="text-slate-400">—</span>
+                  <span className="text-[var(--jv-tx3)]">—</span>
                 ) : (
-                  <div className="space-y-1">
+                  <>
                     {row.targets.map((t) => {
                       const flag = countryFlag(t.country);
                       const choice = accountOptions?.targets.find(
                         (o) => o.platform === t.platform,
                       );
                       return (
-                        <div
-                          key={t.platform}
-                          className="flex flex-wrap items-center gap-x-1.5"
-                        >
-                          <span className="text-xs text-slate-400">
-                            {t.platform}
-                          </span>
+                        <div key={t.platform} className="jv-missions-tgt">
+                          <em>{t.platform}</em>
                           {/* Changeable tant que le post n'est pas publié. En
                               chargement ou verrouillé : lecture seule, comme avant. */}
                           {choice && !choice.locked && choice.currentAccountId ? (
@@ -479,15 +489,13 @@ export function AssignmentDetailSheet({
                           ) : (
                             <>
                               {flag && <span aria-hidden>{flag}</span>}
-                              <span className="min-w-0 font-mono break-all text-slate-600">
-                                {t.accountHandle ?? "—"}
-                              </span>
+                              <b>{t.accountHandle ?? "—"}</b>
                             </>
                           )}
                         </div>
                       );
                     })}
-                  </div>
+                  </>
                 )}
                 {/* Une plateforme de plus (compte oublié à l'assignation) —
                     avant la sortie, ou après avec le lien de son post. */}
@@ -508,7 +516,7 @@ export function AssignmentDetailSheet({
               {isOnPublicationCalendar(row) ? (
                 <CalendarStatusPill status={status} />
               ) : (
-                <span className="text-slate-500" data-testid="detail-calendar-abandoned">
+                <span className="text-[var(--jv-tx2)]" data-testid="detail-calendar-abandoned">
                   {tr("abandonneeHorsCalendrier")}
                 </span>
               )}
@@ -530,9 +538,9 @@ export function AssignmentDetailSheet({
                 poser un après coup sans replanifier la date. Sans créneau, la
                 ligne n'affiche aucun placeholder — juste les presets. */}
             <DetailRow label={tr("creneau")}>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="jv-missions-wins">
                 {formatPostWindow(row.postWindow) !== null && (
-                  <span className="font-medium text-slate-700">
+                  <span className="cur">
                     {formatPostWindow(row.postWindow)!.replace("-", "–")}
                   </span>
                 )}
@@ -541,26 +549,25 @@ export function AssignmentDetailSheet({
                     row.postWindow?.startMin === p.window.startMin &&
                     row.postWindow?.endMin === p.window.endMin;
                   return (
-                    <Button
+                    <button
                       key={p.id}
                       type="button"
-                      size="sm"
-                      variant={actif ? "default" : "outline"}
                       disabled={savingWindow}
-                      className="h-6 px-2 text-[11px]"
+                      aria-pressed={actif}
+                      className={cn("fc", actif && "on")}
                       onClick={() =>
                         void saveWindow(actif ? undefined : p.window)
                       }
                     >
                       {tLabel(p.shortKey)}
-                    </Button>
+                    </button>
                   );
                 })}
                 <Input
                   type="time"
                   aria-label={tr("heureDeDebutDuCreneau")}
                   disabled={savingWindow}
-                  className="h-6 w-24 text-[11px]"
+                  className="h-8 w-[108px] rounded-full px-3 text-[13px]"
                   value={
                     row.postWindow
                       ? `${String(Math.floor(row.postWindow.startMin / 60)).padStart(2, "0")}:${String(row.postWindow.startMin % 60).padStart(2, "0")}`
@@ -578,16 +585,14 @@ export function AssignmentDetailSheet({
                   }}
                 />
                 {row.postWindow && (
-                  <Button
+                  <button
                     type="button"
-                    size="sm"
-                    variant="ghost"
                     disabled={savingWindow}
-                    className="h-6 px-2 text-[11px]"
+                    className="rm"
                     onClick={() => void saveWindow(undefined)}
                   >
                     {tr("retirer")}
-                  </Button>
+                  </button>
                 )}
               </div>
             </DetailRow>
@@ -596,7 +601,7 @@ export function AssignmentDetailSheet({
                 publiée ni abandonnée (même verrou que le serveur). */}
             <DetailRow label={tr("echeanceProd")}>
               {row.status === "cancelled" || row.postedAt != null ? (
-                <span className="text-slate-700">{formatDate(row.dueDate, loc)}</span>
+                <span>{formatDate(row.dueDate, loc)}</span>
               ) : (
                 <DueDatePopover
                   open={dueOpen}
@@ -610,7 +615,7 @@ export function AssignmentDetailSheet({
             </DetailRow>
 
             <DetailRow label={tr("production")}>
-              <ProductionStatusBadge status={row.status as AssignmentStatus} />
+              <MissionStatus status={row.status as AssignmentStatus} />
             </DetailRow>
           </dl>
 
@@ -620,29 +625,28 @@ export function AssignmentDetailSheet({
               afficherait « Pas de script monté » pendant le chargement — une
               phrase fausse, et la pire des deux. */}
           {hasScript ? (
-            <section className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <FileTextIcon className="size-4 text-slate-400" />
+            <section className="jv-missions-sec">
+              <div className="hd">
+                <h3>
+                  <FileTextIcon />
                   {tr("scriptAPublier")}
                 </h3>
                 {/* Éditer le TEXTE — MÊME chemin que la vue liste (fork d'une
                     brique). Autorisé tant que le post n'est pas publié ; sinon,
                     on AFFICHE la raison (jamais une absence silencieuse). */}
                 {canEditText ? (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="gap-1.5 text-slate-600"
+                  <button
+                    type="button"
+                    className="sp inline-flex items-center gap-1.5 pr-3.5 pl-3"
                     onClick={() => setEditTextOpen(true)}
                     data-testid="assignment-detail-edit-text"
                   >
                     <TypeIcon className="size-3.5" />
                     {tr("editerLeTexte")}
-                  </Button>
+                  </button>
                 ) : scriptLockedPublished ? (
                   <span
-                    className="flex items-center gap-1.5 text-xs text-slate-400"
+                    className="flex items-center gap-1.5 text-[13px] text-[var(--jv-tx3)]"
                     data-testid="assignment-detail-edit-locked"
                   >
                     <LockIcon className="size-3.5 shrink-0" />
@@ -651,11 +655,11 @@ export function AssignmentDetailSheet({
                 ) : null}
               </div>
               <div
-                className="rounded-lg border border-slate-200 bg-slate-50 p-4"
+                className="jv-missions-box text-[14.5px] leading-relaxed"
                 data-testid="assignment-detail-script"
               >
                 {script === null ? (
-                  <Skeleton className="h-32 w-full" />
+                  <Skeleton className="h-32 w-full rounded-[14px]" />
                 ) : (
                   <SimpleMarkdown content={script} />
                 )}
@@ -682,7 +686,7 @@ export function AssignmentDetailSheet({
               )}
             </section>
           ) : (
-            <p className="text-sm text-slate-400">
+            <p className="text-[14px] text-[var(--jv-tx3)]">
               {tr("pasDeScriptMontePour")}
             </p>
           )}
@@ -690,34 +694,35 @@ export function AssignmentDetailSheet({
           {/* Instructions libres pour la créatrice — consigne (pas le script),
               propre à CETTE assignation, visible telle quelle dans son brief.
               Toujours présente (éditable même quand vide). */}
-          <section className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <ClipboardListIcon className="size-4 text-slate-400" />
+          <section className="jv-missions-sec">
+            <div className="hd">
+              <h3>
+                <ClipboardListIcon />
                 {tr("instructions")}
               </h3>
-              <Button
-                variant="ghost"
-                size="xs"
-                className="gap-1.5 text-slate-600"
+              <button
+                type="button"
+                className="sp inline-flex items-center gap-1.5 pr-3.5 pl-3"
                 onClick={() => setInstructionsOpen(true)}
                 data-testid="assignment-detail-instructions-edit"
               >
                 <PencilIcon className="size-3.5" />
                 {row.instructions ? tr("modifier") : tr("ajouter")}
-              </Button>
+              </button>
             </div>
             {row.instructions ? (
+              // Consigne posée : le sous-bloc prend la teinte d'accent, comme
+              // la pastille « Brief » de la liste.
               <div
-                className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3"
+                className="jv-missions-box border-transparent bg-[var(--jv-v-bg)]"
                 data-testid="assignment-detail-instructions"
               >
-                <p className="whitespace-pre-wrap break-words text-sm text-indigo-950">
+                <p className="whitespace-pre-wrap break-words text-[14.5px] leading-relaxed text-[var(--jv-tx)]">
                   {row.instructions}
                 </p>
               </div>
             ) : (
-              <p className="text-sm text-slate-400">
+              <p className="text-[14px] text-[var(--jv-tx3)]">
                 {tr("aucuneInstructionPourLaCreatrice")}
               </p>
             )}
@@ -733,8 +738,13 @@ export function AssignmentDetailSheet({
           />
 
           {/* Publication */}
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-slate-700">{tr("publication")}</h3>
+          <section className="jv-missions-sec">
+            <div className="hd">
+              <h3>
+                <SendIcon />
+                {tr("publication")}
+              </h3>
+            </div>
             <PublicationSection row={row} />
           </section>
 
@@ -745,22 +755,22 @@ export function AssignmentDetailSheet({
               statuts SÛRS (garde serveur deleteAssignment + réplique
               canDeleteAssignment). Publié/payé : indisponible avec message
               clair (historique financier conservé). */}
-          <section className="space-y-2 border-t border-slate-100 pt-4">
+          <section className="jv-missions-ft">
             {cancellable && (
-              <Button
-                variant="outline"
-                className="w-full gap-2 text-slate-700"
+              <button
+                type="button"
+                className="ol"
                 onClick={() => setAbandonOpen(true)}
                 data-testid="assignment-detail-abandon"
               >
                 <BanIcon className="size-4" />
                 {tr("abandonnerLaMission")}
-              </Button>
+              </button>
             )}
             {row.status === "cancelled" && (
-              <Button
-                variant="outline"
-                className="w-full gap-2 text-slate-700"
+              <button
+                type="button"
+                className="ol"
                 disabled={restoringId === row._id}
                 onClick={() => void restore(row._id)}
                 data-testid="assignment-detail-restore"
@@ -771,21 +781,21 @@ export function AssignmentDetailSheet({
                   <RotateCcwIcon className="size-4" />
                 )}
                 {tr("retablirLaMission")}
-              </Button>
+              </button>
             )}
             {deletable ? (
-              <Button
-                variant="outline"
-                className="w-full gap-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              <button
+                type="button"
+                className="ol neg"
                 onClick={() => setConfirmDelete(true)}
                 data-testid="assignment-detail-delete"
               >
                 <Trash2Icon className="size-4" />
                 {tr("supprimerLAssignation")}
-              </Button>
+              </button>
             ) : (
               <p
-                className="flex items-start gap-2 text-xs text-slate-400"
+                className="flex items-start gap-2 text-[13px] text-[var(--jv-tx3)]"
                 data-testid="assignment-detail-delete-blocked"
               >
                 <Trash2Icon className="size-3.5 shrink-0 translate-y-0.5" />
@@ -808,8 +818,8 @@ function DetailRow({
 }) {
   return (
     <>
-      <dt className="text-slate-400">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </>
   );
 }
@@ -881,10 +891,9 @@ function AddTargetMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="ghost"
-              size="xs"
-              className="-ml-1.5 h-6 gap-1 px-1.5 text-xs text-slate-500 hover:text-slate-900"
+            <button
+              type="button"
+              className="jv-missions-add"
               disabled={saving}
               data-testid={
                 published
@@ -893,17 +902,17 @@ function AddTargetMenu({
               }
             >
               {saving ? (
-                <Loader2Icon className="size-3 animate-spin" />
+                <Loader2Icon className="animate-spin" />
               ) : (
-                <PlusIcon className="size-3" />
+                <PlusIcon />
               )}
               {published ? tr("ajouterUnComptePublie") : tr("ajouterUnCompte")}
-            </Button>
+            </button>
           }
         />
-        <DropdownMenuContent className="w-auto min-w-64 max-w-[min(28rem,calc(100vw-2rem))]">
+        <DropdownMenuContent className="jv w-auto min-w-64 max-w-[min(28rem,calc(100vw-2rem))] rounded-[18px] p-1.5">
           {options.length === 0 ? (
-            <p className="px-2 py-1.5 text-xs text-slate-400">
+            <p className="px-2 py-1.5 text-[13px] text-[var(--jv-tx3)]">
               {tr("aucunCompteSurUneAutrePlateforme")}
             </p>
           ) : (
@@ -917,11 +926,11 @@ function AddTargetMenu({
                   onClick={() => void pick(o)}
                 >
                   <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-                    <span className="text-xs text-slate-400">{o.platform}</span>
+                    <span className="text-[11px] font-medium tracking-[.07em] text-[var(--jv-tx3)] uppercase">{o.platform}</span>
                     {flag && <span aria-hidden>{flag}</span>}
-                    <span className="font-mono break-all">{o.handle}</span>
+                    <span className="break-all font-medium">{o.handle}</span>
                     {raison && (
-                      <span className="text-xs text-slate-400">{raison}</span>
+                      <span className="text-[12.5px] text-[var(--jv-tx3)]">{raison}</span>
                     )}
                   </span>
                 </DropdownMenuItem>
@@ -1005,7 +1014,7 @@ function TargetAccountSelect({
     >
       <SelectTrigger
         size="sm"
-        className="min-w-0 font-mono text-slate-600"
+        className="h-8 min-w-0 rounded-full border-transparent pr-2.5 pl-3 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--jv-ctl-bd)] data-[size=sm]:h-8 data-[size=sm]:rounded-full"
         aria-label={tr("compteDePublication", { platform })}
         data-testid={`assignment-detail-account-${platform}`}
       >
@@ -1015,7 +1024,7 @@ function TargetAccountSelect({
           {saving && <Loader2Icon className="size-3.5 animate-spin" />}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="jv rounded-[18px] p-1.5">
         {options.map((o) => {
           const flag = countryFlag(o.country);
           const raison = refusalLabel(o);
@@ -1023,16 +1032,16 @@ function TargetAccountSelect({
             <SelectItem key={o._id} value={o._id} disabled={raison !== null}>
               <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
                 {flag && <span aria-hidden>{flag}</span>}
-                <span className="font-mono break-all">{o.handle}</span>
+                <span className="break-all font-medium">{o.handle}</span>
                 {raison && (
-                  <span className="text-xs text-slate-400">{raison}</span>
+                  <span className="text-[12.5px] text-[var(--jv-tx3)]">{raison}</span>
                 )}
               </span>
             </SelectItem>
           );
         })}
         {autres.length === 0 && (
-          <p className="px-2 py-1.5 text-xs text-slate-400">
+          <p className="px-2 py-1.5 text-[13px] text-[var(--jv-tx3)]">
             {tr("aucunAutreCompte", { platform })}
           </p>
         )}
@@ -1045,33 +1054,14 @@ function CalendarStatusPill({ status }: { status: CalendarStatus }) {
   const tr = useTranslations("admin.assignments.CalendarStatusPill");
   const tLabel = useLabel();
   if (status === "none") {
-    return <span className="text-slate-400">{tr("nonPlanifie")}</span>;
+    return <span className="text-[var(--jv-tx3)]">{tr("nonPlanifie")}</span>;
   }
+  // Statut `.st` de la maquette (mêmes teintes que la grille du calendrier).
   const meta = CALENDAR_STATUS_META[status];
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
-        meta.chip,
-      )}
-    >
-      <meta.Icon className="size-3" />
+    <span className={meta.chip}>
+      <meta.Icon className="size-3.5 shrink-0" strokeWidth={2.2} />
       {tLabel(meta.labelKey)}
-    </span>
-  );
-}
-
-function ProductionStatusBadge({ status }: { status: AssignmentStatus }) {
-  const tLabel = useLabel();
-  const st = ASSIGNMENT_STATUS[status];
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
-        st.className,
-      )}
-    >
-      {tLabel(st.labelKey)}
     </span>
   );
 }
@@ -1098,18 +1088,17 @@ function PostDatePopover({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger
         render={
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 justify-start gap-1.5 font-normal"
+          <button
+            type="button"
+            className={cn("jv-missions-pd", !postDate && "empty")}
             aria-label={tr("modifierLaDateDePublication")}
           >
-            <CalendarIcon className="size-4" />
+            <CalendarIcon />
             {postDate ? formatDate(postDate, loc) : tr("planifier")}
-          </Button>
+          </button>
         }
       />
-      <PopoverContent align="start" className="w-auto p-0">
+      <PopoverContent align="start" className="jv w-auto gap-0 rounded-[20px] p-0">
         <Calendar
           mode="single"
           selected={selected}
@@ -1118,11 +1107,11 @@ function PostDatePopover({
           weekStartsOn={1}
           defaultMonth={selected}
         />
-        <div className="border-t border-slate-100 p-2">
+        <div className="border-t border-[var(--jv-line)] p-2">
           <Button
             variant="ghost"
             size="sm"
-            className="w-full text-slate-500"
+            className="w-full rounded-full text-[var(--jv-tx2)]"
             onClick={onClear}
             disabled={saving || postDate === undefined}
           >
@@ -1165,19 +1154,18 @@ function DueDatePopover({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger
         render={
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 justify-start gap-1.5 font-normal"
+          <button
+            type="button"
+            className="jv-missions-pd"
             aria-label={tr("modifierLEcheance")}
             data-testid="assignment-detail-due-date"
           >
-            <CalendarIcon className="size-4" />
+            <CalendarIcon />
             {formatDate(dueDate, loc)}
-          </Button>
+          </button>
         }
       />
-      <PopoverContent align="start" className="w-auto p-0">
+      <PopoverContent align="start" className="jv w-auto gap-0 rounded-[20px] p-0">
         <Calendar
           mode="single"
           selected={selected}
@@ -1186,11 +1174,11 @@ function DueDatePopover({
           weekStartsOn={1}
           defaultMonth={selected}
         />
-        <div className="border-t border-slate-100 p-2">
+        <div className="border-t border-[var(--jv-line)] p-2">
           <Button
             variant="ghost"
             size="sm"
-            className="w-full text-slate-500"
+            className="w-full rounded-full text-[var(--jv-tx2)]"
             onClick={() => postDay && onSelectDay(postDay)}
             disabled={saving || postDay === null || alreadyOnPostDay}
           >
@@ -1236,21 +1224,20 @@ function PublicationSection({ row }: { row: AssignmentRow }) {
 
   if (isPublished) {
     return (
-      <div className="space-y-2" data-testid="detail-publication-published">
-        <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-          <CheckCircle2Icon className="size-4 shrink-0" />
+      <div className="jv-missions-pubs" data-testid="detail-publication-published">
+        <div className="jv-missions-okb">
+          <CheckCircle2Icon />
           {row.status === "paid" ? tr("publieEtPaye") : tr("publie")}
         </div>
         {publishedTargets.map((t) => (
-          <div key={t.platform} className="flex flex-wrap items-center gap-2">
+          <div key={t.platform} className="jv-missions-pub">
             <a
               href={t.publishedUrl ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
             >
               {tr("voirLePost", { platform: t.platform })}
-              <ExternalLinkIcon className="size-3.5" />
+              <ExternalLinkIcon />
             </a>
             {/* « Elle s'est trompée de vidéo » — le seul geste qui répare un
                 suivi accroché au mauvais post. Refusé côté serveur si le cycle
@@ -1311,11 +1298,11 @@ function ForeignOwnerNote({ platform, handle }: { platform: Plateforme; handle: 
   const tr = useTranslations("admin.assignments.PublicationSection");
   return (
     <p
-      className="w-full text-xs font-medium text-rose-600"
+      className="w-full rounded-[14px] bg-[var(--jv-neg-bg)] px-3 py-2.5 text-[13px] font-medium text-[var(--jv-neg)]"
       data-testid={`detail-foreign-owner-${platform}`}
     >
       {tr("lienDUnAutreCompte", { handle })}
-      <span className="block font-normal text-rose-500">
+      <span className="mt-0.5 block font-normal opacity-90">
         {tr("lienDUnAutreCompteAide", { handle, platform })}
       </span>
     </p>
@@ -1337,13 +1324,13 @@ function DuplicateLinkNote({
   const tr = useTranslations("admin.assignments.PublicationSection");
   return (
     <p
-      className="w-full text-xs font-medium text-rose-600"
+      className="w-full rounded-[14px] bg-[var(--jv-neg-bg)] px-3 py-2.5 text-[13px] font-medium text-[var(--jv-neg)]"
       data-testid={`detail-duplicate-link-${platform}`}
     >
       {creatorName !== null
         ? tr("lienEnDoubleDe", { creator: creatorName })
         : tr("lienEnDouble")}
-      <span className="block font-normal text-rose-500">
+      <span className="mt-0.5 block font-normal opacity-90">
         {tr("lienEnDoubleAide", { platform })}
       </span>
     </p>
@@ -1365,11 +1352,11 @@ function UnavailablePostNote({
   const tr = useTranslations("admin.assignments.PublicationSection");
   return (
     <p
-      className="w-full text-xs font-medium text-rose-600"
+      className="w-full rounded-[14px] bg-[var(--jv-neg-bg)] px-3 py-2.5 text-[13px] font-medium text-[var(--jv-neg)]"
       data-testid={`detail-unavailable-post-${platform}`}
     >
       {kind === "privee" ? tr("postPrive", { platform }) : tr("postSupprime", { platform })}
-      <span className="block font-normal text-rose-500">{tr("postIndisponibleAide")}</span>
+      <span className="mt-0.5 block font-normal opacity-90">{tr("postIndisponibleAide")}</span>
     </p>
   );
 }
@@ -1424,40 +1411,40 @@ function CorrectUrlButton({
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="xs"
-        className="h-6 gap-1 px-1.5 text-xs text-slate-500 hover:text-slate-900"
+      <button
+        type="button"
+        className="jv-missions-add ml-0 text-[var(--jv-tx2)] hover:bg-[var(--jv-row-hov)] hover:text-[var(--jv-tx)]"
         onClick={() => {
           setUrl(currentUrl);
           setOpen(true);
         }}
         data-testid={`correct-url-${platform}`}
       >
-        <PencilIcon className="size-3" />
+        <PencilIcon />
         {tr("corrigerLeLien")}
-      </Button>
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="jv gap-5 rounded-[28px] p-6 sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{tr("corrigerLeLien2", { platform: platform })}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("corrigerLeLien2", { platform: platform })}</DialogTitle>
+            <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
               {tr("aUtiliserQuandLaCreatrice")}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
-            <p className="text-xs text-slate-500">{tr("lienActuellementSuivi")}</p>
-            <p className="break-all rounded-md bg-slate-50 p-2 text-xs text-slate-600">
+          <div className="jv-missions-sub">
+            <p className="t">{tr("lienActuellementSuivi")}</p>
+            <p className="break-all text-[13px] text-[var(--jv-tx2)]">
               {currentUrl}
             </p>
           </div>
           <Input
+            className="h-10 rounded-full px-4"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={tr("nouveauLien", { platform: platform })}
             aria-label={tr("nouveauLien", { platform: platform })}
           />
-          <DialogFooter>
+          <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
               {tr("annuler")}
             </Button>
@@ -1501,9 +1488,9 @@ function PublishedByLine({
         })
       : null;
   return (
-    <p className="text-xs text-slate-500" data-testid="detail-published-by">
+    <p className="text-[13px] text-[var(--jv-tx3)]" data-testid="detail-published-by">
       {tr("lienSaisiPar")}{" "}
-      <span className={who ? "font-medium text-slate-600" : "text-slate-400"}>
+      <span className={who ? "font-semibold text-[var(--jv-tx2)]" : "text-[var(--jv-tx3)]"}>
         {who ?? "—"}
       </span>
       {date ? ` ${tr("le", { date: date })}` : ""}.

@@ -1,0 +1,412 @@
+/*
+ * THÈME DE L'APP INTERNE — noir et blanc (refonte de décembre 2026).
+ *
+ * Tout ce fichier ne vaut que sous `html.jv-admin`, classe posée par
+ * `components/admin-theme` sur les écrans `/admin/<projet>/…` seulement. Le
+ * portail créateur, l'observation (`/admin/voir`), la connexion et l'accueil ne
+ * la portent jamais : ils restent exactement comme avant.
+ *
+ * La classe est sur <html>, pas sur un conteneur : les menus, popovers et
+ * fenêtres de Base UI sont rendus dans <body>, hors de la mise en page. Posée
+ * plus bas, elle les laisserait en thème clair au milieu d'un écran sombre.
+ *
+ * Trois couches, de la plus fine à la plus large :
+ *  1. les jetons de la maquette (`--jv-*`), lus par les composants de
+ *     `app/admin-jarvia.css` ;
+ *  2. les jetons shadcn (`--card`, `--popover`, `--muted`, `--radius`…), lus
+ *     par tous les composants de `components/ui` ;
+ *  3. les palettes Tailwind elles-mêmes (`--color-slate-*`, teintes), parce
+ *     que les écrans existants écrivent `text-slate-900`, `bg-white`,
+ *     `bg-amber-50` en dur : redéfinir la palette est la seule façon de les
+ *     faire passer en noir sans réécrire 4 000 classes.
+ */
+
+/* ---------- blanc (défaut) ---------- */
+html.jv-admin {
+  /* Police de la marque : Switzer remplace Inter dans tout l'admin. La
+     variable `--font-switzer-app` est posée sur <html> par le layout racine
+     (components/brand/fonts.ts, sans préchargement). */
+  --font-inter: var(--font-switzer-app);
+  color-scheme: light;
+
+  --jv-bg: #ededf0;
+  --jv-bg-fx: radial-gradient(1000px 560px at 84% -14%, rgba(157, 127, 232, 0.18), transparent 60%),
+    radial-gradient(900px 700px at -8% 16%, rgba(255, 255, 255, 0.95), transparent 60%);
+  --jv-card: #ffffff;
+  --jv-card-solid: #ffffff;
+  --jv-card-bd: rgba(10, 10, 11, 0.06);
+  --jv-card-sh: 0 1px 2px rgba(10, 10, 11, 0.04), 0 24px 48px -28px rgba(24, 16, 48, 0.24);
+  --jv-sub: #f5f5f7;
+  --jv-sub-bd: rgba(10, 10, 11, 0.05);
+  --jv-tx: #0a0a0b;
+  --jv-tx2: #55555f;
+  --jv-tx3: #6c6c76;
+  --jv-ctl: #f1f1f4;
+  --jv-ctl-bd: rgba(10, 10, 11, 0.06);
+  --jv-ctl-tx: #141416;
+  --jv-ol-bd: rgba(10, 10, 11, 0.15);
+  --jv-line: rgba(10, 10, 11, 0.08);
+  --jv-sel-bg: #0a0a0b;
+  --jv-sel-tx: #ffffff;
+  --jv-sel-sh: 0 8px 22px -10px rgba(10, 10, 11, 0.55);
+  --jv-v-tx: #6440b8;
+  --jv-v-bg: rgba(157, 127, 232, 0.15);
+  --jv-pos: #15803d;
+  --jv-pos-bg: rgba(22, 163, 74, 0.1);
+  --jv-neg: #c81e1e;
+  --jv-neg-bg: rgba(220, 38, 38, 0.08);
+  --jv-warn: #a64b05;
+  --jv-warn-bg: rgba(245, 158, 11, 0.15);
+  --jv-tip-bg: #0a0a0b;
+  --jv-tip-tx: #ffffff;
+  --jv-tip-tx2: #a6a6b0;
+  --jv-tip2-bg: #0a0a0b;
+  --jv-tip2-bd: rgba(255, 255, 255, 0.08);
+  --jv-bar-dim: linear-gradient(180deg, #e7dffa 0%, #f4f1fd 100%);
+  --jv-bar-dim-sh: inset 0 0 0 1px rgba(124, 92, 191, 0.1);
+  --jv-bar-hi: linear-gradient(180deg, #cdbdf6 0%, #a98deb 28%, #8b6cdd 64%, #6748b5 100%);
+  --jv-bar-hi-sh: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --jv-bar-sel: linear-gradient(180deg, #3e3e46 0%, #18181b 42%, #0a0a0b 100%);
+  --jv-bar-sel-sh: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1px rgba(10, 10, 11, 0.9),
+    0 20px 38px -12px rgba(124, 92, 191, 0.65);
+  --jv-hatch-dim: repeating-linear-gradient(135deg, rgba(124, 92, 191, 0.32) 0 1.5px, transparent 1.5px 6px);
+  --jv-hatch-hi: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0 1.5px, transparent 1.5px 6px);
+  --jv-hatch-sel: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0 1.5px, transparent 1.5px 6px);
+  --jv-hatch-bd-dim: rgba(124, 92, 191, 0.22);
+  --jv-hatch-bd-hi: rgba(255, 255, 255, 0.5);
+  --jv-hatch-bd-sel: rgba(255, 255, 255, 0.2);
+  --jv-mk: #0a0a0b;
+  --jv-mk-ring: rgba(10, 10, 11, 0.1);
+  --jv-mk-glow: rgba(124, 92, 191, 0.55);
+  --jv-sel-dot-ring: rgba(255, 255, 255, 0.55);
+  --jv-avg: rgba(10, 10, 11, 0.28);
+  --jv-sk-f: #cdbdf5;
+  --jv-sk-c: #e0d6fa;
+  --jv-sk-b: #efeafd;
+  --jv-k-dim: #e0d6fa;
+  --jv-tick: rgba(10, 10, 11, 0.08);
+  --jv-pg-track: rgba(10, 10, 11, 0.06);
+  --jv-orb-base: #ffffff;
+  --jv-orb-dots: rgba(10, 10, 11, 0.075);
+  --jv-row-hov: rgba(10, 10, 11, 0.025);
+  --jv-land: rgba(10, 10, 11, 0.13);
+  --jv-panel: #ffffff;
+  --jv-dm-b: #0a0a0b;
+  --jv-av-ring: rgba(10, 10, 11, 0.06);
+
+  /* Jetons shadcn → composants de components/ui. */
+  --background: #ededf0;
+  --foreground: #0a0a0b;
+  --card: #ffffff;
+  --card-foreground: #0a0a0b;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0b;
+  --primary: #7c5cbf;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1f4;
+  --secondary-foreground: #141416;
+  --muted: #f5f5f7;
+  --muted-foreground: #6c6c76;
+  --accent: #f1f1f4;
+  --accent-foreground: #141416;
+  --destructive: #c81e1e;
+  --border: rgba(10, 10, 11, 0.08);
+  --input: rgba(10, 10, 11, 0.08);
+  --ring: #9d7fe8;
+  --chart-1: #6748b5;
+  --chart-2: #9d7fe8;
+  --chart-3: #c9b8f2;
+  --chart-4: #55555f;
+  --chart-5: #a6a6b0;
+  /* 20 px : `rounded-xl` = 28 px (les cartes de la maquette), `rounded-lg` =
+     20 px (champs et boutons de 32 px deviennent des pilules). */
+  --radius: 1.25rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0a0a0b;
+  --sidebar-primary: #0a0a0b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f1f4;
+  --sidebar-accent-foreground: #141416;
+  --sidebar-border: rgba(10, 10, 11, 0.08);
+  --sidebar-ring: #9d7fe8;
+  /* Bouton principal : la pilule encre de la maquette (blanche en noir). */
+  --btn-bg: var(--jv-sel-bg);
+  --btn-fg: var(--jv-sel-tx);
+  /* Marges intérieures des cartes shadcn (components/ui/card.tsx) : 16 px
+     ailleurs, 22 px ici — un coin de 28 px demande plus d'air. */
+  --card-px: 22px;
+  --card-py: 22px;
+  --card-gap: 18px;
+  /* Fond des champs (input, textarea, select) : le gris des contrôles de la
+     maquette. Une classe `bg-…` posée sur le champ l'emporte toujours. */
+  --input-bg: var(--jv-ctl);
+
+  /* Palette « slate » → gris neutres de la maquette (sans le bleu de slate). */
+  --color-slate-50: #f6f6f8;
+  --color-slate-100: #efeff2;
+  --color-slate-200: #e5e5ea;
+  --color-slate-300: #d2d2d9;
+  --color-slate-400: #9a9aa4;
+  --color-slate-500: #6c6c76;
+  --color-slate-600: #55555f;
+  --color-slate-700: #3b3b43;
+  --color-slate-800: #222228;
+  --color-slate-900: #0a0a0b;
+  --color-slate-950: #050506;
+}
+
+/* ---------- noir ---------- */
+html.jv-admin.dark {
+  color-scheme: dark;
+
+  --jv-bg: #050506;
+  --jv-bg-fx: radial-gradient(1000px 560px at 84% -14%, rgba(157, 127, 232, 0.17), transparent 60%),
+    radial-gradient(900px 700px at -8% 16%, rgba(234, 242, 245, 0.05), transparent 60%),
+    radial-gradient(1200px 800px at 50% 118%, rgba(124, 92, 191, 0.1), transparent 60%);
+  --jv-card: linear-gradient(180deg, #121215 0%, #0c0c0f 100%);
+  --jv-card-solid: #0d0d10;
+  --jv-card-bd: rgba(255, 255, 255, 0.075);
+  --jv-card-sh: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.5),
+    0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  --jv-sub: #17171b;
+  --jv-sub-bd: rgba(255, 255, 255, 0.06);
+  --jv-tx: #f4f4f5;
+  --jv-tx2: #a6a6b0;
+  --jv-tx3: #8a8a95;
+  --jv-ctl: #1b1b1f;
+  --jv-ctl-bd: rgba(255, 255, 255, 0.07);
+  --jv-ctl-tx: #ececef;
+  --jv-ol-bd: rgba(255, 255, 255, 0.16);
+  --jv-line: rgba(255, 255, 255, 0.07);
+  --jv-sel-bg: #ffffff;
+  --jv-sel-tx: #0a0a0b;
+  --jv-sel-sh: 0 8px 22px -10px rgba(234, 242, 245, 0.5);
+  --jv-v-tx: #c9b8f2;
+  --jv-v-bg: rgba(157, 127, 232, 0.16);
+  --jv-pos: #4ade80;
+  --jv-pos-bg: rgba(74, 222, 128, 0.12);
+  --jv-neg: #ff8080;
+  --jv-neg-bg: rgba(255, 99, 99, 0.13);
+  --jv-warn: #fbc064;
+  --jv-warn-bg: rgba(251, 191, 92, 0.13);
+  --jv-tip-bg: #ffffff;
+  --jv-tip-tx: #0a0a0b;
+  --jv-tip-tx2: #5b5b66;
+  --jv-tip2-bg: #09090c;
+  --jv-tip2-bd: rgba(255, 255, 255, 0.14);
+  --jv-bar-dim: linear-gradient(180deg, rgba(157, 127, 232, 0.26) 0%, rgba(157, 127, 232, 0.07) 100%);
+  --jv-bar-dim-sh: inset 0 0 0 1px rgba(157, 127, 232, 0.17);
+  --jv-bar-hi: linear-gradient(180deg, #e6dcff 0%, #b9a2f2 20%, #9476e0 58%, #6748b5 100%);
+  --jv-bar-hi-sh: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --jv-bar-sel: linear-gradient(180deg, #ffffff 0%, #eef1f6 42%, #bec4ce 100%);
+  --jv-bar-sel-sh: inset 0 1px 0 #fff, 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 26px rgba(234, 242, 245, 0.36),
+    0 0 70px rgba(157, 127, 232, 0.34);
+  --jv-hatch-dim: repeating-linear-gradient(135deg, rgba(185, 162, 242, 0.46) 0 1.5px, transparent 1.5px 6px);
+  --jv-hatch-hi: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0 1.5px, transparent 1.5px 6px);
+  --jv-hatch-sel: repeating-linear-gradient(135deg, rgba(10, 10, 11, 0.34) 0 1.5px, transparent 1.5px 6px);
+  --jv-hatch-bd-dim: rgba(185, 162, 242, 0.3);
+  --jv-hatch-bd-hi: rgba(255, 255, 255, 0.5);
+  --jv-hatch-bd-sel: rgba(10, 10, 11, 0.16);
+  --jv-mk: #ffffff;
+  --jv-mk-ring: rgba(255, 255, 255, 0.16);
+  --jv-mk-glow: rgba(234, 242, 245, 0.7);
+  --jv-sel-dot-ring: rgba(10, 10, 11, 0.35);
+  --jv-avg: rgba(234, 242, 245, 0.32);
+  --jv-sk-f: rgba(124, 92, 191, 0.62);
+  --jv-sk-c: rgba(157, 127, 232, 0.36);
+  --jv-sk-b: rgba(201, 184, 242, 0.24);
+  --jv-k-dim: rgba(157, 127, 232, 0.32);
+  --jv-tick: rgba(255, 255, 255, 0.09);
+  --jv-pg-track: rgba(255, 255, 255, 0.07);
+  --jv-orb-base: #0b0b0e;
+  --jv-orb-dots: rgba(255, 255, 255, 0.085);
+  --jv-row-hov: rgba(255, 255, 255, 0.03);
+  --jv-land: rgba(255, 255, 255, 0.15);
+  --jv-panel: #0f0f12;
+  --jv-dm-b: #eaf2f5;
+  --jv-av-ring: rgba(255, 255, 255, 0.12);
+
+  --background: #050506;
+  --foreground: #f4f4f5;
+  --card: #0d0d10;
+  --card-foreground: #f4f4f5;
+  --popover: #111114;
+  --popover-foreground: #f4f4f5;
+  --primary: #b39bef;
+  --primary-foreground: #0a0a0b;
+  --secondary: #1b1b1f;
+  --secondary-foreground: #ececef;
+  --muted: #17171b;
+  --muted-foreground: #8a8a95;
+  --accent: #1f1f24;
+  --accent-foreground: #f4f4f5;
+  --destructive: #ff8080;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #9d7fe8;
+  --chart-1: #e6dcff;
+  --chart-2: #b39bef;
+  --chart-3: #7c5cbf;
+  --chart-4: #a6a6b0;
+  --chart-5: #55555f;
+  --sidebar: #0d0d10;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0a0a0b;
+  --sidebar-accent: #1b1b1f;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #9d7fe8;
+
+  /* Palette « slate » inversée : les fonds clairs deviennent des surfaces
+     sombres, les textes foncés deviennent clairs. */
+  --color-slate-50: #141417;
+  --color-slate-100: #1a1a1e;
+  --color-slate-200: #26262b;
+  --color-slate-300: #34343b;
+  --color-slate-400: #6e6e78;
+  --color-slate-500: #8a8a95;
+  --color-slate-600: #a6a6b0;
+  --color-slate-700: #c8c8d0;
+  --color-slate-800: #e4e4e7;
+  --color-slate-900: #f4f4f5;
+  --color-slate-950: #fafafa;
+
+  /* Teintes (ambre, émeraude, rose…) : les fonds très clairs (50 à 300)
+     deviennent des voiles translucides de la teinte, comme `--jv-warn-bg` ;
+     les textes foncés (700 à 950) deviennent les tons clairs. 400 à 600
+     restent : les aplats colorés gardent leur contraste avec du texte blanc.
+     Valeurs tirées de node_modules/tailwindcss/theme.css. */
+  --color-red-50:color-mix(in oklab,oklch(70.4% 0.191 22.216) 11%,transparent);--color-red-100:color-mix(in oklab,oklch(70.4% 0.191 22.216) 17%,transparent);--color-red-200:color-mix(in oklab,oklch(70.4% 0.191 22.216) 26%,transparent);--color-red-300:color-mix(in oklab,oklch(70.4% 0.191 22.216) 42%,transparent);--color-red-700:oklch(80.8% 0.114 19.571);--color-red-800:oklch(88.5% 0.062 18.334);--color-red-900:oklch(93.6% 0.032 17.717);--color-red-950:oklch(97.1% 0.013 17.38);
+  --color-orange-50:color-mix(in oklab,oklch(75% 0.183 55.934) 11%,transparent);--color-orange-100:color-mix(in oklab,oklch(75% 0.183 55.934) 17%,transparent);--color-orange-200:color-mix(in oklab,oklch(75% 0.183 55.934) 26%,transparent);--color-orange-300:color-mix(in oklab,oklch(75% 0.183 55.934) 42%,transparent);--color-orange-700:oklch(83.7% 0.128 66.29);--color-orange-800:oklch(90.1% 0.076 70.697);--color-orange-900:oklch(95.4% 0.038 75.164);--color-orange-950:oklch(98% 0.016 73.684);
+  --color-amber-50:color-mix(in oklab,oklch(82.8% 0.189 84.429) 11%,transparent);--color-amber-100:color-mix(in oklab,oklch(82.8% 0.189 84.429) 17%,transparent);--color-amber-200:color-mix(in oklab,oklch(82.8% 0.189 84.429) 26%,transparent);--color-amber-300:color-mix(in oklab,oklch(82.8% 0.189 84.429) 42%,transparent);--color-amber-700:oklch(87.9% 0.169 91.605);--color-amber-800:oklch(92.4% 0.12 95.746);--color-amber-900:oklch(96.2% 0.059 95.617);--color-amber-950:oklch(98.7% 0.022 95.277);
+  --color-yellow-50:color-mix(in oklab,oklch(85.2% 0.199 91.936) 11%,transparent);--color-yellow-100:color-mix(in oklab,oklch(85.2% 0.199 91.936) 17%,transparent);--color-yellow-200:color-mix(in oklab,oklch(85.2% 0.199 91.936) 26%,transparent);--color-yellow-300:color-mix(in oklab,oklch(85.2% 0.199 91.936) 42%,transparent);--color-yellow-700:oklch(90.5% 0.182 98.111);--color-yellow-800:oklch(94.5% 0.129 101.54);--color-yellow-900:oklch(97.3% 0.071 103.193);--color-yellow-950:oklch(98.7% 0.026 102.212);
+  --color-lime-50:color-mix(in oklab,oklch(84.1% 0.238 128.85) 11%,transparent);--color-lime-100:color-mix(in oklab,oklch(84.1% 0.238 128.85) 17%,transparent);--color-lime-200:color-mix(in oklab,oklch(84.1% 0.238 128.85) 26%,transparent);--color-lime-300:color-mix(in oklab,oklch(84.1% 0.238 128.85) 42%,transparent);--color-lime-700:oklch(89.7% 0.196 126.665);--color-lime-800:oklch(93.8% 0.127 124.321);--color-lime-900:oklch(96.7% 0.067 122.328);--color-lime-950:oklch(98.6% 0.031 120.757);
+  --color-green-50:color-mix(in oklab,oklch(79.2% 0.209 151.711) 11%,transparent);--color-green-100:color-mix(in oklab,oklch(79.2% 0.209 151.711) 17%,transparent);--color-green-200:color-mix(in oklab,oklch(79.2% 0.209 151.711) 26%,transparent);--color-green-300:color-mix(in oklab,oklch(79.2% 0.209 151.711) 42%,transparent);--color-green-700:oklch(87.1% 0.15 154.449);--color-green-800:oklch(92.5% 0.084 155.995);--color-green-900:oklch(96.2% 0.044 156.743);--color-green-950:oklch(98.2% 0.018 155.826);
+  --color-emerald-50:color-mix(in oklab,oklch(76.5% 0.177 163.223) 11%,transparent);--color-emerald-100:color-mix(in oklab,oklch(76.5% 0.177 163.223) 17%,transparent);--color-emerald-200:color-mix(in oklab,oklch(76.5% 0.177 163.223) 26%,transparent);--color-emerald-300:color-mix(in oklab,oklch(76.5% 0.177 163.223) 42%,transparent);--color-emerald-700:oklch(84.5% 0.143 164.978);--color-emerald-800:oklch(90.5% 0.093 164.15);--color-emerald-900:oklch(95% 0.052 163.051);--color-emerald-950:oklch(97.9% 0.021 166.113);
+  --color-teal-50:color-mix(in oklab,oklch(77.7% 0.152 181.912) 11%,transparent);--color-teal-100:color-mix(in oklab,oklch(77.7% 0.152 181.912) 17%,transparent);--color-teal-200:color-mix(in oklab,oklch(77.7% 0.152 181.912) 26%,transparent);--color-teal-300:color-mix(in oklab,oklch(77.7% 0.152 181.912) 42%,transparent);--color-teal-700:oklch(85.5% 0.138 181.071);--color-teal-800:oklch(91% 0.096 180.426);--color-teal-900:oklch(95.3% 0.051 180.801);--color-teal-950:oklch(98.4% 0.014 180.72);
+  --color-cyan-50:color-mix(in oklab,oklch(78.9% 0.154 211.53) 11%,transparent);--color-cyan-100:color-mix(in oklab,oklch(78.9% 0.154 211.53) 17%,transparent);--color-cyan-200:color-mix(in oklab,oklch(78.9% 0.154 211.53) 26%,transparent);--color-cyan-300:color-mix(in oklab,oklch(78.9% 0.154 211.53) 42%,transparent);--color-cyan-700:oklch(86.5% 0.127 207.078);--color-cyan-800:oklch(91.7% 0.08 205.041);--color-cyan-900:oklch(95.6% 0.045 203.388);--color-cyan-950:oklch(98.4% 0.019 200.873);
+  --color-sky-50:color-mix(in oklab,oklch(74.6% 0.16 232.661) 11%,transparent);--color-sky-100:color-mix(in oklab,oklch(74.6% 0.16 232.661) 17%,transparent);--color-sky-200:color-mix(in oklab,oklch(74.6% 0.16 232.661) 26%,transparent);--color-sky-300:color-mix(in oklab,oklch(74.6% 0.16 232.661) 42%,transparent);--color-sky-700:oklch(82.8% 0.111 230.318);--color-sky-800:oklch(90.1% 0.058 230.902);--color-sky-900:oklch(95.1% 0.026 236.824);--color-sky-950:oklch(97.7% 0.013 236.62);
+  --color-blue-50:color-mix(in oklab,oklch(70.7% 0.165 254.624) 11%,transparent);--color-blue-100:color-mix(in oklab,oklch(70.7% 0.165 254.624) 17%,transparent);--color-blue-200:color-mix(in oklab,oklch(70.7% 0.165 254.624) 26%,transparent);--color-blue-300:color-mix(in oklab,oklch(70.7% 0.165 254.624) 42%,transparent);--color-blue-700:oklch(80.9% 0.105 251.813);--color-blue-800:oklch(88.2% 0.059 254.128);--color-blue-900:oklch(93.2% 0.032 255.585);--color-blue-950:oklch(97% 0.014 254.604);
+  --color-indigo-50:color-mix(in oklab,oklch(67.3% 0.182 276.935) 11%,transparent);--color-indigo-100:color-mix(in oklab,oklch(67.3% 0.182 276.935) 17%,transparent);--color-indigo-200:color-mix(in oklab,oklch(67.3% 0.182 276.935) 26%,transparent);--color-indigo-300:color-mix(in oklab,oklch(67.3% 0.182 276.935) 42%,transparent);--color-indigo-700:oklch(78.5% 0.115 274.713);--color-indigo-800:oklch(87% 0.065 274.039);--color-indigo-900:oklch(93% 0.034 272.788);--color-indigo-950:oklch(96.2% 0.018 272.314);
+  --color-violet-50:color-mix(in oklab,oklch(70.2% 0.183 293.541) 11%,transparent);--color-violet-100:color-mix(in oklab,oklch(70.2% 0.183 293.541) 17%,transparent);--color-violet-200:color-mix(in oklab,oklch(70.2% 0.183 293.541) 26%,transparent);--color-violet-300:color-mix(in oklab,oklch(70.2% 0.183 293.541) 42%,transparent);--color-violet-700:oklch(81.1% 0.111 293.571);--color-violet-800:oklch(89.4% 0.057 293.283);--color-violet-900:oklch(94.3% 0.029 294.588);--color-violet-950:oklch(96.9% 0.016 293.756);
+  --color-purple-50:color-mix(in oklab,oklch(71.4% 0.203 305.504) 11%,transparent);--color-purple-100:color-mix(in oklab,oklch(71.4% 0.203 305.504) 17%,transparent);--color-purple-200:color-mix(in oklab,oklch(71.4% 0.203 305.504) 26%,transparent);--color-purple-300:color-mix(in oklab,oklch(71.4% 0.203 305.504) 42%,transparent);--color-purple-700:oklch(82.7% 0.119 306.383);--color-purple-800:oklch(90.2% 0.063 306.703);--color-purple-900:oklch(94.6% 0.033 307.174);--color-purple-950:oklch(97.7% 0.014 308.299);
+  --color-fuchsia-50:color-mix(in oklab,oklch(74% 0.238 322.16) 11%,transparent);--color-fuchsia-100:color-mix(in oklab,oklch(74% 0.238 322.16) 17%,transparent);--color-fuchsia-200:color-mix(in oklab,oklch(74% 0.238 322.16) 26%,transparent);--color-fuchsia-300:color-mix(in oklab,oklch(74% 0.238 322.16) 42%,transparent);--color-fuchsia-700:oklch(83.3% 0.145 321.434);--color-fuchsia-800:oklch(90.3% 0.076 319.62);--color-fuchsia-900:oklch(95.2% 0.037 318.852);--color-fuchsia-950:oklch(97.7% 0.017 320.058);
+  --color-pink-50:color-mix(in oklab,oklch(71.8% 0.202 349.761) 11%,transparent);--color-pink-100:color-mix(in oklab,oklch(71.8% 0.202 349.761) 17%,transparent);--color-pink-200:color-mix(in oklab,oklch(71.8% 0.202 349.761) 26%,transparent);--color-pink-300:color-mix(in oklab,oklch(71.8% 0.202 349.761) 42%,transparent);--color-pink-700:oklch(82.3% 0.12 346.018);--color-pink-800:oklch(89.9% 0.061 343.231);--color-pink-900:oklch(94.8% 0.028 342.258);--color-pink-950:oklch(97.1% 0.014 343.198);
+  --color-rose-50:color-mix(in oklab,oklch(71.2% 0.194 13.428) 11%,transparent);--color-rose-100:color-mix(in oklab,oklch(71.2% 0.194 13.428) 17%,transparent);--color-rose-200:color-mix(in oklab,oklch(71.2% 0.194 13.428) 26%,transparent);--color-rose-300:color-mix(in oklab,oklch(71.2% 0.194 13.428) 42%,transparent);--color-rose-700:oklch(81% 0.117 11.638);--color-rose-800:oklch(89.2% 0.058 10.001);--color-rose-900:oklch(94.1% 0.03 12.58);--color-rose-950:oklch(96.9% 0.015 12.422);
+}
+
+/* ---------- surfaces ---------- */
+html.jv-admin body {
+  background: var(--jv-bg-fx), var(--jv-bg);
+  background-attachment: fixed;
+  color: var(--jv-tx);
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* Les cartes shadcn reçoivent l'ombre douce de la maquette (l'anneau
+     d'origine compose avec `--tw-shadow`, il reste). */
+  html.jv-admin [data-slot="card"] {
+    --tw-shadow: var(--jv-card-sh);
+  }
+}
+
+@layer utilities {
+  /* `bg-white` désigne une SURFACE dans tout le code existant : en noir, c'est
+     la carte. On ne touche pas `--color-white`, qui sert aussi au texte blanc
+     posé sur les aplats colorés. Même spécificité que l'utilitaire (`:where`),
+     écrite après lui : les variantes (`hover:bg-slate-50`) gardent la main. */
+  :where(html.jv-admin.dark) .bg-white,
+  :where(html.jv-admin.dark) .hover\:bg-white:hover {
+    background-color: var(--card);
+  }
+  :where(html.jv-admin.dark) .bg-white\/95,
+  :where(html.jv-admin.dark) .bg-white\/90,
+  :where(html.jv-admin.dark) .bg-white\/80,
+  :where(html.jv-admin.dark) .bg-white\/70 {
+    background-color: color-mix(in oklab, var(--card) 88%, transparent);
+  }
+  /* Un bouton ou une pastille « encre » (`bg-slate-900 text-white`) devient
+     une pilule blanche à texte noir, comme la sélection de la maquette. */
+  :where(html.jv-admin.dark) .bg-slate-900.text-white,
+  :where(html.jv-admin.dark) .bg-slate-800.text-white,
+  :where(html.jv-admin.dark) .bg-slate-950.text-white {
+    color: #0a0a0b;
+  }
+}
+
+/*
+ * PRIMITIVES PARTAGÉES (components/ui) — rendues comme les contrôles de la
+ * maquette sans toucher leur code, que le portail créateur utilise aussi.
+ * Hors couche : elles doivent l'emporter sur les classes utilitaires de la
+ * primitive elle-même. Seules des propriétés visuelles sont posées ici.
+ */
+
+/* Onglets → contrôle segmenté (`.seg`) : pilule grise, l'onglet ouvert plein. */
+html.jv-admin [data-slot="tabs-list"]:not([data-variant="line"]) {
+  height: auto;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--jv-ctl);
+  box-shadow: inset 0 0 0 1px var(--jv-ctl-bd);
+}
+html.jv-admin [data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"] {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--jv-tx2);
+  box-shadow: none;
+}
+html.jv-admin [data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"]:hover {
+  color: var(--jv-tx);
+}
+html.jv-admin [data-slot="tabs-list"]:not([data-variant="line"]) > [data-slot="tabs-trigger"][data-active] {
+  background: var(--jv-sel-bg);
+  color: var(--jv-sel-tx);
+  font-weight: 600;
+  box-shadow: var(--jv-sel-sh);
+}
+html.jv-admin [data-slot="tabs-list"][data-variant="line"] > [data-slot="tabs-trigger"] {
+  font-size: 14px;
+  color: var(--jv-tx2);
+}
+html.jv-admin [data-slot="tabs-list"][data-variant="line"] > [data-slot="tabs-trigger"][data-active] {
+  color: var(--jv-tx);
+  font-weight: 600;
+}
+
+/* Tableaux → `.tb` : en-têtes en petites capitales grises, lignes sans cadre. */
+html.jv-admin [data-slot="table-head"] {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--jv-tx3);
+}
+html.jv-admin [data-slot="table-row"] {
+  border-color: var(--jv-line);
+}
+html.jv-admin [data-slot="table-body"] > [data-slot="table-row"]:hover {
+  background: var(--jv-row-hov);
+}
+
+/* Fenêtres, menus, popovers : surfaces de la maquette (coins 28/20 px). */
+html.jv-admin [data-slot="dialog-content"],
+html.jv-admin [data-slot="sheet-content"] {
+  box-shadow: 0 0 0 1px var(--jv-card-bd), 0 40px 80px -30px rgba(0, 0, 0, 0.55);
+}
+html.jv-admin [data-slot="dialog-overlay"],
+html.jv-admin [data-slot="sheet-overlay"] {
+  background: rgba(5, 5, 6, 0.45);
+}
+html.jv-admin [data-slot="popover-content"],
+html.jv-admin [data-slot="dropdown-menu-content"],
+html.jv-admin [data-slot="select-content"] {
+  box-shadow: 0 0 0 1px var(--jv-card-bd), 0 22px 44px -16px rgba(0, 0, 0, 0.45);
+}
+

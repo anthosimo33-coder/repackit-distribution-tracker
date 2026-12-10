@@ -13,18 +13,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath, useProjectId } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { PlatformBadge } from "@/components/VerdictBadge";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { PlatformIcon } from "@/components/portal/PlatformGlyph";
+import { StatutCompte } from "@/components/comptes/StatutCompte";
 import { countryLabel } from "@/lib/countries";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -35,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  AtSignIcon,
   PlusIcon,
   UsersIcon,
   TargetIcon,
@@ -42,13 +34,10 @@ import {
   ChevronUpIcon,
   ChevronDownIcon,
   ExternalLinkIcon,
+  FlameIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  getEffectiveStatus,
-  getStatusBadge,
-  type CompteStatus,
-} from "@/lib/compte-status";
+import { getEffectiveStatus, type CompteStatus } from "@/lib/compte-status";
 import { lastCheck } from "@/lib/warmup";
 import { compteProfileUrl } from "@/lib/compte-profile-url";
 import { isCreatorInactive } from "@/lib/creator-status";
@@ -76,7 +65,6 @@ import { WarmupSettingsButton } from "@/components/warmup/WarmupSettingsButton";
 import CompteDialog, { type Compte } from "@/components/comptes/CompteDialog";
 import { CompteAdminActions } from "@/components/comptes/CompteAdminActions";
 import { ComptesAValiderSection } from "@/components/comptes/ComptesAValiderSection";
-import { useLabel } from "@/lib/use-label";
 import { useIsMobile } from "@/components/layout/use-is-mobile";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
@@ -116,7 +104,7 @@ const COLONNES = 8;
 
 export default function ComptesPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<Skeleton className="h-64 w-full rounded-[28px]" />}>
       <ComptesPageInner />
     </Suspense>
   );
@@ -148,7 +136,6 @@ function ComptesPageInner() {
   const tStatus = useTranslations("admin.accounts.statusFilter");
   const tGroup = useTranslations("admin.accounts.groupBy");
   const etiquetteChauffe = useEtiquetteChauffe();
-  const tLabel = useLabel();
   const router = useRouter();
   const projectPath = useProjectPath();
   const projectId = useProjectId();
@@ -334,7 +321,7 @@ function ComptesPageInner() {
 
   if (isPersonnesView) {
     return (
-      <div className="space-y-6">
+      <div className="main jv-createurs">
         <PersonnesManagerSection onBack={() => navigate(null)} />
       </div>
     );
@@ -342,7 +329,7 @@ function ComptesPageInner() {
 
   if (isIcpsView) {
     return (
-      <div className="space-y-6">
+      <div className="main jv-createurs">
         <IcpsManagerSection onBack={() => navigate(null)} />
       </div>
     );
@@ -365,94 +352,31 @@ function ComptesPageInner() {
   })();
 
   return (
-    <div className="space-y-5">
-      {/* File de validation des comptes de clippeur — en TÊTE parce qu'elle est
-          bloquante pour eux : tant qu'un compte n'est pas validé, son compteur
-          de phase n'a pas démarré et il ne peut rien publier. La section
-          s'efface d'elle-même quand la file est vide. */}
+    <div className="main jv-createurs">
+      <AdminPageHeader
+        title={tr("comptes")}
+        subtitle={subtitle}
+        actions={
+          <>
+            <WarmupGuideButton projectId={projectId} admin />
+            <WarmupSettingsButton />
+            <button
+              type="button"
+              className="wp pp jv-createurs-h44"
+              onClick={() => setAddOpen(true)}
+            >
+              <PlusIcon aria-hidden />
+              {tr("ajouterUnCompte")}
+            </button>
+          </>
+        }
+      />
+
+      {/* File de validation des comptes de clippeur — juste sous le titre
+          parce qu'elle est bloquante pour eux : tant qu'un compte n'est pas
+          validé, son compteur de phase n'a pas démarré et il ne peut rien
+          publier. La section s'efface d'elle-même quand la file est vide. */}
       <ComptesAValiderSection />
-
-      {/* Le titre garde sa ligne. Les sept contrôles descendent d'un cran : à
-          les mettre à côté du H1, le bouton principal passait sous le titre. */}
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            {tr("comptes")}
-          </h1>
-          <p className="text-sm text-slate-500">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <WarmupGuideButton projectId={projectId} admin />
-          <WarmupSettingsButton />
-          <Button variant="outline" onClick={() => navigate("personnes")}>
-            <UsersIcon className="mr-2 size-4" />
-            {tr("personnes")}
-          </Button>
-          <Button variant="outline" onClick={() => navigate("icps")}>
-            <TargetIcon className="mr-2 size-4" />
-            {tr("icps")}
-          </Button>
-          <Button onClick={() => setAddOpen(true)}>
-            <PlusIcon className="mr-2 size-4" />
-            {tr("ajouterUnCompte")}
-          </Button>
-        </div>
-      </header>
-
-      {/* Le seul travail QUOTIDIEN de cet écran : les checks de chauffe. Une
-          chauffe qui TRAÎNE n'est pas un check du jour : sur le parc réel,
-          @sofiamatcha22 tournait depuis 26 jours avec zéro check, en publiant
-          déjà des posts rémunérés, et rien ne le disait plus fort qu'un compte
-          démarré la veille. Le bandeau passe donc au rouge dès qu'une chauffe
-          a dépassé sa durée, et cite l'ÂGE — que `missedDays`, plafonné à la
-          durée cible, ne peut pas dire. */}
-      {aTraiter.length > 0 && (
-        <div
-          className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3.5 py-2.5 text-sm ${
-            enSouffrance > 0
-              ? "border-rose-200 bg-rose-50/70"
-              : "border-amber-200 bg-amber-50/70"
-          }`}
-        >
-          <span
-            className={`font-semibold ${enSouffrance > 0 ? "text-rose-900" : "text-amber-900"}`}
-          >
-            {enSouffrance > 0
-              ? tr("chauffeEnSouffrance", { enSouffrance: enSouffrance })
-              : tr("checkDeWarmupAFaire", { count: aTraiter.length })}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {aTraiter.slice(0, 6).map(({ compte: c, etat }) => (
-              <Link
-                key={c._id}
-                href={projectPath(`/comptes/${c._id}`)}
-                prefetch={false}
-                className={`inline-flex items-center gap-1.5 rounded-md border bg-white px-2 py-0.5 font-mono text-xs ${
-                  etat.kind === "enSouffrance"
-                    ? "border-rose-200 text-rose-900 hover:bg-rose-100"
-                    : "border-amber-200 text-amber-900 hover:bg-amber-100"
-                }`}
-              >
-                {c.handle}
-                <span
-                  className={
-                    etat.kind === "enSouffrance"
-                      ? "text-rose-600"
-                      : "text-amber-600"
-                  }
-                >
-                  {etiquetteChauffe(etat)}
-                </span>
-              </Link>
-            ))}
-            {aTraiter.length > 6 && (
-              <span className="text-xs text-slate-500">
-                {tr("etAutre", { value: aTraiter.length - 6 })}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Collision de mesure : deux comptes d'une même plateforme lisent le même
           total (cf lib/compte-grouping). Aucun cas en prod à ce jour — le
@@ -460,160 +384,242 @@ function ComptesPageInner() {
       {collisions.map((col) => (
         <div
           key={`${col.plateforme}-${col.handles.join("|")}`}
-          className="rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-sm text-rose-900"
+          className="ban"
+          role="status"
         >
-          <span className="font-semibold">{tr("mesureDedoublee")}</span>{" "}
-          {tr("collision", {
-            plateforme: col.plateforme,
-            handles: col.handles.map((h) => `« ${h} »`).join(tr("et")),
-            count: col.handles.length,
-          })}
+          <span className="bic">!</span>
+          <p>
+            <b>{tr("mesureDedoublee")}</b>{" "}
+            {tr("collision", {
+              plateforme: col.plateforme,
+              handles: col.handles.map((h) => `« ${h} »`).join(tr("et")),
+              count: col.handles.length,
+            })}
+          </p>
         </div>
       ))}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1 sm:max-w-[300px]">
-          <SearchIcon className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400" />
-          <Input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder={tr("rechercherUnHandleUnCreateur")}
-            aria-label={tr("rechercherUnCompte")}
-            className="h-9 pl-8"
-          />
-        </div>
-        <Select
-          value={creatorFilter}
-          onValueChange={(v) => v !== null && setCreatorFilter(v)}
-        >
-          <SelectTrigger className="w-40" aria-label={tr("filtrerParCreateur")}>
-            <SelectValue>
-              {creatorFilter === "all"
-                ? tr("tousCreateurs")
-                : creatorFilter === "internal"
-                  ? tr("interne")
-                  : (creatorOptions.find((o) => o.id === creatorFilter)?.name ??
-                    tr("createur"))}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tr("tousCreateurs")}</SelectItem>
-            <SelectItem value="internal">{tr("interne")}</SelectItem>
-            {creatorOptions.map((o) => (
-              <SelectItem key={o.id} value={o.id}>
-                {o.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={paysFilter}
-          onValueChange={(v) => v !== null && setPaysFilter(v)}
-        >
-          <SelectTrigger className="w-40" aria-label={tr("filtrerParPays")}>
-            <SelectValue>
-              {paysFilter === "all" ? tr("tousPays") : libellePays(paysFilter)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tr("tousPays")}</SelectItem>
-            {paysOptions.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                <span className="flex w-full items-center justify-between gap-3">
-                  <span>{libellePays(o.value)}</span>
-                  <span className="text-xs tabular-nums text-slate-400">
-                    {o.count}
-                  </span>
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={plateformeFilter}
-          onValueChange={(v) =>
-            v !== null && setPlateformeFilter(v as PlateformeFilter)
-          }
-        >
-          <SelectTrigger className="w-32" aria-label={tr("filtrerParPlateforme")}>
-            <SelectValue>
-              {plateformeFilter === "all" ? tr("toutes") : plateformeFilter}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {PLATEFORME_FILTER_OPTIONS.map((o) => (
-              <SelectItem key={o} value={o}>
-                {o === "all" ? tr("toutes") : o}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={statusFilter}
-          onValueChange={(v) => v !== null && setStatusFilter(v as StatusFilter)}
-        >
-          <SelectTrigger className="w-36" aria-label={tr("filtrerParStatut")}>
-            <SelectValue>{tStatus(statusFilter)}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_FILTER_OPTIONS.map((o) => (
-              <SelectItem key={o} value={o}>
-                {tStatus(o)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={groupe}
-          onValueChange={(v) => v !== null && setGroupe(v as GroupAxis)}
-        >
-          <SelectTrigger className="w-44" aria-label={tr("grouperLesComptes")}>
-            <SelectValue>{tGroup(groupe)}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {GROUP_OPTIONS.map((o) => (
-              <SelectItem key={o} value={o}>
-                {tGroup(o)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Le seul travail QUOTIDIEN de cet écran : les checks de chauffe. Une
+          chauffe qui TRAÎNE n'est pas un check du jour : sur le parc réel,
+          @sofiamatcha22 tournait depuis 26 jours avec zéro check, en publiant
+          déjà des posts rémunérés, et rien ne le disait plus fort qu'un compte
+          démarré la veille. La carte passe donc au rouge dès qu'une chauffe
+          a dépassé sa durée, et cite l'ÂGE — que `missedDays`, plafonné à la
+          durée cible, ne peut pas dire. Chaque ligne porte sa série de jours
+          (`.streak`) : cochés, manqués en rouge, restants. */}
+      {aTraiter.length > 0 && (
+        <section className="card">
+          <div className="ch">
+            <h2 className="cti whitespace-normal">
+              <FlameIcon
+                className={cn("i", enSouffrance > 0 && "text-[var(--jv-neg)]")}
+                aria-hidden
+              />
+              {enSouffrance > 0
+                ? tr("chauffeEnSouffrance", { enSouffrance: enSouffrance })
+                : tr("checkDeWarmupAFaire", { count: aTraiter.length })}
+            </h2>
+          </div>
+          <div className="jv-createurs-board">
+            {colonnesChauffe(aTraiter.slice(0, 6))
+              .map((col, i) => (
+                <ul key={i} className="lst">
+                  {col.map(({ compte: c, etat }) => (
+                    <li key={c._id} className="tx">
+                      <span className="jv-createurs-ic">
+                        <PlatformIcon plateforme={c.plateforme} />
+                      </span>
+                      <span className="txm">
+                        <Link
+                          href={projectPath(`/comptes/${c._id}`)}
+                          prefetch={false}
+                          className="n jv-createurs-name"
+                        >
+                          {c.handle}
+                        </Link>
+                        <span className="s">
+                          {c.creator?.name ?? tr("interne")}
+                        </span>
+                      </span>
+                      <SerieChauffe etat={etat} />
+                      <span
+                        className={cn(
+                          "st",
+                          etat.kind === "enSouffrance" ? "r" : "w",
+                        )}
+                      >
+                        {etiquetteChauffe(etat)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+          </div>
+          {aTraiter.length > 6 && (
+            <p className="text-[14px] text-[var(--jv-tx3)]">
+              {tr("etAutre", { value: aTraiter.length - 6 })}
+            </p>
+          )}
+        </section>
+      )}
 
-      {comptes === undefined ? (
-        <Skeleton className="h-64 w-full" />
-      ) : comptes.length === 0 ? (
-        <EmptyState onAdd={() => setAddOpen(true)} />
-      ) : visibles.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-500">
-            {tr("aucunComptePourCeFiltre")}
-          </CardContent>
-        </Card>
-      ) : isMobile ? (
-        <Card className="py-0">
-          <CardContent className="p-0">
+      <section className="card jv-createurs-dir">
+        {/* ── En-tête de carte : la recherche ; les deux référentiels du
+               parc (personnes, ICPs) et le regroupement à droite. Les
+               quatre filtres en dessous, en pilules. ── */}
+        <div className="ch">
+          <label className="jv-createurs-q">
+            <SearchIcon aria-hidden />
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder={tr("rechercherUnHandleUnCreateur")}
+              aria-label={tr("rechercherUnCompte")}
+            />
+          </label>
+          <div className="ca flex-wrap">
+            <Select
+              value={groupe}
+              onValueChange={(v) => v !== null && setGroupe(v as GroupAxis)}
+            >
+              <SelectTrigger className={SELECT_PILULE} aria-label={tr("grouperLesComptes")}>
+                <SelectValue>{tGroup(groupe)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {GROUP_OPTIONS.map((o) => (
+                  <SelectItem key={o} value={o}>
+                    {tGroup(o)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <button type="button" className="ol" onClick={() => navigate("personnes")}>
+              <UsersIcon aria-hidden />
+              {tr("personnes")}
+            </button>
+            <button type="button" className="ol" onClick={() => navigate("icps")}>
+              <TargetIcon aria-hidden />
+              {tr("icps")}
+            </button>
+          </div>
+        </div>
+        <div className="jv-createurs-tools">
+          <Select
+            value={creatorFilter}
+            onValueChange={(v) => v !== null && setCreatorFilter(v)}
+          >
+            <SelectTrigger className={SELECT_PILULE} aria-label={tr("filtrerParCreateur")}>
+              <span className="font-normal text-[var(--jv-tx3)]">{tr("createur")}</span>
+              <SelectValue>
+                {creatorFilter === "all"
+                  ? tr("tousCreateurs")
+                  : creatorFilter === "internal"
+                    ? tr("interne")
+                    : (creatorOptions.find((o) => o.id === creatorFilter)?.name ??
+                      tr("createur"))}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{tr("tousCreateurs")}</SelectItem>
+              <SelectItem value="internal">{tr("interne")}</SelectItem>
+              {creatorOptions.map((o) => (
+                <SelectItem key={o.id} value={o.id}>
+                  {o.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={paysFilter}
+            onValueChange={(v) => v !== null && setPaysFilter(v)}
+          >
+            <SelectTrigger className={SELECT_PILULE} aria-label={tr("filtrerParPays")}>
+              <span className="font-normal text-[var(--jv-tx3)]">{tr("pays")}</span>
+              <SelectValue>
+                {paysFilter === "all" ? tr("tousPays") : libellePays(paysFilter)}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{tr("tousPays")}</SelectItem>
+              {paysOptions.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span>{libellePays(o.value)}</span>
+                    <span className="text-xs tabular-nums text-[var(--jv-tx3)]">
+                      {o.count}
+                    </span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={plateformeFilter}
+            onValueChange={(v) =>
+              v !== null && setPlateformeFilter(v as PlateformeFilter)
+            }
+          >
+            <SelectTrigger className={SELECT_PILULE} aria-label={tr("filtrerParPlateforme")}>
+              <span className="font-normal text-[var(--jv-tx3)]">{tr("plateforme")}</span>
+              <SelectValue>
+                {plateformeFilter === "all" ? tr("toutes") : plateformeFilter}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {PLATEFORME_FILTER_OPTIONS.map((o) => (
+                <SelectItem key={o} value={o}>
+                  {o === "all" ? tr("toutes") : o}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => v !== null && setStatusFilter(v as StatusFilter)}
+          >
+            <SelectTrigger className={SELECT_PILULE} aria-label={tr("filtrerParStatut")}>
+              <span className="font-normal text-[var(--jv-tx3)]">{tr("etat")}</span>
+              <SelectValue>{tStatus(statusFilter)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_FILTER_OPTIONS.map((o) => (
+                <SelectItem key={o} value={o}>
+                  {tStatus(o)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {comptes === undefined ? (
+          <Skeleton className="h-64 w-full rounded-[20px]" />
+        ) : comptes.length === 0 ? (
+          <EmptyState onAdd={() => setAddOpen(true)} />
+        ) : visibles.length === 0 ? (
+          <div className="jv-createurs-empty">
+            <SearchIcon aria-hidden />
+            <p>{tr("aucunComptePourCeFiltre")}</p>
+          </div>
+        ) : isMobile ? (
+          <div>
             {groupes.map((g) => (
-              <section key={g.clef}>
+              <section key={g.clef} className="jv-createurs-sec">
                 {g.titre !== null && (
-                  <div className="border-b border-slate-100 bg-slate-50 px-4 py-2">
-                    <EnteteGroupe
-                      titre={g.titre}
-                      effectif={g.lignes.length}
-                      vues={g.vues}
-                      posts={g.posts}
-                      part={g.part}
-                    />
-                  </div>
+                  <EnteteGroupe
+                    titre={g.titre}
+                    effectif={g.lignes.length}
+                    vues={g.vues}
+                    posts={g.posts}
+                    part={g.part}
+                  />
                 )}
-                <ul className="divide-y divide-slate-100">
+                <ul className="flex flex-col gap-2.5">
                   {g.lignes.map((c) => (
                     <CarteCompte
                       key={c._id}
                       compte={c}
                       href={projectPath(`/comptes/${c._id}`)}
-                      tLabel={tLabel}
                       maintenant={maintenant}
                       creatorRedondant={groupe === "creator"}
                       onEdit={() => setEditTarget(c)}
@@ -622,14 +628,12 @@ function ComptesPageInner() {
                 </ul>
               </section>
             ))}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
+          </div>
+        ) : (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
                   <SortHeader
                     label={tr("handle")}
                     sortKey="handle"
@@ -637,9 +641,9 @@ function ComptesPageInner() {
                     dir={sortDir}
                     onSort={toggleSort}
                   />
-                  <TableHead>{tr("plateforme")}</TableHead>
-                  <TableHead>{tr("etat")}</TableHead>
-                  <TableHead>{tr("createur")}</TableHead>
+                  <th>{tr("plateforme")}</th>
+                  <th>{tr("etat")}</th>
+                  <th>{tr("createur")}</th>
                   <SortHeader
                     label={tr("vues")}
                     sortKey="vues"
@@ -663,18 +667,15 @@ function ComptesPageInner() {
                     dir={sortDir}
                     onSort={toggleSort}
                   />
-                  <TableHead className="w-12" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  <th className="w-12" />
+                </tr>
+              </thead>
+              <tbody>
                 {groupes.map((g) => (
                   <Fragment key={g.clef}>
                     {g.titre !== null && (
-                      <TableRow className="hover:bg-transparent">
-                        <TableCell
-                          colSpan={COLONNES}
-                          className="bg-slate-50 py-2"
-                        >
+                      <tr className="jv-createurs-grp">
+                        <td colSpan={COLONNES}>
                           <EnteteGroupe
                             titre={g.titre}
                             effectif={g.lignes.length}
@@ -682,15 +683,14 @@ function ComptesPageInner() {
                             posts={g.posts}
                             part={g.part}
                           />
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     )}
                     {g.lignes.map((c) => (
                       <LigneCompte
                         key={c._id}
                         compte={c}
                         href={projectPath(`/comptes/${c._id}`)}
-                        tLabel={tLabel}
                         maintenant={maintenant}
                         creatorRedondant={groupe === "creator"}
                         onEdit={() => setEditTarget(c)}
@@ -698,11 +698,11 @@ function ComptesPageInner() {
                     ))}
                   </Fragment>
                 ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <CompteDialog open={addOpen} onOpenChange={setAddOpen} mode="add" />
       <CompteDialog
@@ -715,24 +715,58 @@ function ComptesPageInner() {
   );
 }
 
+/** Deux colonnes équilibrées (la première prend l'impair). */
+function colonnesChauffe<T>(items: T[]): T[][] {
+  const moitie = Math.ceil(items.length / 2);
+  return [items.slice(0, moitie), items.slice(moitie)].filter(
+    (c) => c.length > 0,
+  );
+}
+
+/** Filtre en pilule (`.dd` de la maquette) — même hauteur que la recherche. */
+const SELECT_PILULE =
+  "h-10 w-auto min-w-36 gap-2 rounded-full px-4 text-[14.5px] font-medium";
+
 type CompteRow = FunctionReturnType<typeof api.comptes.listComptes>[number];
+
+/**
+ * Série d'une chauffe, un trait par jour de la durée cible : les checks posés
+ * en plein, les jours manqués en rouge, ceux qui restent en creux. Décorative
+ * (le libellé à côté dit la même chose en mots).
+ */
+function SerieChauffe({ etat }: { etat: WarmupState }) {
+  const total = Math.max(etat.targetDays, 0);
+  const faits = Math.min(etat.checks, total);
+  const manques = Math.min(etat.manques, total - faits);
+  return (
+    <span className="streak max-sm:!hidden" aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <i
+          key={i}
+          className={
+            i < faits ? "jv-createurs-ok" : i < faits + manques ? "u" : undefined
+          }
+        />
+      ))}
+    </span>
+  );
+}
 
 /**
  * Une ligne de compte. La cellule du HANDLE ne contient que le handle : c'est
  * son nom accessible, et une dizaine de specs font
- * `getByRole("cell", { name: "@handle" })`, qui compare le nom ENTIER.
+ * `getByRole("cell", { name: "@handle" })`, qui compare le nom ENTIER. Le
+ * logo de la plateforme qui le précède est `aria-hidden`.
  */
 function LigneCompte({
   compte: c,
   href,
-  tLabel,
   maintenant,
   creatorRedondant,
   onEdit,
 }: {
   compte: CompteRow;
   href: string;
-  tLabel: ReturnType<typeof useLabel>;
   /** Instant de référence, figé par l'écran (cf son commentaire). */
   maintenant: number;
   /**
@@ -749,41 +783,44 @@ function LigneCompte({
   const ouvrirFiche = useOuvrirFiche(href);
 
   return (
-    <TableRow
+    <tr
       onClick={ouvrirFiche}
       className={cn("cursor-pointer", statut === "archived" && "opacity-50")}
     >
-      <TableCell className="font-mono font-medium text-slate-900">
-        <LienProfil compte={c} />
-      </TableCell>
-      <TableCell>
+      <td>
+        <span className="who">
+          <span className="jv-createurs-ic sm" aria-hidden>
+            <PlatformIcon plateforme={c.plateforme} size={15} />
+          </span>
+          <LienProfil compte={c} />
+        </span>
+      </td>
+      <td>
         <PastillesPlateforme compte={c} />
-      </TableCell>
+      </td>
       {/* ÉTAT — trois anciennes colonnes en une. Statut, gestionnaire et
           progression de warmup étaient trois colonnes remplies 27, 5 et 4 fois
           sur 33 : un tiers de la largeur pour presque rien. Les textes restent
           au NIVEAU DE LA LIGNE, ce que les specs interrogent. */}
-      <TableCell>
-        <PastillesEtat compte={c} tLabel={tLabel} maintenant={maintenant} />
-      </TableCell>
-      <TableCell className={creatorRedondant ? "text-xs" : "text-sm"}>
+      <td>
+        <PastillesEtat compte={c} maintenant={maintenant} />
+      </td>
+      <td>
         <NomCreateur compte={c} redondant={creatorRedondant} />
-      </TableCell>
+      </td>
       {/* « 0 » et non « — » : un compte sans publication a zéro vue, ce n'est
           pas une donnée absente — et une spec compte ces deux cellules. */}
-      <TableCell className="text-right font-medium tabular-nums text-slate-900">
+      <td className="nu font-semibold tabular-nums">
         {formatNumber(c.perf.vuesCumulees, loc)}
-      </TableCell>
-      <TableCell className="text-right tabular-nums text-slate-700">
-        {c.perf.nbPublies}
-      </TableCell>
-      <TableCell className="text-sm text-slate-500">
+      </td>
+      <td className="nu tabular-nums text-[var(--jv-tx2)]">{c.perf.nbPublies}</td>
+      <td className="text-[14.5px] text-[var(--jv-tx2)]">
         {formatDateShort(c.perf.dernierPost, loc)}
-      </TableCell>
-      <TableCell onClick={(e) => e.stopPropagation()}>
+      </td>
+      <td className="nu" onClick={(e) => e.stopPropagation()}>
         <CompteAdminActions compte={c} onEdit={onEdit} ficheHref={href} />
-      </TableCell>
-    </TableRow>
+      </td>
+    </tr>
   );
 }
 
@@ -794,14 +831,12 @@ function LigneCompte({
 function CarteCompte({
   compte: c,
   href,
-  tLabel,
   maintenant,
   creatorRedondant,
   onEdit,
 }: {
   compte: CompteRow;
   href: string;
-  tLabel: ReturnType<typeof useLabel>;
   maintenant: number;
   creatorRedondant: boolean;
   onEdit: () => void;
@@ -814,33 +849,39 @@ function CarteCompte({
     <li
       onClick={ouvrirFiche}
       className={cn(
-        "cursor-pointer space-y-2 px-4 py-3",
+        "jv-createurs-cc cursor-pointer",
         statut === "archived" && "opacity-50",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0 truncate pt-1 font-mono text-sm font-medium text-slate-900">
-          <LienProfil compte={c} />
+      <div className="hd">
+        <span className="jv-createurs-ic" aria-hidden>
+          <PlatformIcon plateforme={c.plateforme} />
         </span>
-        <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+        <span className="txm">
+          <span className="n">
+            <LienProfil compte={c} />
+          </span>
+          <span className="s">
+            <NomCreateur compte={c} redondant={creatorRedondant} />
+          </span>
+        </span>
+        <div className="ml-auto shrink-0" onClick={(e) => e.stopPropagation()}>
           <CompteAdminActions compte={c} onEdit={onEdit} ficheHref={href} />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="mt">
         <PastillesPlateforme compte={c} />
-        <PastillesEtat compte={c} tLabel={tLabel} maintenant={maintenant} />
+        <PastillesEtat compte={c} maintenant={maintenant} />
       </div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-slate-500">
-        <span className={creatorRedondant ? "text-xs" : "text-sm"}>
-          <NomCreateur compte={c} redondant={creatorRedondant} />
-        </span>
-        <span className="tabular-nums">
-          <span className="font-medium text-slate-900">
+      <div className="ft">
+        <span>
+          <b className="font-semibold text-[var(--jv-tx)] tabular-nums">
             {formatNumber(c.perf.vuesCumulees, loc)}
-          </span>{" "}
+          </b>{" "}
           {tr("vues").toLowerCase()} · {c.perf.nbPublies}{" "}
-          {tr("posts").toLowerCase()} · {formatDateShort(c.perf.dernierPost, loc)}
+          {tr("posts").toLowerCase()}
         </span>
+        <span className="dim2">{formatDateShort(c.perf.dernierPost, loc)}</span>
       </div>
     </li>
   );
@@ -859,7 +900,7 @@ function CarteCompte({
 function LienProfil({ compte: c }: { compte: CompteRow }) {
   const tr = useTranslations("admin.accounts.LigneCompte");
   const url = compteProfileUrl(c);
-  if (url === null) return <>{c.handle}</>;
+  if (url === null) return <span className="truncate">{c.handle}</span>;
   return (
     <a
       href={url}
@@ -867,12 +908,12 @@ function LienProfil({ compte: c }: { compte: CompteRow }) {
       rel="noopener noreferrer"
       title={tr("ouvrirSur", { plateforme: c.plateforme })}
       onClick={(e) => e.stopPropagation()}
-      className="group inline-flex max-w-full items-center gap-1 transition-colors hover:text-primary hover:underline"
+      className="group inline-flex min-w-0 max-w-full items-center gap-1.5 hover:underline hover:underline-offset-[3px]"
     >
       <span className="truncate">{c.handle}</span>
       <ExternalLinkIcon
         aria-hidden
-        className="size-3 shrink-0 text-slate-300 transition-colors group-hover:text-primary"
+        className="size-3.5 shrink-0 text-[var(--jv-tx3)] transition-colors group-hover:text-[var(--jv-tx)]"
       />
     </a>
   );
@@ -896,15 +937,11 @@ function PastillesPlateforme({ compte: c }: { compte: CompteRow }) {
   const tr = useTranslations("admin.accounts.LigneCompte");
   const loc = useIntlLocale();
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <PlatformBadge plateforme={c.plateforme} />
-      {/* Pays ciblé (label informatif #110) — masqué si non défini, même
-          style que le badge de la fiche détail. */}
+    <div className="flex items-center gap-1.5">
+      <span className="tg jv-createurs-tn">{c.plateforme}</span>
+      {/* Pays ciblé (label informatif #110) — masqué si non défini. */}
       {c.targetCountry && (
-        <span
-          className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-600"
-          title={tr("paysCible")}
-        >
+        <span className="tg jv-createurs-tn" title={tr("paysCible")}>
           {countryLabel(c.targetCountry, loc)}
         </span>
       )}
@@ -914,30 +951,20 @@ function PastillesPlateforme({ compte: c }: { compte: CompteRow }) {
 
 function PastillesEtat({
   compte: c,
-  tLabel,
   maintenant,
 }: {
   compte: CompteRow;
-  tLabel: ReturnType<typeof useLabel>;
   maintenant: number;
 }) {
   const tr = useTranslations("admin.accounts.LigneCompte");
   const etiquetteChauffe = useEtiquetteChauffe();
-  const badge = getStatusBadge(c);
   const statut = getEffectiveStatus(c);
   const etat = warmupStateOf(c, maintenant);
   const last = lastCheck(c.warmupProtocol?.dailyChecks ?? []);
   const jamaisPublie = statut === "actif" && c.perf.nbPublies === 0;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span
-        className={cn(
-          "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-          badge.className,
-        )}
-      >
-        {tLabel(badge.labelKey, badge.params)}
-      </span>
+      <StatutCompte compte={c} />
       {/* UNIQUEMENT la souffrance. La pastille de statut porte déjà
           « Warmup J+{done}/{target} » : ajouter « J1/7 » à côté aurait mis
           deux compteurs différents du même warmup sur la même ligne. Ce
@@ -945,7 +972,7 @@ function PastillesEtat({
           traîne — et c'est ça qui décide de l'ordre des relances. */}
       {etat.kind === "enSouffrance" && (
         <span
-          className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700"
+          className="st r"
           title={last ? tr("dernierCheck", { last: last }) : tr("aucunCheckPose")}
         >
           {etiquetteChauffe(etat, { nommerLEtat: true })}
@@ -954,18 +981,12 @@ function PastillesEtat({
       {/* Six comptes actifs sur vingt-sept n'ont jamais rien publié : ils
           étaient indistinguables d'un compte qui tourne. */}
       {jamaisPublie && (
-        <span
-          className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-500"
-          title={tr("compteActifQuiNA")}
-        >
+        <span className="tg jv-createurs-tn" title={tr("compteActifQuiNA")}>
           {tr("jamaisPublie")}
         </span>
       )}
       {c.personne && (
-        <span
-          className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700"
-          title={tr("gestionnaire")}
-        >
+        <span className="tg v" title={tr("gestionnaire")}>
           {c.personne.prenom} {c.personne.nom}
         </span>
       )}
@@ -982,11 +1003,17 @@ function NomCreateur({
 }) {
   const tr = useTranslations("admin.accounts.LigneCompte");
   return c.creator ? (
-    <span className={redondant ? "text-slate-400" : "font-medium text-slate-700"}>
+    <span
+      className={
+        redondant
+          ? "text-[14px] text-[var(--jv-tx3)]"
+          : "text-[14.5px] font-medium"
+      }
+    >
       {c.creator.name}
     </span>
   ) : (
-    <span className="text-slate-400">{tr("interne")}</span>
+    <span className="text-[14px] text-[var(--jv-tx3)]">{tr("interne")}</span>
   );
 }
 
@@ -1013,36 +1040,22 @@ function EnteteGroupe({
   const loc = useIntlLocale();
   const pct = Math.round(part * 100);
   return (
-    <div
-      data-testid="entete-groupe"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1"
-    >
-      <span className="text-xs font-semibold tracking-tight text-slate-800">
-        {titre}
-      </span>
-      <span className="text-xs tabular-nums text-slate-500">
-        {tr("compte", { effectif: effectif })}
-      </span>
-      {posts > 0 && (
-        <span className="text-xs tabular-nums text-slate-400">
-          {tr("post", { posts: posts })}
-        </span>
-      )}
+    <div data-testid="entete-groupe" className="jv-createurs-gh">
+      <b>{titre}</b>
+      <span>{tr("compte", { effectif: effectif })}</span>
+      {posts > 0 && <span>{tr("post", { posts: posts })}</span>}
       {vues > 0 && (
-        <span className="ml-auto flex items-center gap-2">
-          <span className="text-xs tabular-nums text-slate-600">
+        <span className="m inline-flex items-center gap-2.5">
+          <span className="tabular-nums">
             {tr("vues", { value: formatNumber(vues, loc) })}
           </span>
           <span
-            className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200"
+            className="pg jv-createurs-part"
             title={tr("partDesVuesDuProjet", { pct })}
           >
-            <span
-              className="block h-full rounded-full bg-primary"
-              style={{ width: `${Math.max(2, pct)}%` }}
-            />
+            <i style={{ width: `${Math.max(2, pct)}%` }} />
           </span>
-          <span className="w-9 text-right text-xs tabular-nums text-slate-400">
+          <span className="w-10 text-right tabular-nums text-[var(--jv-tx3)]">
             {tr("pctPart", { pct })}
           </span>
         </span>
@@ -1059,7 +1072,7 @@ function EnteteGroupe({
 function useEtiquetteChauffe() {
   const t = useTranslations("admin.accounts.chauffe");
   /**
-   * Le bandeau annonce déjà « N chauffes en souffrance » dans son titre :
+   * La carte annonce déjà « N chauffes en souffrance » dans son titre :
    * répéter les mots sur chaque pastille en dessous ne dit rien de plus. Sur la
    * ligne du tableau, en revanche, rien ne les porte — il les faut.
    */
@@ -1090,7 +1103,7 @@ function SortHeader({
 }) {
   const active = activeKey === sortKey;
   return (
-    <TableHead className={align === "right" ? "text-right" : undefined}>
+    <th className={cn(align === "right" && "nu", active && "on")}>
       {/* Pas d'aria-label : le texte visible EST le nom accessible. Un
           aria-label contenant le libellé (ex. « Handle ») collisionnerait avec
           les nombreux specs qui font getByLabel('Handle') (match en substring)
@@ -1099,36 +1112,32 @@ function SortHeader({
         type="button"
         onClick={() => onSort(sortKey)}
         className={cn(
-          "inline-flex items-center gap-1 hover:text-slate-900",
+          "so uppercase tracking-[.07em] hover:text-[var(--jv-tx)]",
           align === "right" && "flex-row-reverse",
-          active ? "text-slate-900" : "text-slate-500",
         )}
       >
         {label}
         {active &&
           (dir === "asc" ? (
-            <ChevronUpIcon className="size-3.5" />
+            <ChevronUpIcon className="i" aria-hidden />
           ) : (
-            <ChevronDownIcon className="size-3.5" />
+            <ChevronDownIcon className="i" aria-hidden />
           ))}
       </button>
-    </TableHead>
+    </th>
   );
 }
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   const tr = useTranslations("admin.accounts.EmptyState");
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-        <p className="text-sm text-slate-500">
-          {tr("aucunCompteAjouteTonPremier")}
-        </p>
-        <Button onClick={onAdd}>
-          <PlusIcon className="mr-2 size-4" />
-          {tr("ajouterUnCompte")}
-        </Button>
-      </CardContent>
-    </Card>
+    <div className="jv-createurs-empty">
+      <AtSignIcon aria-hidden />
+      <p>{tr("aucunCompteAjouteTonPremier")}</p>
+      <button type="button" className="wp pp" onClick={onAdd}>
+        <PlusIcon aria-hidden className="size-[18px]" />
+        {tr("ajouterUnCompte")}
+      </button>
+    </div>
   );
 }

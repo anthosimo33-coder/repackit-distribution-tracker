@@ -28,7 +28,7 @@ export const PERMISSION_COVERAGE: Record<string, BlocCoverage> = {
   "legacy.access": { queries: 2, mutations: 3 },
   "library.manage": { queries: 11, mutations: 17 },
   "notifications.manage": { queries: 1, mutations: 1 },
-  "payments.manage": { queries: 7, mutations: 11 },
+  "payments.manage": { queries: 8, mutations: 11 },
   "pricing.manage": { queries: 9, mutations: 11 },
   "project.settings": { queries: 5, mutations: 6 },
   "review.manage": { queries: 7, mutations: 7 },

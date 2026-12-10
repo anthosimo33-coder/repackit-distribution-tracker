@@ -3,13 +3,10 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ExternalLinkIcon, Loader2Icon, PlusIcon, XIcon } from "lucide-react";
+import { ArrowUpRightIcon, Loader2Icon, PlusIcon, XIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation } from "@/components/project/use-project-convex";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useConvexError } from "@/lib/use-convex-error";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -56,76 +53,82 @@ export function PostsFiche({ ficheId, posts }: { ficheId: Id<"playbookFiches">; 
   }
 
   return (
-    <Card>
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-base">{tr("titre")}</CardTitle>
-        <p className="text-xs text-slate-500">{tr("aide")}</p>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex gap-2">
-          <Input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void valider()}
-            placeholder={tr("lienExemple")}
-            aria-label={tr("lien")}
-            data-testid="playbook-post-url"
-          />
-          <Button onClick={valider} disabled={busy || url.trim() === ""} data-testid="playbook-post-ajouter">
-            {busy ? <Loader2Icon className="mr-2 size-4 animate-spin" /> : <PlusIcon className="mr-2 size-4" />}
-            {tr("ajouter")}
-          </Button>
-        </div>
-        {posts.length === 0 ? (
-          <p className="text-sm text-slate-500">{tr("aucun")}</p>
-        ) : (
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200" data-testid="playbook-posts">
-            {posts.map((p) => (
-              <li key={p.publicationId} className="flex items-start gap-3 px-3 py-2.5" data-testid="playbook-post">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                    <Badge variant="outline" className="text-[10px] text-slate-500">
-                      {p.plateforme}
-                    </Badge>
-                    <span className="truncate font-medium text-slate-900">{p.compte}</span>
-                    <span className="text-xs text-slate-400">{formatDate(p.datePubli, loc)}</span>
-                  </div>
-                  <p className="truncate text-xs text-slate-500">{p.campagne ?? tr("sansCampagne")}</p>
-                  <p className="text-xs tabular-nums text-slate-700" data-testid="playbook-post-chiffres">
-                    {p.vues === null
-                      ? tr("nonReleve")
-                      : [
-                          tr("vues", { n: formatNumber(p.vues, loc) }),
-                          ...(p.likes !== null ? [tr("likes", { n: formatNumber(p.likes, loc) })] : []),
-                          ...(p.saves !== null ? [tr("saves", { n: formatNumber(p.saves, loc) })] : []),
-                        ].join(" · ")}
-                  </p>
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">{tr("titre")}</h2>
+        {posts.length > 0 && <span className="gp m-0">{posts.length}</span>}
+      </div>
+      <p className="jv-contenu-aide">{tr("aide")}</p>
+      <div className="flex gap-2">
+        <Input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && void valider()}
+          placeholder={tr("lienExemple")}
+          aria-label={tr("lien")}
+          className="h-11 min-w-0 flex-1 rounded-full px-4"
+          data-testid="playbook-post-url"
+        />
+        <button
+          type="button"
+          className="wp pp jv-contenu-b jv-contenu-h px-5"
+          onClick={valider}
+          disabled={busy || url.trim() === ""}
+          data-testid="playbook-post-ajouter"
+        >
+          {busy ? <Loader2Icon className="size-4 animate-spin" aria-hidden /> : <PlusIcon className="size-4" aria-hidden />}
+          {tr("ajouter")}
+        </button>
+      </div>
+      {posts.length === 0 ? (
+        <p className="jv-contenu-dash">{tr("aucun")}</p>
+      ) : (
+        <ul className="lst -my-1" data-testid="playbook-posts">
+          {posts.map((p) => (
+            <li key={p.publicationId} className="tx items-start py-2.5" data-testid="playbook-post">
+              <div className="txm">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="tg shrink-0 bg-[var(--jv-ctl)] font-medium text-[var(--jv-tx2)]">{p.plateforme}</span>
+                  <span className="n">{p.compte}</span>
+                  <span className="shrink-0 text-[13px] text-[var(--jv-tx3)]">{formatDate(p.datePubli, loc)}</span>
                 </div>
+                <p className="s block truncate">{p.campagne ?? tr("sansCampagne")}</p>
+                <p className="text-[14px] font-semibold" data-testid="playbook-post-chiffres">
+                  {p.vues === null
+                    ? tr("nonReleve")
+                    : [
+                        tr("vues", { n: formatNumber(p.vues, loc) }),
+                        ...(p.likes !== null ? [tr("likes", { n: formatNumber(p.likes, loc) })] : []),
+                        ...(p.saves !== null ? [tr("saves", { n: formatNumber(p.saves, loc) })] : []),
+                      ].join(" · ")}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
                 {p.url && (
                   <a
                     href={p.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-0.5 text-slate-400 hover:text-slate-900"
+                    className="jv-contenu-ib"
                     aria-label={tr("ouvrir")}
                   >
-                    <ExternalLinkIcon className="size-4" />
+                    <ArrowUpRightIcon aria-hidden />
                   </a>
                 )}
                 <button
                   type="button"
                   onClick={() => void enlever(p.publicationId)}
-                  className="mt-0.5 text-slate-400 hover:text-rose-600"
+                  className="jv-contenu-ib neg"
                   aria-label={tr("retirer")}
                   data-testid="playbook-post-retirer"
                 >
-                  <XIcon className="size-4" />
+                  <XIcon aria-hidden />
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

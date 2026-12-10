@@ -1,9 +1,7 @@
 "use client";
 
 import { ANALYSIS_WINDOW_DAYS, WHOP_WEBHOOK_FIX_MS } from "@/convex/churn";
-import { useState, type ReactNode } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import {
   Popover,
   PopoverContent,
@@ -16,8 +14,6 @@ import {
   ChevronDownIcon,
   ClockIcon,
   InfoIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
 } from "lucide-react";
 import type { Delta } from "@/lib/analytics-hub";
 import { MIN_SAMPLE_SIZE, daysUntil } from "@/lib/analytics-hub";
@@ -32,8 +28,10 @@ import { HubTrendChart, type TrendPoint } from "./HubTrendChart";
  * pas. Une matrice trop large pour ça (Pays) garde son défilement, première
  * colonne figée.
  */
+// Les colonnes chiffrées (`.nu`) ne passent jamais à la ligne : « 16,2 » puis
+// « M » sur deux lignes ne se lit plus.
 export const HUB_TABLE_MOBILE =
-  "max-sm:[&_td]:whitespace-normal max-sm:[&_th]:whitespace-normal";
+  "max-sm:[&_td:not(.nu)]:whitespace-normal max-sm:[&_th:not(.nu)]:whitespace-normal";
 
 /**
  * Briques partagées du hub Analytics.
@@ -119,18 +117,16 @@ export function InfoDot({
     <Popover>
       <PopoverTrigger
         aria-label={`Explication : ${label}`}
-        className={cn(
-          "inline-flex size-4 shrink-0 cursor-help items-center justify-center rounded-full align-middle text-slate-400 outline-none transition-colors hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-slate-300",
-          className,
-        )}
+        className={cn("jv-analytics-info align-middle", className)}
       >
-        <InfoIcon className="size-3.5" strokeWidth={2} />
+        <InfoIcon className="size-[15px]" strokeWidth={2} />
       </PopoverTrigger>
       <PopoverContent
         side={side}
         // Borné en hauteur : certaines explications font 60 lignes, plus que
         // l'écran d'un téléphone — le popover défile au lieu d'en sortir.
-        className="max-h-[min(70dvh,32rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto text-xs leading-relaxed text-slate-600"
+        // `jv` : le popover est rendu dans <body>, hors du conteneur de l'admin.
+        className="jv jv-analytics-pop max-h-[min(70dvh,32rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
       >
         {children}
       </PopoverContent>
@@ -198,7 +194,7 @@ export function LastSyncIndicator({
   const locale = useLocale();
   if (computedAt === null) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+      <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--jv-tx3)]">
         <ClockIcon className="size-3.5" />
         {t("never")}
       </span>
@@ -206,7 +202,7 @@ export function LastSyncIndicator({
   }
   if (sync?.state === "failed") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700">
+      <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--jv-neg)]">
         <AlertTriangleIcon className="size-3.5" />
         {sync.oldestOkAt !== null
           ? t("failedSince", { date: formatSyncInstant(sync.oldestOkAt, locale) })
@@ -220,8 +216,8 @@ export function LastSyncIndicator({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs",
-        warn ? "font-medium text-amber-700" : "text-slate-500",
+        "inline-flex items-center gap-1.5 text-[13px]",
+        warn ? "font-medium text-[var(--jv-warn)]" : "text-[var(--jv-tx3)]",
       )}
       title={stale ? t("staleTitle") : undefined}
     >
@@ -259,13 +255,7 @@ export function SyncFailureNotice({
   const seul = sync.failures.length === 1;
   const titre = total ? t("failedTitle") : t("partialTitle");
   return (
-    <HubNotice
-      className={
-        total
-          ? "border-red-200 bg-red-50/60 text-red-900"
-          : "border-amber-200 bg-amber-50/70 text-amber-900"
-      }
-    >
+    <HubNotice tone={total ? "r" : "w"}>
       {seul ? null : (
         <p>
           <strong>{titre}.</strong>
@@ -304,7 +294,7 @@ export function SyncFailureNotice({
               {total && seul ? ` ${t("upToDate")}` : null}
             </p>
             {quoiFaire ? <p>{quoiFaire}</p> : null}
-            <p className="opacity-70">{t("response", { detail: f.detail })}</p>
+            <p className="text-[13px] text-[var(--jv-tx3)]">{t("response", { detail: f.detail })}</p>
           </div>
         );
       })}
@@ -337,20 +327,10 @@ export function HubEmptyState({
   compact?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-6 text-center",
-        compact ? "py-8" : "py-14",
-      )}
-    >
-      <Icon
-        className={cn("text-slate-300", compact ? "size-8" : "size-12")}
-        strokeWidth={1.5}
-      />
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-        <p className="mx-auto max-w-md text-sm text-slate-500">{description}</p>
-      </div>
+    <div className={cn("jv-analytics-empty", compact && "sm")}>
+      <Icon strokeWidth={1.6} />
+      <h3>{title}</h3>
+      <p>{description}</p>
       {action}
     </div>
   );
@@ -393,30 +373,26 @@ export function SampleBadge({
 }) {
   if (conclusive) {
     return (
-      <span className={cn("text-xs tabular-nums text-slate-400", className)}>
+      <span className={cn("text-[13px] text-[var(--jv-tx3)]", className)}>
         n = {formatNumber(n)}
       </span>
     );
   }
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "gap-1 border-amber-200 bg-amber-50 text-amber-700",
-        className,
-      )}
+    <span
+      className={cn("tg a jv-analytics-d", className)}
       title={`Effectif insuffisant (n < ${MIN_SAMPLE_SIZE}) : la différence observée n'est pas distinguable du bruit.`}
     >
-      <AlertTriangleIcon className="size-3" />
+      <AlertTriangleIcon />
       n = {formatNumber(n)} · non concluant
-    </Badge>
+    </span>
   );
 }
 
 /** Rappel transverse : une corrélation observée n'établit pas une causalité. */
 export function CorrelationNote({ className }: { className?: string }) {
   return (
-    <p className={cn("text-xs leading-relaxed text-slate-400", className)}>
+    <p className={cn("jv-analytics-foot", className)}>
       Corrélation ≠ causalité : ces écarts décrivent des populations qui
       diffèrent déjà par ailleurs. Un segment sous {MIN_SAMPLE_SIZE} observations
       est signalé comme non concluant.
@@ -441,22 +417,53 @@ export function RecalculRetryButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/**
+ * Ton d'une note : `w` avertissement (ambre), `r` alerte (rouge), `i`
+ * information (neutre), `ok` bonne nouvelle (vert, icône seule).
+ */
+export type HubNoticeTone = "w" | "r" | "i" | "ok";
+
 /** Bandeau d'avertissement (limite d'attribution, donnée partielle…). */
 export function HubNotice({
   children,
   className,
+  tone,
+  icon: Icon = tone === "i" ? InfoIcon : AlertTriangleIcon,
 }: {
   children: ReactNode;
   className?: string;
+  /** Sans ton explicite : avertissement. */
+  tone?: HubNoticeTone;
+  icon?: React.ComponentType<{ className?: string }>;
 }) {
+  // Les anciens appels passaient leurs couleurs en classes Tailwind (ambre,
+  // rouge, gris) : on en déduit le ton, et ces classes ne sont pas reposées —
+  // la note se peint avec les jetons de la refonte.
+  const legacy =
+    className !== undefined && /\b(?:border|bg|text)-(?:amber|red|rose|slate|sky|emerald)-/.test(className);
+  const ton: HubNoticeTone =
+    tone ??
+    (legacy
+      ? /(?:red|rose)-/.test(className as string)
+        ? "r"
+        : /(?:slate|sky)-/.test(className as string)
+          ? "i"
+          : /emerald-/.test(className as string)
+            ? "ok"
+            : "w"
+      : "w");
   return (
     <div
       className={cn(
-        "flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs leading-relaxed text-amber-900",
-        className,
+        "jv-analytics-note",
+        ton === "w" && "w",
+        ton === "r" && "r",
+        legacy ? undefined : className,
       )}
     >
-      <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
+      <Icon
+        className={ton === "ok" ? "text-[var(--jv-pos)]" : undefined}
+      />
       <div>{children}</div>
     </div>
   );
@@ -484,9 +491,9 @@ export interface HubNoticeItem {
   corps: ReactNode;
 }
 
-const TON_CLASSES: Record<HubNoticeTon, string> = {
-  alerte: "border-red-200 bg-red-50/70 text-red-900",
-  info: "",
+const TON_NOTE: Record<HubNoticeTon, HubNoticeTone> = {
+  alerte: "r",
+  info: "w",
 };
 
 /**
@@ -520,45 +527,36 @@ export function HubNoticeStack({
   if (liste.length === 0) return null;
 
   const rendu = (i: HubNoticeItem) => (
-    <HubNotice key={i.id} className={TON_CLASSES[i.ton]}>
+    <HubNotice key={i.id} tone={TON_NOTE[i.ton]}>
       <strong>{i.titre}</strong> {i.corps}
     </HubNotice>
   );
 
   if (liste.length === 1) return <div className={className}>{rendu(liste[0])}</div>;
 
-  const alerte = liste.some((i) => i.ton === "alerte");
+  // Plusieurs remarques : le bandeau `.ban` de la maquette les NOMME toutes ;
+  // le détail se déplie dessous, en notes.
   return (
-    <div className={cn("space-y-2", className)}>
-      <button
-        type="button"
-        onClick={() => setOuvert((o) => !o)}
-        aria-expanded={ouvert}
-        className={cn(
-          "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors",
-          alerte
-            ? "border-red-200 bg-red-50/70 text-red-900 hover:bg-red-50"
-            : "border-amber-200 bg-amber-50/60 text-amber-900 hover:bg-amber-50",
-        )}
-      >
-        <AlertTriangleIcon className="size-3.5 shrink-0" />
-        <span className="font-semibold">
-          {liste.length} remarques avant de lire ces chiffres
+    <div className={cn("flex flex-col gap-3", className)}>
+      <div className="ban jv-analytics-ban">
+        <span className="bic" aria-hidden="true">
+          !
         </span>
-        <span className="min-w-0 flex-1 truncate opacity-80">
-          {liste.map((i) => i.court).join(" · ")}
-        </span>
-        <span className="shrink-0 font-medium underline-offset-2 hover:underline">
+        <p>
+          {liste.length} remarques avant de lire ces chiffres{" "}
+          <span>· {liste.map((i) => i.court).join(" · ")}</span>
+        </p>
+        <button
+          type="button"
+          className="bcta"
+          onClick={() => setOuvert((o) => !o)}
+          aria-expanded={ouvert}
+        >
           {ouvert ? "Masquer" : "Lire"}
-        </span>
-        <ChevronDownIcon
-          className={cn(
-            "size-3.5 shrink-0 transition-transform",
-            ouvert && "rotate-180",
-          )}
-        />
-      </button>
-      {ouvert && <div className="space-y-2">{liste.map(rendu)}</div>}
+          <ChevronDownIcon className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+      {ouvert && <div className="flex flex-col gap-3">{liste.map(rendu)}</div>}
     </div>
   );
 }
@@ -745,8 +743,8 @@ export function Sparkline({
       <polyline
         points={points}
         fill="none"
-        stroke="var(--primary)"
-        strokeWidth={1.5}
+        stroke="#9D7FE8"
+        strokeWidth={2}
         vectorEffect="non-scaling-stroke"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -770,34 +768,60 @@ export function Sparkline({
 export function DeltaBadge({
   delta,
   invert = false,
+  pill = false,
 }: {
   delta: Delta | null;
   invert?: boolean;
+  /**
+   * Pilule de la maquette (`.up`, à côté d'un gros chiffre) plutôt que
+   * l'étiquette `.tg` des tuiles.
+   */
+  pill?: boolean | "sm";
 }) {
   if (delta === null) return null;
   if (delta.direction === "flat") {
-    return <span className="text-xs text-slate-400">stable</span>;
+    return pill ? (
+      <span className={cn("up jv-analytics-flat", pill === "sm" && "sm")}>stable</span>
+    ) : (
+      <span className="tg jv-analytics-n">stable</span>
+    );
   }
   const up = delta.direction === "up";
-  const Icon = up ? TrendingUpIcon : TrendingDownIcon;
+  const bon = invert ? !up : up;
+  const texte =
+    delta.pct === null ? formatNumber(delta.abs) : `${formatNumber(delta.pct)} %`;
+  if (pill) {
+    return (
+      <span className={cn("up", pill === "sm" && "sm", !bon && "jv-analytics-dn")}>
+        <Fleche up={up} />
+        {texte}
+      </span>
+    );
+  }
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 text-xs font-medium tabular-nums",
-        (invert ? !up : up) ? "text-emerald-600" : "text-red-600",
-      )}
-    >
-      <Icon className="size-3" />
-      {delta.pct === null ? formatNumber(delta.abs) : `${formatNumber(delta.pct)} %`}
+    <span className={cn("tg jv-analytics-d", bon ? "g" : "r")}>
+      <Fleche up={up} />
+      {texte}
     </span>
   );
 }
 
+/** Flèche de la maquette : en haut à droite pour une hausse, en bas pour une baisse. */
+export function Fleche({ up, className }: { up: boolean; className?: string }) {
+  return (
+    <svg className={cn("i", className)} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={up ? "M7 17L17 7M8 7h9v9" : "M7 7l10 10M17 8v9H8"} />
+    </svg>
+  );
+}
+
 /**
- * Tuile KPI : valeur, évolution, « i » optionnel, et courbe LISIBLE (survol =
- * date + valeur, dates en abscisse). `points` porte l'horodatage — sans lui, pas
- * de survol daté. Rétro-compat : `series` (valeurs seules) reste accepté mais
- * sans dates au survol.
+ * Tuile KPI (`.tile` de la maquette) : libellé, valeur et évolution, « i »
+ * optionnel, et courbe LISIBLE (survol = date + valeur, dates en abscisse).
+ * `points` porte l'horodatage — sans lui, pas de survol daté. Rétro-compat :
+ * `series` (valeurs seules) reste accepté mais sans dates au survol.
+ *
+ * Une tuile se pose DANS une carte, en grille `.tiles`.
  */
 export function KpiTile({
   label,
@@ -821,34 +845,38 @@ export function KpiTile({
   const chartPoints: TrendPoint[] =
     points ?? (series ?? []).map((v, i) => ({ ts: i, value: v }));
   return (
-    <Card>
-      <CardContent className="flex h-full flex-col gap-2 p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="flex items-center gap-1 text-xs font-medium text-slate-500">
-            {label}
-            {info ? <InfoDot label={label}>{info}</InfoDot> : null}
-          </span>
-          <DeltaBadge delta={delta} />
-        </div>
-        <div className="text-2xl font-bold tabular-nums text-slate-900">
-          {value}
-        </div>
-        {chartPoints.length >= 2 && points ? (
-          <HubTrendChart
-            points={chartPoints}
-            height={64}
-            maxTicks={2}
-            formatValue={formatValue}
-            ariaLabel={`Évolution : ${label}`}
-            className="mt-auto"
-          />
-        ) : chartPoints.length >= 2 ? (
-          <Sparkline values={chartPoints.map((p) => p.value)} className="mt-auto" />
-        ) : null}
-        {hint ? <p className="text-xs text-slate-400">{hint}</p> : null}
-      </CardContent>
-    </Card>
+    <div className="tile">
+      <span className="tl jv-analytics-wrap">
+        {label}
+        {info ? <InfoDot label={label}>{info}</InfoDot> : null}
+      </span>
+      <span className="tv">
+        {value}
+        <DeltaBadge delta={delta} />
+      </span>
+      {chartPoints.length >= 2 && points ? (
+        <HubTrendChart
+          points={chartPoints}
+          height={64}
+          maxTicks={2}
+          formatValue={formatValue}
+          ariaLabel={`Évolution : ${label}`}
+          className="mt-auto"
+        />
+      ) : chartPoints.length >= 2 ? (
+        <Sparkline values={chartPoints.map((p) => p.value)} className="mt-auto" />
+      ) : null}
+      {hint ? <p className="jv-analytics-hint">{hint}</p> : null}
+    </div>
   );
+}
+
+/**
+ * Carte de la maquette (`.card` : rayon 28, padding 26, gap 18). Garde
+ * `data-slot="card"` : des tests e2e retrouvent une carte par ce sélecteur.
+ */
+export function HubCard({ className, ...props }: ComponentProps<"section">) {
+  return <section data-slot="card" className={cn("card", className)} {...props} />;
 }
 
 /** En-tête de carte du hub (titre + « i » + sous-titre + action optionnelle). */
@@ -865,15 +893,57 @@ export function HubCardHeader({
   info?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="space-y-0.5">
-        <h3 className="flex items-center gap-1.5 text-base font-semibold text-slate-900">
+    <div className="ch">
+      <div className="jv-analytics-hd">
+        <h3 className="cti">
           {title}
           {info ? <InfoDot label={title}>{info}</InfoDot> : null}
         </h3>
-        {subtitle ? <p className="text-xs text-slate-500">{subtitle}</p> : null}
+        {subtitle ? <p className="jv-analytics-sub">{subtitle}</p> : null}
       </div>
-      {action}
+      {action ? <div className="ca">{action}</div> : null}
     </div>
+  );
+}
+
+// ─── Avatars ────────────────────────────────────────────────────────────────
+
+/** Teintes sourdes des avatars de la maquette, attribuées par le nom. */
+const TEINTES_AVATAR = [
+  "#4E5D7A",
+  "#3F7468",
+  "#7C5CBF",
+  "#8A5A78",
+  "#2F6D8C",
+  "#6B5FA8",
+  "#5B4E9E",
+  "#8C6A3E",
+];
+
+/** « Marie Da Silva » → « MD » ; « Alice » → « A ». */
+export function initiales(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0].charAt(0).toUpperCase();
+  return (mots[0].charAt(0) + mots[1].charAt(0)).toUpperCase();
+}
+
+/** Teinte stable d'un nom — la même personne garde sa couleur d'un écran à l'autre. */
+export function teinteAvatar(nom: string): string {
+  let h = 0;
+  for (const c of nom) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return TEINTES_AVATAR[h % TEINTES_AVATAR.length];
+}
+
+/** Avatar rond `.av` à initiales. */
+export function Avatar({ nom, className }: { nom: string; className?: string }) {
+  return (
+    <span
+      className={cn("av jv-analytics-av", className)}
+      style={{ background: teinteAvatar(nom) }}
+      aria-hidden="true"
+    >
+      {initiales(nom)}
+    </span>
   );
 }

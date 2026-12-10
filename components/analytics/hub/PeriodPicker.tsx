@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { CalendarIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -88,28 +87,24 @@ export function PeriodPicker({
 
   const days = window === null ? 0 : windowLengthDays(window);
 
+  // Contrôle segmenté de la maquette (`.seg`) pour les préréglages, puis la
+  // pilule « Dates » (`.dd`) pour une plage libre. La période retenue, en
+  // toutes lettres, est dans le sous-titre de la page.
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      <span className="mr-1 text-xs font-medium uppercase tracking-wide text-slate-400">
-        Période
-      </span>
-
-      {PRESETS.map((p) => (
-        <button
-          key={p}
-          type="button"
-          disabled={range === null}
-          onClick={() => range && onChange(presetWindow(p, range))}
-          className={cn(
-            "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-            activePreset === p
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
-          )}
-        >
-          {p === "all" ? "Tout" : PRESET_LABELS[p].replace(" derniers jours", " j")}
-        </button>
-      ))}
+    <div className={cn("flex flex-wrap items-center gap-2.5", className)}>
+      <div className="seg jv-analytics-seg" role="group" aria-label="Période">
+        {PRESETS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            disabled={range === null}
+            aria-pressed={activePreset === p}
+            onClick={() => range && onChange(presetWindow(p, range))}
+          >
+            {p === "all" ? "Tout" : PRESET_LABELS[p].replace(" derniers jours", " j")}
+          </button>
+        ))}
+      </div>
 
       <Popover
         open={open}
@@ -127,24 +122,22 @@ export function PeriodPicker({
       >
         <PopoverTrigger
           render={
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               disabled={range === null}
+              title={`${formatWindow(window)}${days > 0 ? ` · ${days} jour${days > 1 ? "s" : ""}` : ""}`}
               className={cn(
-                "h-[26px] gap-1.5 px-2.5 text-xs font-medium",
-                activePreset === undefined && window !== null
-                  ? "border-primary text-primary"
-                  : "border-slate-200 text-slate-600",
+                "dd jv-analytics-dd",
+                activePreset === undefined && window !== null && "on",
               )}
             >
-              <CalendarIcon className="size-3.5" />
+              <CalendarIcon className="size-4" aria-hidden="true" />
               Dates
-            </Button>
+            </button>
           }
         />
-        <PopoverContent className="w-auto p-0" align="start">
+        {/* `jv` : rendu dans <body>, hors du conteneur de l'admin. */}
+        <PopoverContent className="jv w-auto p-0" align="end">
           <Calendar
             mode="range"
             numberOfMonths={2}
@@ -185,7 +178,7 @@ export function PeriodPicker({
             startMonth={range ? dayToDate(range.first) : undefined}
             endMonth={range ? dayToDate(range.last) : undefined}
           />
-          <p className="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">
+          <p className="jv-analytics-cal-foot">
             {anchor === null
               ? "Cliquez le premier jour de la période."
               : `Départ le ${formatDayShort(dateToDay(anchor))} — cliquez le dernier jour.`}
@@ -195,16 +188,6 @@ export function PeriodPicker({
           </p>
         </PopoverContent>
       </Popover>
-
-      <span className="ml-1 text-xs text-slate-500">
-        {formatWindow(window)}
-        {days > 0 && (
-          <span className="text-slate-400">
-            {" "}
-            · {days} jour{days > 1 ? "s" : ""}
-          </span>
-        )}
-      </span>
     </div>
   );
 }

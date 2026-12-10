@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   FORMAT_CONFIGS,
   KPI_LABELS,
@@ -45,7 +44,9 @@ export function KpiGrid({
   );
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    // Tuiles `.tile` de la maquette — posées dans la carte « Analytics » de
+    // AnalyticsSection.
+    <div className="tiles jv-analytics-fia-k6">
       {config.kpiKeys.map((key) => (
         <KpiCard key={key} kpiKey={key} value={values[key]} />
       ))}
@@ -69,14 +70,10 @@ function KpiCard({
         ? formatPercent(value, undefined, loc)
         : formatNumber(value, loc);
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="text-2xl font-bold tabular-nums text-slate-900">
-          {display}
-        </div>
-        <div className="mt-1 text-xs text-slate-500">{KPI_LABELS[kpiKey]}</div>
-      </CardContent>
-    </Card>
+    <div className="tile">
+      <span className="tl jv-analytics-wrap">{KPI_LABELS[kpiKey]}</span>
+      <span className={value === null ? "tv dim2" : "tv"}>{display}</span>
+    </div>
   );
 }
 

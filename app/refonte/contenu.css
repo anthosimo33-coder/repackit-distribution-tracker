@@ -1,0 +1,128 @@
+/* Refonte admin — styles propres au groupe « contenu » (classes préfixées `jv-contenu-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans (scénarios, conversations,
+   playbook, guide). Mesures dérivées de la maquette, couleurs par jetons. */
+@layer components {
+  /* ── Pilules de la maquette posées sur un vrai bouton : survol, désactivé, focus ── */
+  .jv .jv-contenu-b{transition:background-color .15s,opacity .15s,color .15s}
+  .jv .jv-contenu-b:disabled,.jv .jv-contenu-b[aria-disabled="true"]{opacity:.45;cursor:default}
+  .jv :is(.wp,.sp.go).jv-contenu-b:not(:disabled):hover{opacity:.88}
+  .jv :is(.dd,.ol,.sp:not(.go),.ib).jv-contenu-b:not(:disabled):hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx));color:var(--jv-tx)}
+  .jv .jv-contenu-b:focus-visible,.jv .jv-contenu-ib:focus-visible,.jv .jv-contenu-row:focus-visible,.jv-contenu-seg>button:focus-visible{outline:2px solid var(--jv-v-tx);outline-offset:2px}
+  .jv .jv-contenu-b.neg,.jv .jv-contenu-b.neg:not(:disabled):hover{color:var(--jv-neg)}
+  .jv .sp.jv-contenu-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  .jv .sp.jv-contenu-b svg{width:15px;height:15px}
+  .jv .wp.jv-contenu-h{height:44px}
+  /* `.dd` et `.ol` sont dessinés pour un chevron à droite ; avec une icône à gauche, l'équilibre s'inverse. */
+  .jv :is(.dd,.ol).jv-contenu-b{padding:0 18px 0 16px}
+
+  /* Bouton icône rond de 32 px (barre d'outils d'une ligne) — `.ib` réduit. */
+  .jv .jv-contenu-ib{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--jv-tx2);transition:background-color .15s,color .15s}
+  .jv .jv-contenu-ib svg{width:16px;height:16px}
+  .jv .jv-contenu-ib:not(:disabled):hover{background:var(--jv-row-hov);color:var(--jv-tx)}
+  .jv .jv-contenu-ib:disabled{opacity:.3;cursor:default}
+  .jv .jv-contenu-ib[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+  .jv .jv-contenu-ib.neg:not(:disabled):hover{color:var(--jv-neg);background:var(--jv-neg-bg)}
+
+  /* ── Lignes-liens d'une carte : l'esprit des lignes de `.tb` (60 px, survol), chaque ligne étant un lien ── */
+  .jv .jv-contenu-rows{display:flex;flex-direction:column;margin:0 -10px}
+  .jv .jv-contenu-row{display:flex;align-items:center;gap:14px;min-height:62px;padding:9px 10px;border-radius:16px;color:inherit;transition:background-color .15s}
+  .jv a.jv-contenu-row:hover{background:var(--jv-row-hov)}
+  .jv .jv-contenu-row .n{font-size:15.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-contenu-row .s{font-size:14px;color:var(--jv-tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-contenu-row .m{font-size:14px;color:var(--jv-tx2);white-space:nowrap}
+  .jv .jv-contenu-row .m b{color:var(--jv-tx);font-weight:600}
+
+  /* Code d'un scénario (« A1 ») : la pastille ronde des avatars, en violet. */
+  .jv .jv-contenu-code{min-width:40px;height:40px;padding:0 10px;flex:none;border-radius:999px;display:grid;place-items:center;font-size:13.5px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap;background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv .jv-contenu-code.sm{min-width:34px;height:34px;padding:0 8px;font-size:12.5px}
+
+  /* Texte d'aide sous le titre d'une carte (le `gap` de 18 px de `.card` est trop large ici). */
+  .jv .jv-contenu-aide{margin-top:-8px;font-size:14px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-contenu-hint{font-size:13px;line-height:1.4;color:var(--jv-tx3)}
+  .jv .jv-contenu-lbl{font-size:14px;font-weight:500;color:var(--jv-tx2)}
+  .jv .jv-contenu-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+
+  /* Sous-bloc (fond `--jv-sub`, coins 20) — un message du fil, la barre d'enregistrement. */
+  .jv .jv-contenu-sub{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);min-width:0}
+  .jv .jv-contenu-sub.out{background:var(--jv-v-bg);border-color:color-mix(in oklab,var(--jv-v-tx) 16%,transparent)}
+  .jv .jv-contenu-sub.pad{padding:16px 18px}
+
+  /* Bloc de texte à chasse fixe (stats d'un test). */
+  .jv .jv-contenu-pre{margin:0;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);font-family:var(--font-geist-mono),ui-monospace,monospace;font-size:12.5px;line-height:1.6;color:var(--jv-tx);overflow-x:auto;white-space:pre}
+
+  /* Choix exclusif (`Choice`) : le contrôle segmenté de la maquette, sur `aria-pressed`, et qui passe à la ligne. */
+  .jv-contenu-seg{display:inline-flex;flex-wrap:wrap;gap:2px;max-width:100%;padding:4px;border-radius:20px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv-contenu-seg>button{height:32px;padding:0 14px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--jv-tx2);white-space:nowrap;transition:background-color .15s,color .15s}
+  .jv-contenu-seg>button:hover{color:var(--jv-tx)}
+  .jv-contenu-seg>button[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+
+  /* Interrupteur + libellé, sur une ligne. */
+  .jv .jv-contenu-sw{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--jv-tx);cursor:pointer}
+  .jv .jv-contenu-inl{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--jv-tx2)}
+
+  /* Bibliothèque de conversations : les filtres `.fc` de la maquette, dans une zone qui défile. */
+  .jv .jv-contenu-lib{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;max-height:186px;overflow-y:auto;padding:2px 2px 18px;margin:-2px;scrollbar-width:thin;scrollbar-color:var(--jv-line) transparent;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 34px),transparent)}
+  .jv .jv-contenu-lib .fc{max-width:16rem;cursor:pointer;transition:color .15s,background-color .15s}
+  .jv .jv-contenu-lib .fc>span{overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-contenu-lib .fc:not(.on):hover{color:var(--jv-tx)}
+
+  /* Séparateur « Slide 2 » entre deux messages du fil. */
+  .jv .jv-contenu-cut{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .jv-contenu-cut::before,.jv .jv-contenu-cut::after{content:"";flex:1;height:1px;background:var(--jv-line)}
+
+  /* Cadre de l'aperçu (le téléphone) et vignettes de la série — le CONTENU dessiné n'est pas touché. */
+  .jv .jv-contenu-phone{flex:none;overflow:hidden;border-radius:28px;box-shadow:0 0 0 1px var(--jv-line),0 30px 60px -30px rgba(0,0,0,.55)}
+  .jv .jv-contenu-thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:var(--jv-line) transparent}
+  .jv .jv-contenu-thumb{position:relative;flex:none;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px var(--jv-line);transition:box-shadow .15s}
+  .jv .jv-contenu-thumb:hover{box-shadow:0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-contenu-thumb[aria-current="true"]{box-shadow:0 0 0 2px var(--jv-tx)}
+
+  /* Journal d'une fiche : une frise, le plus récent en haut. */
+  .jv .jv-contenu-tl{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+  .jv .jv-contenu-tl>li{position:relative;display:flex;flex-direction:column;gap:3px;padding:0 0 20px 26px;font-size:14px;color:var(--jv-tx2);min-width:0}
+  .jv .jv-contenu-tl>li::before{content:"";position:absolute;left:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--jv-tick)}
+  .jv .jv-contenu-tl>li:first-child::before{background:#9D7FE8;box-shadow:0 0 0 3px var(--jv-v-bg),0 0 12px rgba(157,127,232,.6)}
+  .jv .jv-contenu-tl>li::after{content:"";position:absolute;left:8px;top:20px;bottom:2px;width:1px;background:var(--jv-line)}
+  .jv .jv-contenu-tl>li:last-child{padding-bottom:0}
+  .jv .jv-contenu-tl>li:last-child::after{display:none}
+  .jv .jv-contenu-tl .q{font-size:15px;font-weight:500;color:var(--jv-tx)}
+
+  /* États vides ou refusés, au centre d'une carte. */
+  .jv .jv-contenu-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:44px 16px;text-align:center;font-size:15px;color:var(--jv-tx2)}
+  .jv .jv-contenu-empty b{font-size:18px;font-weight:600;letter-spacing:-0.015em;color:var(--jv-tx)}
+  .jv .jv-contenu-empty .ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv .jv-contenu-dash{padding:18px;border-radius:18px;border:1px dashed var(--jv-ol-bd);font-size:14px;line-height:1.45;color:var(--jv-tx2)}
+
+  /* Retour à la liste, dans la ligne grise de l'en-tête. */
+  .jv .jv-contenu-back{display:inline-flex;align-items:center;gap:6px;color:var(--jv-tx2);transition:color .15s}
+  .jv .jv-contenu-back:hover{color:var(--jv-tx)}
+  .jv .jv-contenu-back svg{width:16px;height:16px}
+  .jv .jv-contenu-meta{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  /* Une ligne de contexte longue (en-tête) : sur deux lignes plutôt que de renvoyer la recherche dessous. */
+  .jv .jv-contenu-st{display:block;max-width:44rem;line-height:1.45}
+  /* Curseur (défilement de l'écran) : piste fine, pastille pleine — le rendu natif varie d'un thème à l'autre. */
+  .jv .jv-contenu-range{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer}
+  .jv .jv-contenu-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:var(--jv-ctl)}
+  .jv .jv-contenu-range::-moz-range-track{height:6px;border-radius:999px;background:var(--jv-ctl)}
+  .jv .jv-contenu-range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--jv-tx);box-shadow:0 0 0 5px var(--jv-v-bg)}
+  .jv .jv-contenu-range::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--jv-tx);box-shadow:0 0 0 5px var(--jv-v-bg)}
+  .jv .jv-contenu-range:focus-visible{outline:none}
+  .jv .jv-contenu-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px var(--jv-v-tx)}
+  /* Quand les actions de l'en-tête passent sous le titre, elles restent à droite comme dans la maquette. */
+  @media (min-width:761px){.jv .top.jv-contenu-top>.tr{margin-left:auto}}
+  .jv .jv-contenu-meta>.dot{width:3px;height:3px;border-radius:50%;background:var(--jv-tx3)}
+
+  /* Étapes numérotées (mode tournage). */
+  .jv .jv-contenu-steps{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none;counter-reset:jv-step}
+  .jv .jv-contenu-steps>li{display:flex;gap:12px;font-size:14.5px;line-height:1.45;color:var(--jv-tx2);counter-increment:jv-step}
+  .jv .jv-contenu-steps>li::before{content:counter(jv-step);flex:none;width:26px;height:26px;margin-top:-2px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--jv-sel-bg);color:var(--jv-sel-tx)}
+
+  /* Petit numéro de slide sur une vignette (posé sur l'image : reste sombre dans les deux thèmes). */
+  .jv .jv-contenu-num{position:absolute;right:3px;bottom:3px;padding:0 5px;border-radius:5px;background:rgba(0,0,0,.62);color:#FFFFFF;font-size:10.5px;font-weight:600;line-height:16px}
+
+  @media (max-width:760px){
+    .jv .jv-contenu-hide-sm{display:none !important}
+    .jv .jv-contenu-preview{padding:16px}
+  }
+}

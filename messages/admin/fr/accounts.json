@@ -38,7 +38,8 @@
     "enShadowban": "{count} shadowban",
     "filtrerParPays": "Filtrer par pays ciblé",
     "tousPays": "Tous pays",
-    "sansPays": "Sans pays"
+    "sansPays": "Sans pays",
+    "pays": "Pays"
   },
   "LigneCompte": {
     "jamaisPublie": "jamais publié",

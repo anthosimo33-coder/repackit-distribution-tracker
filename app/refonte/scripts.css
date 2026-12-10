@@ -1,0 +1,219 @@
+/* Refonte admin — styles propres au groupe « scripts » (classes préfixées `jv-scripts-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans. Mesures dérivées de la
+   maquette : sous-blocs 18-20 px (`.tile`/`.sc`), pilules de 44 px dans
+   l'en-tête (`.srch`/`.ib`), 34 px dans les lignes (`.sp`), capitales 12 px.
+   Rien ici ne retouche une classe commune : un état (survol, pressé) s'ajoute
+   par une classe `jv-scripts-…` posée À CÔTÉ de la classe de la maquette. */
+@layer components {
+  /* ─── Commun ─────────────────────────────────────────────────────────── */
+  /* Pilules d'en-tête : même hauteur que la recherche (44 px). */
+  .jv .jv-scripts-hb{height:44px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-ctl-tx);font-size:14.5px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s,opacity .15s}
+  .jv .jv-scripts-hb:hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-scripts-hb.go{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh);font-weight:600}
+  .jv .jv-scripts-hb.go:hover{opacity:.9}
+  .jv .jv-scripts-hb:disabled,.jv .jv-scripts-hb[aria-disabled="true"]{opacity:.45;cursor:default;pointer-events:none}
+  .jv .jv-scripts-hb svg{width:17px;height:17px;flex:none}
+  /* Pilule ou bouton rond de la maquette rendu interactif (survol, désactivé). */
+  .jv .jv-scripts-i{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;cursor:pointer;transition:background-color .15s,opacity .15s,color .15s}
+  .jv .jv-scripts-i:not(.go):not(:disabled):hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-scripts-i.go:not(:disabled):hover{opacity:.9}
+  .jv .jv-scripts-i:disabled{opacity:.45;cursor:default}
+  .jv .jv-scripts-i svg{width:15px;height:15px;flex:none}
+  .jv .ib.jv-scripts-i svg{width:18px;height:18px}
+  .jv .ib.sm.jv-scripts-i svg{width:17px;height:17px}
+  .jv .jv-scripts-i.neg{color:var(--jv-neg)}
+  /* Lien retour (au-dessus de l'en-tête). */
+  .jv .jv-scripts-back{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:4px 6px 0;font-size:14.5px;font-weight:500;color:var(--jv-tx2);transition:color .15s}
+  .jv .jv-scripts-back:hover{color:var(--jv-tx)}
+  .jv .jv-scripts-back svg{width:16px;height:16px}
+  /* Libellé de groupe en petites capitales (comme l'en-tête de `.tb`). */
+  .jv .jv-scripts-cap{font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  /* Étiquettes : neutre (gris) et petite (dans une ligne de liste). */
+  .jv .jv-scripts-tg0{color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-scripts-tgs{font-size:12px;padding:2px 7px;border-radius:6px}
+  /* Info au survol (remplace les petits textes gris sous les contrôles). */
+  .jv .jv-scripts-info{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;color:var(--jv-tx3);cursor:help}
+  .jv .jv-scripts-info svg{width:15px;height:15px}
+  /* Sous-bloc arrondi (tuile de la maquette, sans la grille). */
+  .jv .jv-scripts-sub{background:var(--jv-sub);border:1px solid var(--jv-sub-bd);border-radius:18px;padding:14px 16px;min-width:0}
+  /* Champ de recherche plein (`.srch` de la maquette, en largeur libre). */
+  .jv .jv-scripts-srch{display:flex;align-items:center;gap:10px;height:44px;min-width:200px;flex:none;padding:0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3);cursor:text}
+  .jv .jv-scripts-srch:focus-within{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-scripts-srch svg{width:17px;height:17px;flex:none}
+  .jv .jv-scripts-srch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;color:var(--jv-tx)}
+  .jv .jv-scripts-srch input::placeholder{color:var(--jv-tx3)}
+  /* Contrôle segmenté (`.seg`) piloté par aria-pressed (groupe de boutons). */
+  .jv .jv-scripts-seg button{display:inline-flex;align-items:center;gap:7px;transition:color .15s}
+  .jv .jv-scripts-seg button[aria-pressed="true"],.jv .jv-scripts-seg button[aria-checked="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .jv-scripts-seg button:not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):hover{color:var(--jv-tx)}
+  .jv .jv-scripts-seg button em{font-style:normal;font-size:12.5px;font-weight:500;opacity:.6}
+  .jv .jv-scripts-seg.sm button{height:30px;padding:0 13px;font-size:13.5px}
+  /* Filtres `.fc` en boutons (aria-pressed). */
+  .jv .jv-scripts-fc{height:36px;padding:0 14px;font-size:13.5px;cursor:pointer;transition:color .15s}
+  .jv .jv-scripts-fc[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:none}
+  .jv .jv-scripts-fc:not([aria-pressed="true"]):hover{color:var(--jv-tx)}
+  /* Les sélecteurs shadcn posés dans une barre de filtres prennent la pilule. */
+  .jv .jv-scripts-pill[data-slot="select-trigger"]{height:44px;border-radius:999px;padding:0 14px 0 18px;font-size:14.5px;font-weight:500;color:var(--jv-ctl-tx);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);border-color:transparent}
+  /* Liste à séparateurs fins. */
+  .jv .jv-scripts-lines>*+*{border-top:1px solid var(--jv-line)}
+  /* État vide d'une carte. */
+  .jv .jv-scripts-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px 16px;text-align:center;color:var(--jv-tx2);font-size:15px;line-height:1.45}
+  .jv .jv-scripts-empty>svg{width:40px;height:40px;stroke-width:1.4;color:var(--jv-tx3)}
+  .jv .jv-scripts-empty b{font-weight:600;color:var(--jv-tx)}
+
+  /* ─── /scripts : cartes de campagne ─────────────────────────────────── */
+  .jv .jv-scripts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .jv .jv-scripts-camp{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:120px;padding:16px 14px 14px 18px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);transition:box-shadow .15s}
+  .jv .jv-scripts-camp:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-scripts-camp.off{background:transparent;border-color:var(--jv-line)}
+  .jv .jv-scripts-camp.off .jv-scripts-cn{color:var(--jv-tx2)}
+  .jv .jv-scripts-cn{font-size:15.5px;line-height:1.38;font-weight:500;letter-spacing:-0.01em;color:var(--jv-tx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding-right:4px}
+  .jv .jv-scripts-cn::after{content:"";position:absolute;inset:0;border-radius:20px}
+  .jv .jv-scripts-cn:focus-visible{outline:none}
+  .jv .jv-scripts-cn:focus-visible::after{box-shadow:0 0 0 2px var(--ring)}
+  .jv .jv-scripts-cf{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+  .jv .jv-scripts-cf>*{pointer-events:auto}
+
+  /* ─── /scripts/[id] : banc de montage ───────────────────────────────── */
+  .jv .jv-scripts-hero{flex:1 1 360px;min-height:236px}
+  .jv .jv-scripts-hero .mbig small{display:block;margin-top:8px;font-size:15px;font-weight:500;letter-spacing:0;color:rgba(255,255,255,.72)}
+  .jv .jv-scripts-hero .wp:disabled{opacity:.55;cursor:default;box-shadow:none}
+  .jv .jv-scripts-set{flex:2 1 520px}
+  .jv .jv-scripts-set .tiles{grid-template-columns:repeat(2,minmax(0,1fr));flex:1}
+  .jv .jv-scripts-set .tile{gap:12px;padding:16px 18px;justify-content:space-between}
+  .jv .jv-scripts-set .tl{white-space:normal}
+  .jv .jv-scripts-tool{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .jv .jv-scripts-tool>.jv-scripts-srch{flex:1 1 100%}
+  .jv .jv-scripts-cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .jv .jv-scripts-cols>.jv-scripts-pane{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+  @media (max-width:1100px){
+    .jv .jv-scripts-cols{grid-template-columns:minmax(0,1fr)}
+    .jv .jv-scripts-cols>.jv-scripts-pane{position:static}
+  }
+  @media (max-width:760px){
+    .jv .jv-scripts-set .tiles{grid-template-columns:minmax(0,1fr)}
+  }
+  /* Une brique = un sous-bloc arrondi ; la sélectionnée prend la surface. */
+  .jv .jv-scripts-bl{display:flex;flex-direction:column;gap:4px;margin:0 -10px}
+  .jv .jv-scripts-brk{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid transparent;transition:background-color .15s}
+  .jv .jv-scripts-brk:hover{background:var(--jv-row-hov)}
+  .jv .jv-scripts-brk.on{background:var(--jv-sub);border-color:color-mix(in oklab,var(--jv-v-tx) 55%,transparent)}
+  .jv .jv-scripts-brk.off .jv-scripts-bt{color:var(--jv-tx3)}
+  .jv .jv-scripts-brk>button{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0;text-align:left}
+  .jv .jv-scripts-brk [data-slot="checkbox"],.jv .jv-scripts-brk [data-slot="switch"]{margin-top:2px}
+  .jv .jv-scripts-bt{font-size:15px;line-height:1.42;font-weight:500;color:var(--jv-tx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .jv .jv-scripts-btags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .jv .jv-scripts-btags .nt{font-size:13px;font-style:italic;color:var(--jv-tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .jv .jv-scripts-mode{flex:none;margin-top:2px;font-size:16px;line-height:1}
+  /* Perf d'une brique : le chiffre, les runs, la pente. */
+  .jv .jv-scripts-pf{flex:none;width:84px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+  .jv .jv-scripts-pf b{font-size:15.5px;font-weight:600;letter-spacing:-0.01em}
+  .jv .jv-scripts-pf em{font-style:normal;font-size:12.5px;color:var(--jv-tx3)}
+  .jv .jv-scripts-pf svg{margin-top:4px;color:var(--jv-v-tx)}
+  /* Barre d'actions en lot : bandeau fin dans la carte. */
+  .jv .jv-scripts-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 6px 6px 16px;border-radius:24px;background:var(--jv-v-bg);color:var(--jv-tx)}
+  .jv .jv-scripts-bulk>span{font-size:14px;font-weight:500}
+  .jv .jv-scripts-bulk>div{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+  /* Volet d'édition. */
+  .jv .jv-scripts-form{display:flex;flex-direction:column;gap:18px}
+  .jv .jv-scripts-f{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .jv .jv-scripts-f>label,.jv .jv-scripts-fl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-scripts-f>label>span,.jv .jv-scripts-fl>span{font-weight:400;color:var(--jv-tx3)}
+  .jv .jv-scripts-f [data-slot="textarea"],.jv .jv-scripts-f [data-slot="input"],.jv .jv-scripts-f [data-slot="select-trigger"]{border-radius:14px;font-size:14.5px}
+  .jv .jv-scripts-f [data-slot="textarea"]{padding:10px 14px;line-height:1.5}
+  .jv .jv-scripts-f [data-slot="input"],.jv .jv-scripts-f [data-slot="select-trigger"]{height:42px;padding:0 14px}
+  .jv .jv-scripts-f .w{font-size:13.5px;color:var(--jv-warn)}
+  .jv .jv-scripts-f.ins [data-slot="textarea"]{background:var(--jv-warn-bg);border-color:transparent}
+  .jv .jv-scripts-f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  @media (max-width:560px){.jv .jv-scripts-f2{grid-template-columns:minmax(0,1fr)}}
+  .jv .jv-scripts-sw{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .jv .jv-scripts-sw>div{display:flex;align-items:center;gap:6px;min-width:0;font-size:14.5px;font-weight:500}
+  .jv .jv-scripts-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--jv-line)}
+  .jv .jv-scripts-foot .wp{height:44px;padding:0 22px;font-size:14.5px}
+  .jv .jv-scripts-foot .wp:disabled{opacity:.4;cursor:default;box-shadow:none}
+  /* Aperçu créateur : le rendu partagé du portail, posé dans un sous-bloc. */
+  .jv .jv-scripts-prev{background:var(--jv-sub);border:1px solid var(--jv-sub-bd);border-radius:20px;padding:18px 20px;min-width:0}
+  .jv .jv-scripts-prev.msg{padding:22px 20px;text-align:center;font-size:14px;color:var(--jv-tx3)}
+
+  /* ─── /scripts/[id]/analytics ───────────────────────────────────────── */
+  .jv .jv-scripts-dec{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 0}
+  .jv .jv-scripts-dec p{flex:1;min-width:0;font-size:15px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-scripts-dec.act p{color:var(--jv-tx);font-weight:500}
+  .jv .jv-scripts-dec b{flex:none;font-size:15.5px;font-weight:600}
+  .jv .jv-scripts-dec .tg{flex:none;display:inline-flex;align-items:center;gap:5px}
+  .jv .jv-scripts-dec .tg svg{width:13px;height:13px;stroke-width:2.2}
+  .jv .jv-scripts-met{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-scripts-met .h{display:flex;align-items:center;gap:12px}
+  .jv .jv-scripts-met .h p{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500}
+  .jv .jv-scripts-met .h p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-scripts-met .h p svg{width:16px;height:16px;flex:none;color:var(--jv-v-tx)}
+  .jv .jv-scripts-met .h b{font-size:15.5px;font-weight:600;white-space:nowrap}
+  .jv .jv-scripts-bar{height:8px;border-radius:999px;background:var(--jv-pg-track);overflow:hidden}
+  .jv .jv-scripts-bar i{display:block;height:100%;border-radius:999px;background:var(--jv-k-dim)}
+  .jv .jv-scripts-bar i.hi{background:linear-gradient(90deg,#4B2E9E 0%,#9D7FE8 62%,#E6DCFF 100%);box-shadow:0 0 14px rgba(157,127,232,.55)}
+  .jv .jv-scripts-more{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:13.5px;font-weight:500;color:var(--jv-tx2);transition:color .15s;cursor:pointer}
+  .jv .jv-scripts-more:hover{color:var(--jv-tx)}
+  .jv .jv-scripts-more svg{width:15px;height:15px;transition:transform .15s}
+  .jv .jv-scripts-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .jv .jv-scripts-combo{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
+  .jv .jv-scripts-combo p{flex:1;min-width:0;font-size:14.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-scripts-combo b{font-size:15.5px;font-weight:600;white-space:nowrap}
+  @media (max-width:760px){
+    .jv .jv-scripts-dec,.jv .jv-scripts-combo{flex-wrap:wrap}
+    .jv .jv-scripts-dec p{flex-basis:100%;order:3}
+    .jv .jv-scripts-combo p{flex-basis:100%;white-space:normal}
+  }
+
+  /* ─── Bibliothèque de hooks ─────────────────────────────────────────── */
+  .jv .jv-scripts-hooks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media (max-width:900px){.jv .jv-scripts-hooks{grid-template-columns:minmax(0,1fr)}}
+  .jv .jv-scripts-hook{display:flex;align-items:flex-start;gap:16px;padding:18px 18px 16px 20px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-scripts-hook>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+  .jv .jv-scripts-hook>div>p{font-size:15.5px;line-height:1.42;font-weight:500}
+  .jv .jv-scripts-hook .u{display:flex;flex-direction:column;gap:2px;font-size:13.5px;color:var(--jv-tx2)}
+  .jv .jv-scripts-filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .jv .jv-scripts-tog{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 12px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:14.5px;font-weight:500;color:var(--jv-ctl-tx);cursor:pointer;white-space:nowrap}
+
+  /* ─── Fenêtres (rendues hors `.jv`, d'où `jv` posé sur leur racine) ─── */
+  /* `!important` : le titre des primitives porte des utilitaires (text-base…),
+     qui passent devant la couche components ; ici seulement, et sur la taille. */
+  .jv.jv-scripts-dlg [data-slot="dialog-title"],.jv.jv-scripts-dlg [data-slot="sheet-title"],.jv .jv-scripts-dt{font-size:22px!important;line-height:1.2!important;font-weight:500;letter-spacing:-0.02em;color:var(--jv-tx)}
+  .jv.jv-scripts-dlg [data-slot="dialog-description"],.jv.jv-scripts-dlg [data-slot="sheet-description"]{font-size:14.5px!important;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-scripts-steps{display:flex;gap:4px}
+  .jv .jv-scripts-steps i{flex:1;height:6px;border-radius:999px;background:var(--jv-pg-track)}
+  .jv .jv-scripts-steps i.on{background:linear-gradient(90deg,#4B2E9E 0%,#9D7FE8 100%);box-shadow:0 0 10px rgba(157,127,232,.45)}
+  .jv .jv-scripts-stepl{display:flex;flex-direction:column;gap:10px;padding-top:6px;font-size:13.5px;color:var(--jv-tx2)}
+  /* Choix en sous-blocs (format, appareil, type de capture). */
+  .jv .jv-scripts-opt{display:flex;flex-direction:column;gap:12px;height:100%;width:100%;padding:18px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);text-align:left;color:var(--jv-tx);cursor:pointer;transition:box-shadow .15s,background-color .15s}
+  .jv .jv-scripts-opt:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-scripts-opt[aria-pressed="true"],.jv .jv-scripts-opt.on{background:var(--jv-v-bg);box-shadow:inset 0 0 0 1.5px var(--jv-v-tx)}
+  .jv .jv-scripts-opt:disabled{opacity:.5;cursor:not-allowed}
+  .jv .jv-scripts-opt.c{align-items:center;text-align:center;gap:10px}
+  .jv .jv-scripts-opt .ic{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx)}
+  .jv .jv-scripts-opt .ic svg{width:19px;height:19px}
+  .jv .jv-scripts-opt .t{font-size:16px;font-weight:600;letter-spacing:-0.01em}
+  .jv .jv-scripts-opt .ds{font-size:13.5px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-scripts-opt .chips{gap:6px;margin-top:auto}
+  .jv .jv-scripts-opt .fc{height:26px;padding:0 9px;font-size:12.5px}
+  /* Récap : une section = un sous-bloc, son libellé en capitales. */
+  .jv .jv-scripts-rs{display:flex;flex-direction:column;gap:10px}
+  .jv .jv-scripts-rs>.h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .jv .jv-scripts-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;font-size:14px;align-items:baseline;margin:0}
+  .jv .jv-scripts-kv dt{color:var(--jv-tx3)}
+  .jv .jv-scripts-kv dd{margin:0;color:var(--jv-tx);min-width:0;overflow-wrap:anywhere}
+  .jv .jv-scripts-kv dd i{font-style:italic;color:var(--jv-tx3)}
+  /* Choix cochable en ligne (hooks à importer, plateformes). */
+  .jv .jv-scripts-pick{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 14px;border-radius:16px;text-align:left;font-size:14.5px;line-height:1.45;color:var(--jv-tx);cursor:pointer;transition:background-color .15s}
+  .jv .jv-scripts-pick:hover{background:var(--jv-row-hov)}
+  .jv .jv-scripts-pick.on{background:var(--jv-v-bg)}
+  .jv .jv-scripts-pick.dis{opacity:.55;cursor:not-allowed}
+  .jv .jv-scripts-box{width:18px;height:18px;flex:none;margin-top:2px;border-radius:6px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--jv-ol-bd);color:var(--jv-sel-tx);font-size:12px;font-weight:700}
+  .jv .jv-scripts-pick.on .jv-scripts-box{background:var(--jv-sel-bg);box-shadow:none}
+  /* Alerte de fenêtre (ambre = à surveiller, rouge = bloquant, violet = info). */
+  .jv .jv-scripts-warn{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:16px;background:var(--jv-warn-bg);color:var(--jv-warn);font-size:14px;line-height:1.45}
+  .jv .jv-scripts-warn.r{background:var(--jv-neg-bg);color:var(--jv-neg)}
+  .jv .jv-scripts-warn.v{background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv .jv-scripts-warn>svg{width:16px;height:16px;flex:none;margin-top:2px}
+  .jv .jv-scripts-warn a{text-decoration:underline;text-underline-offset:2px;font-weight:500}
+}

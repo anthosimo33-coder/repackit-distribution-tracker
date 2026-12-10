@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import type { Period } from "@/lib/analytics-stats";
 import { useTranslations } from "next-intl";
 
@@ -27,8 +26,9 @@ export function ChartPeriodToggle({
 }) {
   const tr = useTranslations("admin.common.ChartPeriodToggle");
   return (
+    // Contrôle segmenté de la maquette (`.seg`), boutons radio.
     <div
-      className="inline-flex rounded-md border border-slate-200 bg-white p-0.5"
+      className="seg jv-analytics-fia-seg"
       role="radiogroup"
       aria-label={tr("fenetreDuGraphe")}
     >
@@ -39,12 +39,6 @@ export function ChartPeriodToggle({
           role="radio"
           aria-checked={value === opt.value}
           onClick={() => onChange(opt.value)}
-          className={cn(
-            "rounded px-3 py-1 text-xs font-medium transition-colors",
-            value === opt.value
-              ? "bg-primary text-primary-foreground"
-              : "text-slate-600 hover:text-slate-900",
-          )}
         >
           {opt.days === null ? tr("all") : tr("days", { days: opt.days })}
         </button>

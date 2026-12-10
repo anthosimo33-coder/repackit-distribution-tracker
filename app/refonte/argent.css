@@ -1,0 +1,485 @@
+/* Refonte admin — styles propres au groupe « argent » (classes préfixées `jv-argent-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans. */
+@layer components {
+  /* ─── Paiements · Ma rémunération (début) ─── */
+  /* Boutons de la maquette : états qu'elle ne montre pas (survol, désactivé, en cours). */
+  .jv .jv-argent-sp{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:filter .15s,opacity .15s}
+  .jv .jv-argent-sp:hover:not(:disabled){filter:brightness(1.12)}
+  .jv .jv-argent-sp:disabled,.jv .mesh .wp:disabled{opacity:.5;cursor:default}
+  .jv .jv-argent-sp svg.i{width:15px;height:15px}
+  .jv .jv-argent-mesh .wp{transition:transform .15s,opacity .15s}
+  .jv .jv-argent-mesh .wp:hover:not(:disabled){transform:translateY(-1px)}
+  .jv .jv-argent-ban .bcta{transition:opacity .15s}
+  .jv .jv-argent-ban .bcta:hover{opacity:.75}
+  .jv .sp.jv-argent-dd{transition:filter .15s}
+  .jv .sp.jv-argent-dd:hover{filter:brightness(1.12)}
+  /* Gestes secondaires d'une ligne (effacer, annuler, rétablir) : rond discret. */
+  .jv .ib.jv-argent-ib{width:34px;height:34px;background:transparent;box-shadow:none;color:var(--jv-tx3);transition:background-color .15s,color .15s,box-shadow .15s}
+  .jv .ib.jv-argent-ib svg.i{width:16px;height:16px}
+  .jv .ib.jv-argent-ib:hover:not(:disabled){background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx)}
+  .jv .ib.jv-argent-erase:hover:not(:disabled){color:var(--jv-neg)}
+  .jv .ib.jv-argent-ib:disabled{opacity:.4;cursor:default}
+  .jv .ib.jv-argent-ib-off{width:34px;height:34px;background:transparent;box-shadow:none;color:var(--jv-tx3);opacity:.4}
+  .jv .ib.jv-argent-ib-off svg.i{width:16px;height:16px}
+  .jv .jv-argent-ib:focus-visible,.jv .jv-argent-sp:focus-visible,.jv .jv-argent-col:focus-visible,.jv .jv-argent-txb:focus-visible,.jv .jv-argent-name:focus-visible,.jv .jv-argent-so:focus-visible,.jv .fc:focus-visible{outline:2px solid var(--jv-v-tx);outline-offset:2px}
+
+  /* Petits outils de texte. */
+  .jv .tg.jv-argent-k0{color:var(--jv-tx2);background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd)}
+  .jv .jv-argent-ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-argent-dot::before{content:"·";margin:0 7px;color:var(--jv-tx3)}
+  .jv .jv-argent-vide{padding:28px 0;text-align:center;font-size:14.5px}
+  .jv .jv-argent-big2{margin-left:.15em;font-size:.5em;font-weight:500;letter-spacing:-0.02em;color:var(--jv-tx2)}
+  .jv .tv .tg.jv-argent-ell{max-width:100%}
+
+  /* Graphique « Dû par créateur » : chaque barre est un bouton qui choisit la bulle. */
+  /* Même hauteur d'en-tête que la maquette, où un bouton rond de 36 px tient la ligne. */
+  .jv .jv-argent-ch44{min-height:36px}
+  .jv .jv-argent-chart{--jv-argent-g:14px}
+  /* La hauteur de la maquette (340 px), et le reste de la carte quand la colonne voisine est plus haute. */
+  .jv .jv-argent-plot{flex:1 1 340px;min-height:340px}
+  .jv .jv-argent-col{align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;height:100%;padding:0;border-radius:12px}
+  .jv .jv-argent-col .stk{width:100%}
+  .jv .jv-argent-col .stk .sg{display:block}
+  .jv .jv-argent-col:not([aria-pressed="true"]):hover .stk{filter:brightness(1.18)}
+  .jv .jv-argent-chart .tip2{pointer-events:none}
+  .jv .jv-argent-who{overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+
+  /* Derniers règlements : liste qui défile au-delà d'une dizaine de lignes. */
+  .jv .jv-argent-lst{max-height:404px;overflow-y:auto;margin-right:-10px;padding-right:10px;scrollbar-width:thin}
+  .jv .jv-argent-jour{display:flex;flex-direction:column}
+  .jv .jv-argent-jour+.jv-argent-jour{margin-top:4px}
+  .jv .jv-argent-txb{padding:0;text-align:left;border-radius:8px}
+  .jv .jv-argent-txb:hover .n{text-decoration:underline;text-decoration-color:var(--jv-tx3);text-underline-offset:3px}
+  .jv .jv-argent-txb .s{min-width:0;flex-wrap:wrap;gap:0}
+  .jv .txm .s .jv-argent-dot::before{margin:0 5px}
+  .jv .jv-argent-mm{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  .jv .jv-argent-txd{margin:0 0 10px 54px;padding:12px 14px;border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);display:flex;flex-direction:column;gap:10px;font-size:14px}
+  .jv .jv-argent-motif{font-size:14px;line-height:1.5}
+
+  /* Détail d'un cycle (ventilation, lignes, acomptes, journal). */
+  .jv .jv-argent-detail{display:flex;flex-direction:column;gap:8px}
+  .jv .jv-argent-lines{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+  .jv .jv-argent-li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;font-size:14px;color:var(--jv-tx2)}
+  .jv .jv-argent-li>span{min-width:0}
+  .jv .jv-argent-li b{flex:none;color:var(--jv-tx);font-weight:500;white-space:nowrap}
+  .jv .jv-argent-li b.jv-argent-barre{color:var(--jv-tx3);text-decoration:line-through}
+  .jv .jv-argent-sep{padding-top:8px;border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-li.jv-argent-adv,.jv .jv-argent-li.jv-argent-adv b{color:var(--jv-v-tx)}
+  .jv .jv-argent-lab{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+  .jv .jv-argent-lab .tg{flex:none;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+  .jv .jv-argent-journal{display:flex;flex-direction:column;gap:4px;margin:0;padding:8px 0 0;list-style:none;border-top:1px solid var(--jv-line);font-size:13px;line-height:1.5;color:var(--jv-tx3)}
+
+  /* Tableau « À payer ». */
+  .jv .jv-argent-so{padding:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;border-radius:6px}
+  .jv .jv-argent-so:hover{color:var(--jv-tx)}
+  .jv .jv-argent-thi{display:inline-flex;align-items:center;gap:6px}
+  .jv .jv-argent-pick{position:relative;flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%}
+  .jv .jv-argent-pick:disabled{cursor:default}
+  .jv .jv-argent-pick:focus-visible{outline:2px solid var(--jv-v-tx);outline-offset:2px}
+  .jv .jv-argent-tick{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh);opacity:0;transform:scale(.85);transition:opacity .15s,transform .15s}
+  .jv .jv-argent-tick svg.i{width:16px;height:16px;stroke-width:2.6}
+  .jv .jv-argent-pick.on .jv-argent-tick{opacity:1;transform:none}
+  .jv .jv-argent-pick[aria-checked="mixed"] .jv-argent-tick{opacity:.7}
+  @media (hover:hover){.jv .jv-argent-pick:not(:disabled):hover .jv-argent-tick{opacity:.9;transform:none}}
+  .jv .jv-argent-name{display:inline-flex;align-items:center;gap:6px;padding:0;font-weight:500;text-align:left;border-radius:6px}
+  .jv .jv-argent-chev{color:var(--jv-tx3);opacity:0;transition:transform .15s,opacity .15s}
+  .jv .jv-argent-tr:hover .jv-argent-chev,.jv .jv-argent-name:focus-visible .jv-argent-chev,.jv .jv-argent-name[aria-expanded="true"] .jv-argent-chev{opacity:1}
+  .jv .jv-argent-name[aria-expanded="true"] .jv-argent-chev,.jv .jv-argent-chev.up{transform:rotate(180deg)}
+  .jv .jv-argent-acts{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+  .jv .jv-argent-open>.jv-argent-tr{background:var(--jv-row-hov)}
+  .jv .tb tbody tr.jv-argent-dr:hover{background:none}
+  .jv .tb tbody tr.jv-argent-dr>td{padding:2px 10px 14px;white-space:normal}
+  .jv .jv-argent-drin{margin-left:48px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);display:flex;flex-direction:column;gap:12px;font-size:14px}
+  .jv .jv-argent-coord{display:flex;align-items:center;gap:10px;min-width:0}
+  .jv .jv-argent-cyc{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-cyh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .jv .jv-argent-cyt{font-weight:500}
+  .jv .jv-argent-tags{display:flex;flex:1;flex-wrap:wrap;gap:6px;min-width:0}
+  .jv .jv-argent-cym{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin-left:auto;font-size:14.5px}
+  .jv .jv-argent-cym .mut3{font-size:12.5px}
+  .jv .jv-argent-cya{display:flex;align-items:center;gap:8px}
+  .jv .jv-argent-bo{font-size:13.5px;line-height:1.5;color:var(--jv-v-tx)}
+  .jv .jv-argent-zeros{flex:1 1 320px;min-width:0;max-width:100%;gap:8px;font-size:14px;color:var(--jv-tx2);text-align:left}
+  .jv .jv-argent-zeros>span:first-of-type{white-space:nowrap}
+  .jv .jv-argent-zeros:hover{color:var(--jv-tx)}
+
+  /* Fenêtres : champs, récapitulatifs, avertissements. */
+  .jv .jv-argent-dlg{display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.5;color:var(--jv-tx2)}
+  .jv .jv-argent-dlg strong{color:var(--jv-tx);font-weight:600}
+  .jv .jv-argent-alert{padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.5}
+  .jv .jv-argent-alert strong{color:inherit}
+  .jv .jv-argent-alert.r{color:var(--jv-neg);background:var(--jv-neg-bg)}
+  .jv .jv-argent-alert.a{color:var(--jv-warn);background:var(--jv-warn-bg)}
+  .jv .jv-argent-alert.v{color:var(--jv-v-tx);background:var(--jv-v-bg)}
+  .jv .jv-argent-field{display:flex;flex-direction:column;gap:7px}
+  .jv .jv-argent-field label{font-size:13.5px;font-weight:500;color:var(--jv-tx2)}
+  .jv .jv-argent-aide{font-size:13px;line-height:1.5;color:var(--jv-tx3)}
+  .jv .jv-argent-recap{display:flex;flex-direction:column;gap:8px;margin:0;padding:14px 16px;list-style:none;border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-argent-quote{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);font-size:14.5px;line-height:1.5}
+  .jv .jv-argent-quote .mut3{font-size:13px}
+  .jv .jv-argent-fs{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:0;border:0}
+  .jv .jv-argent-fs legend{margin-bottom:8px;padding:0;font-size:13.5px;font-weight:500;color:var(--jv-tx2)}
+  .jv .jv-argent-opt{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);cursor:pointer}
+  .jv .jv-argent-opt>b{font-weight:600;white-space:nowrap}
+  .jv .jv-argent-optm{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+  .jv .jv-argent-optt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:500}
+  .jv .jv-argent-opts{font-size:13px;color:var(--jv-tx2)}
+
+  /* Cartes sous la partie maquettée : revenu Whop, rentabilité, forfaits des talents. */
+  .jv .jv-argent-pos{color:var(--jv-pos)}
+  .jv .jv-argent-hint{font-size:13px;color:var(--jv-tx3);margin-top:-4px}
+  .jv .tiles.jv-argent-tiles4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .jv .jv-argent-note{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.55;color:var(--jv-tx3)}
+  .jv .jv-argent-note svg.i{width:15px;height:15px;margin-top:2px}
+  .jv .jv-argent-sw{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--jv-tx2);cursor:pointer}
+  .jv .jv-argent-seg button[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .tip2.jv-argent-tip{position:static}
+  .jv .jv-argent-whop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:18px;align-items:end}
+  .jv .jv-argent-whop .tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .jv .jv-argent-talent{display:flex;flex-direction:column;gap:6px;padding:4px 16px 12px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-argent-talent .tb tbody td{padding:8px 10px}
+  .jv .txm .s.jv-argent-wrap{white-space:normal;line-height:1.45}
+
+  /* Relevé de rémunération d'un manager (« Ma rémunération », et « Rôles et droits »). */
+  .jv .jv-argent-mpr{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .jv .jv-argent-mpr-per{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+  .jv .jv-argent-mpr-strong{font-size:26px}
+  .jv .jv-argent-warn{color:var(--jv-warn)}
+  .jv .tb tr.jv-argent-mpr-tot td{font-weight:600;border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-mpr-sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .jv .jv-argent-mpr-h{font-size:16px;font-weight:600;letter-spacing:-0.01em}
+  .jv .tb tr.jv-argent-mpr-off td{color:var(--jv-tx3)}
+
+  @media (max-width:760px){
+    .jv .jv-argent-chart{--jv-argent-g:6px}
+    .jv .jv-argent-who{padding:0 2px;font-size:11.5px}
+    .jv .jv-argent-lst{max-height:none;overflow:visible;margin-right:0;padding-right:0}
+    .jv .jv-argent-txd{margin-left:0}
+    .jv .jv-argent-drin{margin-left:0}
+    .jv .tiles.jv-argent-tiles4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    /* Sur téléphone, la bulle du graphe se range en haut à droite du tracé : les petites barres sont à droite. */
+    .jv .jv-argent-chart .tip2{left:auto!important;right:0!important;top:0!important;bottom:auto!important;transform:none!important;min-width:0;padding:10px 12px;gap:6px;font-size:12.5px}
+    .jv .jv-argent-chart .tip2 .r{gap:12px}
+    .jv .jv-argent-whop{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (min-width:761px) and (max-width:1100px){
+    .jv .tiles.jv-argent-tiles4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  /* ─── Paiements · Ma rémunération (fin) ─── */
+}
+
+@layer components {
+  /* ─── Compta (début) ─── */
+  /* Boutons de la maquette (.ol, .wp, .ib, .sp, .bcta) : états que la maquette ne montre pas. */
+  .jv .jv-argent-c-b{transition:opacity .15s,background-color .15s,filter .15s}
+  .jv .jv-argent-c-b:disabled{opacity:.42;cursor:default}
+  .jv .jv-argent-c-b:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .jv .ol.jv-argent-c-b:not(:disabled):hover,.jv .ib.jv-argent-c-b:not(:disabled):hover,.jv .sp.jv-argent-c-b:not(.go):not(:disabled):hover{background-color:color-mix(in oklab,var(--jv-ctl) 84%,var(--jv-tx))}
+  .jv .wp.jv-argent-c-b:not(:disabled):hover,.jv .sp.go.jv-argent-c-b:not(:disabled):hover{opacity:.88}
+  .jv .bcta.jv-argent-c-b:not(:disabled):hover{background:rgba(255,255,255,.12)}
+  .jv .jv-argent-c-h44{height:44px}
+  .jv .jv-argent-c-period{display:flex;align-items:center;gap:6px}
+  /* Barre de période et d'actions secondaires, sous l'en-tête. */
+  .jv .jv-argent-c-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 6px 0}
+  .jv .jv-argent-c-baracts{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+
+  /* Lignes d'état de la synchro, sous l'en-tête. */
+  .jv .jv-argent-c-sync{display:flex;flex-wrap:wrap;gap:8px;padding:10px 6px 0}
+  .jv .jv-argent-c-sync .st{white-space:normal;font-size:13.5px;line-height:1.35;align-items:flex-start}
+  .jv .jv-argent-c-sync .st i{margin-top:6px;flex:none}
+  .jv .jv-argent-c-sync .st svg.i{margin-top:1px}
+  .jv .jv-argent-c-sync .st.ok{color:var(--jv-tx2)}
+  .jv .jv-argent-c-sync .st.ok i{background:var(--jv-pos)}
+
+  /* Bandeaux (.ban) : titre + ligne de détail, et la variante en liste. */
+  .jv .jv-argent-c-bansub{display:block;margin-top:2px;font-size:13.5px;font-weight:400;color:rgba(255,255,255,.74)}
+  .jv .jv-argent-c-ban p strong{font-weight:600}
+  .jv .jv-argent-c-banx{flex-direction:column;align-items:stretch;gap:10px;padding:14px 10px 12px 18px}
+  .jv .jv-argent-c-banh{position:relative;display:flex;align-items:flex-start;gap:14px}
+  .jv .jv-argent-c-banh .bic{margin-top:1px}
+  .jv .jv-argent-c-banh strong{font-weight:600}
+  .jv .jv-argent-c-banl{position:relative;display:flex;flex-direction:column;gap:2px;margin-left:40px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
+  .jv .jv-argent-c-banl li{display:flex;align-items:center;gap:14px;font-size:14px;line-height:1.35}
+  .jv .jv-argent-c-banl b{font-weight:600}
+  .jv .jv-argent-c-banm{color:rgba(255,255,255,.7);font-size:13px}
+
+  /* Carte vide, carte d'erreur. */
+  .jv .jv-argent-c-empty{align-items:center;text-align:center;padding:48px 26px}
+  .jv .jv-argent-c-emptyic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--jv-sub);color:var(--jv-tx2)}
+  .jv .jv-argent-c-emptyt{font-size:20px;font-weight:500;letter-spacing:-0.02em}
+  .jv .jv-argent-c-empty .mut{max-width:460px;font-size:14.5px}
+  .jv .jv-argent-c-warnbox{color:var(--jv-warn);font-size:15px}
+  .jv .jv-argent-c-warn{font-size:13.5px;color:var(--jv-warn)}
+  .jv .jv-argent-c-small{font-size:14px}
+
+  /* Première rangée : résultat (aplat) + solde Whop, à côté du CA brut. */
+  .jv .jv-argent-c-side{flex:1 1 360px;display:flex;flex-direction:column;gap:16px}
+  .jv .jv-argent-c-main{flex:2 1 560px}
+  .jv .jv-argent-c-res{flex:1;min-height:250px}
+  .jv .jv-argent-c-res .mh{align-items:flex-start}
+  .jv .jv-argent-c-res .mh p{font-size:14px;line-height:1.4}
+  .jv .jv-argent-c-up{color:#FFFFFF}
+  .jv .jv-argent-c-down{color:#FFB4B4}
+  .jv .jv-argent-c-mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .jv .jv-argent-c-mchips .mchip{margin-top:0}
+  .jv .jv-argent-c-mchips .mchip b{font-weight:600;color:#FFFFFF}
+  .jv .jv-argent-c-mnote{display:flex;align-items:flex-start;gap:6px;margin-top:10px;font-size:13px;color:rgba(255,255,255,.72)}
+  .jv .jv-argent-c-mnote svg{margin-top:1px}
+  .jv .jv-argent-c-mwarn{color:#FCD9A8}
+  .jv .jv-argent-c-bal{gap:14px}
+
+  /* Jauge du CA brut face aux deux seuils. */
+  .jv .jv-argent-c-gauge{position:relative;height:16px;border-radius:999px;background:var(--jv-pg-track)}
+  .jv .jv-argent-c-gz{position:absolute;top:0;bottom:0}
+  .jv .jv-argent-c-gz.a{background:var(--jv-warn-bg)}
+  .jv .jv-argent-c-gz.r{background:var(--jv-neg-bg);border-radius:0 999px 999px 0}
+  .jv .jv-argent-c-gproj{position:absolute;top:0;bottom:0;left:0;border-radius:999px;background:var(--jv-hatch-dim);box-shadow:inset 0 0 0 1px var(--jv-hatch-bd-dim)}
+  .jv .jv-argent-c-gfill{position:absolute;top:0;bottom:0;left:0;border-radius:999px;background:linear-gradient(90deg,#4B2E9E 0%,#9D7FE8 62%,#E6DCFF 100%);box-shadow:0 0 14px rgba(157,127,232,.55)}
+  .jv .jv-argent-c-gmk{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:2px}
+  .jv .jv-argent-c-gmk.a{background:var(--jv-warn)}
+  .jv .jv-argent-c-gmk.r{background:var(--jv-neg)}
+  .jv .jv-argent-c-gax{position:relative;height:18px;margin-top:10px;font-size:12.5px;color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-argent-c-gax span{position:absolute;top:0}
+  .jv .jv-argent-c-gtoday{color:var(--jv-tx);font-weight:500}
+  .jv .jv-argent-c-ga{color:var(--jv-warn);font-weight:500}
+  .jv .jv-argent-c-gr{color:var(--jv-neg);font-weight:500}
+  .jv .jv-argent-c-lg{font-size:13.5px;gap:8px 16px}
+  .jv .jv-argent-c-kfill{background:linear-gradient(90deg,#4B2E9E,#9D7FE8)}
+  .jv .jv-argent-c-khatch{background:var(--jv-hatch-dim);box-shadow:inset 0 0 0 1px var(--jv-hatch-bd-dim)}
+  .jv .jv-argent-c-kwarn{background:var(--jv-warn-bg);box-shadow:inset 0 0 0 1px var(--jv-warn)}
+  .jv .jv-argent-c-kneg{background:var(--jv-neg-bg);box-shadow:inset 0 0 0 1px var(--jv-neg)}
+  .jv .jv-argent-c-hint{font-size:13px;color:var(--jv-tx3);white-space:normal}
+  .jv .jv-argent-c-hint.a{color:var(--jv-warn)}
+  .jv .jv-argent-c-hint.r{color:var(--jv-neg)}
+  .jv .jv-argent-c-t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+  /* En-tête de carte : ligne grise sous le titre ; pilule avec icône. */
+  .jv .jv-argent-c-sub{margin-top:-8px;font-size:14px;line-height:1.45;color:var(--jv-tx2);max-width:900px}
+  .jv .jv-argent-c-spi{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .jv .jv-argent-c-wrap{white-space:normal !important;flex-wrap:wrap}
+
+  /* Trésorerie : le disponible à gauche, les lignes à droite. */
+  .jv .jv-argent-c-two{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+  .jv .jv-argent-c-trel{display:flex;flex-direction:column;gap:16px}
+  .jv .jv-argent-c-stack{display:flex;gap:3px;height:10px}
+  .jv .jv-argent-c-stack span{display:block;height:100%;border-radius:999px;min-width:6px}
+  .jv .jv-argent-c-stack .w,.jv .jv-argent-c-kw{background:#6E4FC2}
+  .jv .jv-argent-c-stack .a,.jv .jv-argent-c-ka{background:#9D7FE8}
+  .jv .jv-argent-c-stack .s,.jv .jv-argent-c-ks{background:var(--jv-hatch-dim),var(--jv-sk-b);box-shadow:inset 0 0 0 1px var(--jv-hatch-bd-dim)}
+  .jv .jv-argent-c-stack .d,.jv .jv-argent-c-kd{background:repeating-linear-gradient(135deg,var(--jv-tx3) 0 1.5px,transparent 1.5px 6px),var(--jv-pg-track);box-shadow:inset 0 0 0 1px var(--jv-line)}
+  .jv .jv-argent-c-lgcol{flex-direction:column;align-items:flex-start;gap:8px;font-size:13.5px}
+  .jv .jv-argent-c-lgcol i{border-radius:3px}
+  .jv .jv-argent-c-stw{align-items:flex-start;white-space:normal;font-size:13.5px;line-height:1.35}
+  .jv .jv-argent-c-stw svg.i{margin-top:1px}
+  .jv .jv-argent-c-note{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:14px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);font-size:13.5px;line-height:1.35;color:var(--jv-tx2)}
+  .jv .jv-argent-c-note svg.i{margin-top:1px;color:var(--jv-tx3)}
+  .jv .jv-argent-c-rows{border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);padding:4px 16px}
+  .jv .jv-argent-c-row{display:flex;align-items:flex-start;gap:14px;padding:14px 0}
+  .jv .jv-argent-c-rows>*+*{border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-c-row .txm .s{font-size:13.5px}
+  .jv .jv-argent-c-row.is-muted .n{color:var(--jv-tx2)}
+  .jv .jv-argent-c-ic{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-card);color:var(--jv-tx2);box-shadow:inset 0 0 0 1px var(--jv-line)}
+  .jv .jv-argent-c-ic.v{color:var(--jv-v-tx);background:var(--jv-v-bg);box-shadow:none}
+  .jv .jv-argent-c-ic.w{color:var(--jv-warn);background:var(--jv-warn-bg);box-shadow:none}
+  .jv .jv-argent-c-amt{font-size:16px;font-weight:600;white-space:nowrap;text-align:right;padding-top:7px}
+  .jv .jv-argent-c-act{flex:none;padding-top:1px}
+  .jv .jv-argent-c-never{font-size:14px;font-weight:400}
+  .jv .jv-argent-c-wtx{color:var(--jv-warn)}
+  .jv .jv-argent-c-cur{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .jv .jv-argent-c-cur .fc{height:28px;font-size:12.5px;gap:6px;background:var(--jv-card)}
+  .jv .jv-argent-c-cur .fc span{color:var(--jv-tx3)}
+  .jv .jv-argent-c-rowx{margin-top:6px;font-size:13px;line-height:1.4;color:var(--jv-tx2)}
+  .jv .jv-argent-c-add{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;text-align:left;font-size:14.5px;font-weight:500;color:var(--jv-v-tx)}
+  .jv .jv-argent-c-add .jv-argent-c-ic{color:var(--jv-v-tx);background:transparent;box-shadow:inset 0 0 0 1.5px var(--jv-v-bg)}
+  .jv .jv-argent-c-add:hover{color:var(--jv-tx)}
+  .jv .jv-argent-c-tfoot{align-items:flex-start;padding-top:16px;border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-c-recov{display:flex;align-items:flex-start;gap:8px;color:var(--jv-warn);font-weight:500}
+  .jv .jv-argent-c-fnote{display:flex;align-items:flex-start;gap:8px;max-width:640px;line-height:1.45}
+  .jv .jv-argent-c-fnote svg.i,.jv .jv-argent-c-recov svg.i{margin-top:2px;flex:none}
+
+  /* Associés : une ligne par associé (un seul bouton, qui déplie ses versements). */
+  .jv .jv-argent-c-partners{gap:2px}
+  .jv .jv-argent-c-prow{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr) 140px 170px;align-items:center;gap:20px;width:100%;padding:10px 10px;border-radius:18px;text-align:left}
+  .jv .jv-argent-c-prow:hover{background:var(--jv-row-hov)}
+  .jv .jv-argent-c-prow:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+  .jv .jv-argent-c-pwho{display:flex;align-items:center;gap:12px;min-width:0}
+  .jv .jv-argent-c-chev{color:var(--jv-tx3);transition:transform .15s}
+  .jv .jv-argent-c-pav{width:36px;height:36px;font-size:14px}
+  .jv .jv-argent-c-pav.lt{color:#1B1233}
+  .jv .jv-argent-c-pbarw{min-width:0}
+  .jv .jv-argent-c-pbar{position:relative;display:block;height:10px;border-radius:999px;background:var(--jv-pg-track)}
+  .jv .jv-argent-c-pfill{position:absolute;top:0;bottom:0;left:0;border-radius:999px}
+  .jv .jv-argent-c-pmiss{position:absolute;top:0;bottom:0;right:0;border-radius:999px}
+  .jv .jv-argent-c-pgl{font-size:12.5px;margin-top:8px;color:var(--jv-tx3)}
+  .jv .jv-argent-c-ppaid{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+  .jv .jv-argent-c-ppaid b{font-size:15.5px;font-weight:600}
+  .jv .jv-argent-c-ppaid span{font-size:13px;color:var(--jv-tx2)}
+  .jv .jv-argent-c-pst{justify-self:end}
+  .jv .jv-argent-c-tgi{display:inline-flex;align-items:center;gap:5px}
+  .jv .jv-argent-c-pays{margin:4px 10px 10px 58px}
+  .jv .jv-argent-c-payl{display:grid;grid-template-columns:64px 140px minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:10px 14px;font-size:13.5px}
+  .jv .jv-argent-c-assign{border-radius:20px;background:var(--jv-warn-bg);padding:16px 18px 6px;display:flex;flex-direction:column;gap:10px}
+  .jv .jv-argent-c-assignh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .jv .jv-argent-c-assignt{font-size:15px;font-weight:600;color:var(--jv-warn)}
+  .jv .jv-argent-c-assignl{display:grid;grid-template-columns:64px 120px minmax(0,1fr) 170px auto;align-items:center;gap:12px;padding:8px 0;font-size:13.5px}
+  .jv .jv-argent-c-assign .jv-argent-c-dl>*+*{border-top-color:color-mix(in oklab,var(--jv-warn) 18%,transparent)}
+  .jv .jv-argent-c-pair{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  .jv .jv-argent-c-subcard{border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);padding:18px 18px 16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .jv .jv-argent-c-h3{font-size:16px;font-weight:500;letter-spacing:-0.01em}
+  .jv .jv-argent-c-subcard .tw{margin:0 -8px}
+  .jv .jv-argent-c-tbs{font-size:14px}
+  .jv .jv-argent-c-tbs tbody td,.jv .jv-argent-c-tbs tbody th{padding:8px}
+  .jv .jv-argent-c-tbs thead th{padding:0 8px 10px}
+  .jv .jv-argent-c-tbs tfoot td{padding:12px 8px 0}
+  .jv .jv-argent-c-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;flex:none}
+  .jv .jv-argent-c-split{display:flex;flex-direction:column;gap:8px;font-size:14px}
+  .jv .jv-argent-c-splitl{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:baseline;gap:6px}
+  .jv .jv-argent-c-splitf{padding-top:10px;border-top:1px solid var(--jv-line);font-size:13px}
+
+  /* Mois par mois : tableau dense, groupes de colonnes, ligne dépliable. */
+  .jv .jv-argent-c-mt{font-size:13.5px}
+  .jv .jv-argent-c-mt thead th{padding:0 6px 10px;letter-spacing:.05em}
+  .jv .jv-argent-c-mt tbody td{padding:8px 6px}
+  .jv .jv-argent-c-mt tfoot td{padding:14px 6px 4px}
+  .jv .jv-argent-c-mt .jv-argent-c-g{border-left:1px solid var(--jv-line)}
+  .jv .jv-argent-c-grow th{padding-bottom:6px;font-size:11.5px;text-align:center;color:var(--jv-tx3)}
+  .jv .jv-argent-c-mt thead tr:last-child th{border-bottom:1px solid var(--jv-line)}
+  .jv .jv-argent-c-hl{background:var(--jv-row-hov)}
+  .jv .jv-argent-c-hlv{background:color-mix(in oklab,var(--jv-v-bg) 45%,transparent)}
+  .jv .jv-argent-c-mt tbody tr.jv-argent-c-still:hover{background:none}
+  .jv .jv-argent-c-mrow{cursor:pointer}
+  .jv .jv-argent-c-mrow+.jv-argent-c-mrow td,.jv .jv-argent-c-det+.jv-argent-c-mrow td{border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-c-mrow.is-open{background:var(--jv-row-hov)}
+  .jv .jv-argent-c-mname{display:flex;align-items:center;gap:8px;font-weight:500}
+  .jv .jv-argent-c-tgn{color:var(--jv-tx2);background:var(--jv-ctl);font-weight:500;font-size:12px;padding:2px 7px}
+  .jv .jv-argent-c-mname .tg.a{font-size:12px;padding:2px 7px}
+  .jv .jv-argent-c-incl{display:inline-flex;color:var(--jv-warn)}
+  .jv .ib.jv-argent-c-ibx{width:32px;height:32px;margin-left:auto;color:var(--jv-tx2)}
+  .jv .jv-argent-c-amw{display:inline-flex;align-items:center;gap:5px;color:var(--jv-warn);text-decoration:underline dotted;text-decoration-color:color-mix(in oklab,var(--jv-warn) 50%,transparent);text-underline-offset:4px}
+  .jv .jv-argent-c-zero{color:var(--jv-tx3);opacity:.7}
+  .jv .jv-argent-c-mt tbody tr.jv-argent-c-det:hover{background:var(--jv-row-hov)}
+  .jv .jv-argent-c-det{background:var(--jv-row-hov)}
+  .jv .jv-argent-c-mt tbody .jv-argent-c-det>td{white-space:normal;padding:4px 8px 18px}
+
+  /* Détail d'un mois : panneaux. */
+  .jv .jv-argent-c-detail{display:flex;flex-direction:column;gap:12px}
+  .jv .jv-argent-c-dgrid{display:grid;grid-template-columns:1.6fr 1fr .95fr;gap:12px;align-items:start}
+  .jv .jv-argent-c-dcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .jv .jv-argent-c-panel{border-radius:18px;background:var(--jv-card);border:1px solid var(--jv-sub-bd);min-width:0}
+  .jv .jv-argent-c-panelh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px 16px 10px;border-bottom:1px solid var(--jv-line)}
+  .jv .jv-argent-c-panelh h3{font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .jv-argent-c-panelh span{font-size:12.5px;color:var(--jv-tx3)}
+  .jv .jv-argent-c-panelb{padding:12px 16px 14px;font-size:13.5px}
+  .jv .jv-argent-c-kv{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .jv .jv-argent-c-tot{margin-top:10px;padding-top:10px;border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-c-lines{display:flex;flex-direction:column;gap:5px}
+  .jv .jv-argent-c-lines.jv-argent-c-sm{margin-top:6px;font-size:12.5px;gap:3px}
+  .jv .jv-argent-c-line2{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:8px}
+  .jv .jv-argent-c-line3{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;gap:10px}
+  .jv .jv-argent-c-line3d{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;gap:8px}
+  .jv .jv-argent-c-line4{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:baseline;gap:8px}
+  .jv .jv-argent-c-code{font-family:var(--font-geist-mono),ui-monospace,monospace;font-size:11.5px;padding:1px 6px;border-radius:6px;background:var(--jv-ctl);color:var(--jv-tx2)}
+  .jv .jv-argent-c-iline{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12.5px;line-height:1.4}
+  .jv .jv-argent-c-iline svg{margin-top:1px}
+  .jv .jv-argent-c-xs{font-size:12.5px;line-height:1.4}
+  .jv .jv-argent-c-xs:not(:first-child){margin-top:8px}
+  .jv .jv-argent-c-ctrl{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--jv-sub);display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .jv .jv-argent-c-ctrl .jv-argent-c-iline{margin-top:2px}
+  .jv .jv-argent-c-link{margin-top:10px;font-size:13px;font-weight:500;color:var(--jv-v-tx)}
+  .jv .jv-argent-c-link:hover{text-decoration:underline;text-underline-offset:3px}
+
+  /* Virements et charges : tableaux d'un mois. */
+  .jv .jv-argent-c-none{padding:28px 0;text-align:center;color:var(--jv-tx2);font-size:14.5px}
+  .jv .jv-argent-c-tt tbody td{vertical-align:top;padding-top:12px;padding-bottom:12px}
+  .jv .jv-argent-c-tt tbody tr+tr td{border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-c-tt tbody tr.jv-argent-c-prt td{border-top:0;padding-top:4px;padding-bottom:4px;font-size:14px}
+  .jv .jv-argent-c-tt tbody tr.jv-argent-c-prt:last-child td,.jv .jv-argent-c-tt tbody tr.jv-argent-c-prt:has(+ .jv-argent-c-trow) td{padding-bottom:12px}
+  .jv .jv-argent-c-tt tbody tr.jv-argent-c-prt:hover{background:none}
+  .jv .jv-argent-c-trow.is-failed{background:var(--jv-row-hov)}
+  .jv .jv-argent-c-strike{color:var(--jv-tx3);font-weight:500;text-decoration:line-through}
+  .jv .jv-argent-c-src{margin-left:8px;font-size:11px;color:var(--jv-tx3)}
+  .jv .st.jv-argent-c-stsm{font-size:13.5px}
+  .jv .st.w.jv-argent-c-stsm,.jv .st.r.jv-argent-c-stsm{padding:3px 9px}
+  .jv .jv-argent-c-tnote{white-space:normal !important;min-width:220px;max-width:340px;line-height:1.4}
+  .jv .jv-argent-c-linki{display:inline-flex;align-items:center;gap:6px;margin-top:0;font-size:14px}
+  .jv .jv-argent-c-counted{margin-left:8px;font-size:12px;padding:2px 7px;vertical-align:1px}
+  .jv .jv-argent-c-tsum{white-space:normal !important;font-size:13px;font-weight:400 !important;color:var(--jv-tx2);line-height:1.45}
+
+  /* Fenêtre de ventilation : une part par carte. */
+  .jv .jv-argent-c-part{border-radius:18px;border:1px solid var(--jv-sub-bd);background:var(--jv-sub);padding:10px}
+  .jv .jv-argent-c-part.is-counted{border-color:color-mix(in oklab,var(--primary) 45%,transparent);background:color-mix(in oklab,var(--jv-v-bg) 40%,var(--jv-sub))}
+  .jv .jv-argent-c-partg{display:grid;grid-template-columns:8rem 17rem minmax(0,1fr) 2rem;align-items:center;gap:8px}
+  .jv .jv-argent-c-partx{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px;padding:10px 4px 2px;border-top:1px solid var(--jv-line);font-size:13px;line-height:1.4}
+  .jv .jv-argent-c-vbar{display:flex;gap:3px;height:10px;border-radius:999px;background:var(--jv-pg-track);overflow:hidden}
+  .jv .jv-argent-c-vbar>div{height:100%;border-radius:999px}
+  .jv .jv-argent-c-u0{background:#4B2E9E}
+  .jv .jv-argent-c-u1{background:#6E4FC2}
+  .jv .jv-argent-c-u2{background:#9D7FE8}
+  .jv .jv-argent-c-u3{background:#C9B8F2}
+  .jv .jv-argent-c-u4{background:var(--jv-tx3)}
+  .jv .jv-argent-c-uw{background:var(--jv-warn)}
+  .jv .jv-argent-c-wbox{display:flex;align-items:flex-start;gap:6px;padding:6px 10px;border-radius:10px;background:var(--jv-warn-bg);color:var(--jv-warn)}
+
+  .jv .jv-argent-c-cawrap{flex-wrap:wrap;justify-content:flex-end}
+  .jv .jv-argent-c-ctiw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0}
+
+  /* « Comment chaque colonne est calculée ». */
+  .jv .jv-argent-c-method{display:flex;flex-direction:column;gap:10px}
+  .jv .jv-argent-c-mtoggle{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;height:40px;padding:0 16px 0 12px;border-radius:999px;font-size:14.5px;font-weight:500;color:var(--jv-tx2)}
+  .jv .jv-argent-c-mtoggle:hover{color:var(--jv-tx);background:var(--jv-row-hov)}
+  .jv .jv-argent-c-mtoggle:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .jv .jv-argent-c-mcard{font-size:14px;line-height:1.45;gap:16px}
+  .jv .jv-argent-c-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .jv .jv-argent-c-mgrid .tile{gap:6px}
+  .jv .jv-argent-c-mf{padding-top:14px;border-top:1px solid var(--jv-line)}
+
+  /* Fenêtres : sous-blocs (listes, cases). */
+  .jv .jv-argent-c-box{border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-argent-c-dl>*+*{border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-c-kind{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:16px;text-align:left;background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);transition:background-color .15s,box-shadow .15s}
+  .jv .jv-argent-c-kind:hover{background:color-mix(in oklab,var(--jv-sub) 90%,var(--jv-tx))}
+  .jv .jv-argent-c-kind.on{background:color-mix(in oklab,var(--jv-v-bg) 55%,var(--jv-sub));box-shadow:inset 0 0 0 1.5px var(--primary)}
+  .jv .jv-argent-c-kind:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .jv .jv-argent-c-csv{overflow-x:auto}
+  .jv .jv-argent-c-csv table{width:100%;border-collapse:collapse;font-family:var(--font-geist-mono),ui-monospace,monospace;font-size:11.5px}
+  .jv .jv-argent-c-csv td{white-space:nowrap;padding:5px 10px;color:var(--jv-tx2)}
+  .jv .jv-argent-c-csv tr+tr td{border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-c-csv tr.is-head td{font-weight:600;color:var(--jv-tx);background:var(--jv-row-hov)}
+
+  @media (max-width:1100px){
+    .jv .jv-argent-c-two,.jv .jv-argent-c-pair,.jv .jv-argent-c-dgrid{grid-template-columns:minmax(0,1fr)}
+    .jv .jv-argent-c-mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .jv .jv-argent-c-prow{grid-template-columns:minmax(160px,200px) minmax(0,1fr) 130px;row-gap:8px}
+    .jv .jv-argent-c-pst{grid-column:3;justify-self:end}
+  }
+  @media (max-width:760px){
+    .jv .jv-argent-c-t4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .jv .jv-argent-c-row{flex-wrap:wrap}
+    .jv .jv-argent-c-row .txm{flex:1 1 calc(100% - 50px)}
+    .jv .jv-argent-c-row .jv-argent-c-amt{margin-left:50px;padding-top:0}
+    .jv .jv-argent-c-row .jv-argent-c-act{margin-left:auto}
+    .jv .jv-argent-c-rows{padding:2px 14px}
+    .jv .jv-argent-c-prow{grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:10px 4px}
+    .jv .jv-argent-c-pbarw{grid-column:1 / -1;grid-row:2}
+    .jv .jv-argent-c-ppaid{grid-column:2;grid-row:1}
+    .jv .jv-argent-c-pst{grid-column:1 / -1;grid-row:3;justify-self:start}
+    .jv .jv-argent-c-pays{margin:4px 0 10px}
+    .jv .jv-argent-c-payl{grid-template-columns:56px minmax(0,1fr);row-gap:2px}
+    .jv .jv-argent-c-assignl{grid-template-columns:56px minmax(0,1fr) auto;row-gap:6px}
+    .jv .jv-argent-c-assignl>:nth-child(3){grid-column:1 / -1}
+    .jv .jv-argent-c-assignl>:nth-child(4){grid-column:1 / 3}
+    .jv .jv-argent-c-mgrid{grid-template-columns:minmax(0,1fr)}
+    .jv .jv-argent-c-cawrap{width:100%;justify-content:flex-start}
+    .jv .jv-argent-c-partg{grid-template-columns:minmax(0,1fr) 2rem}
+    .jv .jv-argent-c-partg>:nth-child(2),.jv .jv-argent-c-partg>:nth-child(3){grid-column:1 / -1}
+    .jv .jv-argent-c-partg>:nth-child(4){grid-column:2;grid-row:1}
+    .jv .jv-argent-c-ban{flex-wrap:wrap;padding:12px 12px 10px 16px}
+    .jv .jv-argent-c-ban p{flex:1 1 calc(100% - 44px)}
+    .jv .jv-argent-c-ban .bcta{margin-left:auto}
+    .jv .jv-argent-c-banl{margin-left:0}
+    .jv .jv-argent-c-banl li{flex-wrap:wrap;gap:4px 14px}
+    .jv .jv-argent-c-banl .bcta{margin-left:auto;height:38px}
+  }
+  /* ─── Compta (fin) ─── */
+}

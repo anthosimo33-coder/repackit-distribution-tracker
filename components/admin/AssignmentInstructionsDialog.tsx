@@ -69,10 +69,10 @@ export function AssignmentInstructionsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{tr("instructionsPour", { creatorName: creatorName })}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("instructionsPour", { creatorName: creatorName })}</DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
             {tr("consigneLibreAfficheeDansLe", { creatorName: creatorName })}
           </DialogDescription>
         </DialogHeader>
@@ -88,12 +88,12 @@ export function AssignmentInstructionsDialog({
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[var(--jv-tx3)]">
             {tr("visibleParLaCreatriceDans", { count: text.trim().length, INSTRUCTIONS_MAX: INSTRUCTIONS_MAX })}
           </p>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
 import { PlusIcon } from "lucide-react";
 import { InviteCreatorDialog } from "@/components/creators/InviteCreatorDialog";
 import { DeleteCreatorDialog } from "@/components/creators/DeleteCreatorDialog";
@@ -14,7 +13,8 @@ import { useTranslations } from "next-intl";
  * ÉCRAN CRÉATEURS — coquille.
  *
  * La page ne porte plus que ce qui lui appartient vraiment : le titre, le bouton
- * d'invitation, et les deux modales. Tout ce qui relève de la LISTE (recherche,
+ * d'invitation, et les deux modales (l'en-tête `AdminPageHeader` est rendu par
+ * l'annuaire, qui connaît l'effectif). Tout ce qui relève de la LISTE (recherche,
  * filtres croisés, regroupement, sélection, colonnes) vit dans
  * `CreatorsDirectory` ; le classement du cycle est replié dans son bandeau.
  *
@@ -31,18 +31,21 @@ export default function CreateursPage() {
   } | null>(null);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          {tr("createurs")}
-        </h1>
-        <Button onClick={() => setInviteOpen(true)}>
-          <PlusIcon className="mr-2 size-4" />
-          {tr("inviterUnCreateur")}
-        </Button>
-      </header>
-
+    <div className="main jv-createurs">
+      {/* L'en-tête est rendu par l'annuaire : sa ligne de contexte porte
+          l'effectif (« Snytch · 38 créateurs »), que seul l'annuaire connaît. */}
       <CreatorsDirectory
+        title={tr("createurs")}
+        actions={
+          <button
+            type="button"
+            className="wp pp jv-createurs-h44"
+            onClick={() => setInviteOpen(true)}
+          >
+            <PlusIcon aria-hidden />
+            {tr("inviterUnCreateur")}
+          </button>
+        }
         onInvite={() => setInviteOpen(true)}
         onDelete={setDeleteTarget}
       />

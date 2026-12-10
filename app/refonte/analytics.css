@@ -1,0 +1,241 @@
+/* Refonte admin — styles propres au groupe « analytics » (classes préfixées `jv-analytics-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans. */
+@layer components {
+  /* ── Page ─────────────────────────────────────────────────────────────── */
+  /* Onglets du hub = contrôle segmenté (`.seg`) ; sur téléphone il défile. */
+  .jv .jv-analytics-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+  .jv .jv-analytics-tabs::-webkit-scrollbar{display:none}
+  .jv .jv-analytics-tabs>[data-slot="tabs-trigger"]{flex:none}
+  /* Sélecteur de période : `.seg` à boutons (aria-pressed), puis « Dates ». */
+  .jv .jv-analytics-seg button{height:36px;padding:0 14px;white-space:nowrap}
+  .jv .jv-analytics-seg button[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .jv-analytics-seg button:disabled{opacity:.5;cursor:not-allowed}
+  .jv .jv-analytics-dd.on{box-shadow:inset 0 0 0 1.5px var(--jv-sel-bg)}
+  .jv .jv-analytics-dd:disabled{opacity:.5;cursor:not-allowed}
+  .jv-analytics-cal-foot{padding:10px 14px;border-top:1px solid var(--jv-line);font-size:12.5px;color:var(--jv-tx3)}
+
+  /* ── Cartes ───────────────────────────────────────────────────────────── */
+  /* Titre de carte + phrase de contexte (la maquette ne pose que `.cti`). */
+  .jv .jv-analytics-hd{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 320px}
+  .jv .jv-analytics-sub{font-size:14px;line-height:1.45;color:var(--jv-tx2);max-width:760px}
+  /* Titre long sur téléphone : le « i » suit le texte au lieu d'être rejeté à droite. */
+  .jv .jv-analytics-hd .cti{display:block;white-space:normal}
+  .jv .jv-analytics-hd .cti>.jv-analytics-info{margin-left:8px;vertical-align:-2px}
+  /* Bouton « i » d'explication. */
+  .jv-analytics-info{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;color:var(--jv-tx3);cursor:help;transition:color .15s}
+  .jv-analytics-info:hover{color:var(--jv-tx)}
+  .jv-analytics-info:focus-visible{outline:2px solid var(--jv-ol-bd);outline-offset:2px}
+  .jv-analytics-pop{font-size:13.5px;line-height:1.55;color:var(--jv-tx2)}
+  .jv-analytics-pop strong,.jv-analytics-pop b{color:var(--jv-tx);font-weight:600}
+  /* Note d'avertissement : sous-bloc arrondi, le ton porté par l'icône. */
+  .jv .jv-analytics-note{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);font-size:14px;line-height:1.5;color:var(--jv-tx2)}
+  .jv .jv-analytics-note>svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--jv-tx3)}
+  .jv .jv-analytics-note>div{min-width:0;flex:1}
+  .jv .jv-analytics-note strong,.jv .jv-analytics-note b{color:var(--jv-tx);font-weight:600}
+  .jv .jv-analytics-note code{font-size:12.5px;padding:1px 5px;border-radius:6px;background:var(--jv-ctl)}
+  .jv .jv-analytics-note.w{background:var(--jv-warn-bg);border-color:transparent}
+  .jv .jv-analytics-note.w>svg{color:var(--jv-warn)}
+  .jv .jv-analytics-note.r{background:var(--jv-neg-bg);border-color:transparent}
+  .jv .jv-analytics-note.r>svg{color:var(--jv-neg)}
+  .jv .jv-analytics-note button{font-weight:600;color:var(--jv-tx);text-decoration:underline;text-underline-offset:3px}
+  /* Bandeau `.ban` à texte long : la phrase passe à la ligne. */
+  .jv .ban.jv-analytics-ban p{font-size:14.5px;line-height:1.4}
+  .jv .ban.jv-analytics-ban p span{opacity:.78;font-weight:400}
+  .jv .ban .bcta svg{transition:transform .15s}
+  .jv .ban .bcta[aria-expanded="true"] svg{transform:rotate(180deg)}
+  /* État vide / en attente. */
+  .jv .jv-analytics-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:40px 24px;border-radius:20px;background:var(--jv-sub);border:1px dashed var(--jv-ol-bd);text-align:center}
+  .jv .jv-analytics-empty.sm{padding:26px 20px}
+  .jv .jv-analytics-empty svg{width:28px;height:28px;color:var(--jv-tx3)}
+  .jv .jv-analytics-empty h3{font-size:16px;font-weight:600;letter-spacing:-0.01em}
+  .jv .jv-analytics-empty p{max-width:460px;font-size:14px;line-height:1.5;color:var(--jv-tx2)}
+  /* Squelette de chargement aux couleurs de la carte. */
+  .jv .jv-analytics-sk{border-radius:16px;background:linear-gradient(90deg,var(--jv-sub) 0%,var(--jv-ctl) 50%,var(--jv-sub) 100%);background-size:200% 100%;animation:jv-analytics-sk 1.4s ease-in-out infinite}
+  @keyframes jv-analytics-sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  .jv .jv-analytics-wait{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--jv-tx3)}
+
+  /* ── Chiffres et étiquettes ───────────────────────────────────────────── */
+  /* Pilule de variation défavorable (jumelle rouge de `.up`). */
+  .jv .up.jv-analytics-dn{background:linear-gradient(180deg,#FF9D9D 0%,#EF4444 100%);color:#2A0505;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 1px rgba(239,68,68,.45),0 6px 20px -6px rgba(239,68,68,.6)}
+  .jv .up.jv-analytics-flat{background:var(--jv-ctl);color:var(--jv-tx2);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  /* Étiquette neutre (`.tg` sans sens). */
+  .jv .tg.jv-analytics-n{color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .tg.jv-analytics-d{display:inline-flex;align-items:center;gap:3px}
+  .jv .tg.jv-analytics-d svg{width:12px;height:12px;stroke-width:2.4}
+  /* Tuile : valeur + variation sur une ligne, courbe dessous. */
+  .jv .tile .jv-analytics-hint{font-size:13px;line-height:1.4;color:var(--jv-tx3);white-space:normal}
+  .jv .tiles.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jv .tiles.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .jv .tiles.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .jv .tl.jv-analytics-wrap{white-space:normal}
+  /* Phrase de pied de carte. */
+  .jv .jv-analytics-foot{font-size:13.5px;line-height:1.5;color:var(--jv-tx3)}
+  .jv .jv-analytics-foot strong{color:var(--jv-tx2);font-weight:600}
+  .jv .jv-analytics-sep{height:1px;background:var(--jv-line);margin:2px 0}
+  /* Lignes clé → valeur (calculs dépliés). */
+  .jv .jv-analytics-kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--jv-line);font-size:14.5px;color:var(--jv-tx2)}
+  .jv .jv-analytics-kv b{flex:none;font-weight:600;color:var(--jv-tx)}
+  /* Barre horizontale de proportion (entonnoir, parts). */
+  .jv .jv-analytics-hbar{height:10px;border-radius:999px;background:var(--jv-pg-track);overflow:hidden}
+  .jv .jv-analytics-hbar i{display:block;height:100%;border-radius:999px;background:var(--jv-bar-hi)}
+  .jv .jv-analytics-hbar i.g{background:linear-gradient(90deg,#16A34A 0%,#4ADE80 100%)}
+  .jv .jv-analytics-hbar i.n{background:var(--jv-bar-dim);box-shadow:var(--jv-bar-dim-sh)}
+
+  /* ── Tableaux ─────────────────────────────────────────────────────────── */
+  .jv .tb .jv-analytics-x td,.jv .tb .jv-analytics-x th{background:var(--jv-sub);font-size:14px;color:var(--jv-tx2)}
+  .jv .tb .jv-analytics-x:hover{background:var(--jv-sub)}
+  .jv .tb .jv-analytics-xg td{padding-top:14px;font-size:11.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .tb tbody tr.jv-analytics-click{cursor:pointer}
+  .jv .tb .jv-analytics-chev{display:inline-block;width:14px;margin-right:6px;color:var(--jv-tx3)}
+  .jv .tb td.jv-analytics-wrap,.jv .tb th.jv-analytics-wrap{white-space:normal}
+  .jv .tb .jv-analytics-mute{color:var(--jv-tx3)}
+  .jv .tb thead th button.so{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer}
+
+  /* ── Vues gagnées (barres de la maquette) ─────────────────────────────── */
+  .jv .jv-analytics-xl span{min-width:0}
+  .jv .jv-analytics-xl span.on{justify-self:center;min-width:30px;padding:0 6px}
+  .jv .jv-analytics-plot-empty{display:grid;place-items:center;height:340px;border-radius:20px;background:var(--jv-sub);font-size:14px;color:var(--jv-tx3);text-align:center;padding:0 24px}
+
+  /* ── Carte orbe (synchro des données) ─────────────────────────────────── */
+  .jv .orbc .jv-analytics-orb-act{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .jv .orbc .jv-analytics-orb-act .wp:disabled{opacity:.55;cursor:not-allowed}
+
+  /* ── Vues par pays ────────────────────────────────────────────────────── */
+  .jv .cl .cr .jv-analytics-crl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .jv .mapw .cl{min-width:min(252px,100%)}
+  .jv .jv-analytics-cr-empty{font-size:13.5px;color:var(--jv-tx3);padding:10px 11px}
+  /* Drapeaux au-delà des quatre de la maquette. */
+  .jv .fl.f-be{background:linear-gradient(90deg,#000000 0 33.3%,#FDDA24 33.3% 66.6%,#EF3340 66.6%)}
+  .jv .fl.f-de{background:linear-gradient(180deg,#000000 0 33.3%,#DD0000 33.3% 66.6%,#FFCE00 66.6%)}
+  .jv .fl.f-it{background:linear-gradient(90deg,#009246 0 33.3%,#FFFFFF 33.3% 66.6%,#CE2B37 66.6%)}
+  .jv .fl.f-ie{background:linear-gradient(90deg,#169B62 0 33.3%,#FFFFFF 33.3% 66.6%,#FF883E 66.6%)}
+  .jv .fl.f-nl{background:linear-gradient(180deg,#AE1C28 0 33.3%,#FFFFFF 33.3% 66.6%,#21468B 66.6%)}
+  .jv .fl.f-at{background:linear-gradient(180deg,#ED2939 0 33.3%,#FFFFFF 33.3% 66.6%,#ED2939 66.6%)}
+  .jv .fl.f-pl{background:linear-gradient(180deg,#FFFFFF 0 50%,#DC143C 50%)}
+  .jv .fl.f-ro{background:linear-gradient(90deg,#002B7F 0 33.3%,#FCD116 33.3% 66.6%,#CE1126 66.6%)}
+  .jv .fl.f-rs{background:linear-gradient(180deg,#C6363C 0 33.3%,#0C4076 33.3% 66.6%,#FFFFFF 66.6%)}
+  .jv .fl.f-hr{background:linear-gradient(180deg,#FF0000 0 33.3%,#FFFFFF 33.3% 66.6%,#171796 66.6%)}
+  .jv .fl.f-co{background:linear-gradient(180deg,#FCD116 0 50%,#003893 50% 75%,#CE1126 75%)}
+  .jv .fl.f-ar{background:linear-gradient(180deg,#74ACDF 0 33.3%,#FFFFFF 33.3% 66.6%,#74ACDF 66.6%)}
+  .jv .fl.f-pe{background:linear-gradient(90deg,#D91023 0 33.3%,#FFFFFF 33.3% 66.6%,#D91023 66.6%)}
+  .jv .fl.f-ca{background:linear-gradient(90deg,#D80621 0 25%,#FFFFFF 25% 75%,#D80621 75%)}
+  .jv .fl.f-ci{background:linear-gradient(90deg,#F77F00 0 33.3%,#FFFFFF 33.3% 66.6%,#009E60 66.6%)}
+  .jv .fl.f-sn{background:linear-gradient(90deg,#00853F 0 33.3%,#FDEF42 33.3% 66.6%,#E31B23 66.6%)}
+  .jv .fl.f-ml{background:linear-gradient(90deg,#14B53A 0 33.3%,#FCD116 33.3% 66.6%,#CE1126 66.6%)}
+  .jv .fl.f-pt{background:linear-gradient(90deg,#006600 0 40%,#FF0000 40%)}
+  .jv .fl.f-dz{background:linear-gradient(90deg,#006233 0 50%,#FFFFFF 50%)}
+  .jv .fl.f-ma{background:radial-gradient(circle at center,#006233 0 2px,transparent 2.5px),#C1272D}
+  .jv .fl.f-tn{background:radial-gradient(circle at center,#FFFFFF 0 4px,transparent 4.5px),#E70013}
+  .jv .fl.f-ch{background:linear-gradient(90deg,transparent 0 40%,#FFFFFF 40% 60%,transparent 60%) center/100% 40% no-repeat,linear-gradient(180deg,transparent 0 25%,#FFFFFF 25% 75%,transparent 75%) center/20% 100% no-repeat,#DA291C}
+  .jv .fl.f-gb{background:linear-gradient(90deg,transparent 0 42%,#C8102E 42% 58%,transparent 58%),linear-gradient(180deg,transparent 0 38%,#C8102E 38% 62%,transparent 62%),linear-gradient(90deg,transparent 0 36%,#FFFFFF 36% 64%,transparent 64%),linear-gradient(180deg,transparent 0 30%,#FFFFFF 30% 70%,transparent 70%),#012169}
+  .jv .fl.f-us{background:linear-gradient(#3C3B6E,#3C3B6E) 0 0/45% 54% no-repeat,repeating-linear-gradient(180deg,#B22234 0 2.3px,#FFFFFF 2.3px 4.6px)}
+  .jv .fl.f-cl{background:linear-gradient(#0039A6,#0039A6) 0 0/34% 50% no-repeat,linear-gradient(180deg,#FFFFFF 0 50%,#D52B1E 50%)}
+  /* Pays sans drapeau dessiné : le code, sur une plaque neutre. */
+  .jv .fl.jv-analytics-flx{display:inline-grid;place-items:center;background:var(--jv-ctl);font-size:8.5px;font-weight:700;letter-spacing:.02em;color:var(--jv-tx2)}
+
+  /* ── Avatars ──────────────────────────────────────────────────────────── */
+  .jv .who .av.jv-analytics-av{font-size:12.5px}
+
+  @media (max-width:760px){
+    .jv .tiles.c4,.jv .tiles.c5{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .jv .jv-analytics-note{padding:12px 14px}
+    .jv .narr h3{font-size:24px}
+  }
+  @media (max-width:420px){
+    .jv .tiles.c2,.jv .tiles.c4,.jv .tiles.c5{grid-template-columns:minmax(0,1fr)}
+  }
+  /* ── Parcours · Santé produit (préfixe jv-analytics-par-) ─────────────── */
+  /* Barre d'entonnoir : la barre de la maquette, couchée. */
+  .jv .jv-analytics-par-bar{height:14px;border-radius:999px;background:var(--jv-pg-track);overflow:hidden}
+  .jv .jv-analytics-par-bar i{display:block;height:100%;min-width:6px;border-radius:999px;background:var(--jv-bar-hi);box-shadow:var(--jv-bar-hi-sh);transition:width .3s}
+  .jv .jv-analytics-par-bar i.n{background:var(--jv-bar-dim);box-shadow:var(--jv-bar-dim-sh)}
+  /* Heatmap de rétention : cellules arrondies, intensité violette. */
+  .jv .jv-analytics-par-heat{width:100%;min-width:640px;border-collapse:separate;border-spacing:4px;font-size:13px}
+  .jv .jv-analytics-par-heat thead th{padding:0 4px 6px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-analytics-par-cell{position:relative;height:32px;border-radius:8px;overflow:hidden;text-align:center;background:var(--jv-sub)}
+  .jv .jv-analytics-par-cell.vide{color:var(--jv-tx3)}
+  .jv .jv-analytics-par-cell .fond{position:absolute;inset:0;background:#9D7FE8}
+  .jv .jv-analytics-par-cell .fond.n{background:var(--jv-tx3)}
+  .jv .jv-analytics-par-cell.fort{color:#FFFFFF}
+  /* Ligne de groupe d'un tableau (déclenchement de scan) et ses sous-lignes. */
+  .jv .tb tr.jv-analytics-par-grp>td{background:var(--jv-sub);font-weight:600}
+  .jv .tb tr.jv-analytics-par-grp.v>td{background:var(--jv-v-bg)}
+  .jv .tb tr.jv-analytics-par-grp>td:first-child{border-radius:12px 0 0 12px}
+  .jv .tb tr.jv-analytics-par-grp>td:last-child{border-radius:0 12px 12px 0}
+  .jv .tb td.jv-analytics-par-sub{padding-left:28px;color:var(--jv-tx2)}
+  .jv .tb td.jv-analytics-par-sub.neg{color:var(--jv-neg)}
+  /* Tuile chargée de sens (taux exploitable bon / mauvais). */
+  .jv .tile.jv-analytics-par-g{background:var(--jv-pos-bg);border-color:transparent}
+  .jv .tile.jv-analytics-par-r{background:var(--jv-neg-bg);border-color:transparent}
+
+  /* ── Offres & tests ───────────────────────────────────────────────────── */
+  .jv .jv-analytics-off .jv-analytics-foot code,.jv .jv-analytics-off .tb code{font-size:12.5px;padding:1px 5px;border-radius:6px;background:var(--jv-ctl);color:var(--jv-tx2)}
+  .jv .jv-analytics-off .jv-analytics-foot strong{color:var(--jv-tx2);font-weight:600}
+  .jv .tb tbody tr.jv-analytics-off-tot td{border-top:1px solid var(--jv-line);padding-top:12px;padding-bottom:14px}
+  .jv .tb tbody tr.jv-analytics-off-hl td{background:var(--jv-v-bg)}
+  .jv .tb tbody tr.jv-analytics-off-hl td:first-child{border-radius:12px 0 0 12px}
+  .jv .tb tbody tr.jv-analytics-off-hl td:last-child{border-radius:0 12px 12px 0}
+
+  /* ── Fiabilité, Acquisition, analytics des pages format (fork fia) ──── */
+  /* Fenêtre du graphe « Évolution » : `.seg` à boutons radio (aria-checked). */
+  .jv .jv-analytics-fia-seg button{height:32px;padding:0 13px;font-size:13px;white-space:nowrap}
+  .jv .jv-analytics-fia-seg button[aria-checked="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  /* Six KPI d'un format : une ligne sur ordinateur, trois puis deux colonnes. */
+  .jv .tiles.jv-analytics-fia-k6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  @media (max-width:1100px){.jv .tiles.jv-analytics-fia-k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:560px){.jv .tiles.jv-analytics-fia-k6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  /* ── Onglet Pays (fork « pays ») ──────────────────────────────────────── */
+  .jv .jv-analytics-pays-cap{font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .jv-analytics-note.jv-analytics-pays-alerte{align-items:center;flex-wrap:wrap}
+  .jv .jv-analytics-note.jv-analytics-pays-alerte>div{display:flex;flex-direction:column;gap:4px;min-width:240px}
+  /* Couloirs de décision : sous-blocs de la carte, un marché = une ligne-bouton. */
+  .jv .jv-analytics-pays-lane{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);min-width:0}
+  .jv .jv-analytics-pays-mk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 13px;border-radius:14px;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);text-align:left;transition:box-shadow .15s}
+  .jv .jv-analytics-pays-mk:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-analytics-pays-mk:focus-visible{outline:2px solid #9D7FE8;outline-offset:2px}
+  /* Première colonne figée du tableau de décision (défilement horizontal). */
+  /* Petite table dans une ligne dépliée. */
+  .jv .tb.jv-analytics-pays-mini{font-size:13.5px}
+  .jv .tb.jv-analytics-pays-mini thead th{padding:0 8px 8px;font-size:11px}
+  .jv .tb.jv-analytics-pays-mini tbody td{padding:7px 8px;border-top:1px solid var(--jv-line)}
+  .jv .tb.jv-analytics-pays-mini tbody tr:hover{background:transparent}
+  /* Composeur de marchés : sous-bloc de la carte « Marché par marché ». */
+  .jv .jv-analytics-pays-comp{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .fc.jv-analytics-pays-add:not(.on){background:transparent;box-shadow:inset 0 0 0 1px var(--jv-ol-bd);border:1px dashed transparent}
+  /* Remboursement : une ligne-bouton par marché. */
+  .jv .jv-analytics-pays-pb{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr) 6rem;align-items:center;gap:14px;width:100%;padding:9px 10px;border-radius:12px;text-align:left;transition:background .15s}
+  .jv .jv-analytics-pays-pb+.jv-analytics-pays-pb{border-top:1px solid var(--jv-line)}
+  .jv .jv-analytics-pays-pb:hover{background:var(--jv-row-hov)}
+  .jv .jv-analytics-pays-pb.on{background:var(--jv-sub)}
+  .jv .jv-analytics-hbar i.jv-analytics-pays-hors{background:repeating-linear-gradient(135deg,var(--jv-neg-bg) 0 5px,transparent 5px 10px);box-shadow:inset 0 0 0 1px var(--jv-neg)}
+  /* « Analyse détaillée » : la carte entière est le bouton. */
+  .jv .card.jv-analytics-pays-toggle{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;text-align:left;cursor:pointer;transition:box-shadow .15s}
+  .jv .card.jv-analytics-pays-toggle:hover{box-shadow:var(--jv-card-sh),inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-analytics-pays-svg text{font-family:inherit}
+  @media (max-width:760px){
+    .jv .jv-analytics-pays-pb{grid-template-columns:minmax(0,6.5rem) minmax(0,1fr) 5rem;gap:10px}
+    .jv .card.jv-analytics-pays-toggle{padding:18px 20px}
+  }
+
+  /* Onglet Pays — retouches après capture. */
+  .jv .jv-analytics-pays-emo{display:inline-flex;align-items:center;justify-content:center;width:22px;flex:none;font-size:17px;line-height:1}
+  .jv .tb.jv-analytics-pays-roi thead th{white-space:normal;vertical-align:bottom;line-height:1.35}
+  .jv .tb.jv-analytics-pays-roi>thead>tr>th,.jv .tb.jv-analytics-pays-roi>tbody>tr>td{padding-left:8px;padding-right:8px}
+  /* Première colonne figée : seulement là où le tableau défile (sous 1 400 px) ;
+     au-delà il tient dans la carte, et un fond plein y ferait une bande. */
+  @media (max-width:1399px){
+    .jv .tb .jv-analytics-pays-stick{position:sticky;left:0;z-index:1;background:var(--jv-card-solid);box-shadow:inset -1px 0 0 var(--jv-line)}
+    .jv .tb tbody tr:hover>.jv-analytics-pays-stick{background:linear-gradient(var(--jv-row-hov),var(--jv-row-hov)),var(--jv-card-solid)}
+  }
+  /* Composeur : une pastille de marché longue (beaucoup de pays) se replie au
+     lieu de déborder de la carte sur mobile. */
+  .jv .jv-analytics-pays-comp .fc{max-width:100%;height:auto;min-height:32px;padding-top:5px;padding-bottom:5px;white-space:normal;flex-wrap:wrap;row-gap:2px}
+  /* Graphiques : sur mobile le viewBox se réduit de moitié, les libellés
+     grossissent d'autant pour rester lisibles (≈ 10 px à l'écran). */
+  @media (max-width:760px){
+    .jv .jv-analytics-pays-rpm text{font-size:20px}
+    .jv .jv-analytics-pays-vc text{font-size:8px}
+  }
+}

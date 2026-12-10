@@ -95,7 +95,7 @@ export function TagsInput({
     <div className="relative">
       <div
         className={cn(
-          "flex flex-wrap items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200",
+          "flex min-h-9 flex-wrap items-center gap-1.5 rounded-[18px] border border-[var(--jv-ctl-bd)] bg-[var(--jv-ctl)] px-2.5 py-1.5 text-sm focus-within:border-[var(--jv-ol-bd)]",
           disabled && "cursor-not-allowed opacity-60",
         )}
         onClick={() => inputRef.current?.focus()}
@@ -103,7 +103,7 @@ export function TagsInput({
         {value.map((tag) => (
           <span
             key={tag}
-            className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+            className="inline-flex items-center gap-1 rounded-[7px] bg-[var(--jv-v-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--jv-v-tx)]"
           >
             {tag}
             <button
@@ -114,7 +114,7 @@ export function TagsInput({
               }}
               disabled={disabled}
               aria-label={tr("retirerLeTag", { tag: tag })}
-              className="rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+              className="rounded-full opacity-70 transition-opacity hover:opacity-100"
             >
               <XIcon className="size-3" />
             </button>
@@ -130,13 +130,13 @@ export function TagsInput({
           onBlur={handleBlur}
           disabled={disabled}
           placeholder={value.length === 0 ? tr("growthB2b") : ""}
-          className="min-w-[80px] flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
+          className="min-w-[80px] flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-[var(--jv-tx3)] disabled:cursor-not-allowed"
           aria-label={tr("ajouterUnTag")}
         />
       </div>
       {open && matchingSuggestions.length > 0 && !disabled && (
         <ul
-          className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-md border border-slate-200 bg-white shadow-md"
+          className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-[16px] border border-[var(--jv-sub-bd)] bg-[var(--jv-panel)] p-1 shadow-[0_22px_44px_-16px_rgba(0,0,0,0.45)]"
           role="listbox"
         >
           {matchingSuggestions.map((s) => (
@@ -153,7 +153,7 @@ export function TagsInput({
                   addTag(s);
                   inputRef.current?.focus();
                 }}
-                className="flex w-full items-center px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                className="flex w-full items-center rounded-[10px] px-3 py-1.5 text-left text-sm text-[var(--jv-tx)] hover:bg-[var(--jv-sub)]"
               >
                 {s}
               </button>

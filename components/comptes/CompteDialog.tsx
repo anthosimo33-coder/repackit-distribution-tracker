@@ -87,10 +87,10 @@ export type Compte = Doc<"comptes"> & {
 
 // Libellés : les clés du portail (`status.compte.*`), les mêmes que la créatrice lit.
 const STATUS_OPTIONS: { value: CompteStatus; labelKey: string; dot: string }[] = [
-  { value: "warmup", labelKey: "status.compte.warmup", dot: "bg-amber-500" },
-  { value: "actif", labelKey: "status.compte.actif", dot: "bg-emerald-500" },
-  { value: "shadowban", labelKey: "status.compte.shadowban", dot: "bg-rose-500" },
-  { value: "archived", labelKey: "status.compte.archive", dot: "bg-slate-400" },
+  { value: "warmup", labelKey: "status.compte.warmup", dot: "bg-[var(--jv-warn)]" },
+  { value: "actif", labelKey: "status.compte.actif", dot: "bg-[var(--jv-pos)]" },
+  { value: "shadowban", labelKey: "status.compte.shadowban", dot: "bg-[var(--jv-neg)]" },
+  { value: "archived", labelKey: "status.compte.archive", dot: "bg-[var(--jv-tx3)]" },
 ];
 
 function todayStart(): number {
@@ -369,7 +369,7 @@ export default function CompteDialog({
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {tr("leEstAjouteAutomatiquementSi")}
             </p>
           </div>
@@ -384,7 +384,7 @@ export default function CompteDialog({
               />
               {lienDivergent !== null ? (
                 <p
-                  className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900"
+                  className="rounded-[14px] bg-[var(--jv-warn-bg)] px-2.5 py-1.5 text-xs text-[var(--jv-warn)]"
                   data-testid="compte-lien-divergent"
                 >
                   {tr("lienDivergent", {
@@ -393,7 +393,7 @@ export default function CompteDialog({
                   })}
                 </p>
               ) : (
-                <p className="text-xs text-slate-500">{tr("lienDuProfilAide")}</p>
+                <p className="text-xs text-[var(--jv-tx2)]">{tr("lienDuProfilAide")}</p>
               )}
             </div>
           )}
@@ -419,13 +419,13 @@ export default function CompteDialog({
             ) : (
               <>
                 <Input value={plateforme} disabled aria-label={tr("plateforme")} />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--jv-tx2)]">
                   {tr("plateformeNonModifiableCeCompte")}
                 </p>
               </>
             )}
             {isEdit && plateformeEditable && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--jv-tx2)]">
                 {tr("changerLaPlateformeReinitialiseLe")}
               </p>
             )}
@@ -471,7 +471,7 @@ export default function CompteDialog({
                       variant="outline"
                       className={cn(
                         "w-full justify-start text-left font-normal",
-                        dateError && "border-rose-400",
+                        dateError && "border-[var(--jv-neg)]",
                       )}
                     >
                       <CalendarIcon className="mr-2 size-4" />
@@ -505,11 +505,11 @@ export default function CompteDialog({
                 </PopoverContent>
               </Popover>
               {dateError ? (
-                <p className="text-xs font-medium text-rose-600">
+                <p className="text-xs font-medium text-[var(--jv-neg)]">
                   {tr("dateDeDebutWarmupRequise")}
                 </p>
               ) : dureeWarmup != null ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--jv-tx2)]">
                   {tr("dureeWarmupPourJours", { plateforme: plateforme, value: dureeWarmup })}
                 </p>
               ) : null}
@@ -528,7 +528,7 @@ export default function CompteDialog({
           <div className="space-y-1.5">
             <Label>{tr("gestionnaire")}</Label>
             <PersonneCombobox value={personneId} onChange={setPersonneId} />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {tr("optionnelQuiGereCeCompte")}
             </p>
           </div>
@@ -543,7 +543,7 @@ export default function CompteDialog({
               onChange={setTargetCountry}
               suggestions={paysDejaUtilises}
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {tr("labelInterneInformatifNAffecte")}
             </p>
           </div>
@@ -551,7 +551,7 @@ export default function CompteDialog({
               rattaché à une créatrice. Le flag est dénormalisé à la création des
               assignments : le changer n'affecte que les FUTURS assignments. */}
           {isEdit && compte?.creatorId && (
-            <div className="flex items-start gap-3 rounded-md border border-slate-200 bg-slate-50/50 px-3 py-2">
+            <div className="flex items-start gap-3 rounded-[14px] bg-[var(--jv-sub)] ring-1 ring-inset ring-[var(--jv-sub-bd)] px-3 py-2">
               <Switch
                 id="compte-managed"
                 checked={managedByAdmin}
@@ -561,7 +561,7 @@ export default function CompteDialog({
                 <Label htmlFor="compte-managed" className="cursor-pointer">
                   {tr("gereParLEquipe")}
                 </Label>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--jv-tx2)]">
                   {tr("lEquipeTientLeCompte")}
                 </p>
               </div>

@@ -6,17 +6,11 @@ import {
   useProjectMutation,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { toast } from "sonner";
 import { Loader2Icon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
@@ -37,11 +31,13 @@ export function ChallengeParticipantsCard({
   challengeId,
   participantIds,
   locked,
+  className,
 }: {
   challengeId: Id<"challenges">;
   participantIds: string[];
   /** Défi clos : la liste devient une lecture. */
   locked: boolean;
+  className?: string;
 }) {
   const showError = useConvexError();
   const tr = useTranslations("admin.challenges.ChallengeParticipantsCard");
@@ -69,57 +65,64 @@ export function ChallengeParticipantsCard({
     }
   }
 
+  // Refonte : `.card` de la maquette ; la liste à cocher est une liste `.lst`
+  // (case, rond teinté, nom) qui défile au-delà de 340 px ; « Enregistrer »
+  // en pilule de tête de carte.
   return (
-    <Card data-testid="challenge-participants">
-      <CardHeader>
-        <CardTitle className="text-base">
+    <article
+      data-testid="challenge-participants"
+      className={cn("card", className)}
+    >
+      <div className="ch">
+        <span className="cti">
           {tr("participantes", { size: selected.size })}
-        </CardTitle>
-        <CardDescription>
-          {tr("ellesSeulesVoientCeDefi")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-slate-200 p-2">
-          {creators === undefined && (
-            <p className="p-2 text-xs text-slate-400">{tr("chargement")}</p>
-          )}
-          {(creators ?? []).map((c) => (
-            <label
-              key={c._id}
-              className="flex cursor-pointer items-center gap-2 rounded p-1.5 text-sm hover:bg-slate-50"
-            >
-              <Checkbox
-                checked={selected.has(c._id)}
-                disabled={locked}
-                onCheckedChange={(checked) => {
-                  const next = new Set(selected);
-                  if (checked) next.add(c._id);
-                  else next.delete(c._id);
-                  setDraft(next);
-                }}
-              />
-              <span className="text-slate-700">{c.name}</span>
-              {c.status === "onboarding" && (
-                <span className="text-xs text-amber-600">{tr("enOnboarding")}</span>
-              )}
-            </label>
-          ))}
-          {creators !== undefined && creators.length === 0 && (
-            <p className="p-2 text-xs text-slate-400">
-              {tr("aucuneCreatriceAssignableDansCe")}
-            </p>
-          )}
-        </div>
+        </span>
         {!locked && (
-          <div className="flex justify-end">
-            <Button onClick={handleSave} disabled={saving || !dirty}>
-              {saving && <Loader2Icon className="mr-2 size-4 animate-spin" />}
+          <div className="ca">
+            <button
+              type="button"
+              className="sp go inline-flex items-center gap-2 disabled:opacity-50"
+              onClick={handleSave}
+              disabled={saving || !dirty}
+            >
+              {saving && <Loader2Icon className="size-4 animate-spin" />}
               {tr("enregistrer")}
-            </Button>
+            </button>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+      <p className="mut -mt-2 text-sm">{tr("ellesSeulesVoientCeDefi")}</p>
+      <div className="jv-bibliotheque-scroll">
+        {creators === undefined && (
+          <p className="mut3 py-2 text-sm">{tr("chargement")}</p>
+        )}
+        {(creators ?? []).map((c) => (
+          <label key={c._id} className="jv-bibliotheque-pick">
+            <Checkbox
+              checked={selected.has(c._id)}
+              disabled={locked}
+              onCheckedChange={(checked) => {
+                const next = new Set(selected);
+                if (checked) next.add(c._id);
+                else next.delete(c._id);
+                setDraft(next);
+              }}
+            />
+            <CreatorAvatar name={c.name} avatarUrl={null} jv />
+            <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+              {c.name}
+            </span>
+            {c.status === "onboarding" && (
+              <span className="tg a">{tr("enOnboarding")}</span>
+            )}
+          </label>
+        ))}
+        {creators !== undefined && creators.length === 0 && (
+          <p className="mut3 py-2 text-sm">
+            {tr("aucuneCreatriceAssignableDansCe")}
+          </p>
+        )}
+      </div>
+    </article>
   );
 }

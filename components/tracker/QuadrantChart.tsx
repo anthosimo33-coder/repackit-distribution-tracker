@@ -9,7 +9,6 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -82,27 +81,31 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
  * garde contre la lecture d'un effectif comme un total.
  */
 
-/** Teintes par case : plaque très claire, encre foncée (AA), point moyen. */
+/**
+ * Teintes par case : plaque légère, encre lisible, point plein — aux jetons de
+ * la refonte (noir et blanc). Vert = on reconduit, ambre = à resserrer, le
+ * violet (le seul accent) = changer le hook, neutre = à archiver.
+ */
 const ZONE_STYLE: Record<
   QuadrantKey,
   { plate: string; ink: string; dot: string }
 > = {
-  scale: { plate: "#ecfdf5", ink: "#065f46", dot: "#10b981" },
+  scale: { plate: "var(--jv-pos-bg)", ink: "var(--jv-pos)", dot: "var(--jv-pos)" },
   distribution_faible: {
-    plate: "#f0f9ff",
-    ink: "#075985",
-    dot: "#0ea5e9",
+    plate: "var(--jv-v-bg)",
+    ink: "var(--jv-v-tx)",
+    dot: "#9D7FE8",
   },
   intent_faible: {
-    plate: "#fffbeb",
-    ink: "#92400e",
-    dot: "#f59e0b",
+    plate: "var(--jv-warn-bg)",
+    ink: "var(--jv-warn)",
+    dot: "var(--jv-warn)",
   },
-  archiver: { plate: "#f8fafc", ink: "#334155", dot: "#94a3b8" },
+  archiver: { plate: "var(--jv-sub)", ink: "var(--jv-tx2)", dot: "var(--jv-tx3)" },
 };
 
 /** Gris des points « en attente » : ils n'ont pas encore de verdict à porter. */
-const PENDING_EDGE = "#94a3b8";
+const PENDING_EDGE = "var(--jv-tx3)";
 
 const QUALIFICATIONS: readonly QuadrantQualification[] = [
   "promo",
@@ -194,17 +197,16 @@ export function QuadrantChart({
   }, [isolated, tip]);
 
   return (
-    <Card className="relative">
-      <CardContent className="space-y-4 p-4">
+    <article className="card">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h3 className="flex items-center gap-1.5 text-base font-semibold text-slate-900">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h3 className="cti">
               {t("title")}
               <InfoTip label={t("info.aria", { sujet: t("title") })} side="bottom">
                 {t("info.title")}
               </InfoTip>
             </h3>
-            <p className="max-w-2xl text-xs text-slate-500">
+            <p className="mut max-w-3xl text-[14px]">
               {t("subtitle", {
                 multiplier: DISTRIBUTION_MULTIPLIER,
                 minViews: formatNumber(MIN_SAMPLE_VIEWS, loc),
@@ -231,14 +233,14 @@ export function QuadrantChart({
         </div>
 
         {view.points.length === 0 ? (
-          <div className="flex h-[320px] items-center justify-center rounded-md border border-dashed border-slate-200 text-sm text-slate-400">
+          <div className="flex h-[320px] items-center justify-center rounded-md border border-dashed border-[color:var(--jv-line)] text-sm text-[color:var(--jv-tx3)]">
             {t("empty")}
           </div>
         ) : (
           <>
             <div
               ref={plotRef}
-              className="relative h-[420px] overflow-hidden rounded-lg border border-slate-200 sm:h-[460px]"
+              className="relative h-[420px] overflow-hidden rounded-[20px] border border-[color:var(--jv-line)] sm:h-[460px]"
             >
               {QUADRANT_KEYS.map((key) => (
                 <Zone
@@ -255,19 +257,19 @@ export function QuadrantChart({
               {/* Les deux traits de seuil, chacun avec son étiquette. */}
               <div
                 aria-hidden
-                className="absolute top-0 bottom-0 z-20 w-px bg-slate-400"
+                className="absolute top-0 bottom-0 z-20 w-px bg-[color:var(--jv-tx3)]"
                 style={{ left: `${SPLIT_X * 100}%` }}
               />
               <div
                 aria-hidden
-                className="absolute right-0 left-0 z-20 h-px bg-slate-400"
+                className="absolute right-0 left-0 z-20 h-px bg-[color:var(--jv-tx3)]"
                 style={{ top: `${(1 - SPLIT_Y) * 100}%` }}
               />
               {/* En BAS de la ligne verticale, près des graduations de X
                   auxquelles elle se rapporte. En haut, elle percutait le titre
                   de la case de droite dès que le cadre se resserrait. */}
               <span
-                className="absolute bottom-2 z-30 -translate-x-1/2 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500"
+                className="absolute bottom-2 z-30 -translate-x-1/2 rounded-full border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--jv-tx3)]"
                 style={{ left: `${SPLIT_X * 100}%` }}
               >
                 {t("threshold.x", { multiplier: DISTRIBUTION_MULTIPLIER })}
@@ -276,7 +278,7 @@ export function QuadrantChart({
                   qu'aucune zone n'utilise pour écrire. Au bord gauche, cette
                   étiquette recouvrait le nom technique de la case. */}
               <span
-                className="absolute z-30 -translate-x-[calc(100%+6px)] -translate-y-1/2 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500"
+                className="absolute z-30 -translate-x-[calc(100%+6px)] -translate-y-1/2 rounded-full border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--jv-tx3)]"
                 style={{
                   top: `${(1 - SPLIT_Y) * 100}%`,
                   left: `${SPLIT_X * 100}%`,
@@ -306,14 +308,14 @@ export function QuadrantChart({
               {ticks.map((tick) => (
                 <span
                   key={tick.value}
-                  className="absolute -translate-x-1/2 text-[10px] text-slate-400"
+                  className="absolute -translate-x-1/2 text-[10px] text-[color:var(--jv-tx3)]"
                   style={{ left: `${tick.pos * 100}%` }}
                 >
                   {`×${formatNumber(tick.value, loc)}`}
                 </span>
               ))}
             </div>
-            <div className="flex justify-between text-[10px] font-medium tracking-wide text-slate-400 uppercase">
+            <div className="flex justify-between text-[10px] font-medium tracking-wide text-[color:var(--jv-tx3)] uppercase">
               <span>{t("axis.low")}</span>
               <span>{t("axis.high")}</span>
             </div>
@@ -324,8 +326,8 @@ export function QuadrantChart({
         <Legend />
 
         {coverage !== null && (
-          <div className="space-y-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            <p className="font-medium text-slate-700">
+          <div className="space-y-1 rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-sub)] px-3 py-2 text-xs text-[color:var(--jv-tx2)]">
+            <p className="font-medium text-[color:var(--jv-tx2)]">
               {coverage.unclassified === 0
                 ? t("coverage.allClassified", { published: coverage.published })
                 : t("coverage.summary", {
@@ -352,7 +354,6 @@ export function QuadrantChart({
             )}
           </div>
         )}
-      </CardContent>
 
       {tip && (
         <PointTip
@@ -362,7 +363,7 @@ export function QuadrantChart({
           boundsRef={plotRef}
         />
       )}
-    </Card>
+    </article>
   );
 }
 
@@ -413,7 +414,7 @@ function Zone({
           isolated === zone ? t("zone.showAll") : t("zone.isolate", { zone: name })
         }
         onClick={onToggle}
-        className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none"
+        className="absolute inset-0 z-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-[color:var(--jv-tx3)] focus-visible:outline-none"
       />
       <div
         className={cn(
@@ -517,15 +518,15 @@ function Point({
         // Le point DÉCRIT passe devant et grossit : entre deux points voisins,
         // rien ne disait auquel des deux l'infobulle se rapportait.
         active
-          ? "z-30 scale-[1.6] ring-2 ring-slate-900/25"
+          ? "z-30 scale-[1.6] ring-2 ring-[color:var(--jv-tx)]"
           : "z-10 hover:z-30 hover:scale-[1.6]",
         dimmed && "opacity-20",
       )}
       style={{
         left: `${left * 100}%`,
         bottom: `${bottom * 100}%`,
-        backgroundColor: style ? style.dot : "#ffffff",
-        borderColor: style ? "rgba(255,255,255,.9)" : PENDING_EDGE,
+        backgroundColor: style ? style.dot : "var(--jv-card-solid)",
+        borderColor: style ? "var(--jv-card-solid)" : PENDING_EDGE,
         // Cercle vide à bord pointillé : un post en attente n'a pas de verdict,
         // il ne doit donc porter aucune couleur de verdict.
         borderStyle: style ? "solid" : "dashed",
@@ -600,7 +601,7 @@ function PointTip({
       data-slot="quadrant-point-tip"
       // `pointer-events-none` : sans lui, la boîte se glisserait sous le
       // curseur et volerait le survol du point voisin.
-      className="pointer-events-none fixed z-50 rounded-md border border-slate-200 bg-white p-2.5 text-xs shadow-lg"
+      className="pointer-events-none fixed z-50 rounded-[16px] border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-3 text-[13px] shadow-lg"
       // 280 px PLAFOND, mais jamais plus que la fenêtre : à 390 px de large,
       // une boîte de 280 ne laisse que ~100 px de jeu horizontal, et le repli
       // la plaquait loin du point qu'elle décrit. Sur un écran étroit elle
@@ -609,14 +610,14 @@ function PointTip({
     >
       {/* Deux lignes au maximum : une longue légende doit être coupée, pas
           étirer la boîte. */}
-      <p className="line-clamp-2 font-medium text-slate-900">
+      <p className="line-clamp-2 font-medium text-[color:var(--jv-tx)]">
         {datum.label.length > 0 ? datum.label : t("tooltip.noLabel")}
       </p>
-      <p className="truncate text-slate-500">
+      <p className="truncate text-[color:var(--jv-tx3)]">
         {datum.creatorName ?? t("tooltip.noCreator")} · {datum.compte} ·{" "}
         {formatDate(datum.datePubli, loc)}
       </p>
-      <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-slate-600">
+      <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[color:var(--jv-tx2)]">
         <dt>{t("tooltip.views")}</dt>
         <dd className="text-right tabular-nums">{formatNumber(datum.vues, loc)}</dd>
         <dt>{t("tooltip.saves")}</dt>
@@ -633,7 +634,7 @@ function PointTip({
           })}
         </dd>
       </dl>
-      <p className="mt-1.5 border-t border-slate-100 pt-1.5 font-medium text-slate-900">
+      <p className="mt-1.5 border-t border-[color:var(--jv-line)] pt-1.5 font-medium text-[color:var(--jv-tx)]">
         {datum.pending
           ? t("tooltip.pending", { hours: MATURITY_HOURS })
           : datum.quadrant
@@ -641,7 +642,7 @@ function PointTip({
             : t("tooltip.unclassified")}
       </p>
       {datum.breakout && (
-        <p className="mt-1 text-slate-500">{t("tooltip.breakout")}</p>
+        <p className="mt-1 text-[color:var(--jv-tx3)]">{t("tooltip.breakout")}</p>
       )}
     </div>
   );
@@ -657,7 +658,7 @@ function PeriodSelect({
   const t = useTranslations("tracker.quadrant");
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-medium text-slate-600">
+      <label className="pl-1 text-xs leading-tight font-medium tracking-[.07em] text-[color:var(--jv-tx3)] uppercase">
         {t("period.label")}
       </label>
       <Select
@@ -704,7 +705,7 @@ function AxisCaptions() {
     },
   ];
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs text-slate-500">
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs text-[color:var(--jv-tx3)]">
       {captions.map((c) => (
         <span key={c.sujet} className="inline-flex items-center gap-1.5">
           {c.caption}
@@ -723,11 +724,11 @@ function AxisCaptions() {
 function Legend() {
   const t = useTranslations("tracker.quadrant");
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[color:var(--jv-tx2)]">
       <span className="inline-flex items-center gap-1.5">
         <span
           aria-hidden
-          className="inline-block size-2.5 rotate-45 rounded-[2px] bg-slate-500"
+          className="inline-block size-2.5 rotate-45 rounded-[2px] bg-[color:var(--jv-tx3)]"
         />
         {t("legend.breakout")}
         <InfoTip label={t("info.aria", { sujet: t("legend.breakout") })}>
@@ -740,14 +741,14 @@ function Legend() {
       <span className="inline-flex items-center gap-1.5">
         <span
           aria-hidden
-          className="inline-block size-2.5 rounded-full border border-dashed border-slate-400 bg-white"
+          className="inline-block size-2.5 rounded-full border border-dashed border-[color:var(--jv-tx3)] bg-[color:var(--jv-card-solid)]"
         />
         {t("legend.pending")}
         <InfoTip label={t("info.aria", { sujet: t("legend.pending") })}>
           {t("info.pending", { hours: MATURITY_HOURS })}
         </InfoTip>
       </span>
-      <span className="text-slate-500">{t("legend.colorIsVerdict")}</span>
+      <span className="text-[color:var(--jv-tx3)]">{t("legend.colorIsVerdict")}</span>
     </div>
   );
 }

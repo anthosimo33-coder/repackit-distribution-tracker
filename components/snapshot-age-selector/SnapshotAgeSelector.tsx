@@ -37,10 +37,10 @@ export function SnapshotAgeSelector({ compact = false }: { compact?: boolean }) 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!compact && (
-        <span className="text-xs font-medium text-slate-500">{tr("periode")}</span>
+        <span className="text-xs font-medium text-[var(--jv-tx2)]">{tr("periode")}</span>
       )}
       <div
-        className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-0.5"
+        className="seg jv-createurs-age"
         role="radiogroup"
         aria-label={tr("ageDuSnapshot")}
       >
@@ -52,11 +52,8 @@ export function SnapshotAgeSelector({ compact = false }: { compact?: boolean }) 
             aria-checked={age === opt}
             onClick={() => setAge(opt)}
             className={cn(
-              "rounded font-medium transition-colors",
-              compact ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs",
-              age === opt
-                ? "bg-primary text-primary-foreground"
-                : "text-slate-600 hover:text-slate-900",
+              "transition-colors",
+              age !== opt && "hover:text-[var(--jv-tx)]",
             )}
           >
             {label(opt)}
@@ -65,7 +62,7 @@ export function SnapshotAgeSelector({ compact = false }: { compact?: boolean }) 
       </div>
       {age === "custom" && (
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-slate-500">J+</span>
+          <span className="text-xs text-[var(--jv-tx2)]">J+</span>
           <Input
             type="number"
             inputMode="numeric"
@@ -75,7 +72,7 @@ export function SnapshotAgeSelector({ compact = false }: { compact?: boolean }) 
               const n = Number(e.target.value);
               if (Number.isFinite(n) && n >= 0) setCustomDay(n);
             }}
-            className="h-7 w-16 text-xs"
+            className="h-8 w-16 rounded-full text-xs"
             aria-label={tr("jourPersonnalise")}
           />
         </div>

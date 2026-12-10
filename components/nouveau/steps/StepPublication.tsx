@@ -153,12 +153,12 @@ export function StepPublication({
                 />
                 <span className="text-sm">{p}</span>
                 {blocked && (
-                  <Badge className="border-rose-200 bg-rose-50 text-rose-700">
+                  <Badge className="border-transparent bg-[var(--jv-neg-bg)] text-[var(--jv-neg)]">
                     {tr("bloqueDejaPoste")}
                   </Badge>
                 )}
                 {warning && !blocked && (
-                  <Badge className="border-amber-200 bg-amber-50 text-amber-700">
+                  <Badge className="border-transparent bg-[var(--jv-warn-bg)] text-[var(--jv-warn)]">
                     {tr("dejaPosteSur", { p: p })}
                   </Badge>
                 )}
@@ -167,14 +167,14 @@ export function StepPublication({
           })}
         </div>
         {selectedWarnings.length > 0 && (
-          <label className="mt-2 flex cursor-pointer items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2">
+          <label className="mt-2 flex cursor-pointer items-start gap-2 rounded-[14px] border border-transparent bg-[var(--jv-warn-bg)] p-2">
             <Checkbox
               checked={confirmOverride}
               onCheckedChange={(checked) =>
                 onConfirmOverrideChange(checked === true)
               }
             />
-            <span className="text-xs text-amber-900">
+            <span className="text-xs text-[var(--jv-warn)]">
               {tr("jeConfirmeMalgreLAvertissement", { value: selectedWarnings.join(", ") })}
             </span>
           </label>
@@ -185,7 +185,7 @@ export function StepPublication({
         {comptesData === undefined ? (
           <Skeleton className="h-9 w-full" />
         ) : filteredComptes.length === 0 ? (
-          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <div className="rounded-[14px] border border-transparent bg-[var(--jv-warn-bg)] p-3 text-xs text-[var(--jv-warn)]">
             {tr("aucunCompteActifSur", { platformLabel: platformLabel })}
             {(warmupCount > 0 || shadowbanCount > 0) && (
               <>
@@ -214,7 +214,7 @@ export function StepPublication({
               {filteredComptes.map((c) => (
                 <SelectItem key={c._id} value={c.handle}>
                   <span className="font-mono">{c.handle}</span>
-                  <span className="ml-2 text-xs text-slate-500">
+                  <span className="ml-2 text-xs text-[var(--jv-tx2)]">
                     {c.plateforme}
                   </span>
                 </SelectItem>

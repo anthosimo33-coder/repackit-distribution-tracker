@@ -261,6 +261,8 @@ import type * as quadrant from "../quadrant.js";
 import type * as quadrantSettings from "../quadrantSettings.js";
 import type * as quadrantSync from "../quadrantSync.js";
 import type * as recruitTrial from "../recruitTrial.js";
+import type * as refonteAnalytics from "../refonteAnalytics.js";
+import type * as refonteDashboard from "../refonteDashboard.js";
 import type * as reminderGrouping from "../reminderGrouping.js";
 import type * as remunerate from "../remunerate.js";
 import type * as retentionCost from "../retentionCost.js";
@@ -601,6 +603,8 @@ declare const fullApi: ApiFromModules<{
   quadrantSettings: typeof quadrantSettings;
   quadrantSync: typeof quadrantSync;
   recruitTrial: typeof recruitTrial;
+  refonteAnalytics: typeof refonteAnalytics;
+  refonteDashboard: typeof refonteDashboard;
   reminderGrouping: typeof reminderGrouping;
   remunerate: typeof remunerate;
   retentionCost: typeof retentionCost;

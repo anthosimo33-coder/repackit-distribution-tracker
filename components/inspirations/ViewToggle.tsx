@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { LayoutGridIcon, ListIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -8,6 +7,9 @@ import { useTranslations } from "next-intl";
  * Batch H — toggle Grid/List pour /inspirations. URL param ?view=grid|list
  * est la source de vérité (decision tranchée #1). Composant 100% controlled,
  * pas de useState local.
+ *
+ * Refonte : contrôle segmenté de la maquette (`.seg`), en icônes, à la hauteur
+ * des pilules d'une tête de carte (`jv-bibliotheque-seg`).
  */
 export function ViewToggle({
   value,
@@ -21,28 +23,24 @@ export function ViewToggle({
     <div
       role="group"
       aria-label={tr("vueGrilleOuListe")}
-      className="inline-flex items-center rounded-md border border-slate-200 bg-white p-0.5"
+      className="jv-bibliotheque-seg"
     >
-      <Button
+      <button
         type="button"
-        variant={value === "grid" ? "default" : "ghost"}
-        size="icon-sm"
         aria-label={tr("vueGrille")}
         aria-pressed={value === "grid"}
         onClick={() => onChange("grid")}
       >
-        <LayoutGridIcon className="size-4" />
-      </Button>
-      <Button
+        <LayoutGridIcon />
+      </button>
+      <button
         type="button"
-        variant={value === "list" ? "default" : "ghost"}
-        size="icon-sm"
         aria-label={tr("vueListe")}
         aria-pressed={value === "list"}
         onClick={() => onChange("list")}
       >
-        <ListIcon className="size-4" />
-      </Button>
+        <ListIcon />
+      </button>
     </div>
   );
 }

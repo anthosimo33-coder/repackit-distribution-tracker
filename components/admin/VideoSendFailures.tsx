@@ -2,20 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
+import { CircleCheckIcon, ClockIcon, CloudOffIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { useIsMobile } from "@/components/layout/use-is-mobile";
-import { useFormatDuree } from "@/components/admin/ReviewDelayCard";
-import { Card, CardContent } from "@/components/ui/card";
+import { InitialAvatar, useFormatDuree } from "@/components/admin/ReviewDelayCard";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +24,9 @@ type Ligne = Envois["lignes"][number];
  *
  * Même bloc que la file (`review.manage`). « Vidéo arrivée » dit si la mission
  * a reçu sa vidéo depuis : un échec suivi d'un envoi réussi ne demande rien.
+ *
+ * Carte de la refonte : tableau `.tb` sur ordinateur, rangées sous filets sur
+ * téléphone ; ce qui a cassé en rouge, le reste en gris.
  */
 export function VideoSendFailures() {
   const tr = useTranslations("admin.validation.VideoSendFailures");
@@ -45,79 +40,91 @@ export function VideoSendFailures() {
     envois === undefined ? null : new Date(`${envois.mesureDepuis}T00:00:00`);
 
   return (
-    <section className="space-y-3" data-testid="send-failures">
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-        {tr("titre", { jours: envois?.jours ?? 7 })}
-      </h2>
+    <section className="card" data-testid="send-failures">
+      <div className="ch">
+        <h2 className="cti">
+          <CloudOffIcon aria-hidden />
+          {tr("titre", { jours: envois?.jours ?? 7 })}
+        </h2>
+      </div>
       {envois === undefined ? (
-        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full rounded-[20px]" />
       ) : envois.lignes.length === 0 ? (
-        <Card>
-          <CardContent className="py-6 text-center text-sm text-slate-500" data-testid="send-failures-empty">
-            {envois.releveRecent && depuis
-              ? tr("aucunDepuis", {
-                  date: depuis.toLocaleDateString(loc, { day: "numeric", month: "long" }),
-                })
-              : tr("aucun", { jours: envois.jours })}
-          </CardContent>
-        </Card>
+        <p className="jv-validation-ok" data-testid="send-failures-empty">
+          <CircleCheckIcon aria-hidden />
+          {envois.releveRecent && depuis
+            ? tr("aucunDepuis", {
+                date: depuis.toLocaleDateString(loc, { day: "numeric", month: "long" }),
+              })
+            : tr("aucun", { jours: envois.jours })}
+        </p>
       ) : isMobile ? (
-        <Card className="py-0">
-          <ul className="divide-y divide-slate-100">
-            {envois.lignes.map((l) => (
-              <li key={l._id} className="space-y-2 p-4" data-testid="send-failure">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-semibold text-slate-900">{l.creatorName}</span>
+        <ul className="jv-validation-mlist">
+          {envois.lignes.map((l) => (
+            <li key={l._id} data-testid="send-failure">
+              <div className="l1">
+                <span className="who">
+                  <InitialAvatar name={l.creatorName} />
+                  <span>{l.creatorName}</span>
+                </span>
+                <span className="dat">
                   <Quand at={l.at} />
+                </span>
+              </div>
+              <Quoi l={l} />
+              <Erreur l={l} />
+              <Fichier l={l} />
+              {/* Pas de mission (vidéo en plus) : rien à suivre, pas de tiret seul. */}
+              {l.mission !== null && (
+                <div>
+                  <Arrivee l={l} />
                 </div>
-                <Quoi l={l} />
-                <Erreur l={l} />
-                <Fichier l={l} />
-                {/* Pas de mission (vidéo en plus) : rien à suivre, pas de tiret seul. */}
-                {l.mission !== null && <Arrivee l={l} />}
-              </li>
-            ))}
-          </ul>
-        </Card>
+              )}
+            </li>
+          ))}
+        </ul>
       ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{tr("quand")}</TableHead>
-                  <TableHead>{tr("createur")}</TableHead>
-                  <TableHead>{tr("quoi")}</TableHead>
-                  <TableHead>{tr("erreur")}</TableHead>
-                  <TableHead>{tr("fichier")}</TableHead>
-                  <TableHead>{tr("depuis")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {envois.lignes.map((l) => (
-                  <TableRow key={l._id} data-testid="send-failure" className="align-top">
-                    <TableCell className="whitespace-nowrap">
-                      <Quand at={l.at} />
-                    </TableCell>
-                    <TableCell className="font-medium text-slate-900">{l.creatorName}</TableCell>
-                    <TableCell className="max-w-56">
-                      <Quoi l={l} />
-                    </TableCell>
-                    <TableCell className="min-w-64 max-w-96 whitespace-normal">
-                      <Erreur l={l} />
-                    </TableCell>
-                    <TableCell className="max-w-64 whitespace-normal">
-                      <Fichier l={l} />
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <Arrivee l={l} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <div className="tw">
+          <table className="tb">
+            <thead>
+              <tr>
+                <th>{tr("quand")}</th>
+                <th>{tr("createur")}</th>
+                <th>{tr("quoi")}</th>
+                <th>{tr("erreur")}</th>
+                <th>{tr("fichier")}</th>
+                <th>{tr("depuis")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {envois.lignes.map((l) => (
+                <tr key={l._id} data-testid="send-failure" className="vt">
+                  <td className="m2">
+                    <Quand at={l.at} />
+                  </td>
+                  <th>
+                    <span className="who">
+                      <InitialAvatar name={l.creatorName} />
+                      {l.creatorName}
+                    </span>
+                  </th>
+                  <td className="wr s">
+                    <Quoi l={l} />
+                  </td>
+                  <td className="wr">
+                    <Erreur l={l} />
+                  </td>
+                  <td className="wr s">
+                    <Fichier l={l} />
+                  </td>
+                  <td>
+                    <Arrivee l={l} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
@@ -126,7 +133,7 @@ export function VideoSendFailures() {
 function Quand({ at }: { at: number }) {
   const loc = useIntlLocale();
   return (
-    <span className="text-sm text-slate-600 tabular-nums">
+    <span>
       {new Date(at).toLocaleString(loc, {
         day: "2-digit",
         month: "2-digit",
@@ -154,9 +161,9 @@ function Quoi({ l }: { l: Ligne }) {
             })
           : tr("mission");
   return (
-    <p className="truncate text-sm text-slate-700" title={l.mission?.titre ?? undefined}>
-      {quoi}
-      {l.mission?.titre && <span className="text-slate-500"> · « {l.mission.titre} »</span>}
+    <p className="jv-validation-small" title={l.mission?.titre ?? undefined}>
+      <span className="text-[var(--jv-tx)]">{quoi}</span>
+      {l.mission?.titre && <span> · « {l.mission.titre} »</span>}
     </p>
   );
 }
@@ -188,12 +195,12 @@ function Erreur({ l }: { l: Ligne }) {
             })
           : null;
   return (
-    <div className="space-y-1">
-      <p className="text-sm font-semibold text-rose-700" data-testid="send-failure-kind" data-kind={l.kind}>
+    <div className="flex flex-col gap-1">
+      <p className="jv-validation-kind" data-testid="send-failure-kind" data-kind={l.kind}>
         {quoi}
-        {detail && <span className="font-normal text-slate-700"> — {detail}</span>}
+        {detail && <span> — {detail}</span>}
       </p>
-      <p className="text-sm text-slate-600" data-testid="send-failure-message">
+      <p className="jv-validation-small" data-testid="send-failure-message">
         {tr("messageVu", { message: l.message })}
       </p>
     </div>
@@ -207,9 +214,14 @@ function Fichier({ l }: { l: Ligne }) {
         .filter(Boolean)
         .join(" · ")
     : null;
+  if (!l.fileName && !appareil) return null;
   return (
-    <div className="space-y-1 text-sm text-slate-600">
-      {l.fileName && <p className="truncate" title={l.fileName}>{l.fileName}</p>}
+    <div className="jv-validation-small flex flex-col gap-0.5">
+      {l.fileName && (
+        <p className="text-[var(--jv-tx)]" title={l.fileName}>
+          {l.fileName}
+        </p>
+      )}
       {appareil && <p>{appareil}</p>}
     </div>
   );
@@ -217,18 +229,14 @@ function Fichier({ l }: { l: Ligne }) {
 
 function Arrivee({ l }: { l: Ligne }) {
   const tr = useTranslations("admin.validation.VideoSendFailures");
-  if (l.mission === null) return <span className="text-sm text-slate-400">—</span>;
+  if (l.mission === null) return <span className="m3">—</span>;
   return (
     <span
       data-testid="send-failure-arrived"
       data-arrived={l.mission.arriveeDepuis}
-      className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
-        l.mission.arriveeDepuis
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-amber-300 bg-amber-50 text-amber-800",
-      )}
+      className={cn("st", l.mission.arriveeDepuis ? "ok" : "w")}
     >
+      {l.mission.arriveeDepuis ? <i aria-hidden /> : <ClockIcon className="i" aria-hidden />}
       {l.mission.arriveeDepuis ? tr("arrivee") : tr("pasArrivee")}
     </span>
   );

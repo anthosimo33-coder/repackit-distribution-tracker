@@ -6,7 +6,7 @@ import type { FunctionReturnType } from "convex/server";
 import { toast } from "sonner";
 import {
   AlertTriangleIcon,
-  CheckCircle2Icon,
+  ArrowRightIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   DownloadIcon,
@@ -14,6 +14,7 @@ import {
   ImageIcon,
   Loader2Icon,
   RefreshCwIcon,
+  ScaleIcon,
   WalletIcon,
 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
@@ -21,8 +22,7 @@ import {
   useProjectMutation,
   useProjectQuerySafe,
 } from "@/components/project/use-project-convex";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -37,6 +37,7 @@ import { buildComptaRecap } from "@/lib/compta-recap";
 import { cn } from "@/lib/utils";
 import { parisDayKey } from "@/convex/comptaMath";
 import { useComptaFormat } from "./compta-format";
+import { COMPTA_DD } from "./compta-ui";
 import { ComptaMonthRevenueCard, ComptaThresholdCard } from "./ComptaThresholdCard";
 import { ComptaMonthlyTable } from "./ComptaMonthlyTable";
 import { ComptaTransfersCard } from "./ComptaTransfersCard";
@@ -77,18 +78,21 @@ export function ComptaPage() {
 
   if (overviewQ.status === "error") {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
-        {t("loadError", { error: overviewQ.error })}
+      <div className="main">
+        <div className="card jv-argent-c-warnbox">{t("loadError", { error: overviewQ.error })}</div>
       </div>
     );
   }
   const data = overviewQ.data;
   if (data === undefined) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-16 w-80 max-w-full" />
-        <Skeleton className="h-56 w-full" />
-        <Skeleton className="h-80 w-full" />
+      <div className="main">
+        <Skeleton className="h-16 w-80 max-w-full rounded-[20px]" />
+        <div className="row">
+          <Skeleton className="h-[440px] rounded-[28px]" style={{ flex: "1 1 360px" }} />
+          <Skeleton className="h-[440px] rounded-[28px]" style={{ flex: "2 1 560px" }} />
+        </div>
+        <Skeleton className="h-80 w-full rounded-[28px]" />
       </div>
     );
   }
@@ -120,18 +124,28 @@ export function ComptaPage() {
   const selected = period !== null && months.includes(period) ? period : null;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{t("title")}</h1>
-          <p className="text-sm text-slate-500">
-            {data.currency
+    <div className="main">
+      <div>
+        <AdminPageHeader
+          title={t("title")}
+          subtitle={
+            data.currency
               ? t("subtitle", { year: data.year, currency: data.currency.toUpperCase() })
-              : t("subtitleNoCurrency", { year: data.year })}
-          </p>
-          <SyncStatus data={data} now={now} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+              : t("subtitleNoCurrency", { year: data.year })
+          }
+          actions={
+            <button
+              type="button"
+              className="wp pp jv-argent-c-b jv-argent-c-h44"
+              onClick={() => setExportMonth(selected ?? defaultMonth)}
+              disabled={months.length === 0}
+            >
+              <DownloadIcon className="i s" />
+              {t("export")}
+            </button>
+          }
+        />
+        <div className="jv-argent-c-bar">
           <Select
             value={String(year)}
             onValueChange={(v) => {
@@ -141,7 +155,7 @@ export function ComptaPage() {
             }}
             items={Object.fromEntries(data.years.map((y) => [String(y), t("yearOption", { year: y })]))}
           >
-            <SelectTrigger className="w-40" aria-label={t("yearOption", { year })}>
+            <SelectTrigger className={COMPTA_DD} aria-label={t("yearOption", { year })}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="start" alignItemWithTrigger={false}>
@@ -153,63 +167,57 @@ export function ComptaPage() {
             </SelectContent>
           </Select>
           {months.length > 0 && <PeriodPicker rows={data.rows} value={selected} onChange={setPeriod} />}
-          {data.configured && (
-            <Button variant="outline" onClick={onSync} disabled={syncing}>
-              {syncing ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : (
-                <RefreshCwIcon className="size-4" />
-              )}
-              {t("sync")}
-            </Button>
-          )}
-          <Button variant="outline" onClick={() => setRecapOpen(true)} disabled={months.length === 0}>
-            <ImageIcon className="size-4" />
-            {t("recap.open")}
-          </Button>
-          <Button onClick={() => setExportMonth(selected ?? defaultMonth)} disabled={months.length === 0}>
-            <DownloadIcon className="size-4" />
-            {t("export")}
-          </Button>
+          <div className="jv-argent-c-baracts">
+            {data.configured && (
+              <button type="button" className="ol jv-argent-c-b jv-argent-c-h44" onClick={onSync} disabled={syncing}>
+                {syncing ? <Loader2Icon className="i s animate-spin" /> : <RefreshCwIcon className="i s" />}
+                {t("sync")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="ol jv-argent-c-b jv-argent-c-h44"
+              onClick={() => setRecapOpen(true)}
+              disabled={months.length === 0}
+            >
+              <ImageIcon className="i s" />
+              {t("recap.open")}
+            </button>
+          </div>
         </div>
-      </header>
+        <SyncStatus data={data} now={now} />
+      </div>
 
       {!data.configured ? (
-        <Card>
-          <CardContent className="space-y-2 py-12 text-center">
-            <WalletIcon className="mx-auto size-6 text-slate-400" />
-            <p className="font-medium text-slate-900">{t("notConfigured.title")}</p>
-            <p className="mx-auto max-w-md text-sm text-slate-500">{t("notConfigured.body")}</p>
-          </CardContent>
-        </Card>
+        <section className="card jv-argent-c-empty">
+          <span className="jv-argent-c-emptyic">
+            <WalletIcon className="i" />
+          </span>
+          <p className="jv-argent-c-emptyt">{t("notConfigured.title")}</p>
+          <p className="mut">{t("notConfigured.body")}</p>
+        </section>
       ) : null}
 
       {data.unclassified.length > 0 && (
-        <div
-          className="grid items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"
-          data-testid="compta-unclassified-banner"
-        >
-          <div className="flex items-start gap-2.5 text-sm text-amber-900">
-            <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-amber-600" />
-            <div>
-              <strong className="font-semibold">
-                {t("banner.title", { count: data.unclassified.length })}
-              </strong>
-              <span className="block text-xs text-amber-800/90">
-                {t("banner.body", {
-                  types: data.unclassified.map((u) => u.lineType).join(", "),
-                  lines: data.unclassified.reduce((s, u) => s + u.count, 0),
-                  amount: f.signed(
-                    data.unclassified.reduce((s, u) => s + u.amount, 0),
-                    data.currency,
-                  ),
-                })}
-              </span>
-            </div>
-          </div>
-          <Button size="sm" onClick={() => setClassify({ kind: "pending" })}>
+        <div className="ban jv-argent-c-ban" role="status" data-testid="compta-unclassified-banner">
+          <span className="bic">!</span>
+          <p>
+            <strong>{t("banner.title", { count: data.unclassified.length })}</strong>
+            <span className="jv-argent-c-bansub">
+              {t("banner.body", {
+                types: data.unclassified.map((u) => u.lineType).join(", "),
+                lines: data.unclassified.reduce((s, u) => s + u.count, 0),
+                amount: f.signed(
+                  data.unclassified.reduce((s, u) => s + u.amount, 0),
+                  data.currency,
+                ),
+              })}
+            </span>
+          </p>
+          <button type="button" className="bcta jv-argent-c-b" onClick={() => setClassify({ kind: "pending" })}>
             {t("banner.action")}
-          </Button>
+            <ArrowRightIcon className="i" />
+          </button>
         </div>
       )}
 
@@ -223,13 +231,13 @@ export function ComptaPage() {
         />
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        {selected ? <ComptaMonthRevenueCard data={data} month={selected} /> : <ComptaThresholdCard data={data} />}
-        <div className="grid gap-4">
+      <section className="row">
+        <div className="jv-argent-c-side">
           <ResultCard data={data} month={selected} />
           <BalanceCard data={data} month={selected} />
         </div>
-      </div>
+        {selected ? <ComptaMonthRevenueCard data={data} month={selected} /> : <ComptaThresholdCard data={data} />}
+      </section>
 
       {data.configured && <ComptaTreasuryCard />}
 
@@ -297,41 +305,36 @@ function RecoverBanner({ data, onSee }: { data: ComptaOverview; onSee: (month: s
     ? f.money(items.reduce((s, x) => s + (x.converted ?? 0), 0), data.currency)
     : items.map((x) => f.money(x.amount, x.currency)).join(" + ");
   return (
-    <div className="rounded-xl border border-orange-200 bg-orange-50/70 px-4 py-3" data-testid="compta-recover-banner">
-      <div className="flex items-start gap-2.5 text-sm text-orange-900">
-        <HourglassIcon className="mt-0.5 size-4 shrink-0 text-orange-600" />
-        <div className="min-w-0 flex-1">
-          <strong className="font-semibold">{t("title", { amount: total })}</strong>
-          <span className="block text-xs text-orange-800/90">{t("subtitle")}</span>
-          <ul className="mt-2 space-y-1.5">
-            {items.map((x) => (
-              <li
-                key={`${x.lineId}:${x.partId}`}
-                className="grid items-center gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[minmax(0,1fr)_auto]"
-              >
-                <span className="min-w-0">
-                  <span className="font-semibold tabular-nums text-orange-950">{f.money(x.amount, x.currency)}</span>
-                  {x.currency !== data.currency && x.converted !== null && (
-                    <span className="tabular-nums text-orange-800/80"> (≈ {f.money(x.converted, data.currency)})</span>
-                  )}
-                  <span className="text-orange-900"> · {x.note ?? t("noNote")}</span>
-                  <span className="block text-[11px] text-orange-800/80">
-                    {t("meta", { date: f.day(x.day), destination: x.destination ?? "—", days: x.ageDays })}
-                  </span>
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="justify-self-start border-orange-200 bg-white/70 text-orange-900 hover:bg-white sm:justify-self-end"
-                  onClick={() => onSee(x.day.slice(0, 7))}
-                >
-                  {t("see")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <div className="ban pay jv-argent-c-banx" role="status" data-testid="compta-recover-banner">
+      <div className="jv-argent-c-banh">
+        <span className="bic">
+          <HourglassIcon className="size-3.5" aria-hidden />
+        </span>
+        <p>
+          <strong>{t("title", { amount: total })}</strong>
+          <span className="jv-argent-c-bansub">{t("subtitle")}</span>
+        </p>
       </div>
+      <ul className="jv-argent-c-banl">
+        {items.map((x) => (
+          <li key={`${x.lineId}:${x.partId}`}>
+            <span className="min-w-0 flex-1">
+              <b>{f.money(x.amount, x.currency)}</b>
+              {x.currency !== data.currency && x.converted !== null && (
+                <span className="jv-argent-c-banm"> (≈ {f.money(x.converted, data.currency)})</span>
+              )}
+              <span> · {x.note ?? t("noNote")}</span>
+              <span className="jv-argent-c-banm block">
+                {t("meta", { date: f.day(x.day), destination: x.destination ?? "—", days: x.ageDays })}
+              </span>
+            </span>
+            <button type="button" className="bcta jv-argent-c-b" onClick={() => onSee(x.day.slice(0, 7))}>
+              {t("see")}
+              <ArrowRightIcon className="i" />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -366,17 +369,20 @@ function SyncStatus({ data, now }: { data: ComptaOverview; now: number }) {
   // qu'après un import qui n'a pas pu la fixer.
   if (data.currency === null && sync.lastSyncAt !== null) lines.push({ tone: "warn", text: t("noCurrency") });
   return (
-    <div className="space-y-0.5" data-testid="compta-sync-status">
-      {lines.map((l) => (
-        <p key={l.text} className="flex items-start gap-1.5 text-xs text-slate-400">
-          {l.tone === "ok" ? (
-            <CheckCircle2Icon className="mt-px size-3.5 shrink-0 text-emerald-600" />
-          ) : (
-            <AlertTriangleIcon className="mt-px size-3.5 shrink-0 text-amber-500" />
-          )}
-          <span className={cn(l.tone === "warn" && "text-amber-800/90")}>{l.text}</span>
-        </p>
-      ))}
+    <div className="jv-argent-c-sync" data-testid="compta-sync-status">
+      {lines.map((l) =>
+        l.tone === "ok" ? (
+          <p key={l.text} className="st ok">
+            <i />
+            <span>{l.text}</span>
+          </p>
+        ) : (
+          <p key={l.text} className="st w">
+            <AlertTriangleIcon className="i" />
+            <span>{l.text}</span>
+          </p>
+        ),
+      )}
     </div>
   );
 }
@@ -408,16 +414,22 @@ function PeriodPicker({
   };
   const newestFirst = [...rows].reverse();
   return (
-    <div className="flex items-center gap-1" data-testid="compta-period">
-      <Button variant="outline" size="icon" onClick={() => prev && onChange(prev)} disabled={!prev} aria-label={t("prev")}>
-        <ChevronLeftIcon className="size-4" />
-      </Button>
+    <div className="jv-argent-c-period" data-testid="compta-period">
+      <button
+        type="button"
+        className="ib jv-argent-c-b"
+        onClick={() => prev && onChange(prev)}
+        disabled={!prev}
+        aria-label={t("prev")}
+      >
+        <ChevronLeftIcon className="i" />
+      </button>
       <Select
         value={value ?? "year"}
         onValueChange={(v) => v !== null && onChange(v === "year" ? null : v)}
         items={{ year: t("year"), ...Object.fromEntries(rows.map((r) => [r.month, label(r)])) }}
       >
-        <SelectTrigger className="w-48" aria-label={t("label")}>
+        <SelectTrigger className={cn(COMPTA_DD, "min-w-44")} aria-label={t("label")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="start" alignItemWithTrigger={false}>
@@ -429,14 +441,23 @@ function PeriodPicker({
           ))}
         </SelectContent>
       </Select>
-      <Button variant="outline" size="icon" onClick={() => next && onChange(next)} disabled={!next} aria-label={t("next")}>
-        <ChevronRightIcon className="size-4" />
-      </Button>
+      <button
+        type="button"
+        className="ib jv-argent-c-b"
+        onClick={() => next && onChange(next)}
+        disabled={!next}
+        aria-label={t("next")}
+      >
+        <ChevronRightIcon className="i" />
+      </button>
     </div>
   );
 }
 
-/** Résultat de l'exercice, ou du mois regardé (comparé au mois d'avant). */
+/**
+ * Résultat de l'exercice, ou du mois regardé (comparé au mois d'avant) — le
+ * chiffre héros de la page, sur l'aplat `.mesh` de la maquette.
+ */
 function ResultCard({ data, month }: { data: ComptaOverview; month: string | null }) {
   const t = useTranslations("admin.money.Compta.kpi");
   const f = useComptaFormat();
@@ -456,58 +477,70 @@ function ResultCard({ data, month }: { data: ComptaOverview; month: string | nul
     : { title: t("result", { year: data.year }), info: t("resultInfo"), ...data.totals };
   const charges = v.creators + v.scans + v.other;
   return (
-    <Card className="py-0">
-      <CardContent className="space-y-2 p-5">
-        <div className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
-          {v.title}
-          <InfoTip label={t("resultInfoLabel")}>{v.info}</InfoTip>
-        </div>
-        <div
-          className={cn(
-            "text-3xl font-semibold tracking-tight tabular-nums",
-            v.result >= 0 ? "text-emerald-700" : "text-red-600",
-          )}
-          data-testid="compta-result-total"
-        >
-          {f.signed(v.result, currency)}
-        </div>
-        <div className="text-xs text-slate-500 tabular-nums">
-          {t("resultDetail", { net: f.signed(v.net, currency), charges: f.money(charges, currency) })}
-          {recap?.previous && (
-            <>
-              {" · "}
-              {t("resultPrevious", { month: f.month(recap.previous.from), amount: f.signed(recap.previous.result, currency) })}
-            </>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500 tabular-nums">
-          <span>
-            {t("creators")}{" "}
-            <span className="font-medium text-slate-700">{f.money(v.creators, currency)}</span>
-          </span>
-          <span>
-            {t("scans")}{" "}
-            <span className="font-medium text-slate-700">{f.money(v.scans, currency)}</span>
-          </span>
-          <span>
-            {t("other")}{" "}
-            <span className="font-medium text-slate-700">{f.money(v.other, currency)}</span>
-          </span>
-        </div>
-        {recap?.inProgress && (
-          <p className="flex items-start gap-1.5 text-xs text-slate-500">
-            <HourglassIcon className="mt-px size-3.5 shrink-0" />
-            {t("inProgress")}
+    <article className="mesh jv-argent-c-res">
+      <svg className="grain" aria-hidden="true">
+        <filter id="jv-argent-c-grain">
+          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves={3} stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#jv-argent-c-grain)" />
+      </svg>
+      <div className="mh">
+        <span className="mic">
+          <ScaleIcon className="i l" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2">
+            {v.title}
+            <InfoTip label={t("resultInfoLabel")} className="text-white/60 hover:text-white">
+              {v.info}
+            </InfoTip>
+          </h2>
+          <p>
+            {t("resultDetail", { net: f.signed(v.net, currency), charges: f.money(charges, currency) })}
+            {recap?.previous && (
+              <>
+                {" · "}
+                {t("resultPrevious", { month: f.month(recap.previous.from), amount: f.signed(recap.previous.result, currency) })}
+              </>
+            )}
           </p>
-        )}
-        {v.incomplete && (
-          <p className="flex items-start gap-1.5 text-xs text-amber-700">
-            <AlertTriangleIcon className="mt-px size-3.5 shrink-0" />
-            {t("incomplete")}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+      <div className="mb">
+        <div className="min-w-0">
+          <div
+            className={cn("mbig", v.result >= 0 ? "jv-argent-c-up" : "jv-argent-c-down")}
+            data-testid="compta-result-total"
+          >
+            {f.signed(v.result, currency)}
+          </div>
+          <div className="jv-argent-c-mchips">
+            <span className="mchip">
+              {t("creators")} <b>{f.money(v.creators, currency)}</b>
+            </span>
+            <span className="mchip">
+              {t("scans")} <b>{f.money(v.scans, currency)}</b>
+            </span>
+            <span className="mchip">
+              {t("other")} <b>{f.money(v.other, currency)}</b>
+            </span>
+          </div>
+          {recap?.inProgress && (
+            <p className="jv-argent-c-mnote">
+              <HourglassIcon className="size-3.5 shrink-0" aria-hidden />
+              {t("inProgress")}
+            </p>
+          )}
+          {v.incomplete && (
+            <p className="jv-argent-c-mnote jv-argent-c-mwarn">
+              <AlertTriangleIcon className="size-3.5 shrink-0" aria-hidden />
+              {t("incomplete")}
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -519,16 +552,18 @@ function BalanceCard({ data, month }: { data: ComptaOverview; month: string | nu
   const monthRow = month ? data.rows.find((r) => r.month === month) : undefined;
   const unconverted = balance.byCurrency.filter((b) => b.converted === null);
   return (
-    <Card className="py-0">
-      <CardContent className="space-y-2 p-5">
-        <div className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
+    <article className="card jv-argent-c-bal">
+      <div className="ch">
+        <h2 className="cti">
           {t("balance")}
           <InfoTip label={t("balanceInfoLabel")}>{t("balanceInfo")}</InfoTip>
-        </div>
-        <div className="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums" data-testid="compta-balance">
+        </h2>
+      </div>
+      <div className="kl">
+        <div className="big m" data-testid="compta-balance">
           {balance.converted === null ? "—" : f.signed(balance.converted, currency)}
         </div>
-        <div className="text-xs text-slate-500 tabular-nums">
+        <span className="mut jv-argent-c-small">
           {monthRow
             ? t("transfersMonth", { amount: f.money(monthRow.ledger.transfersReceived, currency), month: f.month(monthRow.month) })
             : t("transfersYear", { amount: f.money(data.totals.transfersReceived, currency) })}
@@ -539,15 +574,15 @@ function BalanceCard({ data, month }: { data: ComptaOverview; month: string | nu
                 amount: f.money(balance.lastTransfer.amount, balance.lastTransfer.currency),
               })
             : t("noTransfer")}
-        </div>
-        {unconverted.length > 0 && (
-          <p className="text-xs text-amber-700">
-            {t("balanceUnconverted", {
-              list: unconverted.map((b) => f.money(b.amount, b.currency)).join(" · "),
-            })}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        </span>
+      </div>
+      {unconverted.length > 0 && (
+        <p className="jv-argent-c-warn">
+          {t("balanceUnconverted", {
+            list: unconverted.map((b) => f.money(b.amount, b.currency)).join(" · "),
+          })}
+        </p>
+      )}
+    </article>
   );
 }

@@ -132,15 +132,15 @@ export function PersonneCombobox({
               <span className="flex items-center gap-2 truncate">
                 {selected ? (
                   <>
-                    <UserIcon className="size-4 shrink-0 text-slate-500" />
+                    <UserIcon className="size-4 shrink-0 text-[var(--jv-tx2)]" />
                     <span className="truncate">
                       {selected.prenom} {selected.nom}
                     </span>
                   </>
                 ) : (
                   <>
-                    <UserXIcon className="size-4 shrink-0 text-slate-300" />
-                    <span className="text-slate-500">{tr("aucunGestionnaire")}</span>
+                    <UserXIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
+                    <span className="text-[var(--jv-tx2)]">{tr("aucunGestionnaire")}</span>
                   </>
                 )}
               </span>
@@ -177,8 +177,8 @@ export function PersonneCombobox({
                         setQuery("");
                       }}
                     >
-                      <UserXIcon className="size-4 text-slate-400" />
-                      <span className="text-slate-600">{tr("aucunGestionnaire")}</span>
+                      <UserXIcon className="size-4 text-[var(--jv-tx3)]" />
+                      <span className="text-[var(--jv-tx2)]">{tr("aucunGestionnaire")}</span>
                       {value === null && (
                         <CheckIcon className="ml-auto size-4 opacity-100" />
                       )}
@@ -193,7 +193,7 @@ export function PersonneCombobox({
                           setQuery("");
                         }}
                       >
-                        <UserIcon className="size-4 text-slate-500" />
+                        <UserIcon className="size-4 text-[var(--jv-tx2)]" />
                         <span className="truncate">
                           {p.prenom} {p.nom}
                         </span>
@@ -212,7 +212,7 @@ export function PersonneCombobox({
                           onSelect={handleCreateSelect}
                           disabled={creating}
                         >
-                          <UserPlusIcon className="size-4 text-slate-700" />
+                          <UserPlusIcon className="size-4 text-[var(--jv-tx)]" />
                           {trimmedQuery.length > 0 ? (
                             <span>
                               {tr("creer", { trimmedQuery: trimmedQuery })}

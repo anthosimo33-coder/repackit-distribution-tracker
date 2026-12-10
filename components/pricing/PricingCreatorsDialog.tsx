@@ -22,6 +22,15 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { cn } from "@/lib/utils";
+import { SearchIcon } from "lucide-react";
+
+/** Fenêtre à la maquette (utilitaires : seuls à passer devant ceux du composant). */
+const FEN =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]";
+const FEN_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px] sm:items-center";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
 
 /**
  * QUI EST SUR CETTE GRILLE — la modale qui pose le barème d'un LOT de créatrices
@@ -123,10 +132,12 @@ export function PricingCreatorsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className={cn(FEN, "sm:max-w-xl")}>
         <DialogHeader>
-          <DialogTitle>Créateurs sur « {pricingName} »</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="pr-10 text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]">
+            Créateurs sur « {pricingName} »
+          </DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-relaxed text-[var(--jv-tx2)]">
             Ce barème devient le leur : il est pré-sélectionné à chaque
             assignation de script, et c&apos;est lui qui paie leurs paliers.
           </DialogDescription>
@@ -134,29 +145,34 @@ export function PricingCreatorsDialog({
 
         {/* min-w-0 : DialogContent est une GRILLE — sans ça, un nom de barème
             long pousse la colonne au-delà de la modale au lieu d'être tronqué. */}
-        <div className="min-w-0 space-y-3">
-          <div className="space-y-1.5">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="relative">
             <Label htmlFor="pricing-creators-search" className="sr-only">
               Rechercher un créateur
             </Label>
+            <SearchIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-[var(--jv-tx3)]"
+            />
             <Input
               id="pricing-creators-search"
               placeholder="Rechercher un créateur…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               disabled={submitting}
+              className="h-10 rounded-full pr-4 pl-10 text-[15px] md:text-[14.5px]"
             />
           </div>
 
-          <div className="max-h-80 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
+          <div className="jv-reglages-sub max-h-80 overflow-y-auto p-1.5">
             {creators === undefined ? (
-              <div className="space-y-2 p-1">
+              <div className="flex flex-col gap-2 p-2">
                 <Skeleton className="h-6 w-full" />
                 <Skeleton className="h-6 w-full" />
                 <Skeleton className="h-6 w-full" />
               </div>
             ) : visible.length === 0 ? (
-              <p className="p-3 text-sm text-slate-500">
+              <p className="p-3 text-[14.5px] text-[var(--jv-tx2)]">
                 {(creators ?? []).length === 0
                   ? "Aucun créateur partenaire dans ce projet."
                   : "Aucun créateur ne correspond."}
@@ -165,22 +181,19 @@ export function PricingCreatorsDialog({
               visible.map((c) => {
                 const surCeBareme = coched.has(c._id);
                 return (
-                  <label
-                    key={c._id}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-slate-50"
-                  >
+                  <label key={c._id} className="jv-reglages-chk items-center py-2">
                     <Checkbox
                       checked={surCeBareme}
                       onCheckedChange={() => toggle(c._id)}
                       disabled={submitting}
                       aria-label={c.name}
                     />
-                    <span className="min-w-0 flex-1 truncate text-slate-800">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
                       {c.name}
                     </span>
                     {/* Sa grille ACTUELLE, dite à côté de la case : sans elle,
                         cocher revient à écraser un barème qu'on ne voit pas. */}
-                    <span className="max-w-[45%] truncate text-xs text-slate-500">
+                    <span className="max-w-[45%] truncate text-[13.5px] text-[var(--jv-tx2)]">
                       {c.effectivePricingName === null
                         ? "aucune grille"
                         : c.inherited
@@ -193,27 +206,28 @@ export function PricingCreatorsDialog({
             )}
           </div>
 
-          <p className="text-xs text-slate-500">
+          <p className="jv-reglages-hint">
             Décocher un créateur n&apos;efface pas sa rémunération : sa fiche
             repasse sur la grille par défaut du projet. Les vidéos déjà assignées
             gardent le barème figé le jour de leur attribution.
           </p>
         </div>
 
-        <DialogFooter>
-          <span className="mr-auto text-xs text-slate-500">
+        <DialogFooter className={FEN_PIED}>
+          <span className="mr-auto text-[14px] text-[var(--jv-tx2)]">
             {dirty
               ? `${ajoutees} à ajouter, ${retirees} à retirer`
               : "Aucun changement"}
           </span>
           <Button
-            variant="ghost"
+            variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={submitting}
+            className={BTN}
           >
             Annuler
           </Button>
-          <Button onClick={handleSave} disabled={submitting || !dirty}>
+          <Button onClick={handleSave} disabled={submitting || !dirty} className={BTN}>
             Enregistrer
           </Button>
         </DialogFooter>

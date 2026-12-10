@@ -9,8 +9,7 @@ import {
 } from "@/components/project/use-project-convex";
 import { useProject } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { submittedVideoFilename } from "@/lib/video-download";
 import { useVideoDownload } from "@/components/admin/use-video-download";
@@ -18,7 +17,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -27,16 +25,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { VideoExample } from "@/components/formats/VideoExample";
-import { ReviewDelayCard, useFormatDuree } from "@/components/admin/ReviewDelayCard";
+import {
+  InitialAvatar,
+  ReviewDelayCard,
+  useFormatDuree,
+} from "@/components/admin/ReviewDelayCard";
 import { VideoSendFailures } from "@/components/admin/VideoSendFailures";
 import { StreamPlayer } from "@/components/formats/StreamPlayer";
 import { ListPager } from "@/components/admin/ListPager";
@@ -49,17 +44,23 @@ import { countTomorrow, reviewSlot, type ReviewSlot } from "@/lib/review-queue";
 import { formatPostWindow } from "@/convex/postWindow";
 import type { FunctionReturnType } from "convex/server";
 import {
-  CheckIcon,
-  XIcon,
-  Loader2Icon,
-  ExternalLinkIcon,
-  TrendingUpIcon,
-  InboxIcon,
-  DownloadIcon,
-  FilmIcon,
-  FileTextIcon,
-  ChevronDownIcon,
+  ArrowUpRightIcon,
   CalendarClockIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  DownloadIcon,
+  FileTextIcon,
+  FilmIcon,
+  InboxIcon,
+  InfoIcon,
+  Loader2Icon,
+  TrendingUpIcon,
+  TriangleAlertIcon,
+  XIcon,
+  type LucideIcon,
+  SendIcon,
 } from "lucide-react";
 import { usePermissions } from "@/components/project/use-permissions";
 import { useTranslations } from "next-intl";
@@ -78,10 +79,16 @@ type BonusRowData =
  *  1. « Vidéos à valider » : assignments en video_submitted, MP4 lisible in-app
  *     (controlsList nodownload). Valider → to_publish (notif créateur, AUCUN
  *     paiement ici). Refuser → feedback obligatoire → video_rejected.
- *  2. « Envois ratés » : les vidéos qu'un créateur n'a pas réussi à envoyer
+ *  2. « Temps de réponse » : délai de revue (components/admin/ReviewDelayCard).
+ *  3. « Envois ratés » : les vidéos qu'un créateur n'a pas réussi à envoyer
  *     (components/admin/VideoSendFailures).
- *  3. « Publiées récemment » : assignments passés en published (URL).
- *  4. « Bonus de vues » : assignments publiés avec snapshots → calcul du bonus.
+ *  4. « Publiées récemment » : assignments passés en published (URL).
+ *  5. « Bonus de vues » : assignments publiés avec snapshots → calcul du bonus.
+ *
+ * Refonte noir/blanc : chaque bloc est une carte de la maquette. La file est
+ * UNE carte dont chaque vidéo est un sous-bloc (lecteur vertical à gauche,
+ * créateur, échéances et actions à droite) — l'action principale « Valider »
+ * est la pilule pleine, l'état de publication une pastille `.st`.
  *
  * PAS de file « comptes gérés » ici. Coller le lien d'un post publié à la place
  * d'une créatrice reste possible — mais depuis le PANNEAU DE L'ASSIGNATION
@@ -91,6 +98,8 @@ type BonusRowData =
 
 const formatDate = (ts: number, locale: string = "fr-FR") =>
   new Date(ts).toLocaleDateString(locale);
+
+const JOUR_MS = 86_400_000;
 
 /**
  * PASTILLE « ça sort quand » de la file de validation.
@@ -102,16 +111,16 @@ const formatDate = (ts: number, locale: string = "fr-FR") =>
  *
  * Le libellé nomme le jour (« demain ») au lieu de le dater quand il est proche :
  * c'est ce qui permet de balayer la file sans lire les chiffres.
+ *
+ * Couleurs de la maquette (Paiements, colonne Statut) : rouge = en retard,
+ * ambre = à traiter aujourd'hui, violet = l'échéance qui approche, gris sinon.
  */
-const SLOT_META: Record<
-  ReviewSlot,
-  { className: string }
-> = {
-  overdue: { className: "border-rose-300 bg-rose-50 text-rose-700" },
-  today: { className: "border-orange-300 bg-orange-50 text-orange-700" },
-  tomorrow: { className: "border-amber-300 bg-amber-50 text-amber-800" },
-  upcoming: { className: "border-slate-200 bg-slate-50 text-slate-600" },
-  undated: { className: "border-slate-200 bg-white text-slate-400" },
+const SLOT_META: Record<ReviewSlot, { className: string; Icon: LucideIcon }> = {
+  overdue: { className: "st r", Icon: TriangleAlertIcon },
+  today: { className: "st w", Icon: ClockIcon },
+  tomorrow: { className: "st v", Icon: ClockIcon },
+  upcoming: { className: "st n", Icon: CalendarClockIcon },
+  undated: { className: "st n x", Icon: CalendarClockIcon },
 };
 
 function PublicationSlotBadge({
@@ -126,7 +135,7 @@ function PublicationSlotBadge({
   const tr = useTranslations("admin.validation.PublicationSlotBadge");
   const loc = useIntlLocale();
   const slot = reviewSlot(postDate, now);
-  const meta = SLOT_META[slot];
+  const { className, Icon } = SLOT_META[slot];
   // Libellé du slot — le texte vit dans `slot.<clé>`, la date dans la langue du lecteur.
   const label =
     slot === "overdue" || slot === "upcoming"
@@ -136,17 +145,10 @@ function PublicationSlotBadge({
   // exactement ce qu'elle serait sans le champ (aucun tiret orphelin).
   const plage = formatPostWindow(postWindow ?? undefined);
   return (
-    <span
-      data-testid="publication-slot"
-      data-slot={slot}
-      className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold",
-        meta.className,
-      )}
-    >
-      <CalendarClockIcon className="size-3" />
+    <span data-testid="publication-slot" data-slot={slot} className={className}>
+      <Icon className="i" aria-hidden />
       {label}
-      {plage !== null && <span className="font-normal">· {plage}</span>}
+      {plage !== null && <em>· {plage}</em>}
     </span>
   );
 }
@@ -157,7 +159,13 @@ function PublicationSlotBadge({
  */
 export default function ValidationPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+    <Suspense
+      fallback={
+        <div className="main jv-validation-page">
+          <Skeleton className="h-96 w-full rounded-[28px]" />
+        </div>
+      }
+    >
       <ValidationPageInner />
     </Suspense>
   );
@@ -165,8 +173,9 @@ export default function ValidationPage() {
 
 function ValidationPageInner() {
   const tr = useTranslations("admin.validation.ValidationPageInner");
+  const { project } = useProject();
   // Devise de la PAIE créatrices (dollars) — pour les montants de bonus affichés.
-  const payCurrency = useProject().project.payCurrency;
+  const payCurrency = project.payCurrency;
   const isMobile = useIsMobile();
   const toReview = useProjectQuery(api.assignments.listVideoSubmitted, {});
   // Ancre temporelle FIGÉE au montage : « demain » doit être le même demain pour
@@ -207,54 +216,55 @@ function ValidationPageInner() {
         : pire,
     null,
   );
+  // Le chiffre qui décide de l'ordre de traitement : ce qui doit sortir demain
+  // ne peut pas attendre la revue d'après-demain.
+  const demain = toReview === undefined ? 0 : countTomorrow(toReview, now);
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          {tr("validation")}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {toReview === undefined
-            ? tr("chargement")
-            : tr("videoEnAttenteDeRevue", { count: toReview.length })}
-          {/* Le chiffre qui décide de l'ordre de traitement : ce qui doit sortir
-              demain ne peut pas attendre la revue d'après-demain. */}
-          {toReview !== undefined && countTomorrow(toReview, now) > 0 && (
-            <>
-              {` ${tr("dont")} `}
-              <strong
-                data-testid="review-tomorrow-count"
-                className="font-semibold text-amber-700"
-              >
-                {tr("aSortirDemain", { count: countTomorrow(toReview, now) })}
-              </strong>
-            </>
-          )}
-        </p>
-      </header>
-
-      {/* ─── Temps de réponse ──────────────────────────────────────────────── */}
-      <ReviewDelayCard plusLongueAttente={plusLongueAttente} />
+    <div className="main jv-validation-page">
+      <AdminPageHeader
+        title={tr("validation")}
+        subtitle={
+          <>
+            {project.name}
+            {" · "}
+            {toReview === undefined
+              ? tr("chargement")
+              : tr("videoEnAttenteDeRevue", { count: toReview.length })}
+            {demain > 0 && (
+              <>
+                {` ${tr("dont")} `}
+                <strong
+                  data-testid="review-tomorrow-count"
+                  className="font-semibold text-[var(--jv-tx)]"
+                >
+                  {tr("aSortirDemain", { count: demain })}
+                </strong>
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* ─── Vidéos à valider ──────────────────────────────────────────────── */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-          {tr("videosAValider")}
-        </h2>
+      <section className="card">
+        <div className="ch">
+          <h2 className="cti">
+            <InboxIcon aria-hidden />
+            {tr("videosAValider")}
+          </h2>
+        </div>
         {toReview === undefined ? (
-          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-64 w-full rounded-[20px]" />
         ) : toReview.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-              <InboxIcon className="size-10 text-slate-300" strokeWidth={1.5} />
-              <p className="text-sm text-slate-500">
-                {tr("aucuneVideoEnAttenteLes")}
-              </p>
-            </CardContent>
-          </Card>
+          <div className="jv-validation-empty">
+            <span className="jv-validation-ic">
+              <InboxIcon aria-hidden />
+            </span>
+            <p>{tr("aucuneVideoEnAttenteLes")}</p>
+          </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="jv-validation-grid">
             {toReview.map((a) => (
               <VideoReviewCard
                 key={a._id}
@@ -271,11 +281,15 @@ function ValidationPageInner() {
         {highlightedId !== null &&
           toReview !== undefined &&
           !toReview.some((a) => a._id === highlightedId) && (
-            <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">
+            <p className="jv-validation-notice">
+              <InfoIcon aria-hidden />
               {tr("laSoumissionDeCeLien")}
             </p>
           )}
       </section>
+
+      {/* ─── Temps de réponse ──────────────────────────────────────────────── */}
+      <ReviewDelayCard plusLongueAttente={plusLongueAttente} />
 
       {/* ─── Envois ratés ──────────────────────────────────────────────────── */}
       {/* Ce que les créateurs n'ont pas réussi à envoyer, et ce qu'ils ont vu. */}
@@ -283,61 +297,61 @@ function ValidationPageInner() {
 
       {/* ─── Publiées récemment ────────────────────────────────────────────── */}
       {published !== undefined && published.length > 0 && (
-        <section ref={publishedTopRef} className="scroll-mt-4 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-            {tr("publieesRecemment")}
-          </h2>
+        <section ref={publishedTopRef} className="card scroll-mt-4">
+          <div className="ch">
+            <h2 className="cti">
+              <SendIcon aria-hidden />
+              {tr("publieesRecemment")}
+            </h2>
+          </div>
           {isMobile ? (
-            <Card className="py-0">
-              <ul className="divide-y divide-slate-100">
-                {publishedView.items.map((p) => (
-                  <PublishedTableRow key={p._id} p={p} mobile />
-                ))}
-              </ul>
-              <ListPager view={publishedView} onPage={goToPublishedPage} />
-            </Card>
+            <ul className="jv-validation-mlist">
+              {publishedView.items.map((p) => (
+                <PublishedTableRow key={p._id} p={p} mobile />
+              ))}
+            </ul>
           ) : (
-          <Card>
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{tr("createur")}</TableHead>
-                    <TableHead>{tr("type")}</TableHead>
-                    <TableHead>{tr("publieLe")}</TableHead>
-                    <TableHead>{tr("posts")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+            <div className="tw">
+              <table className="tb">
+                <thead>
+                  <tr>
+                    <th>{tr("createur")}</th>
+                    <th>{tr("type")}</th>
+                    <th>{tr("publieLe")}</th>
+                    <th>{tr("posts")}</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {publishedView.items.map((p) => (
                     <PublishedTableRow key={p._id} p={p} />
                   ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-            <ListPager view={publishedView} onPage={goToPublishedPage} />
-          </Card>
+                </tbody>
+              </table>
+            </div>
+          )}
+          {publishedView.pageCount > 1 && (
+            <div className="jv-validation-pager">
+              <ListPager view={publishedView} onPage={goToPublishedPage} />
+            </div>
           )}
         </section>
       )}
 
       {/* ─── Bonus de vues ─────────────────────────────────────────────────── */}
       {droits.has("payments.manage") && (
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-          {tr("bonusDeVues")}
-        </h2>
-        {bonusRows === undefined ? (
-          <Skeleton className="h-32 w-full" />
-        ) : bonusRows.length === 0 ? (
-          <Card>
-            <CardContent className="py-10 text-center text-sm text-slate-500">
-              {tr("aucuneVideoABonusManuel")}
-            </CardContent>
-          </Card>
-        ) : isMobile ? (
-          <Card className="py-0">
-            <ul className="divide-y divide-slate-100">
+        <section className="card">
+          <div className="ch">
+            <h2 className="cti">
+              <TrendingUpIcon aria-hidden />
+              {tr("bonusDeVues")}
+            </h2>
+          </div>
+          {bonusRows === undefined ? (
+            <Skeleton className="h-32 w-full rounded-[20px]" />
+          ) : bonusRows.length === 0 ? (
+            <p className="jv-validation-text">{tr("aucuneVideoABonusManuel")}</p>
+          ) : isMobile ? (
+            <ul className="jv-validation-mlist">
               {bonusRows.map((r) => (
                 <BonusRow
                   key={r.assignmentId}
@@ -347,22 +361,20 @@ function ValidationPageInner() {
                 />
               ))}
             </ul>
-          </Card>
-        ) : (
-          <Card>
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{tr("createur")}</TableHead>
-                    <TableHead>{tr("format")}</TableHead>
-                    <TableHead>{tr("posts")}</TableHead>
-                    <TableHead className="text-right">{tr("vuesCumulees")}</TableHead>
-                    <TableHead className="text-right">{tr("bonus")}</TableHead>
-                    <TableHead className="w-40" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+          ) : (
+            <div className="tw">
+              <table className="tb">
+                <thead>
+                  <tr>
+                    <th>{tr("createur")}</th>
+                    <th>{tr("format")}</th>
+                    <th>{tr("posts")}</th>
+                    <th className="nu">{tr("vuesCumulees")}</th>
+                    <th className="nu">{tr("bonus")}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
                   {bonusRows.map((r) => (
                     <BonusRow
                       key={r.assignmentId}
@@ -370,12 +382,11 @@ function ValidationPageInner() {
                       currency={payCurrency}
                     />
                   ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-      </section>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
     </div>
   );
@@ -399,7 +410,7 @@ function VideoReviewCard({
   const duree = useFormatDuree();
   const approve = useProjectMutation(api.assignments.reviewVideoApprove);
   const reject = useProjectMutation(api.assignments.reviewVideoReject);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -469,93 +480,37 @@ function VideoReviewCard({
     cardRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [highlighted]);
 
+  const lecteurStream =
+    a.streamUid !== null &&
+    (a.streamStatus === "ready" || a.streamStatus === "processing");
+  const lecteurFichier = !lecteurStream && a.videoUrl !== null && a.videoStorageId !== null;
+  const attente = a.inReviewSince === null ? null : now - a.inReviewSince;
+
   return (
-    <Card
+    <article
       ref={cardRef}
       data-testid={highlighted ? "submission-highlighted" : undefined}
-      className={cn(highlighted && "ring-2 ring-primary ring-offset-2")}
+      className={cn("jv-validation-item", highlighted && "on")}
     >
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="font-medium text-slate-900">{a.creatorName}</div>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-              {a.extraHook === null && a.label}
-              {/* VIDÉO EN PLUS — postée à l'initiative du créateur, sans
-                  script : rien à comparer, on la juge sur elle-même. */}
-              {a.extraHook !== null && (
-                <Badge
-                  variant="outline"
-                  className="text-[10px] font-semibold"
-                  data-testid="validation-extra-badge"
-                >
-                  {tr("videoEnPlus")}
-                </Badge>
-              )}
-              {a.origin === "script" && (
-                <Badge variant="secondary" className="text-[10px]">
-                  {tr("script")}
-                </Badge>
-              )}
-              {/* DÉFI — ce qu'on valide ici compte dans un classement en cours.
-                  Sans ce badge, la vidéo arriverait sous le nom de la campagne
-                  dont son script est tiré, indistinguable d'une vidéo
-                  ordinaire : refuser sans le savoir coûte une place à
-                  quelqu'un. */}
-              {a.challengeName !== null && (
-                <Badge
-                  className="bg-amber-100 text-[10px] text-amber-800 hover:bg-amber-100"
-                  data-testid="validation-challenge-badge"
-                >
-                  {tr("defi", { challengeName: a.challengeName })}
-                </Badge>
-              )}
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
-            <PublicationSlotBadge
-              postDate={a.postDate}
-              postWindow={a.postWindow}
-              now={now}
-            />
-            {/* L'échéance de PRODUCTION reste lisible, mais en second : elle est
-                partagée par tout un lot et ne départage rien. */}
-            <span className="text-xs text-slate-400">
-              {tr("echeance", { date: formatDate(a.dueDate, loc) })}
-            </span>
-            {/* Depuis quand elle attend — le temps de réponse en cours. Rien
-                pour une vidéo envoyée avant la mesure (heure inconnue). Au-delà
-                d'un jour, en ambre : la créatrice attend. */}
-            {a.inReviewSince !== null && (
-              <span
-                data-testid={`waiting-since-${a._id}`}
-                className={cn(
-                  "text-xs",
-                  now - a.inReviewSince > 86_400_000 ? "font-medium text-amber-700" : "text-slate-500",
-                )}
-              >
-                {tr("envoyeeIlYa", { duree: duree(Math.max(0, now - a.inReviewSince)) })}
-              </span>
-            )}
-          </div>
-        </div>
-
+      <div className="jv-validation-side">
         {/* Conteneur scopé à l'assignment (testid par id) : plusieurs cartes
             cohabitent dans la file, les assertions e2e doivent viser LA bonne. */}
-        <div data-testid={`submission-media-${a._id}`}>
-          {a.streamUid &&
-          (a.streamStatus === "ready" || a.streamStatus === "processing") ? (
+        <div
+          data-testid={`submission-media-${a._id}`}
+          className={cn("jv-validation-player", !lecteurStream && !lecteurFichier && "off")}
+        >
+          {lecteurStream ? (
             // Cloudflare Stream a transcodé (ou transcode) la vidéo → player
             // lisible inline, HEVC inclus, sans téléchargement. Le bouton
             // télécharger (#56) reste affiché en complément ci-dessous.
-            <StreamPlayer uid={a.streamUid} status={a.streamStatus} />
-          ) : a.videoUrl && a.videoStorageId ? (
+            <StreamPlayer uid={a.streamUid!} status={a.streamStatus as "ready" | "processing"} />
+          ) : lecteurFichier ? (
             // Fallback : pas de Stream (env absent, copie/transcoding en erreur,
             // ou ancienne vidéo non migrée) → <video> Convex + message HEVC + DL.
             <VideoExample
               example={{
                 kind: "file",
-                storageId: a.videoStorageId,
+                storageId: a.videoStorageId!,
                 title: "",
                 mimeType: a.videoMimeType,
                 url: a.videoUrl,
@@ -563,128 +518,151 @@ function VideoReviewCard({
               onUnreadable={() => setUnreadable(true)}
             />
           ) : (
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-400">
-              {tr("videoIndisponible")}
-            </div>
+            tr("videoIndisponible")
+          )}
+        </div>
+        {a.videoUrl && (
+          <a
+            href={a.videoUrl}
+            download={downloadName}
+            onClick={onDownload}
+            data-testid={`download-${a._id}`}
+            aria-disabled={downloading}
+            className={cn("sp", unreadable && "go")}
+          >
+            {downloading ? (
+              <Loader2Icon className="animate-spin" aria-hidden />
+            ) : (
+              <DownloadIcon aria-hidden />
+            )}
+            {tr("telechargerLaVideo")}
+          </a>
+        )}
+      </div>
+
+      <div className="jv-validation-body">
+        <div className="jv-validation-head">
+          <InitialAvatar name={a.creatorName} />
+          <div className="txm">
+            <span className="n">{a.creatorName}</span>
+            {a.extraHook === null && <span className="s">{a.label}</span>}
+          </div>
+        </div>
+
+        <div className="jv-validation-tags">
+          <PublicationSlotBadge
+            postDate={a.postDate}
+            postWindow={a.postWindow}
+            now={now}
+          />
+          {/* VIDÉO EN PLUS — postée à l'initiative du créateur, sans script :
+              rien à comparer, on la juge sur elle-même. */}
+          {a.extraHook !== null && (
+            <span className="tg v" data-testid="validation-extra-badge">
+              {tr("videoEnPlus")}
+            </span>
+          )}
+          {a.origin === "script" && <span className="tg v">{tr("script")}</span>}
+          {/* DÉFI — ce qu'on valide ici compte dans un classement en cours.
+              Sans ce badge, la vidéo arriverait sous le nom de la campagne dont
+              son script est tiré, indistinguable d'une vidéo ordinaire :
+              refuser sans le savoir coûte une place à quelqu'un. */}
+          {a.challengeName !== null && (
+            <span className="tg a" data-testid="validation-challenge-badge">
+              {tr("defi", { challengeName: a.challengeName })}
+            </span>
           )}
         </div>
 
-        {a.videoUrl && (
-          <div className="space-y-2">
-            {unreadable && (
-              <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
-                <FilmIcon className="mt-0.5 size-4 shrink-0 text-amber-500" />
-                <span>
-                  {tr("laVideoNeSAffiche")}
-                </span>
-              </div>
-            )}
-            <a
-              href={a.videoUrl}
-              download={downloadName}
-              onClick={onDownload}
-              data-testid={`download-${a._id}`}
-              aria-disabled={downloading}
-              className={cn(
-                buttonVariants({
-                  variant: unreadable ? "default" : "outline",
-                }),
-                "w-full",
-              )}
+        <div className="jv-validation-meta">
+          {/* L'échéance de PRODUCTION reste lisible, mais en second : elle est
+              partagée par tout un lot et ne départage rien. */}
+          <span>
+            <CalendarIcon aria-hidden />
+            {tr("echeance", { date: formatDate(a.dueDate, loc) })}
+          </span>
+          {/* Depuis quand elle attend — le temps de réponse en cours. Rien pour
+              une vidéo envoyée avant la mesure (heure inconnue). Au-delà d'un
+              jour, en ambre : le créateur attend. */}
+          {attente !== null && (
+            <span
+              data-testid={`waiting-since-${a._id}`}
+              className={cn(attente > JOUR_MS && "w")}
             >
-              {downloading ? (
-                <Loader2Icon className="mr-2 size-4 animate-spin" />
-              ) : (
-                <DownloadIcon className="mr-2 size-4" />
-              )}
-              {tr("telechargerLaVideo")}
-            </a>
-          </div>
+              <ClockIcon aria-hidden />
+              {tr("envoyeeIlYa", { duree: duree(Math.max(0, attente)) })}
+            </span>
+          )}
+        </div>
+
+        {unreadable && (
+          <p className="jv-validation-warn">
+            <FilmIcon aria-hidden />
+            {tr("laVideoNeSAffiche")}
+          </p>
         )}
 
         {a.extraHook !== null && (
-          <p
-            className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
-            data-testid={`extra-hook-${a._id}`}
-          >
+          <p className="jv-validation-text" data-testid={`extra-hook-${a._id}`}>
             {tr("pasDeScriptHook", { hook: a.extraHook })}
           </p>
         )}
+
         {hasScript && (
-          <div className="overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+          <div className="jv-validation-script">
             <button
               type="button"
               onClick={() => setScriptOpen((o) => !o)}
               aria-expanded={scriptOpen}
               data-testid={`script-toggle-${a._id}`}
-              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
             >
-              <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
-                <FileTextIcon className="size-4 shrink-0 text-slate-400" />
-                <span className="shrink-0">{tr("scriptASuivre")}</span>
-                {a.hookLibre && (
-                  <Badge
-                    variant="outline"
-                    className="shrink-0 border-sky-200 bg-sky-50 text-[10px] font-normal text-sky-700"
-                    data-testid={`hook-libre-${a._id}`}
-                  >
-                    {tr("hookLibre")}
-                  </Badge>
-                )}
-                {a.comboSummary && (
-                  <span className="truncate text-xs font-normal text-slate-400">
-                    · {a.comboSummary}
-                  </span>
-                )}
-              </span>
-              <ChevronDownIcon
-                className={cn(
-                  "size-4 shrink-0 text-slate-400 transition-transform",
-                  scriptOpen && "rotate-180",
-                )}
-              />
+              <FileTextIcon aria-hidden />
+              <span className="shrink-0">{tr("scriptASuivre")}</span>
+              {a.hookLibre && (
+                <span className="tg v shrink-0" data-testid={`hook-libre-${a._id}`}>
+                  {tr("hookLibre")}
+                </span>
+              )}
+              {a.comboSummary && <span className="sum">· {a.comboSummary}</span>}
+              <ChevronDownIcon className="chev" aria-hidden />
             </button>
             {scriptOpen && (
-              <div
-                className="border-t border-slate-200 px-3 py-2.5"
-                data-testid={`script-content-${a._id}`}
-              >
+              <div data-testid={`script-content-${a._id}`}>
                 {/* HOOK LIBRE — l'accroche du texte figé n'est qu'un exemple :
                     la vidéo dit la même idée avec d'autres mots, et c'est conforme. */}
-                {a.hookLibre && (
-                  <p className="mb-2 text-xs text-sky-800">{tr("hookLibreAValider")}</p>
-                )}
+                {a.hookLibre && <p className="libre">{tr("hookLibreAValider")}</p>}
                 <SimpleMarkdown content={scriptText} />
               </div>
             )}
           </div>
         )}
 
-        <div className="flex gap-2 pt-1">
-          <Button
+        <div className="jv-validation-act">
+          <button
+            type="button"
+            className="wp pp"
             onClick={onApprove}
             disabled={busy}
-            className="flex-1"
             data-testid={`approve-${a._id}`}
           >
             {busy ? (
-              <Loader2Icon className="mr-2 size-4 animate-spin" />
+              <Loader2Icon className="i s animate-spin" aria-hidden />
             ) : (
-              <CheckIcon className="mr-2 size-4" />
+              <CheckIcon className="i s" aria-hidden />
             )}
             {tr("validerLaVideo")}
-          </Button>
-          <Button
-            variant="outline"
+          </button>
+          <button
+            type="button"
+            className="ol"
             onClick={() => setRejectOpen(true)}
             disabled={busy}
-            className="flex-1"
           >
-            <XIcon className="mr-2 size-4" />
+            <XIcon aria-hidden />
             {tr("refuser")}
-          </Button>
+          </button>
         </div>
-      </CardContent>
+      </div>
 
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent>
@@ -719,22 +697,22 @@ function VideoReviewCard({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </article>
   );
 }
 
 /**
- * Une publication récente. `mobile` : la même information en CARTE (liste
- * `<ul>`), sous 768 px — quatre colonnes n'y tiennent pas.
+ * Une publication récente. `mobile` : la même information en rangée de liste
+ * (`<li>`), sous 768 px — quatre colonnes n'y tiennent pas.
  */
 function PublishedTableRow({ p, mobile = false }: { p: PublishedRow; mobile?: boolean }) {
   const loc = useIntlLocale();
   const date = p.publishedAt ? formatDate(p.publishedAt, loc) : "—";
   const liens =
     p.targets.length === 0 ? (
-      "—"
+      <span className="m3">—</span>
     ) : (
-      <div className="flex flex-col gap-1">
+      <div className="jv-validation-posts">
         {p.targets.map((t) =>
           t.publishedUrl ? (
             <a
@@ -742,18 +720,13 @@ function PublishedTableRow({ p, mobile = false }: { p: PublishedRow; mobile?: bo
               href={t.publishedUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 text-sm text-primary hover:underline"
             >
               {t.platform}
-              {t.accountHandle ? (
-                <span className="min-w-0 font-mono text-xs break-all text-slate-400">
-                  {t.accountHandle}
-                </span>
-              ) : null}
-              <ExternalLinkIcon className="size-3.5" />
+              {t.accountHandle ? <em>{t.accountHandle}</em> : null}
+              <ArrowUpRightIcon aria-hidden />
             </a>
           ) : (
-            <span key={t.platform} className="text-xs text-slate-400">
+            <span key={t.platform} className="off">
               {t.platform} —
             </span>
           ),
@@ -762,25 +735,31 @@ function PublishedTableRow({ p, mobile = false }: { p: PublishedRow; mobile?: bo
     );
   if (mobile) {
     return (
-      <li className="space-y-1.5 px-4 py-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 font-medium text-slate-900">{p.creatorName}</span>
-          <span className="shrink-0 text-xs text-slate-500">{date}</span>
+      <li>
+        <div className="l1">
+          <span className="who">
+            <InitialAvatar name={p.creatorName} />
+            <span>{p.creatorName}</span>
+          </span>
+          <span className="dat">{date}</span>
         </div>
-        <p className="text-sm text-slate-700">{p.label}</p>
+        <p className="jv-validation-small">{p.label}</p>
         {liens}
       </li>
     );
   }
   return (
-    <TableRow>
-      <TableCell className="font-medium text-slate-900">
-        {p.creatorName}
-      </TableCell>
-      <TableCell className="text-slate-700">{p.label}</TableCell>
-      <TableCell className="text-slate-500">{date}</TableCell>
-      <TableCell>{liens}</TableCell>
-    </TableRow>
+    <tr>
+      <th>
+        <span className="who">
+          <InitialAvatar name={p.creatorName} />
+          {p.creatorName}
+        </span>
+      </th>
+      <td className="m2">{p.label}</td>
+      <td className="m2">{date}</td>
+      <td>{liens}</td>
+    </tr>
   );
 }
 
@@ -790,7 +769,7 @@ function BonusRow({
   mobile = false,
 }: {
   r: BonusRowData;
-  /** Rendu en CARTE (`<li>`) sous 768 px, au lieu d'une ligne de tableau. */
+  /** Rendu en rangée de liste (`<li>`) sous 768 px, au lieu d'une ligne de tableau. */
   mobile?: boolean;
   /** Devise de la PAIE créatrices (dollars), threadée depuis ValidationPage. */
   currency?: string | null;
@@ -827,9 +806,9 @@ function BonusRow({
   }
 
   const bouton = (
-    <Button
-      size="sm"
-      variant="outline"
+    <button
+      type="button"
+      className="sp"
       onClick={openDialog}
       disabled={!r.hasSnapshot}
       title={
@@ -838,9 +817,9 @@ function BonusRow({
           : tr("aucunSnapshotDeVuesPour")
       }
     >
-      <TrendingUpIcon className="mr-2 size-4" />
+      <TrendingUpIcon aria-hidden />
       {r.existingBonus !== null ? tr("recalculer") : tr("calculerLeBonus")}
-    </Button>
+    </button>
   );
   const dialogue = (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -877,30 +856,28 @@ function BonusRow({
       </DialogContent>
     </Dialog>
   );
-  const vues = (
-    <>
-      {r.latestViews !== null ? (
-        formatNumber(r.latestViews, loc)
-      ) : (
-        <span className="text-xs text-slate-400">{tr("aucunSnapshot")}</span>
-      )}
-    </>
-  );
+  const vues =
+    r.latestViews !== null ? (
+      formatNumber(r.latestViews, loc)
+    ) : (
+      <span className="text-[13px] text-[var(--jv-tx3)]">{tr("aucunSnapshot")}</span>
+    );
   const bonus = r.existingBonus !== null ? formatMoney(r.existingBonus, currency, loc) : "—";
 
   if (mobile) {
     return (
-      <li className="space-y-2 px-4 py-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 font-medium text-slate-900">{r.creatorName}</span>
-          <span className="shrink-0 text-xs text-slate-500">
-            {tr("post", { postCount: r.postCount })}
+      <li>
+        <div className="l1">
+          <span className="who">
+            <InitialAvatar name={r.creatorName} />
+            <span>{r.creatorName}</span>
           </span>
+          <span className="dat">{tr("post", { postCount: r.postCount })}</span>
         </div>
-        <p className="text-sm text-slate-700">{r.formatName}</p>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm tabular-nums text-slate-700">
-            {vues} · <span className="font-medium">{bonus}</span>
+        <p className="jv-validation-small">{r.formatName}</p>
+        <div className="l1">
+          <span className="jv-validation-small">
+            {vues} · <b className="font-semibold text-[var(--jv-tx)]">{bonus}</b>
           </span>
           {bouton}
         </div>
@@ -910,20 +887,21 @@ function BonusRow({
   }
 
   return (
-    <TableRow>
-      <TableCell className="font-medium text-slate-900">
-        {r.creatorName}
-      </TableCell>
-      <TableCell className="text-slate-700">{r.formatName}</TableCell>
-      <TableCell className="text-sm text-slate-500">
-        {tr("post", { postCount: r.postCount })}
-      </TableCell>
-      <TableCell className="text-right tabular-nums">{vues}</TableCell>
-      <TableCell className="text-right tabular-nums text-slate-700">{bonus}</TableCell>
-      <TableCell className="text-right">
+    <tr>
+      <th>
+        <span className="who">
+          <InitialAvatar name={r.creatorName} />
+          {r.creatorName}
+        </span>
+      </th>
+      <td className="m2">{r.formatName}</td>
+      <td className="m2">{tr("post", { postCount: r.postCount })}</td>
+      <td className="nu">{vues}</td>
+      <td className="nu b">{bonus}</td>
+      <td className="nu">
         {bouton}
         {dialogue}
-      </TableCell>
-    </TableRow>
+      </td>
+    </tr>
   );
 }

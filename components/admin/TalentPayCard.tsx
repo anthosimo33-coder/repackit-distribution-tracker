@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckIcon, Loader2Icon } from "lucide-react";
+import { CheckIcon, Loader2Icon, UsersIcon } from "lucide-react";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { useProject } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format-rate";
 import { formatDateFr } from "@/convex/dateFr";
@@ -33,28 +31,29 @@ export function TalentPayCard() {
   const recaps = useProjectQuery(api.talentPay.listTalentPay, {});
   const currency = useProject().project.payCurrency;
 
-  if (recaps === undefined) return <Skeleton className="h-40 w-full" />;
+  if (recaps === undefined) return <Skeleton className="h-40 w-full rounded-[28px]" />;
   // Aucun talent activé : pas de carte vide. Manon (onboarding) n'apparaît pas
   // tant qu'elle n'est pas activée — une ligne à 0 € se lirait « forfait nul ».
   if (recaps.length === 0) return null;
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4">
-        <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Forfaits des talents
-          </h2>
-          <p className="text-xs text-slate-500">
-            Forfait mensuel — mois d&apos;entrée et de sortie payés en entier.
-            Aucun prorata.
-          </p>
-        </div>
+    <article className="card">
+      <div className="ch">
+        <span className="cti">
+          <UsersIcon className="i l" aria-hidden />
+          Forfaits des talents
+        </span>
+        <span className="mut">
+          Forfait mensuel — mois d&apos;entrée et de sortie payés en entier.
+          Aucun prorata.
+        </span>
+      </div>
+      <div className="flex flex-col gap-3">
         {recaps.map((r) => (
           <TalentRecap key={r.creatorId} recap={r} currency={r.currency ?? currency} />
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }
 
@@ -94,91 +93,74 @@ function TalentRecap({
   const dus = recap.months.filter((m) => m.status === "due");
 
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-sm font-medium text-slate-900">
-          {recap.creatorName}
+    <div className="jv-argent-talent">
+      <div className="tx">
+        <CreatorAvatar name={recap.creatorName} avatarUrl={null} jv />
+        <span className="txm">
+          <span className="n">{recap.creatorName}</span>
+          {/* LE RÉCAP EN TOUTES LETTRES — nombre de mois, montant, jours couverts,
+              et les deux dates. C'est ce qui doit se lire avant le virement. */}
+          <span className="s jv-argent-wrap" data-testid="talent-recap">
+            <span>
+              <strong className="tabular-nums">{dus.length} mois de forfait dus</strong>
+              {dus.length > 0 && (
+                <>
+                  {" — "}
+                  <strong className="tabular-nums">{formatMoney(recap.totalDue, currency)}</strong>
+                  {recap.daysCovered !== null && <> pour {recap.daysCovered} jours couverts</>}
+                </>
+              )}
+              {recap.startAt !== null && <> — activée le {formatDateFr(recap.startAt)}</>}
+              {recap.endAt !== null && <>, arrêtée le {formatDateFr(recap.endAt)}</>}
+            </span>
+          </span>
         </span>
-        {recap.endAt !== null && (
-          <Badge
-            variant="outline"
-            className="border-slate-200 bg-slate-50 text-slate-500"
-          >
-            arrêtée
-          </Badge>
-        )}
+        {recap.endAt !== null && <span className="tg jv-argent-k0">arrêtée</span>}
       </div>
 
-      {/* LE RÉCAP EN TOUTES LETTRES — nombre de mois, montant, jours couverts,
-          et les deux dates. C'est ce qui doit se lire avant le virement. */}
-      <p className="text-xs text-slate-600" data-testid="talent-recap">
-        <strong className="tabular-nums">
-          {dus.length} mois de forfait dus
-        </strong>
-        {dus.length > 0 && (
-          <>
-            {" — "}
-            <strong className="tabular-nums">
-              {formatMoney(recap.totalDue, currency)}
-            </strong>
-            {recap.daysCovered !== null && (
-              <> pour {recap.daysCovered} jours couverts</>
-            )}
-          </>
-        )}
-        {recap.startAt !== null && (
-          <> — activée le {formatDateFr(recap.startAt)}</>
-        )}
-        {recap.endAt !== null && <>, arrêtée le {formatDateFr(recap.endAt)}</>}
-      </p>
-
-      <ul className="space-y-1">
-        {recap.months.map((m) => (
-          <li
-            key={m.period}
-            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-1 text-xs"
-          >
-            <span className="min-w-0 text-slate-600">
-              {m.label}
-              {m.current && (
-                <span className="ml-2 whitespace-nowrap text-slate-400">en cours</span>
-              )}
-              {/* Le compte de rushes est AFFICHÉ, jamais calculé dans le
-                  montant : un mois à 0 rush est dû, et c'est précisément le cas
-                  où l'admin doit le voir avant de cliquer. */}
-              <span className="ml-2 whitespace-nowrap text-slate-400">
-                {m.rushCount} rush{m.rushCount > 1 ? "es" : ""}
-              </span>
-            </span>
-            <span className="ml-auto flex shrink-0 items-center gap-2">
-              <span className="tabular-nums text-slate-900">
-                {formatMoney(m.amount, currency)}
-              </span>
-              {m.status === "paid" ? (
-                <Badge
-                  variant="outline"
-                  className="border-emerald-200 bg-emerald-50 text-emerald-700"
-                >
-                  <CheckIcon className="mr-1 size-3" />
-                  payé
-                </Badge>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy !== null}
-                  onClick={() => onPay(m.period)}
-                >
-                  {busy === m.period && (
-                    <Loader2Icon className="mr-1 size-3 animate-spin" />
+      <div className="tw">
+        <table className="tb">
+          <tbody>
+            {recap.months.map((m) => (
+              <tr key={m.period}>
+                <td>
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    {m.label}
+                    {m.current && <span className="tg v">en cours</span>}
+                  </span>
+                </td>
+                {/* Le compte de rushes est AFFICHÉ, jamais calculé dans le
+                    montant : un mois à 0 rush est dû, et c'est précisément le cas
+                    où l'admin doit le voir avant de cliquer. */}
+                <td className="mut">
+                  {m.rushCount} rush{m.rushCount > 1 ? "es" : ""}
+                </td>
+                <td className="nu tabular-nums">
+                  <b>{formatMoney(m.amount, currency)}</b>
+                </td>
+                <td className="nu">
+                  {m.status === "paid" ? (
+                    <span className="st ok">
+                      <CheckIcon className="i" aria-hidden />
+                      payé
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="sp jv-argent-sp"
+                      disabled={busy !== null}
+                      onClick={() => onPay(m.period)}
+                    >
+                      {busy === m.period && <Loader2Icon className="size-3.5 animate-spin" />}
+                      Marquer payé
+                    </button>
                   )}
-                  Marquer payé
-                </Button>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

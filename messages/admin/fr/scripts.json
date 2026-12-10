@@ -100,7 +100,11 @@
     "videosExemplesRattrapage": "Joindre aussi {count, plural, one {à la vidéo déjà assignée} other {aux # vidéos déjà assignées}}",
     "videosExemplesRattrapageExplication": "Vidéos de cette campagne déjà assignées, pas encore publiées, à qui il manque au moins une de ces vidéos exemples. Seules les manquantes sont ajoutées ; le script, la date et la paie restent identiques.",
     "videosExemplesRattrapageFait": "{count, plural, =0 {Aucune vidéo mise à jour} one {# vidéo mise à jour} other {# vidéos mises à jour}}",
-    "videosExemplesRattrapagePlein": "{count, plural, one {# vidéo laissée telle quelle : elle dépasserait} other {# vidéos laissées telles quelles : elles dépasseraient}} le plafond de vidéos modèles."
+    "videosExemplesRattrapagePlein": "{count, plural, one {# vidéo laissée telle quelle : elle dépasserait} other {# vidéos laissées telles quelles : elles dépasseraient}} le plafond de vidéos modèles.",
+    "combinaisons": "Combinaisons",
+    "reglagesCampagne": "Réglages de la campagne",
+    "notifAllumee": "Allumée",
+    "notifEteinte": "Éteinte"
   },
   "BrickRow": {
     "consigne": "💡 consigne",
@@ -205,7 +209,10 @@
     "campagne": "Campagne",
     "statut": "Statut",
     "active": "Active",
-    "archivee": "Archivée"
+    "archivee": "Archivée",
+    "sectionActives": "Actives",
+    "sectionArchivees": "Archivées",
+    "actionsCampagne": "Actions de la campagne"
   },
   "CampaignActions": {
     "modifier": "Modifier",
@@ -491,7 +498,12 @@
     "sansCampagne": "Sans campagne",
     "vues": "{n} vues",
     "ouvrir": "Ouvrir le post",
-    "autres": "Et {n} autres, moins vus."
+    "autres": "Et {n} autres, moins vus.",
+    "colCompte": "Compte",
+    "colPlateforme": "Plateforme",
+    "colCampagne": "Campagne",
+    "colDate": "Publié le",
+    "colVues": "Vues"
   },
   "PlaybookJournal": {
     "titre": "Journal",

@@ -2,15 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { VerdictBadge, PlatformBadge } from "@/components/VerdictBadge";
 import {
   getTopHooks,
@@ -55,12 +46,11 @@ export function TopHooksTable({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Top hooks performers</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
+    <section className="card">
+      <div className="ch">
+        <h3 className="cti">Top hooks performers</h3>
+      </div>
+      <div className="tw">
           {mediaType === "carousel" ? (
             <CarouselTable
               rows={getTopHooks(published, n)}
@@ -78,9 +68,8 @@ export function TopHooksTable({
               onRowClick={go}
             />
           )}
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -95,53 +84,53 @@ function CarouselTable({
   onRowClick: (carouselId: string) => void;
 }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-12">#</TableHead>
-          <TableHead>Hook</TableHead>
-          <TableHead className="hidden sm:table-cell font-mono">Carousel</TableHead>
-          <TableHead className="hidden sm:table-cell">Plateforme</TableHead>
-          <TableHead className="text-right">Vues</TableHead>
-          <TableHead className="text-right">Save rate</TableHead>
-          <TableHead className="hidden sm:table-cell">Verdict</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+    <table className="tb">
+      <thead>
+        <tr>
+          <th scope="col" className="w-12">#</th>
+          <th scope="col">Hook</th>
+          <th scope="col" className="hidden sm:table-cell">Carousel</th>
+          <th scope="col" className="hidden sm:table-cell">Plateforme</th>
+          <th scope="col" className="nu">Vues</th>
+          <th scope="col" className="nu">Save rate</th>
+          <th scope="col" className="hidden sm:table-cell">Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
         {rows.map((h, i) => (
-          <TableRow
+          <tr
             key={`${h.carouselId}-${h.plateforme}`}
-            className="cursor-pointer hover:bg-slate-50"
+            className="jv-analytics-click"
             onClick={() => onRowClick(h.carouselId)}
           >
-            <TableCell className="font-mono text-xs text-slate-500">
+            <td className="dim2 font-mono text-[13px]">
               #{i + 1}
-            </TableCell>
-            <TableCell
-              className="max-w-[9rem] truncate text-sm sm:max-w-[280px]"
+            </td>
+            <td
+              className="max-w-[9rem] truncate sm:max-w-[280px]"
               title={h.hookText}
             >
               {h.hookText.length > 60
                 ? h.hookText.slice(0, 60) + "…"
                 : h.hookText}
-            </TableCell>
-            <TableCell className="hidden sm:table-cell font-mono text-xs">{h.carouselId}</TableCell>
-            <TableCell className="hidden sm:table-cell">
+            </td>
+            <td className="hidden font-mono text-[13px] text-[var(--jv-tx2)] sm:table-cell">{h.carouselId}</td>
+            <td className="hidden sm:table-cell">
               <PlatformBadge plateforme={h.plateforme} />
-            </TableCell>
-            <TableCell className="text-right tabular-nums text-xs">
+            </td>
+            <td className="nu">
               {formatNumber(h.vues)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums text-sm font-medium">
+            </td>
+            <td className="nu font-semibold">
               {formatPercent(h.saveRate)}
-            </TableCell>
-            <TableCell className="hidden sm:table-cell">
+            </td>
+            <td className="hidden sm:table-cell">
               <VerdictBadge verdict={h.verdict} />
-            </TableCell>
-          </TableRow>
+            </td>
+          </tr>
         ))}
-      </TableBody>
-    </Table>
+      </tbody>
+    </table>
   );
 }
 
@@ -153,53 +142,53 @@ function ShortTable({
   onRowClick: (carouselId: string) => void;
 }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-12">#</TableHead>
-          <TableHead>Hook</TableHead>
-          <TableHead className="hidden sm:table-cell font-mono">Carousel</TableHead>
-          <TableHead className="hidden sm:table-cell">Plateforme</TableHead>
-          <TableHead className="text-right">Vues</TableHead>
-          <TableHead className="hidden sm:table-cell text-right">Likes</TableHead>
-          <TableHead className="text-right">Subs gagnés</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+    <table className="tb">
+      <thead>
+        <tr>
+          <th scope="col" className="w-12">#</th>
+          <th scope="col">Hook</th>
+          <th scope="col" className="hidden sm:table-cell">Carousel</th>
+          <th scope="col" className="hidden sm:table-cell">Plateforme</th>
+          <th scope="col" className="nu">Vues</th>
+          <th scope="col" className="hidden sm:table-cell nu">Likes</th>
+          <th scope="col" className="nu">Subs gagnés</th>
+        </tr>
+      </thead>
+      <tbody>
         {rows.map((h, i) => (
-          <TableRow
+          <tr
             key={`${h.carouselId}-${h.plateforme}`}
-            className="cursor-pointer hover:bg-slate-50"
+            className="jv-analytics-click"
             onClick={() => onRowClick(h.carouselId)}
           >
-            <TableCell className="font-mono text-xs text-slate-500">
+            <td className="dim2 font-mono text-[13px]">
               #{i + 1}
-            </TableCell>
-            <TableCell
-              className="max-w-[9rem] truncate text-sm sm:max-w-[280px]"
+            </td>
+            <td
+              className="max-w-[9rem] truncate sm:max-w-[280px]"
               title={h.hookText}
             >
               {h.hookText.length > 60
                 ? h.hookText.slice(0, 60) + "…"
                 : h.hookText}
-            </TableCell>
-            <TableCell className="hidden sm:table-cell font-mono text-xs">{h.carouselId}</TableCell>
-            <TableCell className="hidden sm:table-cell">
+            </td>
+            <td className="hidden font-mono text-[13px] text-[var(--jv-tx2)] sm:table-cell">{h.carouselId}</td>
+            <td className="hidden sm:table-cell">
               <PlatformBadge plateforme={h.plateforme} />
-            </TableCell>
-            <TableCell className="text-right tabular-nums text-xs">
+            </td>
+            <td className="nu">
               {formatNumber(h.vues)}
-            </TableCell>
-            <TableCell className="hidden sm:table-cell text-right tabular-nums text-xs">
+            </td>
+            <td className="nu hidden sm:table-cell">
               {formatNumber(h.likes)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums text-sm font-medium">
+            </td>
+            <td className="nu font-semibold">
               {formatNumber(h.subsGained)}
-            </TableCell>
-          </TableRow>
+            </td>
+          </tr>
         ))}
-      </TableBody>
-    </Table>
+      </tbody>
+    </table>
   );
 }
 
@@ -221,61 +210,61 @@ function ScreenRecorderTable({
   }
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-12">#</TableHead>
-          <TableHead>Hook</TableHead>
-          <TableHead className="hidden sm:table-cell">Titre</TableHead>
-          <TableHead className="hidden sm:table-cell">Plateforme</TableHead>
-          <TableHead className="text-right">Vues</TableHead>
-          <TableHead className="hidden sm:table-cell text-right">Likes</TableHead>
-          <TableHead className="text-right">Subs gagnés</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+    <table className="tb">
+      <thead>
+        <tr>
+          <th scope="col" className="w-12">#</th>
+          <th scope="col">Hook</th>
+          <th scope="col" className="hidden sm:table-cell">Titre</th>
+          <th scope="col" className="hidden sm:table-cell">Plateforme</th>
+          <th scope="col" className="nu">Vues</th>
+          <th scope="col" className="hidden sm:table-cell nu">Likes</th>
+          <th scope="col" className="nu">Subs gagnés</th>
+        </tr>
+      </thead>
+      <tbody>
         {rows.map((h, i) => {
           const titre =
             titreByKey.get(`${h.carouselId}-${h.plateforme}`) ?? "—";
           return (
-            <TableRow
+            <tr
               key={`${h.carouselId}-${h.plateforme}`}
-              className="cursor-pointer hover:bg-slate-50"
+              className="jv-analytics-click"
               onClick={() => onRowClick(h.carouselId)}
             >
-              <TableCell className="font-mono text-xs text-slate-500">
+              <td className="dim2 font-mono text-[13px]">
                 #{i + 1}
-              </TableCell>
-              <TableCell
-                className="max-w-[9rem] truncate text-sm sm:max-w-[260px]"
+              </td>
+              <td
+                className="max-w-[9rem] truncate sm:max-w-[260px]"
                 title={h.hookText}
               >
                 {h.hookText.length > 60
                   ? h.hookText.slice(0, 60) + "…"
                   : h.hookText}
-              </TableCell>
-              <TableCell
-                className="hidden sm:table-cell max-w-[200px] truncate text-sm font-medium"
+              </td>
+              <td
+                className="hidden max-w-[200px] truncate font-medium sm:table-cell"
                 title={titre}
               >
                 {titre}
-              </TableCell>
-              <TableCell className="hidden sm:table-cell">
+              </td>
+              <td className="hidden sm:table-cell">
                 <PlatformBadge plateforme={h.plateforme} />
-              </TableCell>
-              <TableCell className="text-right tabular-nums text-xs">
+              </td>
+              <td className="nu">
                 {formatNumber(h.vues)}
-              </TableCell>
-              <TableCell className="hidden sm:table-cell text-right tabular-nums text-xs">
+              </td>
+              <td className="nu hidden sm:table-cell">
                 {formatNumber(h.likes)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums text-sm font-medium">
+              </td>
+              <td className="nu font-semibold">
                 {formatNumber(h.subsGained)}
-              </TableCell>
-            </TableRow>
+              </td>
+            </tr>
           );
         })}
-      </TableBody>
-    </Table>
+      </tbody>
+    </table>
   );
 }

@@ -1,0 +1,343 @@
+/* Refonte admin — styles propres au groupe « missions » (classes préfixées `jv-missions-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans : barre de filtres collante,
+   tableau des missions, calendrier de publication, fiche de détail, pilote.
+   Mesures dérivées de la maquette (pilules 40/44 px, sous-blocs 18-20 px,
+   capitales 12 px / .07em), couleurs par jetons `--jv-*` uniquement. */
+@layer components {
+  /* ── Barre d'outils COLLANTE (Assignments) ── */
+  .jv-missions-bar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:0 -12px;padding:10px 12px 12px;background:color-mix(in oklab,var(--jv-bg) 84%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  @media (min-width:640px){.jv-missions-bar{margin:0 -16px;padding:10px 16px 12px}}
+  .jv-missions-bar>.end{margin-left:auto}
+
+  /* Recherche de la page : la pilule `.srch` de la maquette, en vrai champ. */
+  .jv-missions-q{position:relative;display:flex;align-items:center;gap:10px;height:44px;width:280px;max-width:100%;padding:0 6px 0 15px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3);cursor:text}
+  .jv-missions-q:focus-within{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv-missions-q>svg{width:16px;height:16px;flex:none}
+  .jv-missions-q input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;color:var(--jv-tx)}
+  .jv-missions-q input::placeholder{color:var(--jv-tx3)}
+  .jv-missions-q input::-webkit-search-cancel-button{display:none;-webkit-appearance:none;appearance:none}
+  .jv-missions-q .x{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--jv-tx3)}
+  .jv-missions-q .x:hover{background:var(--jv-row-hov);color:var(--jv-tx)}
+  .jv-missions-q .x svg{width:15px;height:15px}
+
+  /* Libellé de champ : capitales grises des en-têtes de tableau. */
+  .jv-missions-fx{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .jv-missions-fx>label,.jv-missions-fx>.l{padding-left:4px;font-size:12px;font-weight:500;line-height:1.2;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3);white-space:nowrap}
+  .jv-missions-fx .hint{font-size:12.5px;color:var(--jv-tx3)}
+
+  /* Interrupteur « en retard seulement » : une pilule qui se remplit d'encre. */
+  .jv-missions-tog{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 16px 0 11px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:14.5px;font-weight:500;color:var(--jv-tx2);white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s}
+  .jv-missions-tog:hover{color:var(--jv-tx)}
+  .jv-missions-tog .bx{width:18px;height:18px;flex:none;border-radius:6px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--jv-ol-bd)}
+  .jv-missions-tog .bx svg{width:12px;height:12px;stroke-width:3;opacity:0}
+  .jv-missions-tog.on{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+  .jv-missions-tog.on .bx{background:var(--jv-sel-tx);color:var(--jv-sel-bg);box-shadow:none}
+  .jv-missions-tog.on .bx svg{opacity:1}
+
+  /* Pilule teintée violette (filtres actifs, réinitialiser). */
+  .jv-missions-vp{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 13px;border-radius:999px;background:var(--jv-v-bg);color:var(--jv-v-tx);font-size:14.5px;font-weight:600;white-space:nowrap}
+  .jv-missions-vp:hover{filter:brightness(1.06)}
+  .jv-missions-vp svg{width:15px;height:15px}
+  .jv-missions-vp .n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font-size:12px;background:var(--jv-v-tx);color:var(--jv-card-solid)}
+
+  /* Bascule Liste / Calendrier : `.seg` de la maquette, en radios. */
+  .jv .jv-missions-seg button{display:inline-flex;align-items:center;gap:8px;transition:color .15s}
+  .jv .jv-missions-seg button:hover{color:var(--jv-tx)}
+  .jv .jv-missions-seg button svg{width:16px;height:16px}
+  .jv .jv-missions-seg button[aria-checked="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv .jv-missions-seg.sm button{height:32px;padding:0 15px}
+
+  /* ── Tableau des missions (`.tw > table.tb`) ── */
+  .jv .jv-missions-tb tbody td{vertical-align:middle;border-top:1px solid var(--jv-line)}
+  .jv .jv-missions-tb tbody tr:first-child td{border-top:0}
+  .jv .jv-missions-tb tbody tr.late{background:color-mix(in oklab,var(--jv-neg-bg) 45%,transparent)}
+  .jv .jv-missions-tb tbody tr.late:hover{background:color-mix(in oklab,var(--jv-neg-bg) 75%,transparent)}
+  .jv .jv-missions-tb tbody td{padding:12px 7px}
+  .jv .jv-missions-tb thead th{padding-left:7px;padding-right:7px}
+  .jv .jv-missions-tb tbody td:first-child,.jv .jv-missions-tb thead th:first-child{padding-left:10px}
+  .jv-missions-mi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:170px}
+  /* La colonne Mission prend la place qui reste et tronque ses lignes : le
+     tableau tient dans la carte sans défilement horizontal. */
+  .jv .jv-missions-tb td.mis{width:100%;max-width:0}
+  .jv-missions-mi>*{max-width:100%}
+  .jv-missions-mi .jv-missions-mi{min-width:0}
+  .jv-missions-mi .n{max-width:100%;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-mi .s{max-width:100%;font-size:13px;color:var(--jv-tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-mi .q{max-width:100%;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-mi .lr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .jv-missions-lk{display:inline-flex;align-items:center;gap:6px;height:26px;margin-left:-8px;padding:0 9px 0 8px;border-radius:999px;font-size:13px;font-weight:600;color:var(--jv-v-tx);white-space:nowrap}
+  .jv-missions-lk:hover{background:var(--jv-v-bg)}
+  .jv-missions-lk svg{width:14px;height:14px}
+  .jv-missions-lock{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--jv-tx3);white-space:nowrap}
+  .jv-missions-lock svg{width:12px;height:12px}
+  .jv .tg.jv-missions-tgn{color:var(--jv-tx2);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .tg.jv-missions-tgi{display:inline-flex;align-items:center;gap:5px;width:fit-content}
+  .jv .tg.jv-missions-tgi svg{width:12px;height:12px;stroke-width:2.4}
+
+  .jv-missions-acc{display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--jv-tx2)}
+  .jv-missions-acc>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .jv-missions-acc em{flex:none;font-style:normal;font-size:10.5px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv-missions-acc b{max-width:118px;font-weight:500;color:var(--jv-tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .jv-missions-due{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .jv-missions-due .dt{display:inline-flex;align-items:baseline;gap:6px}
+  .jv-missions-due .dt.rd{color:var(--jv-neg);font-weight:600}
+  .jv-missions-due em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--jv-neg)}
+  .jv-missions-nudge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px 0 9px;border-radius:999px;background:var(--jv-neg-bg);color:var(--jv-neg);font-size:12.5px;font-weight:600;white-space:nowrap}
+  .jv-missions-nudge:hover{filter:brightness(1.08)}
+  .jv-missions-nudge:disabled{opacity:.6;cursor:default}
+  .jv-missions-nudge svg{width:13px;height:13px}
+
+  /* Date de publication : une pilule grise qui s'ouvre au clic. */
+  .jv-missions-pd{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px 0 9px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:14px;font-weight:500;color:var(--jv-tx);white-space:nowrap;transition:box-shadow .15s}
+  .jv-missions-pd:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv-missions-pd svg{width:15px;height:15px;color:var(--jv-tx3)}
+  .jv-missions-pd.empty{color:var(--jv-tx3)}
+  .jv-missions-pd:disabled{opacity:.55;cursor:default}
+
+  .jv-missions-stc{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+  .jv-missions-stc .sub{font-size:12.5px;color:var(--jv-tx3)}
+  .jv .st.jv-missions-prog i{background:var(--jv-v-tx)}
+  .jv .st.jv-missions-off{color:var(--jv-tx3)}
+
+  /* Brief : quatre petites pilules, violettes quand la consigne est posée. */
+  .jv-missions-brief{display:flex;align-items:center;gap:0}
+  .jv-missions-bf{display:inline-flex;align-items:center;justify-content:center;gap:2px;height:30px;min-width:28px;padding:0 4px;border-radius:999px;font-size:13px;font-weight:600;color:var(--jv-tx3);transition:background-color .15s,color .15s}
+  .jv-missions-bf:hover{background:var(--jv-row-hov);color:var(--jv-tx)}
+  .jv-missions-bf.on{background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv-missions-bf svg{width:15px;height:15px}
+
+  /* Boutons ronds discrets des lignes (abandonner, rétablir, supprimer). */
+  .jv-missions-acts{display:flex;align-items:center;justify-content:flex-end;gap:0}
+  .jv .jv-missions-acts .ib.sm{margin-left:4px}
+  .jv-missions-gb{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--jv-tx3);transition:background-color .15s,color .15s}
+  .jv-missions-gb svg{width:16px;height:16px}
+  .jv-missions-gb:hover{background:var(--jv-row-hov);color:var(--jv-tx)}
+  .jv-missions-gb.del:hover{background:var(--jv-neg-bg);color:var(--jv-neg)}
+  .jv-missions-gb.warn:hover{background:var(--jv-warn-bg);color:var(--jv-warn)}
+  .jv-missions-gb:disabled{opacity:.35;cursor:default;background:none;color:var(--jv-tx3)}
+
+  /* Pied de liste paginée. */
+  .jv-missions-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding-top:16px;border-top:1px solid var(--jv-line);font-size:14px;color:var(--jv-tx2)}
+  .jv-missions-pager .pp{display:flex;align-items:center;gap:8px}
+  .jv .jv-missions-pager .ol{height:36px;padding:0 14px}
+  .jv .jv-missions-pager .ol:disabled{opacity:.45;cursor:default}
+  .jv-missions-pager .ol svg{width:15px;height:15px}
+
+  /* État vide d'une carte. */
+  .jv-missions-empty{display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 16px;text-align:center;font-size:15px;color:var(--jv-tx2)}
+  .jv-missions-empty .ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);color:var(--jv-tx3)}
+  .jv-missions-empty .ic svg{width:22px;height:22px}
+
+  /* Liste téléphone : un groupe = une carte, des lignes séparées d'un filet. */
+  .jv-missions-ml{display:flex;flex-direction:column;gap:12px}
+  .jv-missions-mg{padding:6px 16px 10px;border-radius:24px;background:var(--jv-card-solid);border:1px solid var(--jv-card-bd);box-shadow:var(--jv-card-sh)}
+  .jv-missions-mgh{position:sticky;top:var(--assignments-sticky-top,0px);z-index:10;display:flex;align-items:center;gap:10px;width:calc(100% + 32px);margin:0 -16px;padding:10px 16px;border-radius:24px 24px 0 0;background:var(--jv-card-solid);text-align:left}
+  .jv-missions-mgh .n{flex:1;min-width:0;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-mgh .c{font-size:13px;color:var(--jv-tx3)}
+  .jv .jv-missions-mgh .av{width:32px;height:32px;font-size:12px}
+  .jv-missions-mc{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid var(--jv-line)}
+  .jv-missions-mc.late{margin:0 -16px;padding:14px 16px;background:color-mix(in oklab,var(--jv-neg-bg) 45%,transparent)}
+  .jv-missions-mc .h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .jv-missions-mc .m{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13.5px;color:var(--jv-tx2)}
+  .jv-missions-mc .m>span{display:inline-flex;align-items:center;gap:5px}
+  .jv-missions-mc .m svg{width:14px;height:14px;color:var(--jv-tx3)}
+  .jv-missions-mc .a{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .jv-missions-mmore{display:flex;justify-content:center;padding:12px 0 6px;border-top:1px solid var(--jv-line)}
+
+  /* ── Calendrier de publication ── */
+  /* Textes de la carte mesh : toujours sur fond sombre, même blanc translucide que `.mh p`. */
+  .jv-missions-mlab{margin-top:4px;font-size:15px;font-weight:500;color:rgba(255,255,255,.8)}
+  .jv-missions-mnone{font-size:17px;font-weight:500;color:rgba(255,255,255,.9)}
+  .jv .mchip.jv-missions-alert{background:rgba(255,99,99,.26);color:#FFE1E1;box-shadow:inset 0 0 0 1px rgba(255,140,140,.35)}
+  .jv-missions-tsub{font-size:13px;line-height:1.35;color:var(--jv-tx3)}
+  .jv-missions-note{font-size:13.5px;line-height:1.45;color:var(--jv-tx3)}
+  .jv-missions-calm{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 18px;border-radius:20px;background:var(--jv-card);border:1px solid var(--jv-card-bd);font-size:15.5px;font-weight:500;color:var(--jv-tx2)}
+  .jv-missions-calm .ic{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv-missions-calm .ic svg{width:15px;height:15px}
+  .jv .ban .bic.jv-missions-bic svg{width:15px;height:15px;stroke-width:2.2}
+  .jv .ban p b{font-weight:700}
+
+  .jv-missions-legend{gap:6px 16px;font-size:13.5px}
+  .jv-missions-legend svg{width:14px;height:14px;color:var(--jv-tx3)}
+  .jv-missions-legend .sep{width:1px;height:14px;background:var(--jv-line)}
+  .jv .jv-missions-legend i{width:9px;height:9px}
+
+  .jv-missions-k-on_time{background:var(--jv-pos)}
+  .jv-missions-k-early{background:var(--jv-v-tx)}
+  .jv-missions-k-late{background:var(--jv-warn)}
+  .jv-missions-k-missed{background:var(--jv-neg)}
+  .jv-missions-k-scheduled{background:var(--jv-tx3)}
+
+  .jv-missions-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .jv-missions-wd{padding:0 4px 2px;text-align:center;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv-missions-day{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:112px;padding:7px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv-missions-day.out{background:transparent;border-color:var(--jv-line)}
+  .jv-missions-day.today{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv-missions-dn{align-self:flex-end;min-width:26px;height:24px;padding:0 8px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:500;color:var(--jv-tx2)}
+  .jv-missions-day.out .jv-missions-dn{color:var(--jv-tx3)}
+  .jv-missions-day.today .jv-missions-dn,.jv-missions-dm.today .jv-missions-dn{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv-missions-posts{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--jv-line) transparent}
+
+  /* Vignette d'un post : sous-bloc arrondi, teinté seulement quand le statut a
+     un SENS (en avance, en retard, manqué) ; prévu = filet, à l'heure = neutre. */
+  .jv-missions-pc{position:relative;min-width:0}
+  .jv-missions-pc>button{width:100%;display:flex;flex-direction:column;gap:2px;padding:5px 7px;border-radius:11px;text-align:left;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);font-size:12px;line-height:1.3;color:var(--jv-tx);transition:box-shadow .15s}
+  .jv-missions-pc>button:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv-missions-pc.pub>button{padding-right:22px}
+  .jv-missions-pc .l1{display:flex;align-items:center;gap:5px;min-width:0;font-weight:500}
+  .jv-missions-pc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-pc .dot{width:7px;height:7px;flex:none;border-radius:50%}
+  .jv-missions-pc .ic{width:13px;height:13px;flex:none;stroke-width:2.2}
+  .jv-missions-pc .h{flex:none;font-weight:600;color:var(--jv-tx2)}
+  .jv-missions-pc .own{width:11px;height:11px;flex:none;color:var(--jv-tx3)}
+  .jv-missions-pc .mi{padding-left:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jv-tx2)}
+  .jv-missions-pc .acc{display:flex;flex-wrap:wrap;gap:0 7px;padding-left:12px;font-size:11.5px;color:var(--jv-tx3)}
+  .jv-missions-pc .acc span{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%}
+  .jv-missions-pc .acc b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-pc .ext{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;color:var(--jv-tx3)}
+  .jv-missions-pc .ext:hover{background:var(--jv-row-hov);color:var(--jv-tx)}
+  .jv-missions-pc .ext svg{width:12px;height:12px}
+  .jv-missions-pc.s-on_time .ic{color:var(--jv-pos)}
+  .jv-missions-pc.s-early>button{background:var(--jv-v-bg);box-shadow:none}
+  .jv-missions-pc.s-early .ic{color:var(--jv-v-tx)}
+  .jv-missions-pc.s-late>button{background:var(--jv-warn-bg);box-shadow:none}
+  .jv-missions-pc.s-late .ic{color:var(--jv-warn)}
+  .jv-missions-pc.s-missed>button{background:var(--jv-neg-bg);box-shadow:none}
+  .jv-missions-pc.s-missed .ic{color:var(--jv-neg)}
+  .jv-missions-pc.s-scheduled>button{background:transparent;box-shadow:inset 0 0 0 1px var(--jv-line)}
+  .jv-missions-pc.s-scheduled .ic{color:var(--jv-tx3)}
+  .jv-missions-pc.s-early>button:hover,.jv-missions-pc.s-late>button:hover,.jv-missions-pc.s-missed>button:hover,.jv-missions-pc.s-scheduled>button:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  /* Version large (panneau du jour). */
+  .jv-missions-pc.w>button{gap:4px;min-height:48px;padding:10px 14px;border-radius:16px;font-size:13.5px}
+  .jv-missions-pc.w.pub>button{padding-right:46px}
+  .jv-missions-pc.w .ic{width:15px;height:15px}
+  .jv-missions-pc.w .own{width:14px;height:14px}
+  .jv-missions-pc.w .acc{font-size:12.5px;gap:0 10px}
+  .jv-missions-pc.w .ext{top:50%;right:6px;width:36px;height:36px;margin-top:-18px;border-radius:50%}
+  .jv-missions-pc.w .ext svg{width:16px;height:16px}
+
+  /* Grille dense (téléphone) : numéro + pastilles de statut. */
+  .jv-missions-cal.dense{gap:5px}
+  .jv-missions-dm{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;min-height:58px;padding:5px 2px 6px;border-radius:14px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv-missions-dm.out{background:transparent;border-color:var(--jv-line)}
+  .jv-missions-dm.out .jv-missions-dn{color:var(--jv-tx3)}
+  .jv-missions-dm:disabled{cursor:default}
+  .jv-missions-dm .jv-missions-dn{align-self:center;min-width:24px;height:22px;padding:0 6px;font-size:12.5px}
+  .jv-missions-dm .dots{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px}
+  .jv-missions-dm .dots i{width:6px;height:6px;border-radius:50%}
+  .jv-missions-dm .dots em{font-style:normal;font-size:10px;font-weight:600;line-height:1;color:var(--jv-tx3)}
+
+  /* ── Panneaux et fenêtres (racine `.jv` dans les portails) ── */
+  .jv.jv-missions-dlg [data-slot="dialog-title"],.jv.jv-missions-dlg [data-slot="alert-dialog-title"],.jv.jv-missions-dlg [data-slot="sheet-title"]{font-size:22px;font-weight:500;line-height:1.2;letter-spacing:-0.02em;color:var(--jv-tx)}
+  .jv.jv-missions-dlg [data-slot="dialog-description"],.jv.jv-missions-dlg [data-slot="alert-dialog-description"],.jv.jv-missions-dlg [data-slot="sheet-description"]{font-size:14.5px;line-height:1.45;color:var(--jv-tx2)}
+  .jv-missions-sub{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);min-width:0}
+  .jv-missions-sub>.t{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv-missions-sub>.t svg{width:14px;height:14px}
+  .jv-missions-warn{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border-radius:14px;background:var(--jv-warn-bg);color:var(--jv-warn);font-size:13.5px;font-weight:500;line-height:1.4}
+  .jv-missions-warn>svg{width:16px;height:16px;flex:none;margin-top:1px}
+  .jv-missions-neg{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border-radius:14px;background:var(--jv-neg-bg);color:var(--jv-neg);font-size:13.5px;font-weight:500;line-height:1.4}
+  .jv-missions-neg>svg{width:16px;height:16px;flex:none;margin-top:1px}
+  .jv-missions-okb{display:flex;align-items:center;gap:9px;padding:11px 13px;border-radius:14px;background:var(--jv-pos-bg);color:var(--jv-pos);font-size:14px;font-weight:600}
+  .jv-missions-okb>svg{width:17px;height:17px;flex:none}
+  .jv-missions-li{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 10px 8px 14px;border-radius:16px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv-missions-ul{display:flex;flex-direction:column;gap:6px}
+  .jv-missions-box{padding:16px 18px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);min-width:0}
+  .jv-missions-mut{font-size:13.5px;line-height:1.45;color:var(--jv-tx2)}
+  .jv-missions-mut3{font-size:13px;line-height:1.45;color:var(--jv-tx3)}
+
+  /* Fiche de détail (panneau latéral). */
+  .jv-missions-sh{display:flex;flex-direction:column;gap:14px;padding:24px 24px 20px;border-bottom:1px solid var(--jv-line)}
+  .jv-missions-sh .whob{display:flex;align-items:center;gap:14px;min-width:0;padding-right:36px}
+  .jv .jv-missions-sh .av{width:48px;height:48px;font-size:16px}
+  .jv-missions-sh .whob p{margin-top:3px;font-size:14px;color:var(--jv-tx2)}
+  .jv-missions-sb{display:flex;flex-direction:column;gap:26px;min-height:0;flex:1;overflow-y:auto;padding:20px 24px 28px}
+  .jv-missions-dl{display:grid;grid-template-columns:128px minmax(0,1fr);margin:0}
+  .jv-missions-dl dt,.jv-missions-dl dd{min-height:52px;display:flex;align-items:center;margin:0;padding:8px 0;border-bottom:1px solid var(--jv-line)}
+  .jv-missions-dl dt{font-size:14px;color:var(--jv-tx2)}
+  .jv-missions-dl dd{min-width:0}
+  .jv-missions-dl>:nth-last-child(-n+2){border-bottom:0}
+  .jv-missions-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .jv-missions-sec>.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+  .jv-missions-sec>.hd h3{display:inline-flex;align-items:center;gap:9px;font-size:16px;font-weight:600;letter-spacing:-0.01em}
+  .jv-missions-sec>.hd h3 svg{width:17px;height:17px;color:var(--jv-tx3)}
+  .jv-missions-ft{display:flex;flex-direction:column;gap:8px;padding-top:20px;border-top:1px solid var(--jv-line)}
+  .jv .jv-missions-ft .ol{width:100%;justify-content:center;height:42px;padding:0 18px}
+  .jv .jv-missions-ft .ol.neg{color:var(--jv-neg)}
+  .jv .jv-missions-ft .ol.neg:hover{background:var(--jv-neg-bg)}
+  .jv .jv-missions-ft .ol:hover{background:var(--jv-row-hov);color:var(--jv-tx)}
+  .jv .jv-missions-ft .ol:disabled{opacity:.55;cursor:default}
+  .jv-missions-wins{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .jv-missions-wins .cur{margin-right:4px;font-size:14px;font-weight:600}
+  .jv .jv-missions-wins .fc{cursor:pointer}
+  .jv .jv-missions-wins .fc:hover{color:var(--jv-tx)}
+  .jv .jv-missions-wins .fc:disabled{opacity:.55;cursor:default}
+  .jv-missions-wins input[type="time"]{height:32px;width:108px;padding:0 10px;border-radius:999px;border:0;outline:0;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font:inherit;font-size:13px;color:var(--jv-tx)}
+  .jv-missions-wins .rm{height:32px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:500;color:var(--jv-tx3)}
+  .jv-missions-wins .rm:hover{background:var(--jv-row-hov);color:var(--jv-tx)}
+  .jv-missions-tgts{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;width:100%}
+  .jv-missions-tgt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;min-width:0}
+  .jv-missions-tgt em{font-style:normal;font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv-missions-tgt b{font-weight:500;overflow-wrap:anywhere}
+  .jv-missions-add{display:inline-flex;align-items:center;gap:6px;height:30px;margin-left:-10px;padding:0 11px 0 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--jv-v-tx)}
+  .jv-missions-add:hover{background:var(--jv-v-bg)}
+  .jv-missions-add svg{width:13px;height:13px}
+  .jv-missions-pubs{display:flex;flex-direction:column;gap:10px}
+  .jv-missions-pub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+  .jv-missions-pub>a{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;font-weight:600;color:var(--jv-tx)}
+  .jv-missions-pub>a:hover{text-decoration:underline;text-underline-offset:3px}
+  .jv-missions-pub>a svg{width:14px;height:14px;color:var(--jv-tx3)}
+  .jv-missions-hist{display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--jv-tx2)}
+  .jv-missions-hist li{position:relative;padding-left:18px;overflow-wrap:anywhere}
+  .jv-missions-hist li::before{content:"";position:absolute;left:3px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--jv-tx3)}
+
+  /* ── Pilote ── */
+  .jv-missions-set{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 28px}
+  .jv-missions-date{height:40px;width:170px;padding:0 14px;border-radius:999px;border:0;outline:0;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font:inherit;font-size:14.5px;font-weight:500;color:var(--jv-tx)}
+  .jv-missions-date:focus{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  html.jv-admin.dark .jv-missions-date,html.jv-admin.dark .jv-missions-wins input[type="time"]{color-scheme:dark}
+  .jv-missions-camp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-height:60px;padding:8px 0;border-top:1px solid var(--jv-line)}
+  .jv-missions-camp:first-child{border-top:0}
+  .jv-missions-camp .n{font-size:15px;font-weight:500}
+  .jv-missions-ph{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px}
+  .jv-missions-ph .whob{display:flex;align-items:center;gap:14px;min-width:0}
+  .jv .jv-missions-ph .av{width:44px;height:44px;font-size:15px}
+  .jv-missions-ph h2{font-size:20px;font-weight:500;letter-spacing:-0.02em}
+  .jv-missions-ph .meta{margin-top:3px;font-size:14px;color:var(--jv-tx2)}
+  .jv-missions-ph .med{margin-top:2px;font-size:13px;color:var(--jv-tx3)}
+  .jv-missions-al{padding:11px 14px;border-radius:14px;font-size:14px;font-weight:500}
+  .jv-missions-al.r{background:var(--jv-neg-bg);color:var(--jv-neg)}
+  .jv-missions-al.a{background:var(--jv-warn-bg);color:var(--jv-warn);font-size:13.5px}
+  .jv-missions-dy{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--jv-line)}
+  .jv-missions-dy:first-child{border-top:0;padding-top:2px}
+  .jv-missions-dy .dl{padding-top:8px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv-missions-dy .sl{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .jv-missions-cr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;padding:12px 12px 12px 14px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);transition:opacity .15s}
+  .jv-missions-cr.off{opacity:.5}
+  .jv-missions-cr .pl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:112px;flex:none}
+  .jv-missions-cr .pl>span{font-size:13px;color:var(--jv-tx2)}
+  .jv-missions-cr .src{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 220px;font-size:14.5px}
+  .jv-missions-cr .src .m{color:var(--jv-tx2)}
+  .jv-missions-cr .src a.m:hover{color:var(--jv-tx);text-decoration:underline;text-underline-offset:3px}
+  .jv-missions-cr .src .c{font-size:13px;color:var(--jv-tx3)}
+  .jv-missions-cr .src .x{font-size:13px;color:var(--jv-tx2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .jv-missions-cr .src .a{font-size:13px;color:var(--jv-warn)}
+  .jv-missions-cr .ac{display:flex;align-items:center;gap:4px;margin-left:auto}
+  .jv .jv-missions-cr .sp{display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 15px}
+  .jv-missions-dock{position:sticky;bottom:12px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:10px 10px 10px 22px;border-radius:999px;background:var(--jv-card-solid);box-shadow:0 0 0 1px var(--jv-card-bd),0 22px 44px -16px rgba(0,0,0,.45)}
+  .jv-missions-dock p{font-size:14.5px;color:var(--jv-tx2)}
+  .jv-missions-dock p b{font-weight:600;color:var(--jv-tx)}
+  @media (max-width:760px){
+    .jv-missions-q{width:100%}
+    .jv-missions-bar>.end{margin-left:0}
+    .jv-missions-dy{grid-template-columns:minmax(0,1fr);gap:8px}
+    .jv-missions-cr .pl{width:auto;flex-direction:row;align-items:center}
+    .jv-missions-dl{grid-template-columns:104px minmax(0,1fr)}
+    .jv-missions-sh{padding:20px 18px 16px}
+    .jv-missions-sb{padding:18px 18px 24px}
+    .jv-missions-dock{border-radius:24px;padding:14px 12px 12px}
+    .jv-missions-dock p{padding-left:6px}
+    .jv-missions-dock .wp{width:100%;justify-content:center}
+  }
+}

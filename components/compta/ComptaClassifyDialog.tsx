@@ -27,6 +27,7 @@ import { COMPTA_BUCKETS, isComptaBucket, parisDayKey, type ComptaBucket } from "
 import { convexErrorMessage } from "@/lib/convex-error";
 import { cn } from "@/lib/utils";
 import { useComptaFormat } from "./compta-format";
+import { DIALOG_JV, LABEL } from "./compta-ui";
 import type { ComptaOverview } from "./ComptaPage";
 import { exportedMonthsFor } from "./ComptaMethod";
 
@@ -121,32 +122,29 @@ function ClassifyForm({
   };
 
   return (
-    <DialogContent className="sm:max-w-2xl" initialFocus={false}>
+    <DialogContent className={cn(DIALOG_JV, "sm:max-w-2xl")} initialFocus={false}>
       <DialogHeader>
         <DialogTitle>
           {target.kind === "rule" ? t("titleOne", { lineType: target.lineType }) : t("title")}
         </DialogTitle>
         <DialogDescription>{t("description")}</DialogDescription>
       </DialogHeader>
-      <div className="space-y-3">
+      <div className="flex flex-col gap-3">
         {items.map((i) => {
           const b = chosen[i.lineType];
           const exported = exportedMonthsFor(data, i.lineType);
           return (
             <div
               key={i.lineType}
-              className={cn(
-                "space-y-2.5 rounded-lg border p-3",
-                b ? "border-primary/40 bg-primary/[0.03]" : "border-slate-200",
-              )}
+              className={cn("jv-argent-c-part flex flex-col gap-2.5 p-3.5", b && "is-counted")}
               data-testid={`compta-classify-${i.lineType}`}
             >
               <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
                 <div className="min-w-0 space-y-0.5">
-                  <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700">
+                  <code className="jv-argent-c-code">
                     {i.lineType}
                   </code>
-                  <div className="text-xs text-slate-500">
+                  <div className="mut text-[13px]">
                     {t("lines", {
                       count: i.count,
                       months: i.months.map((m) => f.month(m)).join(", "),
@@ -154,7 +152,7 @@ function ClassifyForm({
                     })}
                   </div>
                   {i.example && (
-                    <div className="text-[11px] text-slate-400">
+                    <div className="mut3 text-[12.5px]">
                       {t("example", {
                         date: f.day(parisDayKey(i.example.postedAt)),
                         amount: f.signed(i.example.amount, i.example.currency),
@@ -165,7 +163,7 @@ function ClassifyForm({
                   )}
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[11px] text-slate-500">{t("into")}</Label>
+                  <Label className={LABEL}>{t("into")}</Label>
                   <Select
                     value={b}
                     onValueChange={(v) => v !== null && isComptaBucket(v) && setChosen((c) => ({ ...c, [i.lineType]: v }))}
@@ -185,28 +183,28 @@ function ClassifyForm({
                 </div>
               </div>
               {b ? (
-                <div className="space-y-1 border-t border-primary/15 pt-2">
+                <div className="jv-argent-c-partx mt-0 flex-col items-start gap-1">
                   {effect(i, b).map((line) => (
-                    <p key={line} className="flex items-start gap-1.5 text-xs text-slate-600">
-                      <ArrowRightIcon className="mt-0.5 size-3 shrink-0 text-primary" />
+                    <p key={line} className="mut flex items-start gap-1.5">
+                      <ArrowRightIcon className="mt-0.5 size-3.5 shrink-0 text-[color:var(--jv-v-tx)]" />
                       {line}
                     </p>
                   ))}
                   {exported.length > 0 && b !== i.current && (
-                    <p className="flex items-start gap-1.5 text-xs text-amber-700">
-                      <AlertTriangleIcon className="mt-0.5 size-3 shrink-0" />
+                    <p className="jv-argent-c-wtx flex items-start gap-1.5">
+                      <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
                       {t("exported", { months: exported.map((m) => f.month(m)).join(", ") })}
                     </p>
                   )}
                 </div>
               ) : (
-                <p className="border-t border-slate-100 pt-2 text-xs text-slate-400">{t("notYet")}</p>
+                <p className="jv-argent-c-partx mut3 mt-0">{t("notYet")}</p>
               )}
             </div>
           );
         })}
-        <p className="flex items-start gap-1.5 text-xs text-slate-500">
-          <InfoIcon className="mt-px size-3.5 shrink-0 text-slate-400" />
+        <p className="jv-argent-c-note">
+          <InfoIcon className="i s" />
           <span>{t("internalHint")}</span>
         </p>
       </div>

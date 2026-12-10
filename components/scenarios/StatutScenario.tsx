@@ -1,8 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import { TYPES_SCENARIO, type TypeScenario } from "@/convex/scenarioBible";
 
 /** Ce qu'enregistre la base ; « brouillon » est un ancien statut, montré et tiré comme « actif ». */
@@ -12,9 +10,10 @@ export type StatutAffiche = "actif" | "archive";
 
 export const statutAffiche = (s: Statut): StatutAffiche => (s === "archive" ? "archive" : "actif");
 
-const COULEUR: Record<StatutAffiche, string> = {
-  actif: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  archive: "border-slate-200 bg-white text-slate-400",
+/** Le statut au format `.st` de la maquette : point vert pour « actif », gris pour « archivé ». */
+const CLASSE: Record<StatutAffiche, string> = {
+  actif: "st ok",
+  archive: "st n",
 };
 
 /** Le statut d'un scénario : actif (tiré quand une assignation choisit son thème) ou archivé. */
@@ -22,9 +21,10 @@ export function StatutScenario({ statut }: { statut: Statut }) {
   const t = useTranslations("admin.scripts.scenarioStatut");
   const s = statutAffiche(statut);
   return (
-    <Badge variant="outline" className={cn("text-[10px]", COULEUR[s])} data-testid="scenario-statut">
+    <span className={CLASSE[s]} data-testid="scenario-statut">
+      <i aria-hidden />
       {t(s)}
-    </Badge>
+    </span>
   );
 }
 

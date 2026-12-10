@@ -21,7 +21,6 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { isoCountryLabel } from "@/lib/country-name";
 import { DayDetailSheet } from "./DayDetailSheet";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -422,12 +421,12 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
   );
 
   return (
-    <div className="space-y-6">
+    <>
       {/* ZONE 1 — Filtres libres */}
-      <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <section className="card jv-dashboard-filters">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-[repeat(8,minmax(0,1fr))_auto] xl:gap-x-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tracker-from" className="text-xs text-slate-600">
+            <Label htmlFor="tracker-from" className="pl-1 text-xs leading-tight font-medium tracking-[.07em] text-[color:var(--jv-tx3)] uppercase">
               {tr("du")}
             </Label>
             <Input
@@ -439,7 +438,7 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tracker-to" className="text-xs text-slate-600">
+            <Label htmlFor="tracker-to" className="pl-1 text-xs leading-tight font-medium tracking-[.07em] text-[color:var(--jv-tx3)] uppercase">
               {tr("au")}
             </Label>
             <Input
@@ -505,24 +504,24 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
               <XIcon aria-hidden="true" />
               <span className="xl:sr-only">{tr("reinitialiser")}</span>
               {activeFilterCount > 0 && (
-                <span className="rounded-full bg-primary/10 px-1.5 text-xs tabular-nums text-primary">
+                <span className="tg v tabular-nums">
                   {activeFilterCount}
                 </span>
               )}
             </Button>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ZONE 2 — Stats globales */}
       {posts === undefined ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <section className="row">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} className="h-[150px] rounded-[28px]" style={{ flex: "1 1 200px" }} />
           ))}
-        </div>
+        </section>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <section className="row jv-dashboard-kpis">
           <PostCountCard total={posts.length} byPlatform={postsByPlatform} />
           <StatCard label={tr("vues")} value={formatNumber(stats.vues, loc)} />
           <StatCard label={tr("likes")} value={formatNumber(stats.likes, loc)} />
@@ -535,7 +534,7 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
               scope: warmup === "only" ? "only" : "exclude",
             })}
           />
-        </div>
+        </section>
       )}
 
       {/* ZONE 3 — Toggle Liste / Charts */}
@@ -544,17 +543,19 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
       </div>
 
       {posts === undefined ? (
-        <Skeleton className="h-96 w-full" />
+        <Skeleton className="h-96 w-full rounded-[28px]" />
       ) : posts.length === 0 ? (
         <EmptyState filtersActive={filtersActive} onReset={resetFilters} />
       ) : mode === "list" ? (
-        <PostsList
-          posts={sortedPosts}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onToggleSort={toggleSort}
-          onRowClick={openDetail}
-        />
+        <article className="card">
+          <PostsList
+            posts={sortedPosts}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onToggleSort={toggleSort}
+            onRowClick={openDetail}
+          />
+        </article>
       ) : (
         <ChartsPanel
           daily={daily}
@@ -597,7 +598,7 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
           onOpenChange={(o) => !o && setEditingPub(null)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -621,7 +622,7 @@ function WarmupFilterSelect({
   const tw = useTranslations("admin.dashboard.warmupFilter");
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-medium text-slate-600">{tr("warmup")}</label>
+      <label className="pl-1 text-xs leading-tight font-medium tracking-[.07em] text-[color:var(--jv-tx3)] uppercase">{tr("warmup")}</label>
       <Select
         value={value}
         onValueChange={(v) => v !== null && onChange(v as WarmupFilter)}
@@ -657,7 +658,7 @@ function ModeToggle({
     <div
       role="radiogroup"
       aria-label={tr("modeDAffichage")}
-      className="inline-flex rounded-md border border-slate-200 bg-white p-0.5"
+      className="seg jv-dashboard-seg jv-dashboard-seg-sm"
     >
       {options.map((opt) => {
         const Icon = opt.icon;
@@ -668,14 +669,9 @@ function ModeToggle({
             role="radio"
             aria-checked={value === opt.value}
             onClick={() => onChange(opt.value)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-medium transition-colors",
-              value === opt.value
-                ? "bg-primary text-primary-foreground"
-                : "text-slate-600 hover:text-slate-900",
-            )}
+            className="inline-flex items-center gap-1.5"
           >
-            <Icon className="size-3.5" />
+            <Icon className="size-3.5" aria-hidden />
             {opt.label}
           </button>
         );
@@ -762,40 +758,32 @@ function ChartsPanel({
   );
 
   return (
-    <div className="space-y-4">
+    <>
       {/* Graphique 1 — Évolution : vues GAGNÉES par jour (deltas, pas cumulé). */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                {tr("vuesGagneesParJour")}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {tr("deltaDesVuesEntreSnapshots")}
-              </p>
+      <article className="card">
+          <div className="ch">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="cti">{tr("vuesGagneesParJour")}</h3>
+              <p className="mut text-[14px]">{tr("deltaDesVuesEntreSnapshots")}</p>
             </div>
             {groupes.length > 1 ? (
-              <div
-                role="group"
-                aria-label={tr("decoupageDeLaCourbe")}
-                className="inline-flex shrink-0 rounded-full border border-slate-200 bg-slate-50 p-0.5"
-              >
-                {([false, true] as const).map((v) => (
-                  <button
-                    key={String(v)}
-                    type="button"
-                    aria-pressed={ventile === v}
-                    onClick={() => setVentile(v)}
-                    className={
-                      ventile === v
-                        ? "rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-900 shadow-sm"
-                        : "rounded-full px-3 py-1 text-xs text-slate-500 hover:text-slate-700"
-                    }
-                  >
-                    {v ? tr("parMarche") : tr("total")}
-                  </button>
-                ))}
+              <div className="ca">
+                <div
+                  role="group"
+                  aria-label={tr("decoupageDeLaCourbe")}
+                  className="seg jv-dashboard-seg jv-dashboard-seg-sm"
+                >
+                  {([false, true] as const).map((v) => (
+                    <button
+                      key={String(v)}
+                      type="button"
+                      aria-pressed={ventile === v}
+                      onClick={() => setVentile(v)}
+                    >
+                      {v ? tr("parMarche") : tr("total")}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>
@@ -815,28 +803,29 @@ function ChartsPanel({
                   if (typeof jour === "string") setJourOuvert(jour);
                 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--jv-line)" vertical={false} />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 11, fill: "#475569" }}
-                  axisLine={{ stroke: "#cbd5e1" }}
+                  tick={{ fontSize: 12, fill: "var(--jv-tx3)" }}
+                  axisLine={{ stroke: "var(--jv-line)" }}
                   tickLine={false}
                   tickFormatter={shortDay}
                   minTickGap={24}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: "#475569" }}
-                  axisLine={{ stroke: "#cbd5e1" }}
+                  tick={{ fontSize: 12, fill: "var(--jv-tx3)" }}
+                  axisLine={{ stroke: "var(--jv-line)" }}
                   tickLine={false}
                   width={50}
                   tickFormatter={(v: number) => formatNumber(v, loc)}
                 />
                 <Tooltip
-                  contentStyle={{ borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 12 }}
+                  contentStyle={CHART_TIP}
+                  labelStyle={CHART_TIP_LABEL}
                   formatter={(v, nom) => [formatNumber(Number(v), loc), String(nom)]}
                   labelFormatter={(l) => fullDay(String(l))}
                 />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Legend wrapperStyle={{ fontSize: 13, color: "var(--jv-tx2)" }} />
                 {groupes.map((g, i) => (
                   <Area
                     key={g.key}
@@ -864,36 +853,33 @@ function ChartsPanel({
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#e2e8f0"
+                  stroke="var(--jv-line)"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 11, fill: "#475569" }}
-                  axisLine={{ stroke: "#cbd5e1" }}
+                  tick={{ fontSize: 12, fill: "var(--jv-tx3)" }}
+                  axisLine={{ stroke: "var(--jv-line)" }}
                   tickLine={false}
                   tickFormatter={shortDay}
                   minTickGap={24}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: "#475569" }}
-                  axisLine={{ stroke: "#cbd5e1" }}
+                  tick={{ fontSize: 12, fill: "var(--jv-tx3)" }}
+                  axisLine={{ stroke: "var(--jv-line)" }}
                   tickLine={false}
                   width={50}
                   tickFormatter={(v: number) => formatNumber(v, loc)}
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 6,
-                    border: "1px solid #e2e8f0",
-                    fontSize: 12,
-                  }}
+                  contentStyle={CHART_TIP}
+                  labelStyle={CHART_TIP_LABEL}
                   formatter={(v) => [formatNumber(Number(v), loc), tr("vuesGagnees")]}
                   labelFormatter={(l, payload) => (
                     <>
                       {fullDay(String(l))}
                       {isEstimatedDay(payload) ? (
-                        <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
+                        <span className="mt-0.5 block text-[12px] font-normal opacity-70">
                           {tr("estimeAuProrataEntreSyncs")}
                         </span>
                       ) : null}
@@ -904,16 +890,16 @@ function ChartsPanel({
                   type="monotone"
                   dataKey="value"
                   name={tr("vuesGagnees")}
-                  stroke="#6366f1"
-                  strokeWidth={2}
-                  dot={{ r: 2 }}
+                  stroke="#9D7FE8"
+                  strokeWidth={2.2}
+                  dot={{ r: 2, fill: "#9D7FE8", strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: "var(--jv-mk)", stroke: "#9D7FE8", strokeWidth: 2 }}
                   connectNulls
                 />
               </LineChart>
             </ResponsiveContainer>
           )}
-        </CardContent>
-      </Card>
+      </article>
 
       {/* Quadrant « Vues × Intent » — la seule carte DÉCISIONNELLE de la vue :
           les autres décrivent le volume, celle-ci répond « on reconduit ou
@@ -959,20 +945,26 @@ function ChartsPanel({
           onSelectPost(id);
         }}
       />
-    </div>
+    </>
   );
 }
 
-const BAR_COLORS = [
-  "#6366f1",
-  "#10b981",
-  "#f59e0b",
-  "#ec4899",
-  "#06b6d4",
-  "#8b5cf6",
-  "#ef4444",
-  "#84cc16",
-];
+/** Un seul accent (le violet) : la barre de tête pleine, les suivantes en
+ *  dégradé du même violet — la couleur ne porte pas de sens ici. */
+const BAR_COLORS = ["#9D7FE8", "#8A6CDB", "#7C5CBF", "#6E4FB3", "#6347A6", "#583F99", "#4E378C", "#45307F"];
+
+/** Infobulle des graphes : celle de la maquette (`.tip`), noire en blanc et
+ *  blanche en noir. */
+const CHART_TIP: React.CSSProperties = {
+  borderRadius: 16,
+  border: "none",
+  background: "var(--jv-tip-bg)",
+  color: "var(--jv-tip-tx)",
+  fontSize: 13,
+  padding: "10px 14px",
+  boxShadow: "0 18px 40px -12px rgba(0,0,0,.45)",
+};
+const CHART_TIP_LABEL: React.CSSProperties = { fontWeight: 600, marginBottom: 4 };
 
 function ComparisonChart({
   title,
@@ -1001,9 +993,8 @@ function ComparisonChart({
   const height = Math.max(140, data.length * 40 + 40);
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+    <article className="card">
+        <h3 className="cti">{title}</h3>
         {data.length === 0 ? (
           <ChartPlaceholder small>{tr("aucuneDonnee")}</ChartPlaceholder>
         ) : (
@@ -1015,13 +1006,13 @@ function ComparisonChart({
             >
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="#e2e8f0"
+                stroke="var(--jv-line)"
                 horizontal={false}
               />
               <XAxis
                 type="number"
-                tick={{ fontSize: 11, fill: "#475569" }}
-                axisLine={{ stroke: "#cbd5e1" }}
+                tick={{ fontSize: 12, fill: "var(--jv-tx3)" }}
+                axisLine={{ stroke: "var(--jv-line)" }}
                 tickLine={false}
                 tickFormatter={(v: number) =>
                   metric === "engagement"
@@ -1032,7 +1023,7 @@ function ComparisonChart({
               <YAxis
                 type="category"
                 dataKey="label"
-                tick={{ fontSize: 11, fill: "#334155" }}
+                tick={{ fontSize: 12.5, fill: "var(--jv-tx2)" }}
                 axisLine={false}
                 tickLine={false}
                 width={96}
@@ -1041,12 +1032,9 @@ function ComparisonChart({
                 }
               />
               <Tooltip
-                cursor={{ fill: "#f1f5f9" }}
-                contentStyle={{
-                  borderRadius: 6,
-                  border: "1px solid #e2e8f0",
-                  fontSize: 12,
-                }}
+                cursor={{ fill: "var(--jv-row-hov)" }}
+                contentStyle={CHART_TIP}
+                labelStyle={CHART_TIP_LABEL}
                 formatter={(_v, _n, item) => {
                   const payload = item?.payload as {
                     raw: number | null;
@@ -1062,16 +1050,15 @@ function ComparisonChart({
                   ];
                 }}
               />
-              <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+              <Bar dataKey="value" radius={[0, 8, 8, 0]} maxBarSize={26}>
                 {data.map((_, i) => (
-                  <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
+                  <Cell key={i} fill={BAR_COLORS[Math.min(i, BAR_COLORS.length - 1)]} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         )}
-      </CardContent>
-    </Card>
+    </article>
   );
 }
 
@@ -1085,7 +1072,7 @@ function ChartPlaceholder({
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-md border border-dashed border-slate-200 text-sm text-slate-400",
+        "flex items-center justify-center rounded-[18px] border border-dashed border-[color:var(--jv-line)] text-[14px] text-[color:var(--jv-tx3)]",
         small ? "h-32" : "h-[280px]",
       )}
     >
@@ -1096,11 +1083,11 @@ function ChartPlaceholder({
 
 /** Pastille de la barre : TikTok en noir comme son badge dans la liste. */
 const PLATFORM_SWATCH: Record<TrackerPlatform, string> = {
-  TikTok: "bg-slate-900",
-  Instagram: "bg-pink-500",
-  YouTube: "bg-red-500",
-  Facebook: "bg-blue-500",
-  Snapchat: "bg-yellow-400",
+  TikTok: "bg-[color:var(--jv-tx)]",
+  Instagram: "bg-[#9D7FE8]",
+  YouTube: "bg-[#6E4FB3]",
+  Facebook: "bg-[#C9B6FF]",
+  Snapchat: "bg-[#4E378C]",
 };
 
 /**
@@ -1118,18 +1105,17 @@ function PostCountCard({
   const loc = useIntlLocale();
   const tr = useTranslations("admin.dashboard.TrackerDataView");
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="text-2xl font-bold tabular-nums text-slate-900 sm:text-3xl">
+    <article className="card jv-dashboard-kpi">
+        <div className="v">
           {formatNumber(total, loc)}
         </div>
-        <div className="mt-1 text-sm text-slate-500">
+        <div className="l">
           {tr("postsPublies", { count: total })}
         </div>
         {byPlatform.length > 0 && (
           <>
             <div
-              className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full"
+              className="flex h-2 gap-0.5 overflow-hidden rounded-full"
               aria-hidden="true"
             >
               {byPlatform.map((r) => (
@@ -1140,7 +1126,7 @@ function PostCountCard({
                 />
               ))}
             </div>
-            <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+            <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-[color:var(--jv-tx3)]">
               {byPlatform.map((r) => (
                 <li key={r.platform} className="flex items-center gap-1.5">
                   <span
@@ -1148,7 +1134,7 @@ function PostCountCard({
                     aria-hidden="true"
                   />
                   {r.platform}
-                  <span className="tabular-nums text-slate-700">
+                  <span className="tabular-nums text-[color:var(--jv-tx)]">
                     {formatNumber(r.count, loc)}
                   </span>
                 </li>
@@ -1156,8 +1142,7 @@ function PostCountCard({
             </ul>
           </>
         )}
-      </CardContent>
-    </Card>
+    </article>
   );
 }
 
@@ -1174,18 +1159,17 @@ function StatCard({
 }) {
   const tr = useTranslations("admin.dashboard.TrackerDataView");
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="text-2xl font-bold tabular-nums text-slate-900 sm:text-3xl">
+    <article className="card jv-dashboard-kpi">
+        <div className="v">
           {value}
         </div>
-        <div className="mt-1 flex items-center gap-1 text-sm text-slate-500">
+        <div className="l">
           {label}
           {hint && (
             <HintTooltip>
               <TooltipTrigger
                 aria-label={tr("voirLaFormule")}
-                className="rounded-full text-slate-400 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-ring"
+                className="rounded-full text-[color:var(--jv-tx3)] hover:text-[color:var(--jv-tx)] focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <InfoIcon className="size-3.5" aria-hidden="true" />
               </TooltipTrigger>
@@ -1193,8 +1177,7 @@ function StatCard({
             </HintTooltip>
           )}
         </div>
-      </CardContent>
-    </Card>
+    </article>
   );
 }
 
@@ -1207,8 +1190,8 @@ function EmptyState({
 }) {
   const tr = useTranslations("admin.dashboard.EmptyState");
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-white py-16 text-center">
-      <p className="text-sm text-slate-500">
+    <div className="card items-center gap-4 py-16 text-center">
+      <p className="mut">
         {filtersActive
           ? tr("aucunPostPublieNeCorrespond")
           : tr("aucunPostPubliePourL")}

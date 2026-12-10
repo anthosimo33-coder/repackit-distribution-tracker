@@ -137,10 +137,10 @@ export function EditBrickTextDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6 max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{tr("editerLeTexte", { creatorName: creatorName })}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("editerLeTexte", { creatorName: creatorName })}</DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
             {tr("modifieLeTexteDUne")}
           </DialogDescription>
         </DialogHeader>
@@ -158,7 +158,7 @@ export function EditBrickTextDialog({
                 <SelectTrigger id="brick-slot" className="w-40">
                   <SelectValue>{tKind(KIND_LABEL_KEYS[slot])}</SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="jv rounded-[18px] p-1.5">
                   {slots.map((s) => (
                     <SelectItem key={s} value={s}>
                       {tKind(KIND_LABEL_KEYS[s])}
@@ -182,7 +182,7 @@ export function EditBrickTextDialog({
               <div className="space-y-1.5">
                 <Label>{tr("apercuDuScriptModifie")}</Label>
                 <div
-                  className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3"
+                  className="max-h-48 overflow-y-auto rounded-2xl border border-[var(--jv-line)] bg-[var(--jv-sub)] p-3"
                   data-testid="edit-text-preview"
                 >
                   <SimpleMarkdown content={preview} />
@@ -192,7 +192,7 @@ export function EditBrickTextDialog({
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}

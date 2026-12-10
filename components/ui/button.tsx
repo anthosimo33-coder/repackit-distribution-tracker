@@ -8,7 +8,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        // Couleurs par variables à repli : l'app interne (html.jv-admin) y
+        // met la pilule encre/blanche de la refonte, le portail garde l'accent.
+        default:
+          "bg-[var(--btn-bg,var(--primary))] text-[var(--btn-fg,var(--primary-foreground))] [a]:hover:opacity-85",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

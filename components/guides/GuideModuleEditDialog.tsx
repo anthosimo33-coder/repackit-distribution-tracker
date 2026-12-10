@@ -180,7 +180,7 @@ function GuideModuleEditForm({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <p className="text-xs text-slate-500">
+        <p className="text-[13px] text-[var(--jv-tx3)]">
           {tr("caracteres", { count: trimmed.length, TITLE_MAX: TITLE_MAX })}
         </p>
       </div>
@@ -194,17 +194,17 @@ function GuideModuleEditForm({
             placeholder={tr("titreEcrisTonContenuIci")}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="font-mono text-xs"
+            className="rounded-[18px] p-4 font-mono text-xs leading-relaxed"
           />
-          <p className="text-xs text-slate-400">{tr("markdownHint")}</p>
+          <p className="text-[13px] leading-snug text-[var(--jv-tx3)]">{tr("markdownHint")}</p>
         </div>
         <div className="min-w-0 space-y-1.5">
           <Label>{tr("apercuCreateur")}</Label>
-          <div className="min-h-[18rem] rounded-md border border-slate-200 bg-white p-4">
+          <div className="min-h-[18rem] rounded-[18px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)] p-4">
             {content.trim().length > 0 ? (
               <GuideMarkdown content={content} />
             ) : (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-[var(--jv-tx3)]">
                 {tr("lApercuDuRenduApparaitra")}
               </p>
             )}
@@ -229,7 +229,7 @@ function GuideModuleEditForm({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-slate-500">
+        <p className="text-[13px] leading-snug text-[var(--jv-tx3)]">
           {tr("chaqueLangueASonPropre", { value: LOCALE_LABELS[locale] })}
           {isEdit
             ? ` ${tr("leChangerLeDeplaceEn")}`
@@ -238,7 +238,7 @@ function GuideModuleEditForm({
       </div>
 
       {isEdit && (
-        <div className="flex items-center gap-3 rounded-md border border-slate-200 bg-slate-50/50 px-3 py-2">
+        <div className="flex items-center gap-3 rounded-[18px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)] px-4 py-3">
           <Switch
             id="module-warmup"
             checked={isWarmup}
@@ -248,14 +248,14 @@ function GuideModuleEditForm({
             <Label htmlFor="module-warmup" className="cursor-pointer">
               {tr("cEstLeGuideWarmup")}
             </Label>
-            <p className="text-xs text-slate-500">
+            <p className="text-[13px] leading-snug text-[var(--jv-tx2)]">
               {tr("leBoutonGuideWarmupDe")}{" "}<strong>{tr("unSeulParLangue")}</strong>{" "}{tr("lActiverIciLeRetire")}
             </p>
           </div>
         </div>
       )}
 
-      <div className="flex items-center gap-3 rounded-md border border-slate-200 bg-slate-50/50 px-3 py-2">
+      <div className="flex items-center gap-3 rounded-[18px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)] px-4 py-3">
         <Switch
           id="module-published"
           checked={published}
@@ -265,7 +265,7 @@ function GuideModuleEditForm({
           <Label htmlFor="module-published" className="cursor-pointer">
             {published ? tr("publie") : tr("brouillon")}
           </Label>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13px] leading-snug text-[var(--jv-tx2)]">
             {published
               ? tr("visibleParLesCreateursDu")
               : tr("invisibleCoteCreateurTantQue")}

@@ -8,7 +8,6 @@ import { CheckIcon, Link2Icon, PencilIcon, PlusIcon, RepeatIcon, Trash2Icon, XIc
 import { api } from "@/convex/_generated/api";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -38,31 +37,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CHARGE_CATEGORIES, parisDayKey, type ChargeCategory } from "@/convex/comptaMath";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { cn } from "@/lib/utils";
 import { useComptaFormat } from "./compta-format";
+import { COMPTA_SP, DIALOG_JV, LABEL } from "./compta-ui";
 
 type ChargesData = FunctionReturnType<typeof api.compta.listComptaCharges>;
 type Charge = ChargesData["charges"][number];
 
+/** Étiquette de catégorie : neutre (le libellé suffit), violette pour les scans qui changent de colonne. */
 const CATEGORY_BADGE: Record<ChargeCategory, string> = {
-  hosting: "bg-sky-50 text-sky-700",
-  tools: "bg-indigo-50 text-indigo-700",
-  subscriptions: "bg-emerald-50 text-emerald-700",
-  ads: "bg-pink-50 text-pink-700",
-  scans: "bg-orange-50 text-orange-700",
-  other: "bg-slate-100 text-slate-600",
+  hosting: "tg jv-argent-c-tgn",
+  tools: "tg jv-argent-c-tgn",
+  subscriptions: "tg jv-argent-c-tgn",
+  ads: "tg jv-argent-c-tgn",
+  scans: "tg v",
+  other: "tg jv-argent-c-tgn",
 };
 
 type DialogState = { mode: "add" } | { mode: "edit"; charge: Charge };
@@ -125,19 +117,16 @@ export function ComptaChargesCard({
   }
 
   return (
-    <Card className="gap-0 py-0" data-testid="compta-charges">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-        <div className="space-y-0.5">
-          <h2 className="text-base font-semibold text-slate-900">{t("title")}</h2>
-          <p className="text-xs text-slate-500">{t("subtitle")}</p>
-        </div>
-        <div className="flex items-center gap-2">
+    <article className="card" data-testid="compta-charges">
+      <div className="ch">
+        <h2 className="cti">{t("title")}</h2>
+        <div className="ca jv-argent-c-cawrap">
           <Select
             value={month}
             onValueChange={(v) => v !== null && setMonth(v)}
             items={Object.fromEntries(options.map((m) => [m, f.month(m)]))}
           >
-            <SelectTrigger className="w-44" size="sm">
+            <SelectTrigger className={COMPTA_SP}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="start" alignItemWithTrigger={false}>
@@ -148,164 +137,158 @@ export function ComptaChargesCard({
               ))}
             </SelectContent>
           </Select>
-          <Button size="sm" onClick={() => setDialog({ mode: "add" })} disabled={cur === null}>
-            <PlusIcon className="size-3.5" />
+          <button
+            type="button"
+            className="sp go jv-argent-c-b jv-argent-c-spi"
+            onClick={() => setDialog({ mode: "add" })}
+            disabled={cur === null}
+          >
+            <PlusIcon className="i s" />
             {t("add")}
-          </Button>
+          </button>
         </div>
       </div>
+      <p className="jv-argent-c-sub">{t("subtitle")}</p>
       {data === undefined ? (
-        <Skeleton className="m-5 h-24" />
+        <Skeleton className="h-24 rounded-[20px]" />
       ) : cur === null ? (
-        <p className="px-5 py-8 text-center text-sm text-amber-700" data-testid="compta-charges-no-currency">
+        <p className="jv-argent-c-none jv-argent-c-wtx" data-testid="compta-charges-no-currency">
           {neverSynced ? t("waitingImport") : t("noCurrency")}
         </p>
       ) : data.charges.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">{t("none")}</p>
+        <p className="jv-argent-c-none">{t("none")}</p>
       ) : (
-        <Table className="text-[13px]">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="pl-5 text-xs text-slate-500">{t("date")}</TableHead>
-              <TableHead className="text-xs text-slate-500">{t("label")}</TableHead>
-              <TableHead className="text-xs text-slate-500">{t("category")}</TableHead>
-              <TableHead className="text-right text-xs text-slate-500">{t("billed")}</TableHead>
-              <TableHead className="text-right text-xs text-slate-500">
-                {t("converted", { currency: cur.toUpperCase() })}
-              </TableHead>
-              <TableHead className="text-xs text-slate-500">{t("recurrence")}</TableHead>
-              <TableHead className="w-36 pr-4" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.charges.map((c) => (
-              <TableRow
-                key={c.id}
-                className={cn(c.planned && "bg-slate-50/60")}
-                data-testid={`compta-charge-${c.label}`}
-              >
-                <TableCell className="pl-5 tabular-nums text-slate-500">{f.day(c.day)}</TableCell>
-                <TableCell className="font-medium text-slate-900">
-                  {c.label}
-                  {c.transferLineId !== null && (
-                    <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-1.5 py-px text-[10px] font-medium text-slate-500">
-                      <Link2Icon className="size-2.5" />
-                      {t("linked", { date: f.dayShort(c.day) })}
-                    </span>
-                  )}
-                  {c.planned && (
-                    <span className="ml-2 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-[10px] font-medium text-amber-700">
-                      {t("planned")}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                      CATEGORY_BADGE[c.category as ChargeCategory] ?? CATEGORY_BADGE.other,
+        <div className="tw">
+          <table className="tb jv-argent-c-tt">
+            <thead>
+              <tr>
+                <th>{t("date")}</th>
+                <th>{t("label")}</th>
+                <th>{t("category")}</th>
+                <th className="nu">{t("billed")}</th>
+                <th className="nu">{t("converted", { currency: cur.toUpperCase() })}</th>
+                <th>{t("recurrence")}</th>
+                <th className="w-36" />
+              </tr>
+            </thead>
+            <tbody>
+              {data.charges.map((c) => (
+                <tr
+                  key={c.id}
+                  className={cn("jv-argent-c-trow", c.planned && "is-failed")}
+                  data-testid={`compta-charge-${c.label}`}
+                >
+                  <td className="mut">{f.day(c.day)}</td>
+                  <td className="jv-argent-c-tnote font-medium">
+                    {c.label}
+                    {c.transferLineId !== null && (
+                      <span className="tg jv-argent-c-tgn jv-argent-c-tgi jv-argent-c-counted">
+                        <Link2Icon className="size-3" aria-hidden />
+                        {t("linked", { date: f.dayShort(c.day) })}
+                      </span>
                     )}
-                  >
-                    {tc(c.category as ChargeCategory)}
-                  </span>
-                  {c.category === "scans" && (
-                    <span className="ml-1.5 text-[11px] text-slate-400">{t("scanHint")}</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-slate-500">{f.money(c.amount, c.currency)}</TableCell>
-                <TableCell className="text-right tabular-nums text-slate-900">
-                  {c.converted === null ? (
-                    <span className="text-amber-700">{t("noRate")}</span>
-                  ) : (
-                    f.money(c.converted, cur)
-                  )}
-                </TableCell>
-                <TableCell>
-                  {c.recurring ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-slate-600">
-                      <RepeatIcon className="size-3.5 text-slate-400" />
-                      {t("monthly")}
+                    {c.planned && <span className="tg a jv-argent-c-counted">{t("planned")}</span>}
+                  </td>
+                  <td>
+                    <span className={CATEGORY_BADGE[c.category as ChargeCategory] ?? CATEGORY_BADGE.other}>
+                      {tc(c.category as ChargeCategory)}
                     </span>
-                  ) : (
-                    <span className="text-xs text-slate-400">{t("oneOff")}</span>
-                  )}
-                </TableCell>
-                <TableCell className="pr-4 text-right">
-                  {c.transferLineId !== null ? (
-                    <span className="text-xs text-slate-400">{t("linkedEdit")}</span>
-                  ) : c.planned ? (
-                    <span className="inline-flex gap-1">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy === c.id}
-                        onClick={() =>
-                          run(c.id, () => confirmPlanned({ sourceId: c.sourceId, day: c.day }), t("confirmed"))
-                        }
-                      >
-                        <CheckIcon className="size-3" />
-                        {t("confirm")}
-                      </Button>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              size="icon-xs"
-                              variant="ghost"
-                              aria-label={t("stop")}
-                              disabled={busy === c.id}
-                              onClick={() =>
-                                run(c.id, () => stopSeries({ chargeId: c.sourceId }), t("stopped"))
-                              }
-                            >
-                              <XIcon className="size-3.5 text-slate-400" />
-                            </Button>
+                    {c.category === "scans" && <span className="mut3 ml-1.5 text-[12.5px]">{t("scanHint")}</span>}
+                  </td>
+                  <td className="nu mut">{f.money(c.amount, c.currency)}</td>
+                  <td className="nu font-medium">
+                    {c.converted === null ? <span className="jv-argent-c-wtx">{t("noRate")}</span> : f.money(c.converted, cur)}
+                  </td>
+                  <td>
+                    {c.recurring ? (
+                      <span className="mut inline-flex items-center gap-1.5 text-[13.5px]">
+                        <RepeatIcon className="mut3 size-3.5" aria-hidden />
+                        {t("monthly")}
+                      </span>
+                    ) : (
+                      <span className="mut3 text-[13.5px]">{t("oneOff")}</span>
+                    )}
+                  </td>
+                  <td className="nu">
+                    {c.transferLineId !== null ? (
+                      <span className="mut3 text-[13px]">{t("linkedEdit")}</span>
+                    ) : c.planned ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          className="sp jv-argent-c-b jv-argent-c-spi"
+                          disabled={busy === c.id}
+                          onClick={() =>
+                            run(c.id, () => confirmPlanned({ sourceId: c.sourceId, day: c.day }), t("confirmed"))
                           }
-                        />
-                        <TooltipContent>{t("stop")}</TooltipContent>
-                      </Tooltip>
-                    </span>
-                  ) : (
-                    <span className="inline-flex gap-0.5">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("edit")}
-                        onClick={() => setDialog({ mode: "edit", charge: c })}
-                      >
-                        <PencilIcon className="size-3.5 text-slate-400" />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={t("delete")} onClick={() => setToDelete(c)}>
-                        <Trash2Icon className="size-3.5 text-slate-400" />
-                      </Button>
-                    </span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-          <TableFooter className="bg-slate-50/80">
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={4} className="pl-5 text-xs font-normal text-slate-500">
-                {[...byCat.entries()]
-                  .map(([cat, v]) =>
-                    cat === "scans"
-                      ? `${tc("scans")} ${f.money(Math.round(v * 100) / 100, cur)} (${t("scanHint")})`
-                      : `${tc(cat as ChargeCategory)} ${f.money(Math.round(v * 100) / 100, cur)}`,
-                  )
-                  .join(" · ")}
-              </TableCell>
-              <TableCell className="text-right font-semibold tabular-nums text-slate-900" data-testid="compta-charges-total">
-                {missing ? "—" : f.money(Math.round(total * 100) / 100, cur)}
-              </TableCell>
-              <TableCell colSpan={2} className="pr-4 text-xs font-normal text-slate-400">
-                {t("total", { month: f.month(month) })}
-              </TableCell>
-            </TableRow>
-          </TableFooter>
-        </Table>
+                        >
+                          <CheckIcon className="size-3.5" aria-hidden />
+                          {t("confirm")}
+                        </button>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <button
+                                type="button"
+                                className="ib jv-argent-c-ibx jv-argent-c-b"
+                                aria-label={t("stop")}
+                                disabled={busy === c.id}
+                                onClick={() => run(c.id, () => stopSeries({ chargeId: c.sourceId }), t("stopped"))}
+                              >
+                                <XIcon className="i s" />
+                              </button>
+                            }
+                          />
+                          <TooltipContent>{t("stop")}</TooltipContent>
+                        </Tooltip>
+                      </span>
+                    ) : (
+                      <span className="inline-flex gap-1.5">
+                        <button
+                          type="button"
+                          className="ib jv-argent-c-ibx jv-argent-c-b"
+                          aria-label={t("edit")}
+                          onClick={() => setDialog({ mode: "edit", charge: c })}
+                        >
+                          <PencilIcon className="i s" />
+                        </button>
+                        <button
+                          type="button"
+                          className="ib jv-argent-c-ibx jv-argent-c-b"
+                          aria-label={t("delete")}
+                          onClick={() => setToDelete(c)}
+                        >
+                          <Trash2Icon className="i s" />
+                        </button>
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={4} className="jv-argent-c-tsum">
+                  {[...byCat.entries()]
+                    .map(([cat, v]) =>
+                      cat === "scans"
+                        ? `${tc("scans")} ${f.money(Math.round(v * 100) / 100, cur)} (${t("scanHint")})`
+                        : `${tc(cat as ChargeCategory)} ${f.money(Math.round(v * 100) / 100, cur)}`,
+                    )
+                    .join(" · ")}
+                </td>
+                <td className="nu" data-testid="compta-charges-total">
+                  {missing ? "—" : f.money(Math.round(total * 100) / 100, cur)}
+                </td>
+                <td colSpan={2} className="jv-argent-c-tsum">
+                  {t("total", { month: f.month(month) })}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       )}
-      <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">{t("footer")}</p>
+      <p className="foot">{t("footer")}</p>
 
       <Dialog open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)}>
         {dialog && data && (
@@ -320,7 +303,7 @@ export function ComptaChargesCard({
       </Dialog>
 
       <DeleteDialog charge={toDelete} onClose={() => setToDelete(null)} />
-    </Card>
+    </article>
   );
 }
 
@@ -369,7 +352,7 @@ function ChargeForm({
   }
 
   return (
-    <DialogContent className="sm:max-w-md" initialFocus={false}>
+    <DialogContent className={cn(DIALOG_JV, "sm:max-w-md")} initialFocus={false}>
       <DialogHeader>
         <DialogTitle>{edit ? t("dialogEdit") : t("dialogAdd")}</DialogTitle>
         <DialogDescription>{t("dialogDescription")}</DialogDescription>
@@ -377,13 +360,13 @@ function ChargeForm({
       <div className="grid gap-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600" htmlFor="compta-charge-day">
+            <Label className={LABEL} htmlFor="compta-charge-day">
               {t("dateLabel")}
             </Label>
             <Input id="compta-charge-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("categoryLabel")}</Label>
+            <Label className={LABEL}>{t("categoryLabel")}</Label>
             <Select
               value={category}
               onValueChange={(v) => v !== null && setCategory(v)}
@@ -403,7 +386,7 @@ function ChargeForm({
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs text-slate-600" htmlFor="compta-charge-label">
+          <Label className={LABEL} htmlFor="compta-charge-label">
             {t("labelLabel")}
           </Label>
           <Input
@@ -416,7 +399,7 @@ function ChargeForm({
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600" htmlFor="compta-charge-amount">
+            <Label className={LABEL} htmlFor="compta-charge-amount">
               {t("amountLabel")}
             </Label>
             <Input
@@ -428,7 +411,7 @@ function ChargeForm({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("currencyLabel")}</Label>
+            <Label className={LABEL}>{t("currencyLabel")}</Label>
             <Select
               value={currency}
               onValueChange={(v) => v !== null && setCurrency(v)}
@@ -448,18 +431,18 @@ function ChargeForm({
           </div>
         </div>
         {rate !== null && rate !== 1 && value > 0 && (
-          <p className="-mt-1 text-xs text-slate-500 tabular-nums">
+          <p className="mut -mt-1 text-[13px]">
             {t("conversion", { amount: f.money(Math.round(value * rate * 100) / 100, data.currency), rate: f.rate(rate) })}
           </p>
         )}
-        <label className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2.5">
+        <label className="jv-argent-c-box flex items-start justify-between gap-3 px-4 py-3">
           <span>
-            <span className="block text-sm font-medium text-slate-900">{t("monthlyLabel")}</span>
-            <span className="block text-xs text-slate-500">{t("monthlyHint")}</span>
+            <span className="block text-[14.5px] font-medium">{t("monthlyLabel")}</span>
+            <span className="mut block text-[13px]">{t("monthlyHint")}</span>
           </span>
           <Switch checked={recurring} onCheckedChange={setRecurring} />
         </label>
-        <p className="text-xs text-slate-400">{t("scanWarning")}</p>
+        <p className="mut3 text-[12.5px] leading-snug">{t("scanWarning")}</p>
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
-import { ChevronRightIcon, Loader2Icon } from "lucide-react";
+import { EraserIcon, Loader2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import {
@@ -21,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format-rate";
 import { formatCycleRange } from "@/lib/pay-cycle";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -48,6 +47,15 @@ type Payment = FunctionReturnType<typeof api.payments.listPayments>[number];
 const NS = "admin.money.CancelDue";
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Fenêtres de la refonte (rendues dans <body>, hors `.jv`) : mêmes classes que l'écran Paiements. */
+const FEN =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] sm:max-w-lg [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]";
+const FEN_TITRE = "pr-10 text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]";
+const FEN_DESC = "text-[14.5px] leading-relaxed text-[var(--jv-tx2)]";
+const FEN_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+
 const jour = (ts: number, loc: string) =>
   new Date(ts).toLocaleDateString(loc, { day: "numeric", month: "short" });
 const instant = (ts: number, loc: string) =>
@@ -66,9 +74,9 @@ function RecapLine({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex items-center justify-between gap-4">
-      <span className="text-slate-600">{label}</span>
-      <span className="text-right tabular-nums text-slate-800">{children}</span>
+    <li className="jv-argent-li">
+      <span>{label}</span>
+      <b>{children}</b>
     </li>
   );
 }
@@ -181,35 +189,32 @@ export function CancelDueButton({
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="text-xs text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+      <button
+        type="button"
+        className="ib sm jv-argent-ib jv-argent-erase"
         onClick={ouvrir}
         disabled={disabled}
+        aria-label={tr("bouton")}
+        title={tr("bouton")}
         data-testid="cancel-due-open"
       >
-        {tr("bouton")}
-      </Button>
+        <EraserIcon className="i" aria-hidden />
+      </button>
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className={FEN}>
           <DialogHeader>
-            <DialogTitle>{tr("titre", { creatorName })}</DialogTitle>
-            <DialogDescription>{tr("description")}</DialogDescription>
+            <DialogTitle className={FEN_TITRE}>{tr("titre", { creatorName })}</DialogTitle>
+            <DialogDescription className={FEN_DESC}>{tr("description")}</DialogDescription>
           </DialogHeader>
 
-          <fieldset className="space-y-1.5">
-            <legend className="mb-1.5 text-xs text-slate-500">{tr("cyclesAEffacer")}</legend>
+          <fieldset className="jv-argent-fs">
+            <legend>{tr("cyclesAEffacer")}</legend>
             {cycles.map((c) => {
               const avances = round2(c.advances.reduce((s, a) => s + a.amount, 0));
               const id = `cancel-due-${c.key}`;
               const compo = composition(c);
               return (
-                <label
-                  key={c.key}
-                  htmlFor={id}
-                  className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5"
-                >
+                <label key={c.key} htmlFor={id} className="jv-argent-opt">
                   <Checkbox
                     id={id}
                     checked={checked.has(c.key)}
@@ -217,30 +222,24 @@ export function CancelDueButton({
                     disabled={busy}
                     className="mt-0.5"
                   />
-                  <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="flex flex-wrap items-center gap-1.5 text-sm text-slate-800">
+                  <span className="jv-argent-optm">
+                    <span className="jv-argent-optt">
                       {formatCycleRange(c.cycleStart, c.cycleEnd, loc)}
-                      {c.cycleEnd > now && (
-                        <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] text-slate-600">
-                          {tr("enCours")}
-                        </span>
-                      )}
+                      {now < c.cycleEnd && <span className="tg jv-argent-k0">{tr("enCours")}</span>}
                     </span>
-                    {compo && <span className="block text-xs text-slate-500">{compo}</span>}
+                    {compo && <span className="jv-argent-opts">{compo}</span>}
                     {avances > 0 && (
-                      <span className="block text-xs text-slate-500">
+                      <span className="jv-argent-opts">
                         {tr("acompteGarde", { amount: formatMoney(avances, currency, loc) })}
                       </span>
                     )}
                   </span>
-                  <span className="text-sm font-semibold tabular-nums text-slate-900">
-                    {formatMoney(c.remainingDue, currency, loc)}
-                  </span>
+                  <b className="tabular-nums">{formatMoney(c.remainingDue, currency, loc)}</b>
                 </label>
               );
             })}
             {enCours.length > 0 && (
-              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              <p className="jv-argent-alert a">
                 {tr("avertissementEnCours", {
                   count: enCours.length,
                   date: jour(Math.max(...enCours.map((c) => c.cycleEnd)), loc),
@@ -249,9 +248,9 @@ export function CancelDueButton({
             )}
           </fieldset>
 
-          <div className="space-y-1.5">
-            <label htmlFor="cancel-due-reason" className="text-xs font-medium text-slate-700">
-              {tr("motif")} <span className="text-rose-700">{tr("obligatoire")}</span>
+          <div className="jv-argent-field">
+            <label htmlFor="cancel-due-reason">
+              {tr("motif")} <span className="neg">{tr("obligatoire")}</span>
             </label>
             <Textarea
               id="cancel-due-reason"
@@ -262,15 +261,11 @@ export function CancelDueButton({
               placeholder={tr("motifExemple")}
               disabled={busy}
             />
-            <p className="text-[11px] text-slate-500">{tr("motifAide")}</p>
+            <p className="jv-argent-aide">{tr("motifAide")}</p>
           </div>
 
-          <ul className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-            <RecapLine label={tr("recapEfface")}>
-              <span className="font-medium text-slate-900">
-                {formatMoney(efface, currency, loc)}
-              </span>
-            </RecapLine>
+          <ul className="jv-argent-recap">
+            <RecapLine label={tr("recapEfface")}>{formatMoney(efface, currency, loc)}</RecapLine>
             {resteEcran !== null && (
               <RecapLine label={tr("recapResteEcran")}>
                 {formatMoney(resteEcran, currency, loc)} →{" "}
@@ -284,17 +279,17 @@ export function CancelDueButton({
             <RecapLine label={tr("recapEmail", { creatorName })}>{tr("aucunEmail")}</RecapLine>
           </ul>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+          <DialogFooter className={FEN_PIED}>
+            <Button className={BTN} variant="outline" onClick={() => setOpen(false)} disabled={busy}>
               {tr("retour")}
             </Button>
-            <Button
+            <Button className={BTN}
               variant="destructive"
               onClick={submit}
               disabled={!pret}
               data-testid="cancel-due-confirm"
             >
-              {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
+              {busy && <Loader2Icon className="size-4 animate-spin" />}
               {tr("effacerMontant", { amount: formatMoney(efface, currency, loc) })}
             </Button>
           </DialogFooter>
@@ -319,10 +314,7 @@ export function CancellationJournal({
   const loc = useIntlLocale();
   if (!entries || entries.length === 0) return null;
   return (
-    <ul
-      className="space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-500"
-      aria-label={tr("journal")}
-    >
+    <ul className="jv-argent-journal" aria-label={tr("journal")}>
       {entries.map((e, i) => {
         const morceaux = [
           tr(e.kind === "cancel" ? "journalEfface" : "journalRetabli", {
@@ -340,13 +332,19 @@ export function CancellationJournal({
   );
 }
 
-/** UN DÛ EFFACÉ dans « Réglé » : ce qui a été versé (acomptes), ce qui a été effacé, le motif, « Rétablir ». */
+/**
+ * UN DÛ EFFACÉ dans « Derniers règlements » : qui, le motif, le montant effacé
+ * (barré) ; au clic, ce qui a été versé (acomptes), les lignes effacées et le
+ * journal ; « Rétablir » à droite. `leading` = le rond de la personne.
+ */
 export function CancelledRow({
   p,
   currency,
+  leading,
 }: {
   p: Payment;
   currency?: string | null;
+  leading?: React.ReactNode;
 }) {
   const tr = useTranslations(NS);
   const loc = useIntlLocale();
@@ -355,71 +353,59 @@ export function CancelledRow({
   if (!c) return null;
   const avances = round2(p.advances.reduce((s, a) => s + a.amount, 0));
   return (
-    <div data-testid={`cycle-${p.key}`}>
-      <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+    <div data-testid={`cycle-${p.key}`} className="jv-argent-txw">
+      <div className="tx">
+        {leading}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+          className="txm jv-argent-txb"
         >
-          <ChevronRightIcon
-            className={cn(
-              "size-3.5 shrink-0 text-slate-300 transition-transform",
-              open && "rotate-90",
-            )}
-          />
-          <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-medium text-slate-800">
-                {p.creatorName}
-              </span>
-              <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800">
-                {tr("duEfface")}
-              </span>
-            </span>
-            <span className="block truncate text-xs text-slate-500">
-              {[
-                formatCycleRange(p.cycleStart, p.cycleEnd, loc),
-                [tr("effaceLe", { date: jour(c.at, loc) }), c.byName ? tr("par", { qui: c.byName }) : null]
-                  .filter(Boolean)
-                  .join(" "),
-              ].join(" · ")}
-            </span>
+          <span className="n">{p.creatorName}</span>
+          <span className="s">
+            <span className="jv-argent-ell">{tr("ligneSous", { motif: c.reason })}</span>
           </span>
         </button>
-        <p className="text-right tabular-nums">
-          <span className="block font-medium text-slate-900">
-            {formatMoney(avances, currency, loc)}
-          </span>
-          <span className="block text-[11px] text-slate-500">
-            <span className="line-through">{formatMoney(c.remaining, currency, loc)}</span>{" "}
-            {tr("effaces")}
-          </span>
-        </p>
+        <span className="jv-argent-mm tabular-nums">
+          {avances > 0 && <span className="m">{formatMoney(avances, currency, loc)}</span>}
+          <span className="m x">{formatMoney(c.remaining, currency, loc)}</span>
+        </span>
         <RestoreButton p={p} currency={currency} />
       </div>
       {open && (
-        <div className="space-y-2 border-t border-slate-100 bg-slate-50/60 px-3 py-2.5 pl-12">
-          <p className="text-sm leading-relaxed text-slate-700">
-            <span className="text-slate-500">{tr("motifLabel")}</span> {c.reason}
+        <div className="jv-argent-txd">
+          <p className="mut">
+            {[
+              formatCycleRange(p.cycleStart, p.cycleEnd, loc),
+              [tr("effaceLe", { date: jour(c.at, loc) }), c.byName ? tr("par", { qui: c.byName }) : null]
+                .filter(Boolean)
+                .join(" "),
+            ].join(" · ")}
           </p>
-          {c.lineItems.length > 0 && (
-            <ul className="space-y-1 text-sm">
-              {c.lineItems.map((li, i) => (
-                <li key={i} className="flex items-center justify-between gap-4 text-slate-500">
-                  <span>{tr("ligneEffacee", { label: li.label })}</span>
-                  <span className="tabular-nums">{formatMoney(li.amount, currency, loc)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {p.advances.map((a, i) => (
-            <p key={i} className="flex items-center justify-between gap-4 text-sm text-primary">
-              <span>{tr("acompteVerseLe", { date: new Date(a.at).toLocaleDateString(loc) })}</span>
-              <span className="tabular-nums">{formatMoney(a.amount, currency, loc)}</span>
-            </p>
-          ))}
+          <p className="jv-argent-motif">
+            <span className="mut3">{tr("motifLabel")}</span> {c.reason}
+          </p>
+          <ul className="jv-argent-lines">
+            <li className="jv-argent-li">
+              <span>{tr("duEfface")}</span>
+              <b className="jv-argent-barre">
+                {formatMoney(c.remaining, currency, loc)} {tr("effaces")}
+              </b>
+            </li>
+            {c.lineItems.map((li, i) => (
+              <li key={i} className="jv-argent-li">
+                <span>{tr("ligneEffacee", { label: li.label })}</span>
+                <b>{formatMoney(li.amount, currency, loc)}</b>
+              </li>
+            ))}
+            {p.advances.map((a, i) => (
+              <li key={`a${i}`} className="jv-argent-li jv-argent-adv">
+                <span>{tr("acompteVerseLe", { date: new Date(a.at).toLocaleDateString(loc) })}</span>
+                <b>{formatMoney(a.amount, currency, loc)}</b>
+              </li>
+            ))}
+          </ul>
           {/* Le dernier « effacé » du journal EST l'effacement affiché au-dessus :
               on ne montre que ce qui l'a précédé (effacé, rétabli…). */}
           <CancellationJournal entries={p.cancellationLog.slice(0, -1)} currency={currency} />
@@ -466,37 +452,38 @@ function RestoreButton({ p, currency }: { p: Payment; currency?: string | null }
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="text-xs text-slate-700 hover:text-slate-900"
+      <button
+        type="button"
+        className="ib sm jv-argent-ib"
         onClick={() => setOpen(true)}
+        aria-label={tr("retablirBouton")}
+        title={tr("retablirBouton")}
         data-testid={`restore-due-${p.key}`}
       >
-        {tr("retablirBouton")}
-      </Button>
+        <Undo2Icon className="i" aria-hidden />
+      </button>
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className={FEN}>
           <DialogHeader>
-            <DialogTitle>{tr("retablirTitre", { creatorName: p.creatorName })}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className={FEN_TITRE}>{tr("retablirTitre", { creatorName: p.creatorName })}</DialogTitle>
+            <DialogDescription className={FEN_DESC}>
               {tr("retablirDescription", {
                 range: formatCycleRange(p.cycleStart, p.cycleEnd, loc),
                 date: jour(c.at, loc),
               })}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-            <p className="text-xs text-slate-500">{tr("motifEffacement")}</p>
-            <p className="text-sm leading-relaxed text-slate-700">{c.reason}</p>
+          <div className="jv-argent-quote">
+            <p className="mut3">{tr("motifEffacement")}</p>
+            <p>{c.reason}</p>
           </div>
-          <ul className="space-y-1.5 rounded-lg border border-slate-200 p-3 text-sm">
+          <ul className="jv-argent-recap">
             <RecapLine label={tr("valaitALEffacement")}>
               {formatMoney(c.amount, currency, loc)}
             </RecapLine>
             {!orpheline && (
               <RecapLine label={tr("vautAujourdhui")}>
-                <span className="font-medium text-slate-900" data-testid="restore-due-now">
+                <span data-testid="restore-due-now">
                   {apercu.status === "ok"
                     ? formatMoney(apercu.data.totalDue, apercu.data.currency ?? currency, loc)
                     : apercu.status === "error"
@@ -506,13 +493,13 @@ function RestoreButton({ p, currency }: { p: Payment; currency?: string | null }
               </RecapLine>
             )}
           </ul>
-          <p className="text-xs leading-relaxed text-slate-500">{tr("retablirAide")}</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+          <p className="jv-argent-aide">{tr("retablirAide")}</p>
+          <DialogFooter className={FEN_PIED}>
+            <Button className={BTN} variant="outline" onClick={() => setOpen(false)} disabled={busy}>
               {tr("retour")}
             </Button>
-            <Button onClick={submit} disabled={busy} data-testid="restore-due-confirm">
-              {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
+            <Button className={BTN} onClick={submit} disabled={busy} data-testid="restore-due-confirm">
+              {busy && <Loader2Icon className="size-4 animate-spin" />}
               {tr("retablirConfirmer")}
             </Button>
           </DialogFooter>

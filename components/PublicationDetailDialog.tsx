@@ -78,7 +78,7 @@ import { PostWarmupBadge } from "@/components/PostWarmupBadge";
 function RecordingDeviceInlineBadge({ device }: { device: RecordingDevice }) {
   const Icon = RECORDING_DEVICE_ICONS[device];
   return (
-    <Badge variant="outline" className="gap-1 text-slate-700">
+    <Badge variant="outline" className="gap-1 text-[color:var(--jv-tx2)]">
       <Icon className="size-3" />
       {RECORDING_DEVICE_LABELS[device]}
     </Badge>
@@ -106,8 +106,8 @@ function Field({
 }) {
   return (
     <div className="min-w-0 space-y-0.5">
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className="text-sm text-slate-900">{children}</div>
+      <div className="text-xs font-medium text-[color:var(--jv-tx3)]">{label}</div>
+      <div className="text-sm text-[color:var(--jv-tx)]">{children}</div>
     </div>
   );
 }
@@ -314,10 +314,10 @@ export function PayFlagsControlView({
   const loc = useIntlLocale();
   const state = { cycleStart, cycleEnd, paidAt };
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+    <div className="space-y-2 rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-sub)] p-3">
       {/* ── État EFFECTIF en tête : la conclusion, pas les ingrédients ───── */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-slate-900">
+        <span className="text-sm font-medium text-[color:var(--jv-tx)]">
           {tr("etatDeCePost")}
         </span>
         <Badge variant={isRemunerated ? "default" : "outline"}>
@@ -330,7 +330,7 @@ export function PayFlagsControlView({
           <Badge
             variant="outline"
             data-testid="spark-ad-badge"
-            className="border-sky-200 bg-sky-50 text-sky-800"
+            className="border-[color:color-mix(in_srgb,var(--jv-v-tx)_30%,transparent)] bg-[color:var(--jv-v-bg)] text-[color:var(--jv-v-tx)]"
           >
             <MegaphoneIcon className="size-3" />
             {tr("sparkAdDepuis", { date: dayLabel(sparkAd.day, loc) })}
@@ -339,13 +339,13 @@ export function PayFlagsControlView({
       </div>
 
       {diverges && (
-        <p className="rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
+        <p className="rounded bg-[color:var(--jv-warn-bg)] px-2 py-1.5 text-xs text-[color:var(--jv-warn)]">
           {tr("reglageManuelCePostS")}
         </p>
       )}
 
       {locked && (
-        <p className="rounded bg-slate-100 px-2 py-1.5 text-xs font-medium text-slate-700">
+        <p className="rounded bg-[color:var(--jv-sub)] px-2 py-1.5 text-xs font-medium text-[color:var(--jv-tx2)]">
           {tr("cycleDePaie")}
           {state?.cycleStart != null && state?.cycleEnd != null
             ? ` ${tr("cycleRange", { start: frDate(state.cycleStart, loc), end: frDate(state.cycleEnd, loc) })}`
@@ -355,19 +355,19 @@ export function PayFlagsControlView({
       )}
 
       {!locked && !payLinked && (
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[color:var(--jv-tx3)]">
           {tr("postNonRattacheAUne")}
         </p>
       )}
 
       {/* ── Bascule 1 : WARMUP (éditorial → vues promo) ───────────────────── */}
-      <div className="flex items-start justify-between gap-3 border-t border-slate-200 pt-2">
+      <div className="flex items-start justify-between gap-3 border-t border-[color:var(--jv-line)] pt-2">
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
-            <FlameIcon className="size-4 text-amber-600" />
+          <div className="flex items-center gap-1.5 text-sm font-medium text-[color:var(--jv-tx)]">
+            <FlameIcon className="size-4 text-[color:var(--jv-warn)]" />
             {tr("warmup")}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[color:var(--jv-tx3)]">
             {tr("leContenuNeMentionnePas")}{" "}
             <strong>{tr("vuesPromo")}</strong>{" "}{tr("etDuCumulDesPaliers")}{" "}
             {diverges ? (
@@ -391,13 +391,13 @@ export function PayFlagsControlView({
       </div>
 
       {/* ── Bascule 2 : RÉMUNÉRATION (financier → paie) ───────────────────── */}
-      <div className="flex items-start justify-between gap-3 border-t border-slate-200 pt-2">
+      <div className="flex items-start justify-between gap-3 border-t border-[color:var(--jv-line)] pt-2">
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
-            <CoinsIcon className="size-4 text-emerald-600" />
+          <div className="flex items-center gap-1.5 text-sm font-medium text-[color:var(--jv-tx)]">
+            <CoinsIcon className="size-4 text-[color:var(--jv-pos)]" />
             {tr("remunere")}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[color:var(--jv-tx3)]">
             {tr("cePostCompteDansLa")}{" "}<strong>{tr("paie")}</strong>{" "}{tr("deLaCreatriceFixeEt")}
           </p>
         </div>
@@ -452,20 +452,20 @@ function SparkAdRow({
   const showForm = sparkAd === null || editing;
   return (
     <div
-      className="space-y-2 border-t border-slate-200 pt-2"
+      className="space-y-2 border-t border-[color:var(--jv-line)] pt-2"
       data-testid="spark-ad-row"
     >
-      <div className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
-        <MegaphoneIcon className="size-4 text-sky-600" />
+      <div className="flex items-center gap-1.5 text-sm font-medium text-[color:var(--jv-tx)]">
+        <MegaphoneIcon className="size-4 text-[color:var(--jv-v-tx)]" />
         {tr("sparkAdTitre")}
       </div>
       {sparkAd === null && (
-        <p className="text-xs text-slate-500">{tr("sparkAdExplication")}</p>
+        <p className="text-xs text-[color:var(--jv-tx3)]">{tr("sparkAdExplication")}</p>
       )}
 
       {sparkAd?.effect === "frozen" && (
         <>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[color:var(--jv-tx3)]">
             {sparkAd.snapshotAt !== null
               ? tr("sparkAdReleveRetenu", {
                   date: new Intl.DateTimeFormat(loc, {
@@ -484,9 +484,9 @@ function SparkAdRow({
               [tr("sparkAdVuesActuelles"), sparkAd.measuredViews, "spark-ad-measured"],
               [tr("sparkAdHorsPaie"), sparkAd.viewsAfterLaunch, "spark-ad-after"],
             ].map(([label, value, id]) => (
-              <div key={id as string} className="rounded bg-white px-2 py-1.5">
-                <p className="text-[0.7rem] text-slate-500">{label}</p>
-                <p className="text-sm font-semibold tabular-nums text-slate-900" data-testid={id as string}>
+              <div key={id as string} className="rounded bg-[color:var(--jv-card-solid)] px-2 py-1.5">
+                <p className="text-[0.7rem] text-[color:var(--jv-tx3)]">{label}</p>
+                <p className="text-sm font-semibold tabular-nums text-[color:var(--jv-tx)]" data-testid={id as string}>
                   {n(value as number)}
                 </p>
               </div>
@@ -495,13 +495,13 @@ function SparkAdRow({
         </>
       )}
       {sparkAd?.effect === "pending" && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[color:var(--jv-tx3)]">
           {tr("sparkAdAVenir", { date: dayLabel(sparkAd.day, loc) })}
         </p>
       )}
       {sparkAd?.effect === "none" && (
         <p
-          className="rounded bg-slate-100 px-2 py-1.5 text-xs text-slate-700"
+          className="rounded bg-[color:var(--jv-sub)] px-2 py-1.5 text-xs text-[color:var(--jv-tx2)]"
           data-testid="spark-ad-no-effect"
         >
           {tr("sparkAdSansEffet", { jours: sparkAd.postAgeDays })}
@@ -641,22 +641,22 @@ function PublishedView({
             visible dans la colonne Hook du tracker et éditable sur un draft
             (DraftEditView) ; la donnée est inchangée.
           */}
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3">
-            <div className="text-xs font-medium text-emerald-700">
+          <div className="rounded-md border border-[color:color-mix(in_srgb,var(--jv-pos)_35%,transparent)] bg-[color:var(--jv-pos-bg)] p-3">
+            <div className="text-xs font-medium text-[color:var(--jv-pos)]">
               {tr("lienDePublication")}
             </div>
             <a
               href={publication.postUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800 underline-offset-2 hover:underline"
+              className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-[color:var(--jv-pos)] underline-offset-2 hover:underline"
             >
               <span className="break-all">{publication.postUrl}</span>
               <ExternalLinkIcon className="size-3.5 shrink-0" />
             </a>
             {publication.plateforme === "YouTube" &&
               publication.lastYouTubeSyncAt !== undefined && (
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700">
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-[color:var(--jv-pos)]">
                   <RefreshCwIcon className="size-3 shrink-0" />
                   {tr("vuesSynchroniseesAutoDernierReleve", { date: formatDate(publication.lastYouTubeSyncAt, loc) })}
                 </p>
@@ -671,12 +671,12 @@ function PublishedView({
               la URL Convex en plein écran (target=_blank). */}
           {isScreenRecorder && publication.imageUrl && (
             <div className="space-y-2">
-              <div className="text-xs font-medium text-slate-500">{tr("image")}</div>
+              <div className="text-xs font-medium text-[color:var(--jv-tx3)]">{tr("image")}</div>
               <a
                 href={publication.imageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block max-w-md overflow-hidden rounded-md border border-slate-200 hover:opacity-90"
+                className="block max-w-md overflow-hidden rounded-md border border-[color:var(--jv-line)] hover:opacity-90"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -689,8 +689,8 @@ function PublishedView({
           )}
           {isScreenRecorder && publication.titre && (
             <div>
-              <div className="text-xs font-medium text-slate-500">{tr("titre")}</div>
-              <p className="mt-1 text-base font-semibold text-slate-900">
+              <div className="text-xs font-medium text-[color:var(--jv-tx3)]">{tr("titre")}</div>
+              <p className="mt-1 text-base font-semibold text-[color:var(--jv-tx)]">
                 {publication.titre}
               </p>
             </div>
@@ -722,11 +722,11 @@ function PublishedView({
             {isScreenRecorder && publication.isRepackaging !== undefined && (
               <Field label={tr("type")}>
                 {publication.isRepackaging === true ? (
-                  <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                  <Badge className="border-[color:color-mix(in_srgb,var(--jv-pos)_35%,transparent)] bg-[color:var(--jv-pos-bg)] text-[color:var(--jv-pos)]">
                     {tr("repackagingRepackit")}
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="text-slate-600">
+                  <Badge variant="outline" className="text-[color:var(--jv-tx2)]">
                     {tr("autreCapture")}
                   </Badge>
                 )}
@@ -736,14 +736,14 @@ function PublishedView({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="min-w-0 font-mono text-xs break-all">{publication.compte}</span>
                 {publication.accountModified ? (
-                  <Badge variant="outline" className="text-slate-500">
+                  <Badge variant="outline" className="text-[color:var(--jv-tx3)]">
                     {tr("modifie")}
                   </Badge>
                 ) : (
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="h-6 gap-1 px-1.5 text-slate-500 hover:text-slate-900"
+                    className="h-6 gap-1 px-1.5 text-[color:var(--jv-tx3)] hover:text-[color:var(--jv-tx)]"
                     onClick={() => setAccountEditOpen(true)}
                   >
                     <PencilIcon className="size-3" />
@@ -779,31 +779,31 @@ function PublishedView({
           */}
           {isVideoFormat && publication.script && (
             <div>
-              <div className="mb-2 text-xs font-medium text-slate-500">
+              <div className="mb-2 text-xs font-medium text-[color:var(--jv-tx3)]">
                 {tr("script")}
               </div>
-              <div className="whitespace-pre-wrap rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700">
+              <div className="whitespace-pre-wrap rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-3 text-sm text-[color:var(--jv-tx2)]">
                 {publication.script}
               </div>
             </div>
           )}
           {!isVideoFormat && (
             <div>
-              <div className="mb-2 text-xs font-medium text-slate-500">
+              <div className="mb-2 text-xs font-medium text-[color:var(--jv-tx3)]">
                 {tr("slides", { count: (publication.slides ?? []).length })}
               </div>
               <ol className="space-y-2">
                 {(publication.slides ?? []).map((s) => (
                   <li
                     key={s.position}
-                    className="flex gap-3 rounded-md border border-slate-200 bg-white p-2 text-sm"
+                    className="flex gap-3 rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-2 text-sm"
                   >
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 font-mono text-xs font-medium text-slate-600">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--jv-sub)] font-mono text-xs font-medium text-[color:var(--jv-tx2)]">
                       {s.position}
                     </span>
-                    <span className="whitespace-pre-wrap text-slate-700">
+                    <span className="whitespace-pre-wrap text-[color:var(--jv-tx2)]">
                       {s.texte || (
-                        <em className="text-slate-400">{tr("vide")}</em>
+                        <em className="text-[color:var(--jv-tx3)]">{tr("vide")}</em>
                       )}
                     </span>
                   </li>
@@ -813,7 +813,7 @@ function PublishedView({
           )}
 
           <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-medium text-[color:var(--jv-tx3)]">
               {tr("metriques")}
               {dm?.snapshotUsed ? (
                 <Badge variant="outline" className="font-mono text-[10px]">
@@ -821,10 +821,10 @@ function PublishedView({
                   {!dm.matchExact && " ≈"}
                 </Badge>
               ) : (
-                <span className="text-slate-400">{tr("aucunSnapshot")}</span>
+                <span className="text-[color:var(--jv-tx3)]">{tr("aucunSnapshot")}</span>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3 rounded-md border border-slate-200 bg-white p-3 text-sm sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-3 text-sm sm:grid-cols-4">
               <Field label={tr("vues")}>{formatNumber(vues, loc)}</Field>
               {isVideoFormat ? (
                 <>
@@ -845,7 +845,7 @@ function PublishedView({
                 {publication.plateforme === "Instagram" ? (
                   formatNumber(publication.commentsAudit, loc)
                 ) : (
-                  <span className="text-slate-400">n/a</span>
+                  <span className="text-[color:var(--jv-tx3)]">n/a</span>
                 )}
               </Field>
               <Field label={tr("profileVisits")}>
@@ -857,13 +857,13 @@ function PublishedView({
           {/* Liste des snapshots (lecture seule) — l'édition se fait via le
               dialog « Modifier les stats ». */}
           <div>
-            <div className="mb-2 text-xs font-medium text-slate-500">
+            <div className="mb-2 text-xs font-medium text-[color:var(--jv-tx3)]">
               {tr("snapshots", { value: snaps?.length ?? 0 })}
             </div>
             {snaps === undefined ? (
               <Skeleton className="h-12 w-full" />
             ) : snaps.length === 0 ? (
-              <p className="rounded-md border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">
+              <p className="rounded-md border border-dashed border-[color:var(--jv-line)] px-3 py-4 text-center text-xs text-[color:var(--jv-tx3)]">
                 {tr("aucunSnapshotAjouteDesMesures")}
               </p>
             ) : (
@@ -871,15 +871,15 @@ function PublishedView({
                 {snaps.map((s) => (
                   <li
                     key={s._id}
-                    className="flex items-center gap-3 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                    className="flex items-center gap-3 rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] px-3 py-1.5 text-xs"
                   >
                     <Badge variant="outline" className="shrink-0 font-mono">
                       J+{s.daysSincePublication}
                     </Badge>
-                    <span className="shrink-0 text-slate-500">
+                    <span className="shrink-0 text-[color:var(--jv-tx3)]">
                       {formatDate(s.capturedAt, loc)}
                     </span>
-                    <span className="flex-1 truncate text-slate-600">
+                    <span className="flex-1 truncate text-[color:var(--jv-tx2)]">
                       {tr("vuesLikes", { count: formatNumber(s.vues, loc), count2: formatNumber(s.likes, loc) })}
                       {s.saves != null && ` ${tr("saves2", { count: formatNumber(s.saves, loc) })}`}
                       {s.subsGained != null &&
@@ -911,13 +911,13 @@ function PublishedView({
           */}
           {(!isVideoFormat || publication.plateforme === "Instagram") && (
             <div>
-              <div className="mb-2 text-xs font-medium text-slate-500">
+              <div className="mb-2 text-xs font-medium text-[color:var(--jv-tx3)]">
                 {tr("statsCalculees")}
               </div>
-              <div className="flex flex-wrap items-center gap-4 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+              <div className="flex flex-wrap items-center gap-4 rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-sub)] p-3 text-sm">
                 {!isVideoFormat && (
                   <div>
-                    <span className="text-slate-500">{tr("saveRate")}</span>{" "}
+                    <span className="text-[color:var(--jv-tx3)]">{tr("saveRate")}</span>{" "}
                     <span className="font-semibold">
                       {formatPercent(saveRate, undefined, loc)}
                     </span>
@@ -925,7 +925,7 @@ function PublishedView({
                 )}
                 {publication.plateforme === "Instagram" && (
                   <div>
-                    <span className="text-slate-500">{tr("convAudit")}</span>{" "}
+                    <span className="text-[color:var(--jv-tx3)]">{tr("convAudit")}</span>{" "}
                     <span className="font-semibold">
                       {formatPercent(auditConv, 3, loc)}
                     </span>
@@ -933,7 +933,7 @@ function PublishedView({
                 )}
                 {!isVideoFormat && (
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-500">{tr("verdict")}</span>
+                    <span className="text-[color:var(--jv-tx3)]">{tr("verdict")}</span>
                     <VerdictBadge verdict={verdict} />
                   </div>
                 )}
@@ -943,10 +943,10 @@ function PublishedView({
 
           {publication.notes && (
             <div>
-              <div className="mb-1 text-xs font-medium text-slate-500">
+              <div className="mb-1 text-xs font-medium text-[color:var(--jv-tx3)]">
                 {tr("notes")}
               </div>
-              <p className="rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700">
+              <p className="rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-3 text-sm text-[color:var(--jv-tx2)]">
                 {publication.notes}
               </p>
             </div>
@@ -1020,16 +1020,16 @@ function AccountEditSubDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{tr("modifierLeCompteDePublication")}</DialogTitle>
-          <DialogDescription className="text-amber-700">
+          <DialogDescription className="text-[color:var(--jv-warn)]">
             {tr("cetteModificationEstUniqueEt")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">
           <Label>{tr("compte", { plateforme: publication.plateforme })}</Label>
           {comptesData === undefined ? (
-            <div className="h-9 animate-pulse rounded-md bg-slate-100" />
+            <div className="h-9 animate-pulse rounded-md bg-[color:var(--jv-sub)]" />
           ) : filtered.length === 0 ? (
-            <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+            <p className="rounded-md border border-[color:color-mix(in_srgb,var(--jv-warn)_35%,transparent)] bg-[color:var(--jv-warn-bg)] p-2 text-xs text-[color:var(--jv-warn)]">
               {tr("aucunCompteActifSur", { plateforme: publication.plateforme })}
             </p>
           ) : (
@@ -1278,18 +1278,18 @@ function DraftEditView({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             <span className="font-mono">{publication.carouselId}</span>
-            <Badge className="border-amber-200 bg-amber-50 text-amber-700">
+            <Badge className="border-[color:color-mix(in_srgb,var(--jv-warn)_35%,transparent)] bg-[color:var(--jv-warn-bg)] text-[color:var(--jv-warn)]">
               {tr("aVenir")}
             </Badge>
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="text-xs font-medium text-slate-500">
+          <div className="rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-sub)] p-3">
+            <div className="text-xs font-medium text-[color:var(--jv-tx3)]">
               {tr("hookNonEditable")}
             </div>
-            <p className="mt-1 text-sm font-medium text-slate-900">
+            <p className="mt-1 text-sm font-medium text-[color:var(--jv-tx)]">
               {publication.hookText}
             </p>
           </div>
@@ -1318,9 +1318,9 @@ function DraftEditView({
             <div className="space-y-1.5">
               <Label>{tr("compte")}</Label>
               {comptesData === undefined ? (
-                <div className="h-9 animate-pulse rounded-md bg-slate-100" />
+                <div className="h-9 animate-pulse rounded-md bg-[color:var(--jv-sub)]" />
               ) : filteredComptes.length === 0 ? (
-                <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+                <p className="rounded-md border border-[color:color-mix(in_srgb,var(--jv-warn)_35%,transparent)] bg-[color:var(--jv-warn-bg)] p-2 text-xs text-[color:var(--jv-warn)]">
                   {tr("aucunCompteActifSur", { plateforme: plateforme })}
                 </p>
               ) : (
@@ -1419,8 +1419,8 @@ function DraftEditView({
                         className={cn(
                           "flex flex-col items-center gap-2 rounded-lg border p-3 text-sm transition-colors",
                           selected
-                            ? "border-slate-900 bg-slate-50 text-slate-900"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+                            ? "border-[color:var(--jv-tx)] bg-[color:var(--jv-sub)] text-[color:var(--jv-tx)]"
+                            : "border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] text-[color:var(--jv-tx2)] hover:border-[color:var(--jv-line)]",
                         )}
                         aria-pressed={selected}
                       >
@@ -1442,8 +1442,8 @@ function DraftEditView({
                     className={cn(
                       "rounded-lg border p-3 text-left text-sm transition-colors",
                       isRepackaging === true
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+                        ? "border-[color:color-mix(in_srgb,var(--jv-pos)_35%,transparent)] bg-[color:var(--jv-pos-bg)] text-[color:var(--jv-pos)]"
+                        : "border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] text-[color:var(--jv-tx2)] hover:border-[color:var(--jv-line)]",
                     )}
                     aria-pressed={isRepackaging === true}
                   >
@@ -1455,8 +1455,8 @@ function DraftEditView({
                     className={cn(
                       "rounded-lg border p-3 text-left text-sm transition-colors",
                       isRepackaging === false
-                        ? "border-slate-400 bg-slate-100 text-slate-900"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+                        ? "border-[color:var(--jv-tx3)] bg-[color:var(--jv-sub)] text-[color:var(--jv-tx)]"
+                        : "border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] text-[color:var(--jv-tx2)] hover:border-[color:var(--jv-line)]",
                     )}
                     aria-pressed={isRepackaging === false}
                   >
@@ -1474,7 +1474,7 @@ function DraftEditView({
                 onChange={setSourceId}
                 required
               />
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[color:var(--jv-tx3)]">
                 {tr("requisAntiDoublonParPlateforme")}
               </p>
             </div>
@@ -1483,7 +1483,7 @@ function DraftEditView({
             <div className="space-y-1.5">
               <Label>{tr("icpCible")}</Label>
               <IcpCombobox value={icpId} onChange={setIcpId} required />
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[color:var(--jv-tx3)]">
                 {tr("requisLAudienceViseePar")}
               </p>
             </div>
@@ -1505,13 +1505,13 @@ function DraftEditView({
                 onChange={(e) => setScript(e.target.value)}
                 className="whitespace-pre-wrap"
               />
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[color:var(--jv-tx3)]">
                 {tr("texteContinuPasDeSlides")}
               </p>
             </div>
           ) : (
             <div>
-              <div className="mb-2 text-xs font-medium text-slate-500">
+              <div className="mb-2 text-xs font-medium text-[color:var(--jv-tx3)]">
                 {tr("slides", { count: slides.length })}
               </div>
               <div className="space-y-2">
@@ -1519,7 +1519,7 @@ function DraftEditView({
                   <div key={i} className="space-y-1">
                     <Label
                       htmlFor={`edit-slide-${i}`}
-                      className="text-xs text-slate-600"
+                      className="text-xs text-[color:var(--jv-tx2)]"
                     >
                       {tr("slide", { position: s.position })}
                     </Label>
@@ -1550,17 +1550,17 @@ function DraftEditView({
               value={postUrl}
               onChange={(e) => setPostUrl(e.target.value)}
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[color:var(--jv-tx3)]">
               {tr("renseignerLeLienFaitPasser")}
             </p>
           </div>
 
           {publication.notes && (
             <div>
-              <div className="mb-1 text-xs font-medium text-slate-500">
+              <div className="mb-1 text-xs font-medium text-[color:var(--jv-tx3)]">
                 {tr("notes")}
               </div>
-              <p className="rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700">
+              <p className="rounded-md border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-3 text-sm text-[color:var(--jv-tx2)]">
                 {publication.notes}
               </p>
             </div>

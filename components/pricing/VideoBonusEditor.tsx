@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { currencySymbol } from "@/lib/currency";
+import { cn } from "@/lib/utils";
+
+/** Champ de 40 px (pilule de la maquette) ; utilitaires, seuls à passer devant ceux du composant. */
+const CHAMP = "h-10 px-4 text-[15px] tabular-nums md:text-[14.5px]";
 import {
   evaluateVideoBonus,
   type VideoBonusGrid,
@@ -82,15 +85,12 @@ export function VideoBonusEditor({
     });
   }
   return (
-    <div className="min-w-0 space-y-3">
-      <div className="min-w-0 space-y-2">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-2">
         {form.tiers.map((tier, i) => (
-          <div
-            key={i}
-            className="flex min-w-0 flex-wrap items-end gap-2 rounded-md border border-slate-200 p-2"
-          >
-            <div className="min-w-[8rem] flex-1 space-y-1">
-              <Label htmlFor={`vb-seuil-${i}`} className="text-xs">
+          <div key={i} className="jv-reglages-tier">
+            <div className="min-w-[8rem] flex-1">
+              <Label htmlFor={`vb-seuil-${i}`} className="text-[12px]">
                 {t("views")}
               </Label>
               <Input
@@ -103,12 +103,12 @@ export function VideoBonusEditor({
                 placeholder="50000"
                 value={tier.seuilVues}
                 onChange={(e) => updateTier(i, { seuilVues: e.target.value })}
-                className="tabular-nums"
+                className={CHAMP}
                 required
               />
             </div>
-            <div className="min-w-[7rem] flex-1 space-y-1">
-              <Label htmlFor={`vb-montant-${i}`} className="text-xs">
+            <div className="min-w-[7rem] flex-1">
+              <Label htmlFor={`vb-montant-${i}`} className="text-[12px]">
                 {/* Sans devise de paie posée, pas de « () » vide. */}
                 {sym ? t("bonusWithCurrency", { symbol: sym }) : t("bonus")}
               </Label>
@@ -120,46 +120,42 @@ export function VideoBonusEditor({
                 placeholder="10"
                 value={tier.montant}
                 onChange={(e) => updateTier(i, { montant: e.target.value })}
-                className="tabular-nums"
+                className={CHAMP}
                 required
               />
             </div>
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
+              className="sp jv-reglages-i neg h-10"
               onClick={() =>
                 setForm({ ...form, tiers: form.tiers.filter((_, j) => j !== i) })
               }
             >
               {t("remove")}
-            </Button>
+            </button>
           </div>
         ))}
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
+          className="sp jv-reglages-i self-start"
           onClick={() =>
             setForm({ ...form, tiers: [...form.tiers, { seuilVues: "", montant: "" }] })
           }
         >
           {t("addThreshold")}
-        </Button>
+        </button>
       </div>
 
-      <label className="flex items-start gap-2.5 rounded-md border border-slate-200 bg-white px-3 py-2">
+      <label className="jv-reglages-chk jv-reglages-sub px-4 py-3">
         <Checkbox
           checked={form.cumulative}
           onCheckedChange={(c) => setForm({ ...form, cumulative: c === true })}
-          className="mt-0.5"
+          className="mt-1"
           aria-label={t("cumulative")}
         />
-        <span className="min-w-0 text-sm">
-          <span className="block font-medium text-slate-900">
-            {t("cumulative")}
-          </span>
-          <span className="block text-xs leading-relaxed text-slate-500">
+        <span className="min-w-0">
+          <span className="n">{t("cumulative")}</span>
+          <span className="s whitespace-normal">
             {form.cumulative ? t("cumulativeOn") : t("cumulativeOff")}
           </span>
         </span>
@@ -221,14 +217,9 @@ export function VideoBonusExample({
   const hasCustom = custom.trim() !== "" && Number.isFinite(customViews) && customViews >= 0;
 
   return (
-    <div
-      className="min-w-0 space-y-2 rounded-xl border border-orange-100 bg-orange-50/40 px-3 py-2.5"
-      data-testid="video-bonus-example"
-    >
-      <p className="text-[10.5px] font-semibold tracking-wider text-orange-800 uppercase">
-        {t("example")}
-      </p>
-      <p className="text-sm leading-relaxed text-slate-700">
+    <div className="jv-reglages-sim" data-testid="video-bonus-example">
+      <p className="jv-reglages-cap">{t("example")}</p>
+      <p className="text-[14.5px] leading-relaxed">
         {/* Texte simple : les catalogues n'admettent pas de balises riches. */}
         {t(b ? "pivotMulti" : "pivotSingle", {
           views: formatSeuil(pivot),
@@ -237,30 +228,36 @@ export function VideoBonusExample({
           rule: valid.cumulative ? t("ruleCumulative") : t("ruleNotCumulative"),
         })}
       </p>
-      <table className="w-full text-xs tabular-nums">
-        <thead>
-          <tr className="text-left text-[10.5px] font-medium tracking-wider text-slate-400 uppercase">
-            <th className="py-1 font-medium">{t("colViews")}</th>
-            <th className="py-1 text-right font-medium">{t("colBonus")}</th>
-            <th className="hidden py-1 pl-3 font-medium sm:table-cell">{t("colDetail")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-orange-100">
-          {points.map((v) => (
-            <tr key={v}>
-              <td className="py-1 text-slate-600">{formatSeuil(v)}</td>
-              <td className="py-1 text-right font-semibold text-slate-900">
-                {money(evaluateVideoBonus(v, valid).amount)}
-              </td>
-              <td className="hidden py-1 pl-3 text-slate-500 sm:table-cell">
-                {detailOf(v, valid, money, t)}
-              </td>
+      <div className="tw">
+        <table className="tb jv-reglages-vbt">
+          <thead>
+            <tr>
+              <th scope="col">{t("colViews")}</th>
+              <th scope="col" className="nu">
+                {t("colBonus")}
+              </th>
+              <th scope="col" className="hidden sm:table-cell">
+                {t("colDetail")}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
-        <Label htmlFor="vb-test" className="text-xs text-slate-600">
+          </thead>
+          <tbody>
+            {points.map((v) => (
+              <tr key={v}>
+                <td className="text-[var(--jv-tx2)]">{formatSeuil(v)}</td>
+                <td className="nu font-semibold">
+                  {money(evaluateVideoBonus(v, valid).amount)}
+                </td>
+                <td className="hidden text-[var(--jv-tx2)] sm:table-cell">
+                  {detailOf(v, valid, money, t)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5 pt-1">
+        <Label htmlFor="vb-test" className="text-[14px] text-[var(--jv-tx2)]">
           {t("test")}
         </Label>
         <Input
@@ -270,20 +267,18 @@ export function VideoBonusExample({
           placeholder={t("testPlaceholder")}
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
-          className="h-8 w-32 tabular-nums"
+          className={cn(CHAMP, "w-36")}
         />
         {hasCustom && (
-          <span className="text-sm text-slate-700" data-testid="video-bonus-test-result">
-            → <b className="tabular-nums">{money(evaluateVideoBonus(customViews, valid).amount)}</b>{" "}
-            <span className="text-xs text-slate-500">
+          <span className="text-[15px]" data-testid="video-bonus-test-result">
+            → <b className="font-semibold tabular-nums">{money(evaluateVideoBonus(customViews, valid).amount)}</b>{" "}
+            <span className="text-[13.5px] text-[var(--jv-tx2)]">
               ({detailOf(customViews, valid, money, t)})
             </span>
           </span>
         )}
       </div>
-      <p className="text-[11px] leading-relaxed text-slate-500">
-        {t("footnote")}
-      </p>
+      <p className="text-[13px] leading-relaxed text-[var(--jv-tx3)]">{t("footnote")}</p>
     </div>
   );
 }

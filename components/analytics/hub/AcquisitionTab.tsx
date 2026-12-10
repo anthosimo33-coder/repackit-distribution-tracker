@@ -1,17 +1,14 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { formatViews } from "@/lib/format-rate";
-import { HubCardHeader, HubEmptyState, dash, HUB_TABLE_MOBILE } from "./HubPrimitives";
+import { cn } from "@/lib/utils";
+import {
+  Avatar,
+  HubCard,
+  HubCardHeader,
+  HubEmptyState,
+  dash,
+} from "./HubPrimitives";
 import { EXPLAIN } from "./explanations";
 import { UsersIcon } from "lucide-react";
 import { NatureRewardsCard } from "./NatureRewardsCard";
@@ -51,225 +48,179 @@ export function AcquisitionTab({
     revenueCurrency,
     fxRateToRevenue: attribution.fxRateToRevenue,
   };
+  // Les quatre compteurs, dans l'ordre de l'écran — jamais additionnés.
+  const compteurs = viewCounters
+    ? ([
+        { cle: "totales", label: "Totales", tag: null, value: viewCounters.totales, usage: viewCounters.usage.totales, fort: false },
+        { cle: "payables", label: "Payables", tag: null, value: viewCounters.payables, usage: viewCounters.usage.payables, fort: false },
+        { cle: "promo", label: "Promo", tag: "non-warmup", value: viewCounters.promo, usage: viewCounters.usage.promo, fort: true },
+        { cle: "paliers", label: "Paliers", tag: "rémunéré + promo", value: viewCounters.paliers, usage: viewCounters.usage.paliers, fort: false },
+      ] as const)
+    : null;
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       {/* Récompenses en nature — dû (dépense) vs engagé (promesse). Placée ici :
           ce sont les cumuls de vues de cet onglet qui font tomber les paliers. */}
       <NatureRewardsCard data={natureRewards} fxCtx={fxCtx} />
 
       {/* Quatre compteurs de vues */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Vues — quatre compteurs"
-            subtitle="Jamais mélangés, jamais additionnés. Chacun a un seul usage."
-            info={EXPLAIN.troisCompteurs}
-          />
-          {viewCounters === undefined ? (
-            <p className="text-sm text-slate-400">—</p>
-          ) : (
-            <Table className={HUB_TABLE_MOBILE}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Compteur</TableHead>
-                  <TableHead className="text-right">Vues</TableHead>
-                  <TableHead>Sert à</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="text-xs font-medium text-slate-700">
-                    Totales
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatViews(viewCounters.totales)}
-                  </TableCell>
-                  <TableCell className="text-xs text-slate-400">
-                    {viewCounters.usage.totales}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs font-medium text-slate-700">
-                    Payables
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatViews(viewCounters.payables)}
-                  </TableCell>
-                  <TableCell className="text-xs text-slate-400">
-                    {viewCounters.usage.payables}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs font-medium text-slate-700">
-                    Promo{" "}
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] text-slate-500"
-                    >
-                      non-warmup
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {formatViews(viewCounters.promo)}
-                  </TableCell>
-                  <TableCell className="text-xs text-slate-400">
-                    {viewCounters.usage.promo}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs font-medium text-slate-700">
-                    Paliers{" "}
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] text-slate-500"
-                    >
-                      rémunéré + promo
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatViews(viewCounters.paliers)}
-                  </TableCell>
-                  <TableCell className="text-xs text-slate-400">
-                    {viewCounters.usage.paliers}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <HubCard>
+        <HubCardHeader
+          title="Vues — quatre compteurs"
+          subtitle="Jamais mélangés, jamais additionnés. Chacun a un seul usage."
+          info={EXPLAIN.troisCompteurs}
+        />
+        {compteurs === null ? (
+          <p className="jv-analytics-foot">—</p>
+        ) : (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Compteur</th>
+                  <th scope="col" className="nu">Vues</th>
+                  <th scope="col">Sert à</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compteurs.map((c) => (
+                  <tr key={c.cle}>
+                    <td className="font-medium max-sm:whitespace-normal">
+                      {c.label}
+                      {c.tag ? (
+                        <>
+                          {" "}
+                          <span className="tg jv-analytics-n ml-1">{c.tag}</span>
+                        </>
+                      ) : null}
+                    </td>
+                    <td className={cn("nu", c.fort && "font-semibold")}>{formatViews(c.value)}</td>
+                    <td className="jv-analytics-wrap text-[14px] text-[var(--jv-tx3)]">{c.usage}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </HubCard>
 
       {/* Efficacité par créatrice */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Efficacité par créateur"
-            subtitle="La médiane prédit la prochaine vidéo, le taux de vidéos à succès prédit le volume du mois. La moyenne ne prédit rien, non calculée."
-            info={EXPLAIN.efficaciteCreatrice}
+      <HubCard>
+        <HubCardHeader
+          title="Efficacité par créateur"
+          subtitle="La médiane prédit la prochaine vidéo, le taux de vidéos à succès prédit le volume du mois. La moyenne ne prédit rien, non calculée."
+          info={EXPLAIN.efficaciteCreatrice}
+        />
+        {attribution.creators.length === 0 ? (
+          <HubEmptyState
+            compact
+            icon={UsersIcon}
+            title="Aucune vidéo promo"
+            description="Les statistiques par créateur apparaissent dès qu'une vidéo non-warmup est publiée."
           />
-          {attribution.creators.length === 0 ? (
-            <HubEmptyState
-              compact
-              icon={UsersIcon}
-              title="Aucune vidéo promo"
-              description="Les statistiques par créateur apparaissent dès qu'une vidéo non-warmup est publiée."
-            />
-          ) : (
-            <Table className={HUB_TABLE_MOBILE}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Créateur</TableHead>
-                  <TableHead className="text-right">Vidéos</TableHead>
-                  <TableHead className="text-right">Médiane</TableHead>
-                  <TableHead className="text-right">Hit &gt; 50k</TableHead>
-                  <TableHead className="text-right">Vues promo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+        ) : (
+          <div className="tw">
+            {/* Le nom reste une CELLULE (td), pas un en-tête de ligne : des tests
+                lisent les colonnes par leur rang parmi les cellules. */}
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Créateur</th>
+                  <th scope="col" className="nu">Vidéos</th>
+                  <th scope="col" className="nu">Médiane</th>
+                  <th scope="col" className="nu">Hit &gt; 50k</th>
+                  <th scope="col" className="nu">Vues promo</th>
+                </tr>
+              </thead>
+              <tbody>
                 {attribution.creators.map((c) => (
-                  <TableRow key={c.creatorId}>
-                    <TableCell className="text-xs font-medium text-slate-700">
-                      {c.creatorName}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {c.videos}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {dash(c.medianViews, formatViews)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums font-medium">
+                  <tr key={c.creatorId}>
+                    <td className="max-sm:whitespace-normal">
+                      <span className="who">
+                        <Avatar nom={c.creatorName} />
+                        {c.creatorName}
+                      </span>
+                    </td>
+                    <td className="nu">{c.videos}</td>
+                    <td className="nu">{dash(c.medianViews, formatViews)}</td>
+                    <td className={cn("nu font-medium", c.hitCount === 0 && "dim2")}>
                       {c.hitCount}/{c.videos}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatViews(c.promoViews)}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                    <td className="nu">{formatViews(c.promoViews)}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </HubCard>
 
       {/* Jours solo */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Jours solo"
-            subtitle="Un seul créateur a publié en promo : les inscriptions lui reviennent sans ambiguïté. Sans lien tracké, c'est la seule attribution honnête."
-            info={EXPLAIN.joursSolo}
-          />
-          {!attribution.attributionAvailable ? (
-            <p className="text-xs text-slate-400">
-              — la série quotidienne PostHog n&apos;est pas encore disponible.
-            </p>
-          ) : attribution.soloDays.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              — aucune publication promo sur la fenêtre.
-            </p>
-          ) : (
-            <Table className={HUB_TABLE_MOBILE}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Jour</TableHead>
-                  <TableHead>Créateur</TableHead>
-                  <TableHead className="text-right">Vues promo</TableHead>
-                  <TableHead className="text-right">Visites</TableHead>
-                  <TableHead className="text-right">Inscrits</TableHead>
-                  <TableHead className="text-right">Abonnés</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+      <HubCard>
+        <HubCardHeader
+          title="Jours solo"
+          subtitle="Un seul créateur a publié en promo : les inscriptions lui reviennent sans ambiguïté. Sans lien tracké, c'est la seule attribution honnête."
+          info={EXPLAIN.joursSolo}
+        />
+        {!attribution.attributionAvailable ? (
+          <p className="jv-analytics-foot">
+            — la série quotidienne PostHog n&apos;est pas encore disponible.
+          </p>
+        ) : attribution.soloDays.length === 0 ? (
+          <p className="jv-analytics-foot">
+            — aucune publication promo sur la fenêtre.
+          </p>
+        ) : (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Jour</th>
+                  <th scope="col">Créateur</th>
+                  <th scope="col" className="nu">Vues promo</th>
+                  <th scope="col" className="nu">Visites</th>
+                  <th scope="col" className="nu">Inscrits</th>
+                  <th scope="col" className="nu">Abonnés</th>
+                </tr>
+              </thead>
+              <tbody>
                 {attribution.soloDays.map((d) => (
-                  <TableRow key={d.day}>
-                    <TableCell className="text-xs tabular-nums text-slate-600">
-                      {frDay(d.day)}
-                    </TableCell>
+                  <tr key={d.day}>
+                    <td className="text-[var(--jv-tx2)]">{frDay(d.day)}</td>
                     {d.isSolo && d.attribution ? (
                       <>
-                        <TableCell className="text-xs text-slate-700">
-                          {d.attribution.creatorName}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatViews(d.promoViews)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {dash(d.attribution.visitors)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {dash(d.attribution.signups)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums font-semibold">
-                          {dash(d.attribution.clients)}
-                        </TableCell>
+                        <td className="max-sm:whitespace-normal">
+                          <span className="who">
+                            <Avatar nom={d.attribution.creatorName} />
+                            {d.attribution.creatorName}
+                          </span>
+                        </td>
+                        <td className="nu">{formatViews(d.promoViews)}</td>
+                        <td className="nu">{dash(d.attribution.visitors)}</td>
+                        <td className="nu">{dash(d.attribution.signups)}</td>
+                        <td className="nu font-semibold">{dash(d.attribution.clients)}</td>
                       </>
                     ) : (
                       <>
-                        <TableCell className="text-xs text-slate-400">
-                          {d.creators.length} créateurs
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums text-slate-400">
-                          {formatViews(d.promoViews)}
-                        </TableCell>
-                        <TableCell
-                          colSpan={3}
-                          className="text-right text-xs text-slate-400"
-                        >
+                        <td className="dim2">{d.creators.length} créateurs</td>
+                        <td className="nu dim2">{formatViews(d.promoViews)}</td>
+                        <td colSpan={3} className="nu dim2">
                           non attribuable
-                        </TableCell>
+                        </td>
                       </>
                     )}
-                  </TableRow>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          )}
-          <p className="text-xs text-slate-400">
-            Étaler les publications au lieu de grouper plusieurs vidéos le même jour
-            multiplie ces jours certains, sans rien coûter.
-          </p>
-        </CardContent>
-      </Card>
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="jv-analytics-foot">
+          Étaler les publications au lieu de grouper plusieurs vidéos le même jour
+          multiplie ces jours certains, sans rien coûter.
+        </p>
+      </HubCard>
     </div>
   );
 }

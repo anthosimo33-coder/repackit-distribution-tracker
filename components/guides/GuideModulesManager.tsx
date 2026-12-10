@@ -11,9 +11,8 @@ import { moduleLocale } from "@/convex/guideModuleLocale";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -118,42 +117,33 @@ export function GuideModulesManager() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            {tr("commentCaMarche")}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {tr("lesModulesDeFormationAffiches")}
-          </p>
-        </div>
-      </header>
+    <div className="main">
+      <AdminPageHeader className="jv-contenu-top" title={tr("commentCaMarche")} subtitle={<span className="jv-contenu-st">{tr("lesModulesDeFormationAffiches")}</span>} />
 
       {modules === undefined ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
+        <div className="row">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <Skeleton key={i} className="h-80 min-w-[min(100%,420px)] flex-[1_1_0%] rounded-[28px]" />
           ))}
         </div>
       ) : modules.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-6 py-16 text-center">
-          <BookOpenIcon className="size-14 text-slate-300" strokeWidth={1.5} />
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-slate-900">
-              {tr("aucunModule")}
-            </h2>
-            <p className="text-sm text-slate-500">
-              {tr("creeTonPremierModulePour")}
-            </p>
+        <section className="card">
+          <div className="jv-contenu-empty">
+            <span className="ic">
+              <BookOpenIcon className="size-6" aria-hidden />
+            </span>
+            <b>{tr("aucunModule")}</b>
+            <p className="max-w-md">{tr("creeTonPremierModulePour")}</p>
+            <button type="button" className="wp pp jv-contenu-b jv-contenu-h mt-2" onClick={() => openCreate()}>
+              <PlusIcon className="size-[18px]" aria-hidden />
+              {tr("nouveauModule")}
+            </button>
           </div>
-          <Button onClick={() => openCreate()}>
-            <PlusIcon className="size-4" />
-            {tr("nouveauModule")}
-          </Button>
-        </div>
+        </section>
       ) : (
-        <div className="space-y-8">
+        // UNE CARTE PAR LANGUE, deux par rangée : ce qui manque dans une langue
+        // se voit à côté de ce qu'a l'autre.
+        <div className="row items-start">
           {LOCALES.map((loc) => {
             // Le JEU de cette langue, dans l'ordre servi au lecteur. Les bornes
             // des flèches sont celles du jeu, pas du projet : elles reflètent
@@ -161,112 +151,94 @@ export function GuideModulesManager() {
             const set = modules.filter((m) => moduleLocale(m) === loc);
             const label = LOCALE_LABELS[loc];
             return (
-              <section key={loc} className="space-y-3">
-                <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-2">
-                  <h2 className="text-sm font-semibold text-slate-700">
-                    {tr("guide", { label: label })}
-                    <span className="ml-2 font-normal text-slate-400">
-                      {set.length === 0
-                        ? tr("aucunModule2")
-                        : tr("module", { count: set.length })}
-                    </span>
-                  </h2>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={tr("nouveauModuleGuide", { label: label })}
-                    onClick={() => openCreate(loc)}
-                  >
-                    <PlusIcon className="size-4" />
-                    {tr("nouveauModule")}
-                  </Button>
+              <section key={loc} className="card min-w-[min(100%,420px)] flex-[1_1_calc(50%-8px)]">
+                <div className="ch">
+                  <h2 className="cti">{tr("guide", { label: label })}</h2>
+                  <span className="gp m-0">
+                    {set.length === 0 ? tr("aucunModule2") : tr("module", { count: set.length })}
+                  </span>
+                  <div className="ca">
+                    <button
+                      type="button"
+                      className="ol jv-contenu-b"
+                      aria-label={tr("nouveauModuleGuide", { label: label })}
+                      onClick={() => openCreate(loc)}
+                    >
+                      <PlusIcon className="size-4" aria-hidden />
+                      {tr("nouveauModule")}
+                    </button>
+                  </div>
                 </div>
 
                 {set.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-4 py-6 text-sm text-slate-500">
+                  <p className="jv-contenu-dash">
                     {loc === DEFAULT_LOCALE
                       ? tr("aucunModuleDansCetteLangue")
                       : tr("aucunModuleDansCetteLangue2", { label: label })}
                   </p>
                 ) : (
-                  <ul className="space-y-2">
+                  <ul className="jv-contenu-rows">
                     {set.map((m, idx) => (
-                      <li
-                        key={m._id}
-                        className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
-                      >
-                        <div className="flex flex-col">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
+                      <li key={m._id} className="jv-contenu-row flex-wrap gap-3 sm:flex-nowrap">
+                        <span className="flex shrink-0 flex-col">
+                          <button
+                            type="button"
+                            className="jv-contenu-ib h-6"
                             aria-label={tr("monter", { title: m.title })}
                             disabled={idx === 0 || movingId !== null}
                             onClick={() => handleMove(m._id, "up")}
-                            className="h-5"
                           >
-                            <ChevronUpIcon className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
+                            <ChevronUpIcon aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            className="jv-contenu-ib h-6"
                             aria-label={tr("descendre", { title: m.title })}
                             disabled={idx === set.length - 1 || movingId !== null}
                             onClick={() => handleMove(m._id, "down")}
-                            className="h-5"
                           >
-                            <ChevronDownIcon className="size-4" />
-                          </Button>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-slate-900">
-                            {m.title}
-                          </p>
-                        </div>
-                        {m.slot === "warmup" && (
-                          <Badge
-                            variant="outline"
-                            className="border-amber-300 bg-amber-50 text-amber-800"
-                          >
-                            {tr("guideWarmup")}
-                          </Badge>
-                        )}
-                        <Badge
-                          variant={
-                            m.status === "published" ? "default" : "secondary"
-                          }
-                        >
-                          {m.status === "published" ? tr("publie") : tr("brouillon")}
-                        </Badge>
-                        <div className="flex shrink-0 gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={tr("modifier", { title: m.title })}
-                            onClick={() =>
-                              openEdit({
-                                _id: m._id,
-                                title: m.title,
-                                contentMarkdown: m.contentMarkdown,
-                                status: m.status,
-                                locale: m.locale,
-                                slot: m.slot,
-                              })
-                            }
-                          >
-                            <PencilIcon className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={tr("supprimer3", { title: m.title })}
-                            onClick={() =>
-                              setDeleteTarget({ id: m._id, title: m.title })
-                            }
-                            className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            <Trash2Icon className="size-4" />
-                          </Button>
-                        </div>
+                            <ChevronDownIcon aria-hidden />
+                          </button>
+                        </span>
+                        <span className="jv-contenu-code sm shrink-0" aria-hidden>
+                          {idx + 1}
+                        </span>
+                        <p className="n min-w-0 flex-1 basis-[calc(100%-96px)] whitespace-normal sm:basis-0">{m.title}</p>
+                        {/* Sur téléphone, l'état et les actions passent sous le titre, calés à droite. */}
+                        <span className="ml-auto flex shrink-0 items-center gap-3">
+                          {m.slot === "warmup" && <span className="tg a shrink-0">{tr("guideWarmup")}</span>}
+                          <span className={m.status === "published" ? "st ok shrink-0" : "st n shrink-0"}>
+                            <i aria-hidden />
+                            {m.status === "published" ? tr("publie") : tr("brouillon")}
+                          </span>
+                          <span className="flex shrink-0 gap-1">
+                            <button
+                              type="button"
+                              className="jv-contenu-ib"
+                              aria-label={tr("modifier", { title: m.title })}
+                              onClick={() =>
+                                openEdit({
+                                  _id: m._id,
+                                  title: m.title,
+                                  contentMarkdown: m.contentMarkdown,
+                                  status: m.status,
+                                  locale: m.locale,
+                                  slot: m.slot,
+                                })
+                              }
+                            >
+                              <PencilIcon aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              className="jv-contenu-ib neg"
+                              aria-label={tr("supprimer3", { title: m.title })}
+                              onClick={() => setDeleteTarget({ id: m._id, title: m.title })}
+                            >
+                              <Trash2Icon aria-hidden />
+                            </button>
+                          </span>
+                        </span>
                       </li>
                     ))}
                   </ul>

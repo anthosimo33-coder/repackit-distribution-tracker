@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { formatDateFr } from "@/convex/dateFr";
 import type { HookAvailability } from "@/convex/hookAvailability";
 import { useTranslations } from "next-intl";
@@ -26,33 +25,26 @@ export function HookAvailabilityBadge({
   const tr = useTranslations("admin.scripts.HookAvailabilityBadge");
   if (availability.kind === "free") {
     return (
-      <Badge
-        variant="outline"
-        className="shrink-0 border-emerald-200 bg-emerald-50 text-emerald-700"
-      >
-        {tr("libre")}
-      </Badge>
+      <span className="tg g jv-scripts-tgs shrink-0">{tr("libre")}</span>
     );
   }
   if (availability.kind === "cooldown") {
     return (
-      <Badge
-        variant="outline"
-        className="shrink-0 border-amber-200 bg-amber-50 text-amber-700"
+      <span
+        className="tg a jv-scripts-tgs shrink-0"
         title={tr("fenetreDeCooldownAL")}
       >
         {tr("cooldown", { date: formatDateFr(availability.until, loc) })}
-      </Badge>
+      </span>
     );
   }
   return (
-    <Badge
-      variant="outline"
-      className="shrink-0 border-slate-200 bg-slate-50 text-slate-600"
+    <span
+      className="tg jv-scripts-tg0 jv-scripts-tgs shrink-0"
       title={tr("dejaFaitParCetteCreatrice")}
     >
       {availability.creatorName} · {availability.platform}
       {availability.at !== null ? ` · ${formatDateFr(availability.at, loc)}` : ""}
-    </Badge>
+    </span>
   );
 }

@@ -4,16 +4,6 @@ import { useState } from "react";
 import { useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { PlatformBadge } from "@/components/VerdictBadge";
 import { cn } from "@/lib/utils";
 import { formatDate, formatNumber } from "@/lib/format";
 import { formatOutlierRatio } from "@/lib/outlier";
@@ -23,7 +13,7 @@ import type {
   FolderRef,
   InspirationCardData,
 } from "./InspirationCard";
-import { ExternalLinkIcon, StarIcon } from "lucide-react";
+import { ArrowUpRightIcon, StarIcon } from "lucide-react";
 import { ThumbnailFallback } from "./ThumbnailFallback";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -39,25 +29,24 @@ import { useConvexError } from "@/lib/use-convex-error";
 function ThumbnailCell({ inspiration }: { inspiration: InspirationCardData }) {
   const tr = useTranslations("admin.library.ThumbnailCell");
   const [imgError, setImgError] = useState(false);
-  if (inspiration.thumbnailUrl && !imgError) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={inspiration.thumbnailUrl}
-        alt={inspiration.titre ?? tr("inspiration")}
-        loading="lazy"
-        onError={() => setImgError(true)}
-        className="size-10 rounded-md object-cover"
-      />
-    );
-  }
   return (
-    <ThumbnailFallback
-      plateforme={inspiration.plateforme}
-      type={inspiration.type}
-      iconClassName="size-4"
-      className="size-10 rounded-md"
-    />
+    <span className="jv-bibliotheque-tth">
+      {inspiration.thumbnailUrl && !imgError ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={inspiration.thumbnailUrl}
+          alt={inspiration.titre ?? tr("inspiration")}
+          loading="lazy"
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        <ThumbnailFallback
+          plateforme={inspiration.plateforme}
+          type={inspiration.type}
+          size="sm"
+        />
+      )}
+    </span>
   );
 }
 
@@ -92,21 +81,17 @@ function StatsCell({
   if (stats?.comments !== undefined)
     parts.push(`${formatNumber(stats.comments, loc)} comm.`);
   if (outlierRatio === null && parts.length === 0) {
-    return <span className="text-slate-400">—</span>;
+    return <span className="dim2">—</span>;
   }
   return (
-    <div className="flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       {outlierRatio !== null && (
-        <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-white">
-          {formatOutlierRatio(outlierRatio, loc)}
-        </span>
+        <span className="tg v">{formatOutlierRatio(outlierRatio, loc)}</span>
       )}
       {parts.length > 0 && (
-        <span className="truncate text-xs text-slate-600">
-          {parts.slice(0, 2).join(" · ")}
-        </span>
+        <span className="mut">{parts.slice(0, 2).join(" · ")}</span>
       )}
-    </div>
+    </span>
   );
 }
 
@@ -115,9 +100,8 @@ function StatsCell({
  * grid, layout différent. Click row = ouvre Dialog edit. Toggle favori
  * inline (e.stopPropagation pour ne pas ouvrir le Dialog).
  *
- * Header sticky pour les longs scrolls. Cellules whitespace-nowrap par
- * défaut (via TableCell shadcn) ; les colonnes avec contenu variable
- * (Titre, Dossier) overflow-truncate explicitement.
+ * Cellules sur une ligne (`.tb`) ; les colonnes à contenu variable (Titre,
+ * Dossier) sont tronquées explicitement.
  */
 export function InspirationsList({
   inspirations,
@@ -147,74 +131,69 @@ export function InspirationsList({
     }
   }
 
+  // Refonte : `.tw > table.tb` de la maquette — en-têtes en petites
+  // capitales, la vignette et le titre en tête de ligne (`.who`), actions en
+  // boutons ronds à droite.
   return (
-    <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-      <Table>
-        <TableHeader className="sticky top-0 z-10 bg-slate-50">
-          <TableRow>
-            <TableHead className="w-[60px]" />
-            <TableHead className="w-[80px]">{tr("type")}</TableHead>
-            <TableHead className="w-[100px]">{tr("plateforme")}</TableHead>
-            <TableHead>{tr("titre")}</TableHead>
-            <TableHead className="w-[140px]">{tr("dossier")}</TableHead>
-            <TableHead className="w-[210px]">{tr("stats")}</TableHead>
-            <TableHead className="w-[88px]" aria-label={tr("actions")} />
-            <TableHead className="w-[90px]">{tr("date")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+    <div className="tw">
+      <table className="tb">
+        <thead>
+          <tr>
+            <th scope="col">{tr("titre")}</th>
+            <th scope="col">{tr("type")}</th>
+            <th scope="col">{tr("plateforme")}</th>
+            <th scope="col">{tr("dossier")}</th>
+            <th scope="col">{tr("stats")}</th>
+            <th scope="col">{tr("date")}</th>
+            <th scope="col" className="nu">
+              {tr("actions")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
           {inspirations.map((i) => {
             const folder = i.folderId ? folderMap.get(i.folderId) : undefined;
             const folderColor = getFolderColor(folder?.color);
             return (
-              <TableRow
+              <tr
                 key={i._id}
                 onClick={() => onCardClick(i._id)}
-                className="cursor-pointer"
+                className="jv-bibliotheque-row"
               >
-                <TableCell>
-                  <ThumbnailCell inspiration={i} />
-                </TableCell>
-                <TableCell>
-                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
-                    {tType(i.type)}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <PlatformBadge plateforme={i.plateforme} />
-                </TableCell>
-                <TableCell className="max-w-[200px]">
-                  <span
-                    className="block truncate"
-                    title={i.titre || tr("sansTitre")}
-                  >
-                    {i.titre || (
-                      <span className="text-slate-400">{tr("sansTitre")}</span>
-                    )}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  {folder ? (
+                <th scope="row">
+                  <span className="who">
+                    <ThumbnailCell inspiration={i} />
                     <span
-                      className={cn(
-                        "inline-flex max-w-[120px] items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium",
-                        folderColor.badgeClass,
-                      )}
+                      className="jv-bibliotheque-tname"
+                      title={i.titre || tr("sansTitre")}
                     >
-                      <span
-                        className={cn("size-1.5 rounded-full", folderColor.dotClass)}
+                      {i.titre || (
+                        <span className="mut3">{tr("sansTitre")}</span>
+                      )}
+                    </span>
+                  </span>
+                </th>
+                <td className="mut">{tType(i.type)}</td>
+                <td>{i.plateforme}</td>
+                <td>
+                  {folder ? (
+                    <span className="inline-flex max-w-[160px] items-center gap-2">
+                      <i
+                        aria-hidden
+                        className={cn("jv-bibliotheque-dot", folderColor.dotClass)}
                       />
                       <span className="truncate">{folder.name}</span>
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">—</span>
+                    <span className="dim2">—</span>
                   )}
-                </TableCell>
-                <TableCell>
+                </td>
+                <td>
                   <StatsCell stats={i.stats} type={i.type} />
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-0.5">
+                </td>
+                <td className="cy">{formatDate(i.createdAt, loc)}</td>
+                <td className="nu">
+                  <span className="jv-bibliotheque-acts">
                     {i.url.trim().length > 0 && (
                       // Lien externe isolé du click row (stopPropagation) pour
                       // ne pas ouvrir le Dialog edit.
@@ -224,43 +203,28 @@ export function InspirationsList({
                         rel="noopener noreferrer"
                         aria-label={tr("ouvrirLaPublication")}
                         onClick={(e) => e.stopPropagation()}
-                        className={cn(
-                          buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                        )}
+                        className="ib sm"
                       >
-                        <ExternalLinkIcon className="size-4 stroke-slate-400" />
+                        <ArrowUpRightIcon className="size-4" />
                       </a>
                     )}
-                    <Button
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                      className={cn("ib sm", i.isFavorite && "on")}
                       aria-label={
                         i.isFavorite ? tr("retirerDesFavoris") : tr("ajouterAuxFavoris")
                       }
                       onClick={(e) => toggleFavorite(e, i._id, i.isFavorite)}
                     >
-                      <StarIcon
-                        className={cn(
-                          "size-4",
-                          i.isFavorite
-                            ? "fill-amber-400 stroke-amber-500"
-                            : "stroke-slate-400",
-                        )}
-                      />
-                    </Button>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span className="text-xs tabular-nums text-slate-500">
-                    {formatDate(i.createdAt, loc)}
+                      <StarIcon className="size-4" />
+                    </button>
                   </span>
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             );
           })}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
     </div>
   );
 }

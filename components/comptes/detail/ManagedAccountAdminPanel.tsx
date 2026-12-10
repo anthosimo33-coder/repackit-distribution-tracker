@@ -4,8 +4,6 @@ import { useState } from "react";
 import { useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Compte } from "@/components/comptes/CompteDialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { CheckCircle2Icon, Loader2Icon, UsersIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -79,94 +77,88 @@ export function ManagedAccountAdminPanel({ compte }: { compte: Compte }) {
   }
 
   return (
-    <Card className="border-slate-300 bg-slate-50/60">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <UsersIcon className="size-4 text-slate-500" />
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">
+          <UsersIcon className="i" aria-hidden />
           {tr("compteGereParLEquipe")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-slate-600">
-          {tr("lEquipeTientCeCompte")}
-        </p>
+        </h2>
+      </div>
+      <p className="jv-createurs-desc">{tr("lEquipeTientCeCompte")}</p>
 
-        {isWarmup ? (
-          <div className="space-y-3">
-            {progress && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-medium text-slate-700">
-                    {tr("jour", { day: progress.day, targetDays: progress.targetDays })}
+      {isWarmup ? (
+        <div className="flex flex-col gap-4">
+          {progress && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[15px] font-semibold text-[var(--jv-tx)]">
+                  {tr("jour", { day: progress.day, targetDays: progress.targetDays })}
+                </span>
+                {warmupDone ? (
+                  <span className="st v">{tr("warmupTermineActiveLeCompte")}</span>
+                ) : doneToday ? (
+                  <span className="st ok">
+                    <i />
+                    {tr("faitAujourdHui")}
                   </span>
-                  {warmupDone ? (
-                    <span className="text-xs font-medium text-blue-600">
-                      {tr("warmupTermineActiveLeCompte")}
-                    </span>
-                  ) : doneToday ? (
-                    <span className="text-xs font-medium text-emerald-600">
-                      {tr("faitAujourdHui")}
-                    </span>
-                  ) : (
-                    <span className="text-xs font-semibold text-amber-600">
-                      {tr("aCocherAujourdHui")}
-                    </span>
-                  )}
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-amber-400"
-                    style={{
-                      width: `${Math.round(
-                        (Math.min(dailyChecks.length, progress.targetDays) /
-                          progress.targetDays) *
-                          100,
-                      )}%`,
-                    }}
-                  />
-                </div>
+                ) : (
+                  <span className="st w">{tr("aCocherAujourdHui")}</span>
+                )}
               </div>
-            )}
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {!warmupDone && (
-                <Button
-                  onClick={handleCheck}
-                  disabled={busy || doneToday}
-                  className="w-full sm:w-auto"
-                  data-testid="admin-warmup-check"
-                >
-                  {busy ? (
-                    <Loader2Icon className="mr-2 size-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2Icon className="mr-2 size-4" />
-                  )}
-                  {doneToday ? tr("warmupDuJourFait") : tr("cocherLeWarmupDuJour")}
-                </Button>
-              )}
-              {warmupDone && (
-                <Button
-                  onClick={handleActivate}
-                  disabled={busy}
-                  className="w-full sm:w-auto"
-                  data-testid="admin-activate-managed"
-                >
-                  {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
-                  {tr("activerLeCompte")}
-                </Button>
-              )}
+              <div className="pg">
+                <i
+                  style={{
+                    width: `${Math.round(
+                      (Math.min(dailyChecks.length, progress.targetDays) /
+                        progress.targetDays) *
+                        100,
+                    )}%`,
+                  }}
+                />
+              </div>
             </div>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {!warmupDone && (
+              <button
+                type="button"
+                onClick={handleCheck}
+                disabled={busy || doneToday}
+                className="wp pp jv-createurs-h44 max-sm:w-full"
+                data-testid="admin-warmup-check"
+              >
+                {busy ? (
+                  <Loader2Icon className="animate-spin" aria-hidden />
+                ) : (
+                  <CheckCircle2Icon aria-hidden />
+                )}
+                {doneToday ? tr("warmupDuJourFait") : tr("cocherLeWarmupDuJour")}
+              </button>
+            )}
+            {warmupDone && (
+              <button
+                type="button"
+                onClick={handleActivate}
+                disabled={busy}
+                className="wp pp jv-createurs-h44 max-sm:w-full"
+                data-testid="admin-activate-managed"
+              >
+                {busy && <Loader2Icon className="animate-spin" aria-hidden />}
+                {tr("activerLeCompte")}
+              </button>
+            )}
           </div>
-        ) : status === "actif" ? (
-          <p className="text-sm font-medium text-emerald-700">
-            {tr("compteActifPretARecevoir")}
-          </p>
-        ) : (
-          <p className="text-sm text-slate-500">
-            {tr("compteAucunWarmupACocher", { status: status })}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      ) : status === "actif" ? (
+        <p className="text-[15px] font-medium text-[var(--jv-pos)]">
+          {tr("compteActifPretARecevoir")}
+        </p>
+      ) : (
+        <p className="text-[14.5px] text-[var(--jv-tx2)]">
+          {tr("compteAucunWarmupACocher", { status: status })}
+        </p>
+      )}
+    </section>
   );
 }

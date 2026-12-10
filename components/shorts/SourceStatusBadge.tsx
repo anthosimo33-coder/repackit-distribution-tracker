@@ -30,7 +30,7 @@ export function SourceStatusBadge({ sourceId }: { sourceId: string }) {
   if (!trimmed) return null;
   if (status === undefined) {
     return (
-      <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-400">
+      <div className="rounded-[14px] border border-[var(--jv-line)] bg-[var(--jv-sub)] px-3 py-2 text-xs text-[var(--jv-tx3)]">
         {tr("verificationDeLaSource")}
       </div>
     );
@@ -40,11 +40,11 @@ export function SourceStatusBadge({ sourceId }: { sourceId: string }) {
     return (
       <div
         className={cn(
-          "flex items-start gap-2 rounded-md border px-3 py-2 text-xs",
-          "border-slate-200 bg-slate-50 text-slate-600",
+          "flex items-start gap-2 rounded-[14px] border px-3 py-2 text-xs",
+          "border-[var(--jv-line)] bg-[var(--jv-sub)] text-[var(--jv-tx2)]",
         )}
       >
-        <InfoIcon className="mt-0.5 size-3.5 shrink-0 text-slate-400" />
+        <InfoIcon className="mt-0.5 size-3.5 shrink-0 text-[var(--jv-tx3)]" />
         <span>
           {tr("sourceInediteToutesLesPlateformes")}
         </span>
@@ -62,11 +62,11 @@ export function SourceStatusBadge({ sourceId }: { sourceId: string }) {
   return (
     <div
       className={cn(
-        "flex items-start gap-2 rounded-md border px-3 py-2 text-xs",
-        "border-amber-200 bg-amber-50 text-amber-900",
+        "flex items-start gap-2 rounded-[14px] border px-3 py-2 text-xs",
+        "border-transparent bg-[var(--jv-warn-bg)] text-[var(--jv-warn)]",
       )}
     >
-      <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
+      <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-[var(--jv-warn)]" />
       <div className="space-y-0.5">
         <div>
           <span className="font-medium">{tr("dejaPosteSur")}</span> {postedText}.

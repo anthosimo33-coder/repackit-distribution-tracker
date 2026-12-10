@@ -245,6 +245,8 @@ function isProse(v) {
   if (t.length < 4) return false;
   // Fragment de template literal capté au vol : ce n'est pas une chaîne close.
   if (/[`}]|\$\{/.test(t)) return false;
+  // Tracé SVG (`d` d'un <path>, table d'icônes) : commandes et nombres, jamais de la copie.
+  if (/^[Mm][\d\s.,\-MmLlHhVvCcSsQqTtAaZz]*$/.test(t)) return false;
   if (ACCENT_RE.test(t)) return true;
   if (!/\s/.test(t)) return false;
   if (!/[A-ZÀ-Ý]/.test(t)) return false;

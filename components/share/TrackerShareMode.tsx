@@ -348,7 +348,7 @@ export function TrackerShareMode({
           <Share2Icon className="size-4" aria-hidden />
           {t("title")}
         </span>
-        <span className="text-sm text-slate-600">{t("for")}</span>
+        <span className="text-sm text-[color:var(--jv-tx2)]">{t("for")}</span>
         <Segmented
           value={audience}
           onChange={chooseAudience}
@@ -364,7 +364,7 @@ export function TrackerShareMode({
             value={creatorId || null}
             onValueChange={(v) => v !== null && setCreatorId(v as string)}
           >
-            <SelectTrigger className="w-48 bg-white" aria-label={t("audience.pickCreator")}>
+            <SelectTrigger className="w-48 bg-[color:var(--jv-card-solid)]" aria-label={t("audience.pickCreator")}>
               <SelectValue placeholder={t("audience.pickCreator")} />
             </SelectTrigger>
             <SelectContent align="start" alignItemWithTrigger={false}>
@@ -387,9 +387,9 @@ export function TrackerShareMode({
       </div>
 
       {/* ── Périmètre ─────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-4">
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-slate-600">{t("period.label")}</span>
+          <span className="text-xs font-medium text-[color:var(--jv-tx2)]">{t("period.label")}</span>
           <Segmented
             value={preset}
             onChange={setPreset}
@@ -406,7 +406,7 @@ export function TrackerShareMode({
         {preset === "fixed" && (
           <>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="share-from" className="text-xs text-slate-600">
+              <Label htmlFor="share-from" className="text-xs text-[color:var(--jv-tx2)]">
                 {t("period.from")}
               </Label>
               <Input
@@ -419,7 +419,7 @@ export function TrackerShareMode({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="share-to" className="text-xs text-slate-600">
+              <Label htmlFor="share-to" className="text-xs text-[color:var(--jv-tx2)]">
                 {t("period.to")}
               </Label>
               <Input
@@ -476,7 +476,7 @@ export function TrackerShareMode({
           </div>
         )}
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-slate-600">{t("warmup.label")}</span>
+          <span className="text-xs font-medium text-[color:var(--jv-tx2)]">{t("warmup.label")}</span>
           <Select
             items={warmupItems}
             value={warmup}
@@ -497,7 +497,7 @@ export function TrackerShareMode({
       </div>
 
       {(start.carried || start.dropped.length > 0) && (
-        <p className="-mt-2 text-xs text-slate-500" data-testid="share-carried">
+        <p className="-mt-2 text-xs text-[color:var(--jv-tx3)]" data-testid="share-carried">
           {start.carried && t("carried")}
           {start.dropped.includes("format") && ` ${t("droppedFormat")}`}
           {start.dropped.includes("periodEndOnly") && ` ${t("droppedPeriodEnd")}`}
@@ -506,9 +506,9 @@ export function TrackerShareMode({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* ── Aperçu : exactement la page publique ─────────────────────── */}
-        <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-100/60 p-3 sm:p-4">
+        <div className="min-w-0 rounded-xl border border-[color:var(--jv-line)] bg-[color:var(--jv-sub)] p-3 sm:p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-slate-500">{t("previewLabel")}</p>
+            <p className="text-xs font-medium text-[color:var(--jv-tx3)]">{t("previewLabel")}</p>
             <Segmented
               value={device}
               onChange={setDevice}
@@ -521,14 +521,14 @@ export function TrackerShareMode({
           </div>
           <div
             className={cn(
-              "mx-auto bg-slate-50 transition-[max-width]",
+              "mx-auto bg-[color:var(--jv-sub)] transition-[max-width]",
               device === "phone"
-                ? "max-w-[390px] rounded-[2rem] border-[6px] border-slate-800 p-4"
+                ? "max-w-[390px] rounded-[2rem] border-[6px] border-[color:var(--jv-tx)] p-4"
                 : "max-w-3xl rounded-lg p-2 sm:p-4",
             )}
           >
             {config === null ? (
-              <p className="py-24 text-center text-sm text-slate-400">
+              <p className="py-24 text-center text-sm text-[color:var(--jv-tx3)]">
                 {audience === "creator" ? t("recap.pickCreator") : t("pickDates")}
               </p>
             ) : shown ? (
@@ -552,25 +552,25 @@ export function TrackerShareMode({
               </div>
             ) : (
               <div className="flex justify-center py-24">
-                <Loader2Icon className="size-5 animate-spin text-slate-400" />
+                <Loader2Icon className="size-5 animate-spin text-[color:var(--jv-tx3)]" />
               </div>
             )}
           </div>
         </div>
 
         {/* ── Récapitulatif + création ─────────────────────────────────── */}
-        <aside className="h-fit space-y-4 rounded-xl border border-slate-200 bg-white p-4 lg:sticky lg:top-4">
+        <aside className="h-fit space-y-4 rounded-xl border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-4 lg:sticky lg:top-4">
           <div>
-            <p className="text-sm font-semibold text-slate-900">{t("recap.title")}</p>
+            <p className="text-sm font-semibold text-[color:var(--jv-tx)]">{t("recap.title")}</p>
             <ul className="mt-2 space-y-1.5" data-testid="share-recap">
               {recap.map((r, i) => (
                 <li key={i} className="flex gap-2 text-xs">
                   {r.tone === "warn" ? (
-                    <AlertTriangleIcon className="mt-px size-3.5 shrink-0 text-amber-500" aria-hidden />
+                    <AlertTriangleIcon className="mt-px size-3.5 shrink-0 text-[color:var(--jv-warn)]" aria-hidden />
                   ) : (
-                    <CheckCircle2Icon className="mt-px size-3.5 shrink-0 text-emerald-500" aria-hidden />
+                    <CheckCircle2Icon className="mt-px size-3.5 shrink-0 text-[color:var(--jv-pos)]" aria-hidden />
                   )}
-                  <span className={r.tone === "warn" ? "text-amber-700" : "text-slate-600"}>
+                  <span className={r.tone === "warn" ? "text-[color:var(--jv-warn)]" : "text-[color:var(--jv-tx2)]"}>
                     {r.text}
                   </span>
                 </li>
@@ -578,7 +578,7 @@ export function TrackerShareMode({
             </ul>
           </div>
 
-          <div className="space-y-3 border-t border-slate-100 pt-4">
+          <div className="space-y-3 border-t border-[color:var(--jv-line)] pt-4">
             {audience === "brand" && (
               <ToggleRow
                 id="share-names"
@@ -603,9 +603,9 @@ export function TrackerShareMode({
             />
           </div>
 
-          <div className="space-y-3 border-t border-slate-100 pt-4">
+          <div className="space-y-3 border-t border-[color:var(--jv-line)] pt-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="share-name" className="text-xs text-slate-600">
+              <Label htmlFor="share-name" className="text-xs text-[color:var(--jv-tx2)]">
                 {t("name")}
               </Label>
               <Input
@@ -617,7 +617,7 @@ export function TrackerShareMode({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-slate-600">{t("expiry.label")}</span>
+              <span className="text-xs font-medium text-[color:var(--jv-tx2)]">{t("expiry.label")}</span>
               <Select
                 items={expiryItems}
                 value={expiry}
@@ -644,7 +644,7 @@ export function TrackerShareMode({
               {t("create")}
             </Button>
             {effectiveBlocks.length === 0 && (
-              <p className="text-xs text-amber-700">{t("noBlock")}</p>
+              <p className="text-xs text-[color:var(--jv-warn)]">{t("noBlock")}</p>
             )}
           </div>
         </aside>
@@ -665,7 +665,7 @@ export function TrackerShareMode({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900"
+              className="inline-flex items-center gap-1.5 text-sm text-[color:var(--jv-tx2)] hover:text-[color:var(--jv-tx)]"
             >
               <ExternalLinkIcon className="size-4" aria-hidden />
               {t("created.open")}
@@ -703,10 +703,10 @@ function ToggleRow({
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <Label htmlFor={id} className="text-sm text-slate-700">
+        <Label htmlFor={id} className="text-sm text-[color:var(--jv-tx2)]">
           {label}
         </Label>
-        {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
+        {hint && <p className="mt-0.5 text-xs text-[color:var(--jv-tx3)]">{hint}</p>}
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </div>
@@ -728,7 +728,7 @@ function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex rounded-full border border-slate-200 bg-white p-0.5"
+      className="inline-flex rounded-full border border-[color:var(--jv-line)] bg-[color:var(--jv-card-solid)] p-0.5"
     >
       {options.map((o) => {
         const Icon = o.icon;
@@ -742,7 +742,7 @@ function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              on ? "bg-primary text-primary-foreground" : "text-slate-600 hover:text-slate-900",
+              on ? "bg-primary text-primary-foreground" : "text-[color:var(--jv-tx2)] hover:text-[color:var(--jv-tx)]",
             )}
           >
             {Icon && <Icon className="size-3.5" aria-hidden />}

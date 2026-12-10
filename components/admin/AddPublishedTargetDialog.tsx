@@ -92,19 +92,19 @@ export function AddPublishedTargetDialog({
 
   return (
     <Dialog open={account !== null} onOpenChange={(o) => !o && close()}>
-      <DialogContent data-testid="add-published-target-dialog">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6" data-testid="add-published-target-dialog">
         {account && (
           <>
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">
                 {tr("titre", { platform: account.platform })}
               </DialogTitle>
-              <DialogDescription>{tr("description")}</DialogDescription>
+              <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">{tr("description")}</DialogDescription>
             </DialogHeader>
             <div className="space-y-1">
               <Label htmlFor={`add-published-url-${assignmentId}`} className="flex-wrap gap-x-1 text-xs">
                 <span className="shrink-0">{account.platform}</span>
-                <span className="min-w-0 font-mono break-all text-slate-400">
+                <span className="min-w-0 font-mono break-all text-[var(--jv-tx3)]">
                   {account.handle}
                 </span>
               </Label>
@@ -131,9 +131,9 @@ export function AddPublishedTargetDialog({
                 max={today}
                 onChange={(e) => setDateStr(e.target.value)}
               />
-              <p className="text-xs text-slate-500">{tr("aideDate")}</p>
+              <p className="text-xs text-[var(--jv-tx3)]">{tr("aideDate")}</p>
             </div>
-            <DialogFooter>
+            <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
               <Button variant="outline" onClick={close} disabled={busy}>
                 {tr("annuler")}
               </Button>

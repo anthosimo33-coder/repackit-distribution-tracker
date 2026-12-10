@@ -8,7 +8,6 @@ import {
 } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -28,14 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -51,99 +43,76 @@ import { useConvexError } from "@/lib/use-convex-error";
 
 type Campaign = FunctionReturnType<typeof api.scripts.listCampaigns>[number];
 
+/**
+ * SCRIPTS — les campagnes du projet, en cartes.
+ *
+ * Deux cartes de la maquette : les campagnes actives, puis les archivées (le
+ * serveur les trie déjà ainsi). Chaque campagne est un sous-bloc arrondi
+ * cliquable en entier — le nom est le lien, étiré sur la carte — avec son
+ * statut et son menu d'actions (modifier, archiver/réactiver, supprimer).
+ */
 export default function ScriptsPage() {
   const tr = useTranslations("admin.scripts.ScriptsPage");
   const campaigns = useProjectQuery(api.scripts.listCampaigns, {});
-  const projectPath = useProjectPath();
   const [editTarget, setEditTarget] = useState<Campaign | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
+  const actives = (campaigns ?? []).filter((c) => c.status !== "archived");
+  const archived = (campaigns ?? []).filter((c) => c.status === "archived");
+
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            {tr("scripts")}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {tr("campagnesCombinatoiresHookFluxCta")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ComboCooldownSettingsButton />
-          <Button onClick={() => setCreateOpen(true)}>
-            <PlusIcon className="mr-2 size-4" />
-            {tr("nouvelleCampagne")}
-          </Button>
-        </div>
-      </header>
+    <div className="main">
+      <AdminPageHeader
+        title={tr("scripts")}
+        subtitle={tr("campagnesCombinatoiresHookFluxCta")}
+        actions={
+          <>
+            <ComboCooldownSettingsButton />
+            <button
+              type="button"
+              className="jv-scripts-hb go"
+              onClick={() => setCreateOpen(true)}
+            >
+              <PlusIcon />
+              {tr("nouvelleCampagne")}
+            </button>
+          </>
+        }
+      />
 
       {campaigns === undefined ? (
-        <Skeleton className="h-64 w-full" />
+        <section className="card">
+          <Skeleton className="h-6 w-40 rounded-full" />
+          <div className="jv-scripts-grid">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-[120px] rounded-[20px]" />
+            ))}
+          </div>
+        </section>
       ) : campaigns.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
-            <ClapperboardIcon
-              className="size-12 text-slate-300"
-              strokeWidth={1.5}
-            />
-            <p className="text-sm text-slate-500">
-              {tr("aucuneCampagneCreeTaPremiere")}
-            </p>
-          </CardContent>
-        </Card>
+        <section className="card">
+          <div className="jv-scripts-empty">
+            <ClapperboardIcon />
+            <p>{tr("aucuneCampagneCreeTaPremiere")}</p>
+          </div>
+        </section>
       ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{tr("campagne")}</TableHead>
-                  <TableHead>{tr("statut")}</TableHead>
-                  <TableHead className="w-12" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {campaigns.map((c) => (
-                  <TableRow
-                    key={c._id}
-                    className={cn(c.status === "archived" && "opacity-50")}
-                  >
-                    {/* Le nom passe à la ligne : trois colonnes tiennent alors sur
-                        un téléphone, sans défilement horizontal. */}
-                    <TableCell className="font-medium whitespace-normal break-words text-slate-900">
-                      <Link
-                        href={projectPath(`/scripts/${c._id}`)}
-                        prefetch={false}
-                        className="transition-colors hover:text-primary hover:underline"
-                      >
-                        {c.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-                          c.status === "active"
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : "border-slate-200 bg-slate-50 text-slate-500",
-                        )}
-                      >
-                        {c.status === "active" ? tr("active") : tr("archivee")}
-                      </span>
-                    </TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <CampaignActions
-                        campaign={c}
-                        onEdit={() => setEditTarget(c)}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <>
+          {actives.length > 0 && (
+            <CampaignGroup
+              title={tr("sectionActives")}
+              campaigns={actives}
+              onEdit={setEditTarget}
+            />
+          )}
+          {archived.length > 0 && (
+            <CampaignGroup
+              title={tr("sectionArchivees")}
+              campaigns={archived}
+              onEdit={setEditTarget}
+            />
+          )}
+        </>
       )}
 
       <CampaignDialog
@@ -160,6 +129,67 @@ export default function ScriptsPage() {
   );
 }
 
+function CampaignGroup({
+  title,
+  campaigns,
+  onEdit,
+}: {
+  title: string;
+  campaigns: Campaign[];
+  onEdit: (c: Campaign) => void;
+}) {
+  return (
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">
+          {title}
+          <span className="gp">{campaigns.length}</span>
+        </h2>
+      </div>
+      <div className="jv-scripts-grid">
+        {campaigns.map((c) => (
+          <CampaignCard key={c._id} campaign={c} onEdit={() => onEdit(c)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CampaignCard({
+  campaign,
+  onEdit,
+}: {
+  campaign: Campaign;
+  onEdit: () => void;
+}) {
+  const tr = useTranslations("admin.scripts.ScriptsPage");
+  const projectPath = useProjectPath();
+  const archived = campaign.status === "archived";
+  return (
+    <article className={cn("jv-scripts-camp", archived && "off")}>
+      {/* Le nom est LE lien de la carte : son ::after la couvre en entier. */}
+      <Link
+        href={projectPath(`/scripts/${campaign._id}`)}
+        prefetch={false}
+        className="jv-scripts-cn"
+      >
+        {campaign.name}
+      </Link>
+      <div className="jv-scripts-cf">
+        {archived ? (
+          <span className="st n">{tr("archivee")}</span>
+        ) : (
+          <span className="st ok">
+            <i />
+            {tr("active")}
+          </span>
+        )}
+        <CampaignActions campaign={campaign} onEdit={onEdit} />
+      </div>
+    </article>
+  );
+}
+
 function CampaignActions({
   campaign,
   onEdit,
@@ -169,6 +199,7 @@ function CampaignActions({
 }) {
   const showError = useConvexError();
   const tr = useTranslations("admin.scripts.CampaignActions");
+  const tPage = useTranslations("admin.scripts.ScriptsPage");
   const update = useProjectMutation(api.scripts.updateCampaign);
   const remove = useProjectMutation(api.scripts.deleteCampaign);
   const isArchived = campaign.status === "archived";
@@ -198,9 +229,13 @@ function CampaignActions({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="sm" className="size-8 p-0">
-            <MoreHorizontalIcon className="size-4" />
-          </Button>
+          <button
+            type="button"
+            className="ib sm jv-scripts-i"
+            aria-label={tPage("actionsCampagne")}
+          >
+            <MoreHorizontalIcon />
+          </button>
         }
       />
       <DropdownMenuContent align="end">
@@ -209,10 +244,7 @@ function CampaignActions({
           {isArchived ? tr("reactiver") : tr("archiver")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={onDelete}
-          className="text-rose-600 focus:text-rose-700"
-        >
+        <DropdownMenuItem variant="destructive" onClick={onDelete}>
           {tr("supprimer")}
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -270,7 +302,7 @@ function CampaignDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="jv jv-scripts-dlg">
         <DialogHeader>
           <DialogTitle>
             {isEdit ? tr("modifierLaCampagne") : tr("nouvelleCampagne")}
@@ -279,16 +311,14 @@ function CampaignDialog({
             {tr("uneCampagneRegroupeLesHooks")}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="campaign-name">{tr("nom")}</Label>
-            <Input
-              id="campaign-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={tr("exAngleGainDeTemps")}
-            />
-          </div>
+        <div className="jv-scripts-f">
+          <Label htmlFor="campaign-name">{tr("nom")}</Label>
+          <Input
+            id="campaign-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={tr("exAngleGainDeTemps")}
+          />
         </div>
         <DialogFooter>
           <Button

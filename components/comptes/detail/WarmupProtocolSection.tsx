@@ -3,13 +3,10 @@
 import { useState } from "react";
 import { useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { CheckIcon, Loader2Icon, XIcon } from "lucide-react";
+import { CheckIcon, FlameIcon, Loader2Icon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { Compte } from "@/components/comptes/CompteDialog";
 import {
@@ -120,57 +117,63 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle>{tr("protocoleDeWarmup")}</CardTitle>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={passerEnActif}
-          disabled={activating}
-        >
-          {activating ? (
-            <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />
-          ) : (
-            <CheckIcon className="mr-1.5 size-3.5" />
-          )}
-          {tr("passerEnActif")}
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Compliance */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-          <Stat
-            label={tr("progression")}
-            value={progress ? tr("jour", { day: progress.day, targetDays: progress.targetDays }) : "—"}
-          />
-          <Stat
-            label={tr("joursManques")}
-            value={String(missed)}
-            tone={missed > 0 ? "warn" : "ok"}
-          />
-          <Stat label={tr("dernierCheck")} value={last ?? "Aucun"} />
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">
+          <FlameIcon className="i" aria-hidden />
+          {tr("protocoleDeWarmup")}
+        </h2>
+        <div className="ca">
+          <button
+            type="button"
+            className="ol"
+            onClick={passerEnActif}
+            disabled={activating}
+          >
+            {activating ? (
+              <Loader2Icon className="animate-spin" aria-hidden />
+            ) : (
+              <CheckIcon aria-hidden />
+            )}
+            {tr("passerEnActif")}
+          </button>
         </div>
+      </div>
 
-        {/* Keywords */}
-        <div className="space-y-2">
+      {/* Conformité : la progression, les jours manqués, le dernier check. */}
+      <div className="tiles">
+        <Stat
+          label={tr("progression")}
+          value={progress ? tr("jour", { day: progress.day, targetDays: progress.targetDays }) : "—"}
+        />
+        <Stat
+          label={tr("joursManques")}
+          value={String(missed)}
+          tone={missed > 0 ? "warn" : "ok"}
+        />
+        <Stat label={tr("dernierCheck")} value={last ?? "Aucun"} />
+      </div>
+
+      <div className="jv-createurs-form">
+        {/* Mots-clés */}
+        <div className="jv-createurs-f jv-createurs-full">
           <Label>{tr("motsCles")}</Label>
           <div className="flex flex-wrap gap-1.5">
             {keywords.length === 0 && (
-              <span className="text-sm text-slate-400">{tr("aucunMotCle")}</span>
+              <span className="text-[14px] text-[var(--jv-tx3)]">{tr("aucunMotCle")}</span>
             )}
             {keywords.map((k) => (
-              <Badge key={k} variant="secondary" className="gap-1 font-normal">
+              <span key={k} className="tg jv-createurs-tn gap-1.5">
                 {k}
                 <button
                   type="button"
                   onClick={() => removeKeyword(k)}
                   aria-label={tr("retirer", { k: k })}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-[var(--jv-tx3)] hover:text-[var(--jv-tx)]"
                 >
                   <XIcon className="size-3" />
                 </button>
-              </Badge>
+              </span>
             ))}
           </div>
           <div className="flex gap-2">
@@ -186,14 +189,14 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
               placeholder={tr("ajouterUnMotClePuis")}
               aria-label={tr("ajouterUnMotCle")}
             />
-            <Button type="button" variant="outline" onClick={addKeyword}>
+            <button type="button" className="ol shrink-0" onClick={addKeyword}>
               {tr("ajouter")}
-            </Button>
+            </button>
           </div>
         </div>
 
         {/* Instructions */}
-        <div className="space-y-1.5">
+        <div className="jv-createurs-f jv-createurs-full">
           <Label htmlFor="warmup-instructions">{tr("instructionsMarkdown")}</Label>
           <Textarea
             id="warmup-instructions"
@@ -206,7 +209,7 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
         </div>
 
         {/* targetDays */}
-        <div className="space-y-1.5">
+        <div className="jv-createurs-f">
           <Label htmlFor="warmup-target">{tr("dureeCibleJours")}</Label>
           <Input
             id="warmup-target"
@@ -217,19 +220,24 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
             onChange={(e) => setTargetDays(e.target.value)}
             className="w-28"
           />
-          <p className="text-xs text-slate-500">
+          <p className="jv-createurs-help">
             {tr("preRempliDepuisLaPlateforme")}
           </p>
         </div>
+      </div>
 
-        <div className="flex justify-end">
-          <Button onClick={handleSave} disabled={saving}>
-            {saving && <Loader2Icon className="mr-2 size-4 animate-spin" />}
-            {tr("enregistrerLeProtocole")}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      <div className="jv-createurs-save">
+        <button
+          type="button"
+          className="wp pp jv-createurs-h44"
+          onClick={handleSave}
+          disabled={saving}
+        >
+          {saving && <Loader2Icon className="animate-spin" aria-hidden />}
+          {tr("enregistrerLeProtocole")}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -243,21 +251,19 @@ function Stat({
   tone?: "default" | "ok" | "warn";
 }) {
   return (
-    <div className="flex min-w-0 items-baseline justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 sm:block sm:p-3">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-        {label}
-      </p>
-      <p
+    <div className="tile">
+      <span className="tl">{label}</span>
+      <span
         className={
           tone === "warn"
-            ? "font-semibold text-amber-600 sm:mt-1 sm:text-lg"
+            ? "tv text-[var(--jv-warn)]"
             : tone === "ok"
-              ? "font-semibold text-emerald-600 sm:mt-1 sm:text-lg"
-              : "font-semibold text-slate-900 sm:mt-1 sm:text-lg"
+              ? "tv text-[var(--jv-pos)]"
+              : "tv"
         }
       >
         {value}
-      </p>
+      </span>
     </div>
   );
 }

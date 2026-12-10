@@ -82,7 +82,7 @@ export function GraduateHookDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="jv jv-scripts-dlg">
         <DialogHeader>
           <DialogTitle>{tr("graduerCeHook")}</DialogTitle>
           <DialogDescription>
@@ -93,10 +93,10 @@ export function GraduateHookDialog({
         {preview === undefined ? (
           <Skeleton className="h-40" />
         ) : preview === null ? (
-          <p className="text-sm text-slate-500">{tr("hookIntrouvable")}</p>
+          <p className="text-sm text-[var(--jv-tx2)]">{tr("hookIntrouvable")}</p>
         ) : (
           <div className="space-y-4">
-            <blockquote className="rounded-md border-l-2 border-primary/40 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+            <blockquote className="rounded-[14px] border-l-2 border-primary/40 bg-[var(--jv-sub)] px-3 py-2 text-sm text-[var(--jv-tx)]">
               {preview.content}
             </blockquote>
 
@@ -116,23 +116,23 @@ export function GraduateHookDialog({
             </div>
 
             {!preview.qualifies && (
-              <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <p className="rounded-[14px] bg-[var(--jv-warn-bg)] px-3 py-2 text-xs text-[var(--jv-warn)]">
                 {tr("ceHookNeFranchitPas")}
               </p>
             )}
             {preview.alreadyPresent && (
-              <p className="rounded-md bg-sky-50 px-3 py-2 text-xs text-sky-800">
+              <p className="rounded-[14px] bg-[var(--jv-v-bg)] px-3.5 py-2.5 text-[13.5px] text-[var(--jv-v-tx)]">
                 {tr("ceTexteEstDejaPresent")}
               </p>
             )}
             {preview.targetCampaignName === null ? (
-              <p className="rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              <p className="rounded-[14px] bg-[var(--jv-neg-bg)] px-3 py-2 text-xs text-[var(--jv-neg)]">
                 {tr("aucuneCampagneDOuverturesProuvees")}
               </p>
             ) : (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--jv-tx2)]">
                 {tr("destination")}{" "}
-                <span className="font-medium text-slate-700">
+                <span className="font-medium text-[var(--jv-tx)]">
                   {preview.targetCampaignName}
                 </span>
               </p>
@@ -168,11 +168,11 @@ export function GraduateHookDialog({
 
 function Score({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-slate-200 px-2 py-1.5">
-      <div className="text-sm font-semibold tabular-nums text-slate-900">
+    <div className="rounded-[14px] border border-[var(--jv-line)] px-2 py-1.5">
+      <div className="text-sm font-semibold tabular-nums text-[var(--jv-tx)]">
         {value}
       </div>
-      <div className="text-[11px] text-slate-400">{label}</div>
+      <div className="text-[11px] text-[var(--jv-tx3)]">{label}</div>
     </div>
   );
 }

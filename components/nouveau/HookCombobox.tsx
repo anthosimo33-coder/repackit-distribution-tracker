@@ -96,7 +96,7 @@ export function HookCombobox({
                         <div className="text-sm">{h.text}</div>
                         {/* P10 — mécanique/niveau retirés de l'UI ; le
                             sous-titre se réduit à la langue du hook. */}
-                        <div className="text-xs text-slate-500">{h.langue}</div>
+                        <div className="text-xs text-[var(--jv-tx2)]">{h.langue}</div>
                       </div>
                     </CommandItem>
                   ))}

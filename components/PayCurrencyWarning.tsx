@@ -21,7 +21,8 @@ export function PayCurrencyWarning({
   return (
     <div
       className={
-        "flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-amber-900" +
+        // Dans l'admin (`admin:`), l'ambre des jetons de la refonte noir/blanc.
+        "flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-amber-900 admin:gap-2.5 admin:rounded-[14px] admin:border-transparent admin:bg-[var(--jv-warn-bg)] admin:px-3.5 admin:py-2.5 admin:text-[13.5px] admin:text-[var(--jv-warn)]" +
         (className ? ` ${className}` : "")
       }
     >

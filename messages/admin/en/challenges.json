@@ -43,7 +43,9 @@
     "defiClos": "Challenge closed",
     "videoRetireeDuDefiElle": "Video removed from the challenge (it stays published)",
     "videoReintegreeAuDefi": "Video put back in the challenge",
-    "videosDuDefiAide": "Only these count toward the score. They're otherwise paid in the normal cycle, on the “{pricing}” scale."
+    "videosDuDefiAide": "Only these count toward the score. They're otherwise paid in the normal cycle, on the “{pricing}” scale.",
+    "objectif": "Goal",
+    "nVideos": "{count, plural, one {# video} other {# videos}}"
   },
   "BackLink": {
     "defis": "Challenges"

@@ -8,7 +8,9 @@
     "video": "Vidéo",
     "dossierIntrouvable": "Dossier introuvable",
     "supprimer": "Supprimer {fileName}",
-    "fichierSupprime": "Fichier supprimé."
+    "fichierSupprime": "Fichier supprimé.",
+    "fichiers": "Fichiers",
+    "nFichiers": "{count, plural, one {# fichier} other {# fichiers}}"
   },
   "AssetsPage": {
     "assets": "Assets",
@@ -17,12 +19,15 @@
     "aucunDossierCreeUnDossier": "Aucun dossier. Crée un dossier pour y uploader des images et vidéos.",
     "fichier": "{assetCount} {assetCount, plural, one {fichier} other {fichiers}}",
     "aPublier": "À publier",
-    "lesImagesDeposeesSontNettoyees": "Les images déposées sont nettoyées de leurs métadonnées et ré-encodées"
+    "lesImagesDeposeesSontNettoyees": "Les images déposées sont nettoyées de leurs métadonnées et ré-encodées",
+    "dossiers": "Dossiers",
+    "resume": "{count, plural, one {# dossier} other {# dossiers}} · {files, plural, one {# fichier} other {# fichiers}}"
   },
   "FolderActions": {
     "modifier": "Modifier",
     "supprimer": "Supprimer",
-    "dossierSupprime": "Dossier supprimé."
+    "dossierSupprime": "Dossier supprimé.",
+    "actions": "Actions sur {name}"
   },
   "FolderDialog": {
     "unDossierRegroupeDesImages": "Un dossier regroupe des images et vidéos à fournir aux créateurs.",
@@ -76,7 +81,9 @@
   },
   "InspirationsPageInner": {
     "aucuneInspirationNeCorrespondA": "Aucune inspiration ne correspond à ces filtres.",
-    "essaieDeReinitialiserOuD": "Essaie de réinitialiser ou d'élargir tes critères."
+    "essaieDeReinitialiserOuD": "Essaie de réinitialiser ou d'élargir tes critères.",
+    "bibliotheque": "Bibliothèque",
+    "resume": "{count, plural, one {# inspiration} other {# inspirations}} · {fav, plural, =0 {aucun favori} one {# favori} other {# favoris}}"
   },
   "AssetUploader": {
     "glisseDesImagesOuVideos": "Glisse des images ou vidéos ici",
@@ -196,7 +203,9 @@
     "dossierSupprime": "Dossier supprimé",
     "serontDeplacees": "seront déplacées",
     "seraDeplacee": "sera déplacée",
-    "inspirationsDeplacees": "{count} {count, plural, one {inspiration sera déplacée} other {inspirations seront déplacées}} vers Non classé. Le dossier sera supprimé."
+    "inspirationsDeplacees": "{count} {count, plural, one {inspiration sera déplacée} other {inspirations seront déplacées}} vers Non classé. Le dossier sera supprimé.",
+    "tousLesDossiers": "Tous les dossiers",
+    "resume": "{count, plural, one {# dossier} other {# dossiers}} · {items, plural, one {# inspiration} other {# inspirations}}"
   },
   "InspirationCard": {
     "sansTitre": "(Sans titre)",

@@ -103,10 +103,10 @@ export function AssignmentConversationPicker({
 
   return (
     <div
-      className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3"
+      className="space-y-1.5 rounded-2xl border border-[var(--jv-line)] bg-[var(--jv-card-solid)] p-3"
       data-testid="assignment-detail-conversation"
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--jv-tx3)]">
         <span aria-hidden>💬</span> {tr("conversation")}
       </p>
       {canPick ? (
@@ -128,8 +128,8 @@ export function AssignmentConversationPicker({
               <span
                 className={
                   courant
-                    ? "min-w-0 break-words text-sm text-slate-900"
-                    : "min-w-0 text-sm text-slate-400"
+                    ? "min-w-0 break-words text-sm text-[var(--jv-tx)]"
+                    : "min-w-0 text-sm text-[var(--jv-tx3)]"
                 }
               >
                 {courant ? libelle(courant) : tr("conversationAucuneChoisir")}
@@ -137,7 +137,7 @@ export function AssignmentConversationPicker({
               {saving && <Loader2Icon className="size-3.5 animate-spin" />}
             </SelectValue>
           </SelectTrigger>
-          <SelectContent align="start">
+          <SelectContent className="jv rounded-[18px] p-1.5" align="start">
             <SelectItem value={AUCUNE}>{tr("conversationAucune")}</SelectItem>
             {groupes.map(([theme, liste]) => (
               <SelectGroup key={theme || "—"}>
@@ -152,7 +152,7 @@ export function AssignmentConversationPicker({
           </SelectContent>
         </Select>
       ) : (
-        <p className="break-words text-sm text-slate-900">{courant && libelle(courant)}</p>
+        <p className="break-words text-sm text-[var(--jv-tx)]">{courant && libelle(courant)}</p>
       )}
     </div>
   );

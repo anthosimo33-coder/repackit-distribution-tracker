@@ -44,10 +44,10 @@ export function AssignmentAttachments({
     // vidéos modèles + les noms de dossiers d'assets (info que les colonnes
     // « Modèles »/« Assets » — de simples compteurs — ne montrent pas).
     return (
-      <div className="space-y-1 text-xs text-slate-500">
+      <div className="flex flex-col gap-1.5 text-[13px] text-[var(--jv-tx3)]">
         {hasVideos && (
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <ClapperboardIcon className="size-3.5 shrink-0 text-slate-400" />
+            <ClapperboardIcon className="size-3.5 shrink-0" />
             {modelVideos.map((mv) => {
               const platform = detectInspirationType(mv.url)?.plateforme ?? "Lien";
               return (
@@ -57,7 +57,7 @@ export function AssignmentAttachments({
                   target="_blank"
                   rel="noopener noreferrer"
                   title={mv.title ?? mv.url}
-                  className="inline-flex max-w-[12rem] items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600 hover:text-primary"
+                  className="tg jv-missions-tgn inline-flex max-w-[12rem] items-center gap-1 hover:text-[var(--jv-tx)]"
                 >
                   <span className="truncate">{mv.title ?? platform}</span>
                   <ExternalLinkIcon className="size-3 shrink-0" />
@@ -68,11 +68,11 @@ export function AssignmentAttachments({
         )}
         {hasAssets && (
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <ImagesIcon className="size-3.5 shrink-0 text-slate-400" />
-            <span className="truncate">
+            <ImagesIcon className="size-3.5 shrink-0" />
+            <span className="truncate text-[var(--jv-tx2)]">
               {assetFolderNames.join(" · ")}
               {assetFolderCount > 0 && (
-                <span className="text-slate-400">
+                <span className="text-[var(--jv-tx3)]">
                   {" "}{tr("fichier", { assetFolderCount: assetFolderCount })}
                 </span>
               )}
@@ -85,13 +85,16 @@ export function AssignmentAttachments({
 
   // Panneau : rendu riche, aligné sur le brief créateur.
   return (
-    <div className="space-y-5">
+    // Sections de la fiche (`.jv-missions-sec`) : titre de 16 px, icône grise.
+    <div className="flex flex-col gap-6">
       {hasVideos && (
-        <section className="space-y-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <ClapperboardIcon className="size-4 text-slate-400" />
-            {tr("videosModeles")}
-          </h3>
+        <section className="jv-missions-sec">
+          <div className="hd">
+            <h3>
+              <ClapperboardIcon />
+              {tr("videosModeles")}
+            </h3>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {modelVideos.map((mv) => (
               <ModelVideoEmbed
@@ -104,22 +107,21 @@ export function AssignmentAttachments({
       )}
 
       {hasAssets && (
-        <section className="space-y-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <ImagesIcon className="size-4 text-slate-400" />
-            {tr("assets")}
-          </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
+        <section className="jv-missions-sec">
+          <div className="hd">
+            <h3>
+              <ImagesIcon />
+              {tr("assets")}
+            </h3>
+          </div>
+          <div className="chips items-center">
             {assetFolderNames.map((name) => (
-              <span
-                key={name}
-                className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600"
-              >
+              <span key={name} className="fc">
                 {name}
               </span>
             ))}
             {assetFolderCount > 0 && (
-              <span className="text-xs text-slate-400">
+              <span className="text-[13px] text-[var(--jv-tx3)]">
                 {tr("fichier2", { assetFolderCount: assetFolderCount })}
               </span>
             )}

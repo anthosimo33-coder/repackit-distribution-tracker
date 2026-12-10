@@ -3,15 +3,23 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FunctionReturnType } from "convex/server";
-import { DownloadIcon, Link2Icon, Loader2Icon, TrashIcon } from "lucide-react";
+import {
+  ArchiveRestoreIcon,
+  ClockIcon,
+  DownloadIcon,
+  FilmIcon,
+  Link2Icon,
+  Loader2Icon,
+  TrashIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -43,41 +51,61 @@ const JOURS_ALERTE = 3;
  * chacune : télécharger, ou la RATTACHER à une mission de la même créatrice qui
  * n'a encore rien envoyé — elle reprend alors le circuit normal (Validation).
  *
+ * Refonte noir/blanc : une carte « À récupérer » dont chaque vidéo est un
+ * sous-bloc, comme la file de Validation (lecteur vertical à gauche, fiche et
+ * actions à droite) ; le compte à rebours de l'effacement en pastille `.st`.
+ *
  * Réservé à qui peut supprimer une mission (bloc `assignments.manage`, garde de
  * la page + du serveur), dans son périmètre de créatrices.
  */
 export function DeletedVideosScreen() {
   const tr = useTranslations("admin.assignments.DeletedVideosPage");
+  const trc = useTranslations("admin.validation.DeletedVideosScreen");
   const rows = useProjectQuery(api.deletedVideos.listDeletedVideos, {});
   const [now] = useState(() => Date.now());
   const [attach, setAttach] = useState<DeletedVideo | null>(null);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{tr("titre")}</h1>
-        <p className="max-w-2xl text-sm text-slate-500">{tr("intro", { jours: DELETED_VIDEO_RETENTION_DAYS })}</p>
-      </header>
+    <div className="main jv-validation-page">
+      <AdminPageHeader
+        title={tr("titre")}
+        subtitle={
+          <span className="block max-w-[680px]">
+            {tr("intro", { jours: DELETED_VIDEO_RETENTION_DAYS })}
+          </span>
+        }
+      />
 
-      {rows === undefined ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Skeleton className="h-80 w-full" />
-          <Skeleton className="h-80 w-full" />
+      <section className="card">
+        <div className="ch">
+          <h2 className="cti">
+            <ArchiveRestoreIcon aria-hidden />
+            {trc("aRecuperer")}
+          </h2>
+          {rows !== undefined && rows.length > 0 && (
+            <span className="mut">{trc("nVideos", { count: rows.length })}</span>
+          )}
         </div>
-      ) : rows.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center text-sm text-slate-500" data-testid="deleted-videos-empty">
-            <TrashIcon className="mx-auto mb-2 size-6 text-slate-300" />
-            {tr("aucune", { jours: DELETED_VIDEO_RETENTION_DAYS })}
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {rows.map((r) => (
-            <DeletedVideoCard key={r._id} row={r} now={now} onAttach={() => setAttach(r)} />
-          ))}
-        </div>
-      )}
+        {rows === undefined ? (
+          <div className="jv-validation-grid">
+            <Skeleton className="h-96 w-full rounded-[20px]" />
+            <Skeleton className="h-96 w-full rounded-[20px]" />
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="jv-validation-empty" data-testid="deleted-videos-empty">
+            <span className="jv-validation-ic">
+              <TrashIcon aria-hidden />
+            </span>
+            <p>{tr("aucune", { jours: DELETED_VIDEO_RETENTION_DAYS })}</p>
+          </div>
+        ) : (
+          <div className="jv-validation-grid">
+            {rows.map((r) => (
+              <DeletedVideoCard key={r._id} row={r} now={now} onAttach={() => setAttach(r)} />
+            ))}
+          </div>
+        )}
+      </section>
 
       <AttachVideoDialog row={attach} onClose={() => setAttach(null)} />
     </div>
@@ -107,56 +135,68 @@ function DeletedVideoCard({ row, now, onAttach }: { row: DeletedVideo; now: numb
     hour: "2-digit",
     minute: "2-digit",
   });
+  const lecteurStream =
+    row.streamUid !== null && (row.streamStatus === "ready" || row.streamStatus === "processing");
+  const lecteurFichier = !lecteurStream && Boolean(row.url && row.storageId);
 
   return (
-    <Card data-testid={`deleted-video-${row.assignmentId}`}>
-      <CardContent className="space-y-3 p-4">
-        <div>
-          {row.streamUid && (row.streamStatus === "ready" || row.streamStatus === "processing") ? (
-            <StreamPlayer uid={row.streamUid} status={row.streamStatus} />
-          ) : row.url && row.storageId ? (
+    <article className="jv-validation-item" data-testid={`deleted-video-${row.assignmentId}`}>
+      <div className="jv-validation-side">
+        <div className={cn("jv-validation-player", !lecteurStream && !lecteurFichier && "off")}>
+          {lecteurStream ? (
+            <StreamPlayer uid={row.streamUid!} status={row.streamStatus as "ready" | "processing"} />
+          ) : lecteurFichier ? (
             <VideoExample
-              example={{ kind: "file", storageId: row.storageId, title: "", mimeType: row.mimeType ?? "video/mp4", url: row.url }}
+              example={{ kind: "file", storageId: row.storageId!, title: "", mimeType: row.mimeType ?? "video/mp4", url: row.url }}
               onUnreadable={() => setUnreadable(true)}
             />
           ) : (
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-400">
-              {tr("apercuIndisponible")}
-            </div>
+            tr("apercuIndisponible")
           )}
         </div>
+      </div>
 
-        <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
-          <dt className="text-slate-400">{tr("createatrice")}</dt>
-          <dd className="min-w-0 break-words font-medium text-slate-900">{creatorName}</dd>
-          <dt className="text-slate-400">{tr("compte")}</dt>
-          <dd className="min-w-0 break-all font-mono text-xs leading-5 text-slate-600">
+      <div className="jv-validation-body">
+        <div className="jv-validation-tags">
+          <span
+            className={cn("st", jours <= JOURS_ALERTE ? "w" : "n")}
+            data-testid="deleted-video-days-left"
+          >
+            <ClockIcon className="i" aria-hidden />
+            {jours === 0 ? tr("effaceeAujourdhui") : tr("joursRestants", { count: jours })}
+          </span>
+        </div>
+
+        <dl className="jv-validation-dl">
+          <dt>{tr("createatrice")}</dt>
+          <dd className="font-medium">{creatorName}</dd>
+          <dt>{tr("compte")}</dt>
+          <dd className="text-[var(--jv-tx2)]">
             {row.comptes.length === 0 ? "—" : row.comptes.map((c) => `${c.handle} (${c.platform})`).join(", ")}
           </dd>
-          <dt className="text-slate-400">{tr("campagne")}</dt>
-          <dd className="min-w-0 break-words text-slate-700">{row.campaignName ?? "—"}</dd>
-          <dt className="text-slate-400">{tr("supprimeeLe")}</dt>
-          <dd className="min-w-0 text-slate-700" data-testid="deleted-video-when">
+          <dt>{tr("campagne")}</dt>
+          <dd>{row.campaignName ?? "—"}</dd>
+          <dt>{tr("supprimeeLe")}</dt>
+          <dd data-testid="deleted-video-when">
             {quand}
-            <span className="block text-xs text-slate-500">
+            <span className="s">
               {tr("par", { qui: row.deletedByName ?? tr("auteurInconnu") })} · {tr("statutAlors", { statut })}
             </span>
           </dd>
         </dl>
 
-        <p
-          className={cn(
-            "rounded-md px-2.5 py-1.5 text-xs font-medium",
-            jours <= JOURS_ALERTE ? "bg-amber-50 text-amber-800" : "bg-slate-50 text-slate-600",
-          )}
-          data-testid="deleted-video-days-left"
-        >
-          {jours === 0 ? tr("effaceeAujourdhui") : tr("joursRestants", { count: jours })}
-        </p>
+        {unreadable && (
+          <p className="jv-validation-warn">
+            <FilmIcon aria-hidden />
+            {tr("illisibleIci")}
+          </p>
+        )}
 
-        {unreadable && <p className="text-xs text-amber-800">{tr("illisibleIci")}</p>}
-
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="jv-validation-act">
+          <button type="button" className="wp pp" onClick={onAttach} data-testid="deleted-video-attach">
+            <Link2Icon className="i s" aria-hidden />
+            {tr("rattacher")}
+          </button>
           {row.url ? (
             <a
               href={row.url}
@@ -164,19 +204,15 @@ function DeletedVideoCard({ row, now, onAttach }: { row: DeletedVideo; now: numb
               onClick={onDownload}
               aria-disabled={downloading}
               data-testid="deleted-video-download"
-              className={cn(buttonVariants({ variant: "outline" }), "min-h-11 flex-1 sm:min-h-0")}
+              className="ol"
             >
-              {downloading ? <Loader2Icon className="size-4 animate-spin" /> : <DownloadIcon className="size-4" />}
+              {downloading ? <Loader2Icon className="animate-spin" aria-hidden /> : <DownloadIcon aria-hidden />}
               {tr("telecharger")}
             </a>
           ) : null}
-          <Button className="min-h-11 flex-1 sm:min-h-0" onClick={onAttach} data-testid="deleted-video-attach">
-            <Link2Icon className="size-4" />
-            {tr("rattacher")}
-          </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }
 
@@ -236,9 +272,12 @@ function AttachVideoDialog({ row, onClose }: { row: DeletedVideo | null; onClose
         </DialogHeader>
 
         {options === undefined ? (
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full rounded-[16px]" />
         ) : options.blocage !== null || options.missions.length === 0 ? (
-          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" data-testid="attach-impossible">
+          <p
+            className="rounded-[16px] bg-[var(--jv-warn-bg)] px-3.5 py-3 text-sm leading-relaxed text-[var(--jv-warn)]"
+            data-testid="attach-impossible"
+          >
             {options.blocage === "fichier_absent"
               ? tr("impossibleFichierAbsent")
               : options.blocage === "createatrice_absente"
@@ -254,23 +293,25 @@ function AttachVideoDialog({ row, onClose }: { row: DeletedVideo | null; onClose
                 <label
                   key={m._id}
                   className={cn(
-                    "flex min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 text-sm",
-                    choix === m._id ? "border-primary bg-primary/5" : "border-slate-200",
+                    "flex min-h-11 cursor-pointer items-start gap-3 rounded-[16px] border p-3 text-sm transition-colors",
+                    choix === m._id
+                      ? "border-[var(--jv-v-tx)] bg-[var(--jv-v-bg)]"
+                      : "border-[var(--jv-line)] hover:bg-[var(--jv-row-hov)]",
                   )}
                 >
                   <input
                     type="radio"
                     name="mission"
-                    className="mt-1"
+                    className="mt-1 accent-[#7C5CBF]"
                     checked={choix === m._id}
                     onChange={() => setChoix(m._id)}
                   />
                   <span className="min-w-0">
-                    <span className="block break-words font-medium text-slate-900">
+                    <span className="block break-words font-medium text-[var(--jv-tx)]">
                       {m.postDate ? tr("missionDu", { jour: jour(m.postDate) }) : tr("missionSansDate")} ·{" "}
                       {m.campaignName ?? "—"}
                     </span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-[var(--jv-tx2)]">
                       {statut} · {tr("echeance", { jour: jour(m.dueDate) })}
                     </span>
                   </span>
@@ -280,7 +321,7 @@ function AttachVideoDialog({ row, onClose }: { row: DeletedVideo | null; onClose
           </fieldset>
         )}
 
-        <p className="text-xs text-slate-500">{tr("rattacherSuite")}</p>
+        <p className="text-xs text-[var(--jv-tx2)]">{tr("rattacherSuite")}</p>
 
         <DialogFooter>
           <Button variant="outline" onClick={fermer} disabled={busy}>

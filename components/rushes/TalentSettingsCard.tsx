@@ -7,10 +7,7 @@ import {
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -22,12 +19,17 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 
 /**
  * ESPACE TALENT — les deux réglages qui le mettent en service : le dépôt de
  * fichiers, et le brief permanent que tous les talents du projet liront.
+ *
+ * Carte de la refonte (à côté de la file des Rushes) : trois réglages en
+ * rangées sous filets — libellé, aide en gris, contrôle — et le formulaire du
+ * nouveau brief dans un sous-bloc arrondi.
  *
  * ⚠️ AUCUNE ÉDITION DE BRIEF ICI, ET CE N'EST PAS UN OUBLI.
  *
@@ -62,7 +64,7 @@ export function TalentSettingsCard() {
   const [dossier, setDossier] = useState<string | null>(null);
 
   if (reglages === undefined || formats === undefined) {
-    return <Skeleton className="h-40 w-full" />;
+    return <Skeleton className="h-80 rounded-[28px]" style={{ flex: "5 1 380px" }} />;
   }
 
   const actifs = (formats ?? []).filter((f) => f.status !== "archived");
@@ -131,48 +133,57 @@ export function TalentSettingsCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{tr("espaceTalent")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <Label htmlFor="depot">{tr("depotDeFichiers")}</Label>
-            <p className="text-xs text-slate-500">
-              {tr("sansLuiLesTalentsDe")}
-            </p>
+    <section className="card" style={{ flex: "5 1 380px" }}>
+      <div className="ch">
+        <h2 className="cti">
+          <SlidersHorizontalIcon aria-hidden />
+          {tr("espaceTalent")}
+        </h2>
+      </div>
+      <div className="jv-validation-set">
+        <div className="it">
+          <div className="hd">
+            <div className="min-w-0">
+              <label htmlFor="depot" className="lb">
+                {tr("depotDeFichiers")}
+              </label>
+              <p className="hp">{tr("sansLuiLesTalentsDe")}</p>
+            </div>
+            <Switch
+              id="depot"
+              checked={depotActif}
+              disabled={busy}
+              onCheckedChange={(v) => void appliquer({ fileDropEnabled: v })}
+            />
           </div>
-          <Switch
-            id="depot"
-            checked={depotActif}
-            disabled={busy}
-            onCheckedChange={(v) => void appliquer({ fileDropEnabled: v })}
-          />
         </div>
 
-        <div className="min-w-0 space-y-1.5">
-          <Label htmlFor="dossier-drive">{tr("dossierDrive")}</Label>
-          <p className="text-xs text-slate-500">{tr("dossierDriveAide")}</p>
+        <div className="it">
+          <div>
+            <label htmlFor="dossier-drive" className="lb">
+              {tr("dossierDrive")}
+            </label>
+            <p className="hp">{tr("dossierDriveAide")}</p>
+          </div>
           {depotActif && !reglages.driveRootConfigured && (
-            <p role="alert" className="text-xs text-amber-700">
+            <p role="alert" className="wn">
               {tr("dossierDriveManquant")}
             </p>
           )}
           {dossierEnregistre === null && reglages.driveRootConfigured && (
-            <p className="text-xs text-slate-500">{tr("dossierDriveLegacy")}</p>
+            <p className="hp">{tr("dossierDriveLegacy")}</p>
           )}
-          <div className="flex min-w-0 gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <Input
               id="dossier-drive"
-              className="min-w-0 flex-1"
+              className="h-10 min-w-0 flex-[1_1_200px] px-4"
               value={dossierSaisi}
               placeholder={tr("dossierDrivePlaceholder")}
               onChange={(e) => setDossier(e.target.value)}
             />
-            <Button
+            <button
               type="button"
-              size="sm"
+              className="sp go h-10"
               disabled={
                 busy ||
                 dossierSaisi.trim().length === 0 ||
@@ -186,12 +197,11 @@ export function TalentSettingsCard() {
               }}
             >
               {tr("enregistrerDossier")}
-            </Button>
+            </button>
             {dossierEnregistre !== null && (
-              <Button
+              <button
                 type="button"
-                size="sm"
-                variant="outline"
+                className="sp h-10"
                 disabled={busy}
                 onClick={async () => {
                   if (await appliquer({ driveRootFolderId: null })) {
@@ -200,16 +210,18 @@ export function TalentSettingsCard() {
                 }}
               >
                 {tr("retirerDossier")}
-              </Button>
+              </button>
             )}
           </div>
         </div>
 
-        <div className="min-w-0 space-y-1.5">
-          <Label htmlFor="brief">{tr("briefPermanent")}</Label>
-          <p className="text-xs text-slate-500">
-            {tr("luParTousLesTalents")}
-          </p>
+        <div className="it">
+          <div>
+            <label htmlFor="brief" className="lb">
+              {tr("briefPermanent")}
+            </label>
+            <p className="hp">{tr("luParTousLesTalents")}</p>
+          </div>
           {actifs.length > 0 && (
             <Select
               value={briefActuel ?? "none"}
@@ -221,7 +233,7 @@ export function TalentSettingsCard() {
                 })
               }
             >
-              <SelectTrigger id="brief" aria-label={tr("briefPermanent")}>
+              <SelectTrigger id="brief" aria-label={tr("briefPermanent")} className="h-10 w-full px-4">
                 {/*
                   ENFANTS OBLIGATOIRES. `SelectPrimitive.Value` sans enfants rend
                   la VALEUR BRUTE — ici un id Convex. C'est la convention du
@@ -247,33 +259,32 @@ export function TalentSettingsCard() {
           )}
 
           {!creation ? (
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
+              className="ol self-start"
               onClick={() => setCreation(true)}
-              className="mt-2"
             >
               {actifs.length === 0 ? tr("ecrireLeBrief") : tr("ecrireUnNouveauBrief")}
-            </Button>
+            </button>
           ) : (
-            <div className="mt-2 space-y-3 rounded-lg border border-slate-200 p-3">
+            <div className="fm">
               {/*
                 Pas de champ d'édition : réécrire un brief, c'est en créer un
                 nouveau (cf en-tête de ce fichier). L'ancien reste lisible et
                 opposable — c'est lui que la talent avait sous les yeux.
               */}
-              <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="brief-nom">{tr("nom")}</Label>
+              <div className="fd">
+                <label htmlFor="brief-nom">{tr("nom")}</label>
                 <Input
                   id="brief-nom"
+                  className="h-10 px-4"
                   value={nom}
                   onChange={(e) => setNom(e.target.value)}
                   placeholder={tr("exBriefTournageAout")}
                 />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="brief-texte">{tr("briefMarkdown")}</Label>
+              <div className="fd">
+                <label htmlFor="brief-texte">{tr("briefMarkdown")}</label>
                 <Textarea
                   id="brief-texte"
                   rows={8}
@@ -282,10 +293,10 @@ export function TalentSettingsCard() {
                   placeholder={tr("commentFilmerLumiereNaturellePlan")}
                 />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="brief-exemples">
+              <div className="fd">
+                <label htmlFor="brief-exemples">
                   {tr("videosDExempleUneUrl")}
-                </Label>
+                </label>
                 <Textarea
                   id="brief-exemples"
                   rows={3}
@@ -294,28 +305,27 @@ export function TalentSettingsCard() {
                   placeholder="https://www.tiktok.com/@compte/video/123"
                 />
               </div>
-              <div className="flex gap-2">
-                <Button
+              <div className="flex flex-wrap gap-2">
+                <button
                   type="button"
-                  size="sm"
+                  className="sp go h-10"
                   disabled={busy || !nom.trim() || !brief.trim()}
                   onClick={() => void creerEtDesigner()}
                 >
                   {tr("creerEtMettreEnService")}
-                </Button>
-                <Button
+                </button>
+                <button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  className="sp h-10"
                   onClick={() => setCreation(false)}
                 >
                   {tr("annuler")}
-                </Button>
+                </button>
               </div>
             </div>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

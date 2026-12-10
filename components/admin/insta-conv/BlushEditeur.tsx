@@ -34,11 +34,12 @@ export function BlushReglagesFields({ conversation, tr, onChange }: { conversati
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={tr("blush.nom")} htmlFor="blush-nom" hint={tr("blush.nomAide")}>
-          <Input id="blush-nom" value={conversation.contact.name} onChange={(e) => onChange({ contact: { ...conversation.contact, name: e.target.value } })} />
+          <Input id="blush-nom" className="h-11 rounded-full px-4" value={conversation.contact.name} onChange={(e) => onChange({ contact: { ...conversation.contact, name: e.target.value } })} />
         </Field>
         <Field label={tr("blush.bulles")} htmlFor="blush-bulles" hint={tr("blush.bullesAide")}>
           <Input
             id="blush-bulles"
+            className="h-11 rounded-full px-4"
             type="number"
             min={0}
             max={9999}
@@ -60,6 +61,7 @@ export function BlushReglagesFields({ conversation, tr, onChange }: { conversati
       <Field label={tr("blush.idees")} htmlFor="blush-idees" hint={tr("blush.ideesAide")}>
         <Textarea
           id="blush-idees"
+          className="rounded-[18px] px-4 py-3"
           rows={2}
           value={r.idees.join("\n")}
           onChange={(e) => poser({ idees: e.target.value.split("\n").slice(0, MAX_IDEES) })}
@@ -109,10 +111,10 @@ export function BlushMessageOptions({
   const sug = item.suggestion;
   const cited = item.cited;
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       <Choice<NatureBlush> value={nature} options={natures.map((n) => [n, tr(`blush.natures.${n}`)] as const)} onChange={(v) => onChange(champsPour(v, item))} />
       {(nature === "texte" || nature === "citation") && (
-        <Textarea aria-label={tr("texte")} rows={2} value={item.text} onChange={(e) => onChange({ text: e.target.value })} />
+        <Textarea aria-label={tr("texte")} rows={2} className="rounded-[14px] bg-[var(--jv-card-solid)]!" value={item.text} onChange={(e) => onChange({ text: e.target.value })} />
       )}
       {nature === "citation" && cited && (
         <div className="flex flex-wrap items-center gap-2">
@@ -125,7 +127,7 @@ export function BlushMessageOptions({
             onChange={(side) => onChange({ cited: { ...cited, side } })}
           />
           <Input
-            className="h-8 min-w-48 flex-1"
+            className="h-9 min-w-48 flex-1 rounded-full bg-[var(--jv-card-solid)]! px-3"
             aria-label={tr("blush.legendeCitation")}
             placeholder={tr("blush.legendeCitation")}
             value={cited.caption ?? ""}
@@ -139,22 +141,24 @@ export function BlushMessageOptions({
             aria-label={tr("blush.lignesReponse")}
             placeholder={tr("blush.lignesReponse")}
             rows={2}
+            className="rounded-[14px] bg-[var(--jv-card-solid)]!"
             value={sug.lines.join("\n")}
             onChange={(e) => onChange({ suggestion: { ...sug, lines: e.target.value.split("\n").slice(0, MAX_LIGNES_REPONSE) } })}
           />
           <Input
             aria-label={tr("blush.pourquoi")}
             placeholder={tr("blush.pourquoi")}
+            className="h-10 rounded-full bg-[var(--jv-card-solid)]! px-4"
             value={sug.why ?? ""}
             onChange={(e) => onChange({ suggestion: { ...sug, why: e.target.value || undefined } })}
           />
         </div>
       )}
       {nature === "vocal" && item.media?.type === "voice" && (
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="jv-contenu-inl">
           {tr("duree")}
           <Input
-            className="h-8 w-20"
+            className="h-9 w-20 rounded-full bg-[var(--jv-card-solid)]! px-3"
             type="number"
             min={1}
             max={600}
@@ -172,11 +176,11 @@ export function BlushMessageOptions({
           onChange={(image) => onChange({ media: { type: "photo", ...(image ? { image } : {}) } })}
         />
       )}
-      {nature === "ecrit" && <p className="text-xs text-slate-500">{tr("blush.ecritAide")}</p>}
+      {nature === "ecrit" && <p className="jv-contenu-hint">{tr("blush.ecritAide")}</p>}
       {nature !== "ecrit" && (
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="jv-contenu-inl">
           {tr("blush.heureGroupe")}
-          <Input className="h-8 w-24" placeholder={tr("heureExemple")} value={item.time ?? ""} onChange={(e) => onChange({ time: e.target.value || undefined })} />
+          <Input className="h-9 w-24 rounded-full bg-[var(--jv-card-solid)]! px-3" placeholder={tr("heureExemple")} value={item.time ?? ""} onChange={(e) => onChange({ time: e.target.value || undefined })} />
         </label>
       )}
     </div>

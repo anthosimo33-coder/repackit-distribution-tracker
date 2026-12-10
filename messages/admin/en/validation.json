@@ -207,5 +207,9 @@
     "dansAppli": "in {appli}",
     "arrivee": "Video arrived since",
     "pasArrivee": "Still not arrived"
+  },
+  "DeletedVideosScreen": {
+    "aRecuperer": "To recover",
+    "nVideos": "{count, plural, one {# video} other {# videos}}"
   }
 }

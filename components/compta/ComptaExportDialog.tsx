@@ -36,6 +36,7 @@ import { downloadCsvText } from "@/lib/csv";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { cn } from "@/lib/utils";
 import { useComptaFormat } from "./compta-format";
+import { DIALOG_JV, LABEL } from "./compta-ui";
 import type { ComptaOverview } from "./ComptaPage";
 
 type Kind = "journal" | "summary";
@@ -197,14 +198,14 @@ export function ComptaExportDialog({
   const months = data.rows.map((r) => r.month);
   return (
     <Dialog open={month !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-5xl" initialFocus={false}>
+      <DialogContent className={cn(DIALOG_JV, "sm:max-w-5xl")} initialFocus={false}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("month")}</Label>
+            <Label className={LABEL}>{t("month")}</Label>
             <Select
               value={month ?? ""}
               onValueChange={(v) => v && onMonthChange(v)}
@@ -223,7 +224,7 @@ export function ComptaExportDialog({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">{t("content")}</Label>
+            <Label className={LABEL}>{t("content")}</Label>
             <div className="grid gap-2 sm:grid-cols-2">
               {(
                 [
@@ -236,14 +237,11 @@ export function ComptaExportDialog({
                   type="button"
                   onClick={() => setKind(k)}
                   aria-pressed={kind === k}
-                  className={cn(
-                    "rounded-lg border px-3 py-2 text-left transition-colors",
-                    kind === k ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-slate-200 hover:bg-slate-50",
-                  )}
+                  className={cn("jv-argent-c-kind", kind === k && "on")}
                   data-testid={`compta-export-kind-${k}`}
                 >
-                  <div className="text-sm font-medium text-slate-900">{title}</div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-[14.5px] font-medium">{title}</div>
+                  <div className="mut text-[13px]">
                     {hint}
                     {ready && kind === k && rows ? ` · ${t("rows", { count: rows.length - 1 })}` : ""}
                   </div>
@@ -254,35 +252,29 @@ export function ComptaExportDialog({
         </div>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
-            <Label className="text-xs text-slate-600">{t("preview")}</Label>
-            <span className="font-mono text-[11px] text-slate-400">{fileName}</span>
+            <Label className={LABEL}>{t("preview")}</Label>
+            <span className="jv-argent-c-code">{fileName}</span>
           </div>
           {error ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{error}</p>
+            <p className="jv-argent-c-wbox text-[13px]">{error}</p>
           ) : !rows ? (
-            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-6 text-xs text-slate-500">
+            <div className="jv-argent-c-box mut flex items-center gap-2 px-4 py-6 text-[13px]">
               <Loader2Icon className="size-4 animate-spin" />
               {t("loading")}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50" data-testid="compta-export-preview">
-              <table className="w-full font-mono text-[11px]">
+            <div className="jv-argent-c-box jv-argent-c-csv" data-testid="compta-export-preview">
+              <table>
                 <tbody>
                   {rows.slice(0, 8).map((r, i) => (
                     <tr
                       key={i}
-                      className={cn(
-                        "border-b border-slate-200/70 last:border-0",
-                        i === 0 && "bg-slate-100 font-semibold text-slate-700",
-                      )}
+                      className={cn(i === 0 && "is-head")}
                     >
                       {r.map((c, j) => (
                         <td
                           key={j}
-                          className={cn(
-                            "whitespace-nowrap px-2 py-1 text-slate-600",
-                            i > 0 && /^-?\d+(,\d+)?$/.test(c) && "text-right",
-                          )}
+                          className={cn(i > 0 && /^-?\d+(,\d+)?$/.test(c) && "text-right")}
                         >
                           {c}
                         </td>
@@ -293,22 +285,22 @@ export function ComptaExportDialog({
               </table>
             </div>
           )}
-          <p className="text-[11px] text-slate-400">{kind === "journal" ? t("journalNote") : t("summaryNote")}</p>
+          <p className="mut3 text-[12.5px] leading-snug">{kind === "journal" ? t("journalNote") : t("summaryNote")}</p>
           {row && row.incomplete.some((r) => r !== "unclassified") && (
-            <p className="flex items-start gap-1.5 text-[11px] text-amber-700">
-              <AlertTriangleIcon className="mt-px size-3 shrink-0" />
+            <p className="jv-argent-c-iline jv-argent-c-wtx">
+              <AlertTriangleIcon className="size-3.5 shrink-0" />
               {t("incomplete")}
             </p>
           )}
           {row?.scanPaidLow && row.scans !== null && row.scanEstimate !== null && (
-            <p className="flex items-start gap-1.5 text-[11px] text-amber-700" data-testid="compta-export-scans-low">
-              <AlertTriangleIcon className="mt-px size-3 shrink-0" />
+            <p className="jv-argent-c-iline jv-argent-c-wtx" data-testid="compta-export-scans-low">
+              <AlertTriangleIcon className="size-3.5 shrink-0" />
               {t("scanPaidLow", { paid: f.money(row.scans, data.currency), estimate: f.money(row.scanEstimate, data.currency) })}
             </p>
           )}
           {row?.creatorsControl?.significant && row.creatorsControl.gap !== null && (
-            <p className="flex items-start gap-1.5 text-[11px] text-amber-700" data-testid="compta-export-creators-gap">
-              <AlertTriangleIcon className="mt-px size-3 shrink-0" />
+            <p className="jv-argent-c-iline jv-argent-c-wtx" data-testid="compta-export-creators-gap">
+              <AlertTriangleIcon className="size-3.5 shrink-0" />
               {t("creatorsGap", {
                 sent: f.money(row.creatorsControl.sent ?? 0, data.currency),
                 paid: f.money(row.creatorsControl.paid ?? 0, data.currency),
@@ -317,8 +309,8 @@ export function ComptaExportDialog({
             </p>
           )}
           {row && row.ledger.unclassified.count > 0 && (
-            <p className="flex items-start gap-1.5 text-[11px] text-amber-700">
-              <AlertTriangleIcon className="mt-px size-3 shrink-0" />
+            <p className="jv-argent-c-iline jv-argent-c-wtx">
+              <AlertTriangleIcon className="size-3.5 shrink-0" />
               {t("unclassified", { count: row.ledger.unclassified.count })}
             </p>
           )}

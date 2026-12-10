@@ -1,0 +1,202 @@
+/* Refonte admin — styles propres au groupe « bibliotheque » (classes préfixées `jv-bibliotheque-`).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   que la maquette ne couvre pas pour ces écrans (Inspirations, Assets, Défis) :
+   grilles de vignettes, contrôle segmenté à icônes, zone d'envoi, rangs.
+   Mesures dérivées de la maquette : sous-blocs 20 px sur `--jv-sub`, pilules,
+   gris `--jv-tx2/3`, accent violet seul. */
+@layer components {
+  /* En-tête de page dont le sous-titre est long (Assets) : le bloc titre prend
+     la place libre et son texte passe à la ligne, au lieu de renvoyer les
+     actions sous le titre. */
+  .jv .jv-bibliotheque-top>div:first-child{flex:1 1 380px}
+  .jv .jv-bibliotheque-top>div:first-child>p{max-width:640px}
+
+  /* ── Contrôle segmenté compact à icônes (grille / liste) ─────────────────
+     `.seg` de la maquette, à la hauteur des pilules d'une tête de carte (34 px).
+     Les boutons portent `aria-pressed`, pas `aria-selected` (ce sont des
+     bascules, pas des onglets). */
+  .jv .jv-bibliotheque-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-bibliotheque-seg button{width:38px;height:28px;display:grid;place-items:center;border-radius:999px;color:var(--jv-tx2);transition:background-color .15s,color .15s}
+  .jv .jv-bibliotheque-seg button:hover{color:var(--jv-tx)}
+  .jv .jv-bibliotheque-seg button[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+  .jv .jv-bibliotheque-seg svg{width:16px;height:16px}
+
+  /* Pilule « Filtres » de tête de carte : `.sp.dd2`, ouverte = encre. */
+  .jv .jv-bibliotheque-fbtn{display:inline-flex;align-items:center;gap:7px;transition:background-color .15s,color .15s}
+  .jv .jv-bibliotheque-fbtn svg{width:15px;height:15px}
+  .jv .jv-bibliotheque-fbtn b{min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv .jv-bibliotheque-fbtn[aria-expanded="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+  .jv .jv-bibliotheque-fbtn[aria-expanded="true"] b{background:color-mix(in oklab,var(--jv-sel-tx) 14%,transparent);color:var(--jv-sel-tx)}
+
+  /* ── Panneau de filtres : dans la carte, sous un filet ─────────────────── */
+  .jv .jv-bibliotheque-filters{display:flex;flex-direction:column;gap:16px;padding-top:18px;border-top:1px solid var(--jv-line)}
+  .jv .jv-bibliotheque-fgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+  .jv .jv-bibliotheque-fgrid [role="combobox"]{width:100%}
+  /* Libellé et hauteur alignés sur FilterMultiSelect (capitales 12 / .07em,
+     contrôle de 38 px) pour que la recherche tienne dans la même rangée. */
+  .jv .jv-bibliotheque-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .jv .jv-bibliotheque-flabel{padding-left:4px;font-size:12px;font-weight:500;line-height:1.25;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
+  .jv .jv-bibliotheque-search{display:flex;align-items:center;gap:9px;height:38px;padding:0 14px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv .jv-bibliotheque-search:focus-within{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-bibliotheque-search svg{width:15px;height:15px;flex:none}
+  .jv .jv-bibliotheque-search input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;font-size:14px;color:var(--jv-tx)}
+  .jv .jv-bibliotheque-search input::placeholder{color:var(--jv-tx3)}
+  .jv .jv-bibliotheque-search input::-webkit-search-cancel-button{display:none}
+  .jv .jv-bibliotheque-fbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .jv .jv-bibliotheque-fbar .fc{cursor:pointer;transition:background-color .15s,color .15s}
+  .jv .jv-bibliotheque-fbar .fc svg{width:14px;height:14px}
+  @media (max-width:1100px){
+    .jv .jv-bibliotheque-fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .jv .jv-bibliotheque-fgrid>:first-child{grid-column:1 / -1}
+  }
+
+  /* ── Grille de vignettes : sous-blocs de 20 px sur `--jv-sub` ──────────── */
+  .jv .jv-bibliotheque-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+  .jv .jv-bibliotheque-vig{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);text-align:left;outline:none;transition:box-shadow .15s,transform .15s}
+  .jv .jv-bibliotheque-vig.click{cursor:pointer}
+  .jv .jv-bibliotheque-vig.click:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--jv-ol-bd),0 22px 40px -26px rgba(0,0,0,.55)}
+  .jv .jv-bibliotheque-vig:focus-visible{box-shadow:0 0 0 2px var(--ring)}
+  .jv .jv-bibliotheque-th{position:relative;aspect-ratio:4 / 5;overflow:hidden;background:var(--jv-ctl)}
+  .jv .jv-bibliotheque-th.sq{aspect-ratio:1 / 1}
+  .jv .jv-bibliotheque-th>img,.jv .jv-bibliotheque-th>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  /* Sans vignette : la trame de points de la maquette (`.orbc`) et le glyphe
+     de la plateforme dans une pastille. */
+  .jv .jv-bibliotheque-fb{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,var(--jv-orb-dots) 1px,transparent 1.4px) 0 0 / 13px 13px,var(--jv-ctl);color:var(--jv-tx3)}
+  .jv .jv-bibliotheque-fbi{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd),0 12px 26px -14px rgba(0,0,0,.45)}
+  .jv .jv-bibliotheque-fbi svg{width:24px;height:24px}
+  .jv .jv-bibliotheque-fb.sm{background:var(--jv-ctl)}
+  .jv .jv-bibliotheque-fb.sm .jv-bibliotheque-fbi{width:auto;height:auto;background:none;box-shadow:none}
+  .jv .jv-bibliotheque-fb.sm .jv-bibliotheque-fbi svg{width:16px;height:16px}
+  /* Boutons ronds posés sur l'image : verre sombre, quel que soit le thème
+     (ils sont lus sur une image, pas sur la carte). */
+  .jv .jv-bibliotheque-ov{position:absolute;top:10px;z-index:1;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#FFFFFF;background:rgba(10,10,11,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);transition:opacity .15s,background-color .15s,color .15s}
+  .jv .jv-bibliotheque-ov:hover{background:rgba(10,10,11,.66)}
+  .jv .jv-bibliotheque-ov svg{width:16px;height:16px}
+  .jv .jv-bibliotheque-ov.l{left:10px}
+  .jv .jv-bibliotheque-ov.r{right:10px}
+  .jv .jv-bibliotheque-ov.on{background:#FFFFFF;color:#7C5CBF;box-shadow:0 8px 18px -8px rgba(0,0,0,.55)}
+  .jv .jv-bibliotheque-ov.on svg{fill:currentColor}
+  .jv .jv-bibliotheque-ov.del:hover{background:#FFFFFF;color:#C81E1E}
+  .jv .jv-bibliotheque-ov.hid{opacity:0}
+  .jv .jv-bibliotheque-vig:hover .jv-bibliotheque-ov.hid,.jv .jv-bibliotheque-ov.hid:focus-visible{opacity:1}
+  @media (hover:none){.jv .jv-bibliotheque-ov.hid{opacity:1}}
+  /* Sans image (trame de points) : boutons et pastilles prennent la surface
+     de la carte, lisibles en blanc comme en noir. */
+  .jv .jv-bibliotheque-th.fbk .jv-bibliotheque-ov:not(.on){background:var(--jv-card-solid);color:var(--jv-tx2);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-bibliotheque-th.fbk .jv-bibliotheque-ov:not(.on):hover{color:var(--jv-tx)}
+  .jv .jv-bibliotheque-th.fbk .jv-bibliotheque-pill{background:var(--jv-card-solid);color:var(--jv-tx);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-bibliotheque-th.fbk .jv-bibliotheque-pill.hi{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+  .jv .jv-bibliotheque-ts{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:6px;pointer-events:none}
+  .jv .jv-bibliotheque-ts.end{justify-content:flex-end}
+  .jv .jv-bibliotheque-tsr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .jv .jv-bibliotheque-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;color:#FFFFFF;background:rgba(10,10,11,.52);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .jv .jv-bibliotheque-pill svg{width:12px;height:12px;flex:none}
+  .jv .jv-bibliotheque-pill.hi{background:#FFFFFF;color:#0A0A0B;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+  .jv .jv-bibliotheque-pill.corner{position:absolute;top:10px;left:10px;z-index:1}
+  /* Texte sous la vignette. */
+  .jv .jv-bibliotheque-vm{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px 14px 14px}
+  .jv .jv-bibliotheque-vt{font-size:14.5px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-bibliotheque-vs{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;color:var(--jv-tx2);white-space:nowrap;overflow:hidden}
+  .jv .jv-bibliotheque-vs>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-bibliotheque-vn{font-size:13px;color:var(--jv-tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-bibliotheque-dot{width:7px;height:7px;flex:none;border-radius:50%}
+  @media (max-width:760px){
+    .jv .jv-bibliotheque-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .jv .jv-bibliotheque-vm{padding:10px 12px 12px}
+    .jv .jv-bibliotheque-ov{top:8px;width:32px;height:32px}
+    .jv .jv-bibliotheque-ov.l{left:8px}
+    .jv .jv-bibliotheque-ov.r{right:8px}
+    .jv .jv-bibliotheque-ts{left:8px;right:8px;bottom:8px}
+  }
+
+  /* ── Vue liste : vignette de 40 px dans la cellule `.who` ─────────────── */
+  .jv .jv-bibliotheque-tth{position:relative;width:40px;height:40px;flex:none;overflow:hidden;border-radius:12px;background:var(--jv-ctl)}
+  .jv .jv-bibliotheque-tth>img{width:100%;height:100%;object-fit:cover;display:block}
+  .jv .jv-bibliotheque-tname{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-bibliotheque-row{cursor:pointer}
+  .jv .jv-bibliotheque-acts{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+  .jv .jv-bibliotheque-acts .ib{transition:background-color .15s,color .15s}
+  .jv .jv-bibliotheque-acts .ib:hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-bibliotheque-acts .ib.on{color:var(--jv-v-tx)}
+  .jv .jv-bibliotheque-acts .ib.on svg{fill:currentColor}
+
+  /* ── Lignes d'une liste (`.tx`) avec boutons ronds à droite ──────────── */
+  .jv .jv-bibliotheque-lst{margin:0;padding:0}
+  .jv .jv-bibliotheque-lst>li{list-style:none}
+  .jv .jv-bibliotheque-lst>li+li{border-top:1px solid var(--jv-line)}
+  .jv .jv-bibliotheque-lst .tx{min-height:68px;padding:6px 0}
+  .jv .jv-bibliotheque-ibs{display:flex;align-items:center;gap:6px;flex:none}
+  .jv .jv-bibliotheque-ibs .ib{transition:background-color .15s,color .15s}
+  .jv .jv-bibliotheque-ibs .ib:hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-bibliotheque-ibs .ib.jv-bibliotheque-del:hover{color:var(--jv-neg)}
+  .jv .jv-bibliotheque-count{min-width:34px;height:26px;padding:0 9px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx)}
+
+  /* ── État vide d'une carte ───────────────────────────────────────────── */
+  .jv .jv-bibliotheque-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:44px 20px;text-align:center}
+  .jv .jv-bibliotheque-eic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);color:var(--jv-tx3)}
+  .jv .jv-bibliotheque-eic svg{width:26px;height:26px}
+  .jv .jv-bibliotheque-empty h2,.jv .jv-bibliotheque-empty p.jv-bibliotheque-et{font-size:20px;font-weight:500;letter-spacing:-0.02em;color:var(--jv-tx)}
+  .jv .jv-bibliotheque-empty p{max-width:520px;font-size:14.5px;color:var(--jv-tx2)}
+
+  /* ── Assets : dossiers en tuiles ─────────────────────────────────────── */
+  .jv .jv-bibliotheque-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+  .jv .jv-bibliotheque-ft{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:14px 12px 14px 14px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);transition:box-shadow .15s}
+  .jv .jv-bibliotheque-ft:hover{box-shadow:0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-bibliotheque-ft>a{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+  .jv .jv-bibliotheque-fic{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx2)}
+  .jv .jv-bibliotheque-fic svg{width:19px;height:19px}
+  .jv .jv-bibliotheque-ft .tg{display:inline-flex;align-items:center;gap:4px}
+  .jv .jv-bibliotheque-ft .tg svg{width:12px;height:12px}
+
+  /* ── Envoi de fichiers : la carte `.mesh` sert de zone de dépôt ──────── */
+  .jv .jv-bibliotheque-drop{min-height:300px;transition:outline-color .15s}
+  .jv .jv-bibliotheque-drop.over{outline:2px dashed rgba(255,255,255,.8);outline-offset:-12px}
+  .jv .jv-bibliotheque-drop.busy{cursor:progress}
+  .jv .jv-bibliotheque-drop .mh{flex-direction:column;align-items:flex-start;gap:16px}
+  .jv .jv-bibliotheque-drop .mh h2{line-height:1.2;text-wrap:balance}
+  .jv .jv-bibliotheque-drop .mh p{margin-top:6px;font-size:14px;line-height:1.45}
+  .jv .jv-bibliotheque-drop .wp:disabled{opacity:.6;cursor:default}
+  .jv .jv-bibliotheque-up{position:relative;display:flex;flex-direction:column;gap:10px;width:100%}
+  .jv .jv-bibliotheque-up span{font-size:15px;font-weight:500;color:rgba(255,255,255,.86)}
+  .jv .jv-bibliotheque-upg{height:8px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+  .jv .jv-bibliotheque-upg i{display:block;height:100%;border-radius:999px;background:#FFFFFF;box-shadow:0 0 14px rgba(255,255,255,.6);transition:width .2s}
+  .jv .jv-bibliotheque-upg.ind i{width:35%;animation:jv-bibliotheque-ind 1.2s ease-in-out infinite}
+  @keyframes jv-bibliotheque-ind{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+  @media (min-width:761px){
+    .jv .jv-bibliotheque-sticky{align-self:flex-start;position:sticky;top:16px}
+  }
+
+  /* ── Défis ───────────────────────────────────────────────────────────── */
+  .jv .jv-bibliotheque-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .jv .jv-bibliotheque-cgrid>.card{min-width:0}
+  .jv .jv-bibliotheque-cgrid .ch{flex-wrap:nowrap}
+  .jv .jv-bibliotheque-cname{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv a.jv-bibliotheque-cname:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+  .jv .jv-bibliotheque-desc{font-size:14.5px;line-height:1.5;color:var(--jv-tx2)}
+  .jv .jv-bibliotheque-note{font-size:13px;color:var(--jv-tx3);white-space:normal}
+  .jv .jv-bibliotheque-rk{width:22px;flex:none;font-size:14px;font-weight:500;color:var(--jv-tx3);text-align:right}
+  .jv .jv-bibliotheque-rpg{width:180px;flex:none}
+  .jv .jv-bibliotheque-rpg .pg{height:8px}
+  .jv .jv-bibliotheque-rsc{min-width:84px;flex:none}
+  .jv .jv-bibliotheque-rst{min-width:132px;flex:none;display:flex;justify-content:flex-end}
+  .jv .jv-bibliotheque-rst .tg,.jv .jv-bibliotheque-win{display:inline-flex;align-items:center;gap:5px}
+  .jv .jv-bibliotheque-rst svg,.jv .jv-bibliotheque-win svg{width:13px;height:13px}
+  .jv .jv-bibliotheque-scroll{max-height:340px;overflow-y:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin;scrollbar-color:var(--jv-line) transparent}
+  .jv .jv-bibliotheque-pick{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer}
+  .jv .jv-bibliotheque-pick .av{width:32px;height:32px;font-size:12px}
+  .jv .jv-bibliotheque-pick+.jv-bibliotheque-pick{border-top:1px solid var(--jv-line)}
+  .jv .jv-bibliotheque-warn{display:flex;gap:10px;padding:12px 14px;border-radius:18px;background:var(--jv-warn-bg);color:var(--jv-warn);font-size:13.5px;line-height:1.5}
+  .jv .jv-bibliotheque-warn svg{width:16px;height:16px;flex:none;margin-top:2px}
+  .jv .jv-bibliotheque-glass{height:48px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;font-size:15px;font-weight:600;color:#FFFFFF;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);white-space:nowrap;transition:background-color .15s}
+  .jv .jv-bibliotheque-glass:hover{background:rgba(255,255,255,.22)}
+  .jv .jv-bibliotheque-glass:disabled,.jv .jv-bibliotheque-hero .wp:disabled{opacity:.6;cursor:default}
+  .jv .jv-bibliotheque-hero .mbig{white-space:normal}
+  .jv .jv-bibliotheque-ctas{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .jv .jv-bibliotheque-tvx{font-size:13px;font-weight:400;letter-spacing:0;color:var(--jv-tx3);white-space:normal}
+  @media (max-width:760px){
+    .jv .jv-bibliotheque-rpg{display:none}
+    .jv .jv-bibliotheque-rst{min-width:0}
+    .jv .jv-bibliotheque-rsc{min-width:0}
+    .jv .jv-bibliotheque-cgrid{grid-template-columns:minmax(0,1fr)}
+  }
+}

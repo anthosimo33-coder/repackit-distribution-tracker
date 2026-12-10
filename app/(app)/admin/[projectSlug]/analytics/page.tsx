@@ -1,29 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   useProjectQuerySafe,
   useProjectMutation,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
-import {
-  ActivityIcon,
-  BarChart3Icon,
-  FlaskConicalIcon,
-  GlobeIcon,
-  Loader2Icon,
-  RefreshCwIcon,
-  RepeatIcon,
-  RouteIcon,
-  SettingsIcon,
-  ShieldCheckIcon,
-  TargetIcon,
-} from "lucide-react";
+import { Loader2Icon, RefreshCwIcon, SettingsIcon } from "lucide-react";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { useProject } from "@/components/project/ProjectProvider";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 import { PaysTab } from "@/components/analytics/hub/PaysTab";
 import { windowToMs } from "@/lib/market-window";
 import { PeriodPicker } from "@/components/analytics/hub/PeriodPicker";
@@ -50,9 +40,12 @@ import { RetentionTab } from "@/components/analytics/hub/RetentionTab";
 import {
   HubEmptyState,
   HubNotice,
+  InfoDot,
   LastSyncIndicator,
   SyncFailureNotice,
 } from "@/components/analytics/hub/HubPrimitives";
+import { SyncOrbCard } from "@/components/analytics/hub/OverviewMaquette";
+import { useVuesGagnees } from "@/components/analytics/hub/useVuesGagnees";
 import { PermissionGate } from "@/components/project/PermissionGate";
 import { syncStatus } from "@/convex/posthogSyncStatus";
 
@@ -63,7 +56,46 @@ import { syncStatus } from "@/convex/posthogSyncStatus";
  * la phase A ; elle ne calcule pas. Jamais un 0 trompeur — un tiret et la raison.
  */
 
+/** « 2026-12-09 » → « 9 décembre » (jour civil de Paris, formaté en UTC). */
+function jourMois(jour: string, loc: string): string {
+  return new Date(`${jour}T12:00:00Z`).toLocaleDateString(loc, {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+}
+
+/** Squelette de la page tant que l'agrégat produit n'est pas arrivé : la
+ *  silhouette des deux premiers rangs de la Vue d'ensemble. */
+function SqueletteHub({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label={label}>
+      <div className="jv-analytics-sk h-11 w-[min(100%,620px)] rounded-full" />
+      <div className="row">
+        <div className="card" style={{ flex: "2 1 600px", height: 470 }}>
+          <div className="jv-analytics-sk h-full w-full" />
+        </div>
+        <div className="card" style={{ flex: "1 1 340px", height: 470 }}>
+          <div className="jv-analytics-sk h-full w-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AnalyticsPageContenu() {
+  const t = useTranslations("admin.analytics.Refonte.page");
+  const loc = useIntlLocale();
+  const { project } = useProject();
+  // Onglet ouvert : contrôlé, pour que les liens des cartes de la Vue
+  // d'ensemble (« Détail », « Voir l'acquisition »…) ouvrent le bon onglet.
+  const [onglet, setOnglet] = useState("overview");
+  const ouvrirOnglet = (v: string) => {
+    setOnglet(v);
+    document
+      .getElementById("jv-analytics-onglets")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   // ── NEUF AGRÉGATS INDÉPENDANTS, NEUF SORTS INDÉPENDANTS ───────────────────
   // `useProjectQuery` LANCE quand une query échoue, et React démonte alors tout
   // l'arbre : le 2026-09-08, `getReliability` a échoué cinq fois d'affilée en
@@ -239,6 +271,11 @@ function AnalyticsPageContenu() {
   // `Safe` comme ses voisines : un échec de lecture des marchés ferait au pire
   // retomber l'onglet sur la maille par pays, jamais disparaître la page.
   const marketGroupsQ = useProjectQuerySafe(api.marketGroups.listMarketGroups, {});
+  // Vues gagnées de la période (cartes « Vues gagnées » et « Vues par pays »).
+  const vues = useVuesGagnees(effectiveWindow);
+  // Le lien de parrainage de chaque créateur (all-time) — colonne de la table
+  // « Efficacité promo par créateur ».
+  const conversionsQ = useProjectQuerySafe(api.conversionSync.readConversionAllTime, {});
 
   const onSync = async () => {
     setSyncing(true);
@@ -256,85 +293,105 @@ function AnalyticsPageContenu() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-            <BarChart3Icon className="size-5" />
-          </span>
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-              Analytics
-            </h1>
-            <p className="text-sm text-slate-500">
-              Données produit — PostHog × Jarvia × Whop.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col items-start gap-1.5 sm:items-end">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onSync}
-            disabled={syncing || analytics?.configured !== true}
-          >
-            {syncing ? (
-              <Loader2Icon className="size-4 animate-spin" />
-            ) : (
-              <RefreshCwIcon className="size-4" />
-            )}
-            Actualiser
-          </Button>
-          <LastSyncIndicator
-            computedAt={analytics?.computedAt ?? null}
-            now={now}
-            sync={syncState}
-          />
-        </div>
-      </header>
+  const sousTitre =
+    effectiveWindow === null
+      ? project.name
+      : effectiveWindow.from === effectiveWindow.to
+        ? t("sousTitreJour", { projet: project.name, jour: jourMois(effectiveWindow.from, loc) })
+        : t("sousTitre", {
+            projet: project.name,
+            du: jourMois(effectiveWindow.from, loc),
+            au: jourMois(effectiveWindow.to, loc),
+          });
 
-      {/* Sélecteur de période global (B4) — filtre les KPI de conversion. */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <PeriodPicker
-          window={effectiveWindow}
-          range={dataRange}
-          onChange={setWindow}
-        />
-        <p className="max-w-md text-xs text-slate-400">
-          Conversions ancrées sur l&apos;inscription · revenu sur le paiement · vues
-          sur la publication.
-          <br />
-          {/* Dire ce qui NE suit PAS est aussi important que de fenêtrer le
-              reste : un sélecteur qui ne fait rien sur un onglet, sans le dire,
-              se lit comme un chiffre à jour. Les onglets restants lisent des
-              agrégats PostHog sans dates ; les fenêtrer veut dire les
-              RECALCULER (cf convex/analyticsWindowed), pas les trancher —
-              Parcours vient de passer, les autres suivront. */}
-          <span className="text-slate-400/90">
-            La période s&apos;applique à Vue d&apos;ensemble, Acquisition,
-            Parcours, Santé produit, Offres &amp; tests et Rétention (par cohorte
-            d&apos;acquisition). Fiabilité reste sur toute la profondeur
-            disponible.
-          </span>
-        </p>
-      </div>
+  const indicateurSynchro = (
+    <LastSyncIndicator
+      computedAt={analytics?.computedAt ?? null}
+      now={now}
+      sync={syncState}
+    />
+  );
+  const synchroImpossible = syncing || analytics?.configured !== true;
+  // La carte orbe de la Vue d'ensemble porte « Actualiser » ; sur les autres
+  // onglets (et tant que les onglets ne sont pas là), le bouton est dans
+  // l'en-tête. Un seul exemplaire à l'écran à la fois.
+  const orbeVisible = analytics !== undefined && onglet === "overview";
+  const orbe = (
+    <SyncOrbCard
+      onSync={onSync}
+      syncing={syncing}
+      disabled={synchroImpossible}
+      indicator={indicateurSynchro}
+      style={{ flex: "0.8 1 200px" }}
+    />
+  );
+
+  return (
+    <div className="main">
+      <AdminPageHeader
+        title="Analytics"
+        subtitle={sousTitre}
+        actions={
+          <>
+            {/* Sélecteur de période global (B4) — filtre les KPI de conversion. */}
+            <PeriodPicker
+              window={effectiveWindow}
+              range={dataRange}
+              onChange={setWindow}
+            />
+            {/* Dire ce qui NE suit PAS est aussi important que de fenêtrer le
+                reste : un sélecteur qui ne fait rien sur un onglet, sans le dire,
+                se lit comme un chiffre à jour. Les onglets restants lisent des
+                agrégats PostHog sans dates ; les fenêtrer veut dire les
+                RECALCULER (cf convex/analyticsWindowed), pas les trancher —
+                Parcours vient de passer, les autres suivront. */}
+            <InfoDot label={t("periode")} className="ib sm" side="bottom">
+              <p>
+                Conversions ancrées sur l&apos;inscription · revenu sur le paiement ·
+                vues sur la publication.
+              </p>
+              <p className="mt-2">
+                La période s&apos;applique à Vue d&apos;ensemble, Acquisition,
+                Parcours, Santé produit, Offres &amp; tests et Rétention (par cohorte
+                d&apos;acquisition). Fiabilité reste sur toute la profondeur
+                disponible.
+              </p>
+            </InfoDot>
+            {orbeVisible ? null : (
+              <>
+                <button
+                  type="button"
+                  className="ol"
+                  onClick={onSync}
+                  disabled={synchroImpossible}
+                  style={synchroImpossible ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
+                >
+                  {syncing ? (
+                    <Loader2Icon className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RefreshCwIcon className="size-4" aria-hidden="true" />
+                  )}
+                  Actualiser
+                </button>
+                {indicateurSynchro}
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* L'agrégat PRODUIT porte la structure de la page (onglets, série
           quotidienne) : s'il manque, il n'y a pas de demi-page à montrer. On
           distingue tout de même « pas encore arrivé » de « n'a pas pu se
           lire » — un squelette éternel est le pire des deux écrans. */}
       {analyticsQ.status === "error" ? (
-        <HubNotice className="border-amber-200 bg-amber-50/70 text-amber-900">
+        <HubNotice tone="w">
           <strong>Les données produit n&apos;ont pas pu être chargées.</strong>{" "}
           {analyticsQ.error} Les autres pages restent accessibles ; réessaie dans
           un instant.
         </HubNotice>
       ) : analytics === undefined ? (
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-96 max-w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
+        <SqueletteHub label={t("chargement")} />
       ) : (
         <>
           {!analytics.configured ? (
@@ -348,7 +405,7 @@ function AnalyticsPageContenu() {
           {/* Un agrégat qui n'a pas pu se lire — la page ne meurt plus avec lui
               (cf useProjectQuerySafe), mais elle doit DIRE ce qui manque. */}
           {echecs.length > 0 ? (
-            <HubNotice className="border-amber-200 bg-amber-50/70 text-amber-900">
+            <HubNotice tone="w">
               <strong>
                 {echecs.length === 1
                   ? "Un agrégat n'a pas pu être chargé"
@@ -364,43 +421,35 @@ function AnalyticsPageContenu() {
             <SyncFailureNotice sync={syncState} apiKeyEnvVar={analytics.apiKeyEnvVar} />
           ) : null}
 
-          <Tabs defaultValue="overview">
-            <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
-              <TabsTrigger value="overview">
-                <BarChart3Icon className="size-4" />
-                Vue d&apos;ensemble
-              </TabsTrigger>
-              <TabsTrigger value="parcours">
-                <RouteIcon className="size-4" />
-                Parcours
-              </TabsTrigger>
-              <TabsTrigger value="acquisition">
-                <TargetIcon className="size-4" />
-                Acquisition
-              </TabsTrigger>
-              <TabsTrigger value="sante">
-                <ActivityIcon className="size-4" />
-                Santé produit
-              </TabsTrigger>
-              <TabsTrigger value="offres">
-                <FlaskConicalIcon className="size-4" />
-                Offres &amp; tests
-              </TabsTrigger>
-              <TabsTrigger value="retention">
-                <RepeatIcon className="size-4" />
-                Rétention
-              </TabsTrigger>
-              <TabsTrigger value="pays">
-                <GlobeIcon className="size-4" />
-                Pays
-              </TabsTrigger>
-              <TabsTrigger value="fiabilite">
-                <ShieldCheckIcon className="size-4" />
-                Fiabilité
-              </TabsTrigger>
+          {/* Les onglets du hub = le contrôle segmenté de la maquette. */}
+          <Tabs
+            value={onglet}
+            onValueChange={(v) => setOnglet(String(v))}
+            className="gap-4"
+          >
+            <TabsList
+              id="jv-analytics-onglets"
+              className="jv-analytics-tabs max-w-full scroll-mt-4 justify-start overflow-x-auto"
+            >
+              {(
+                [
+                  ["overview", "Vue d'ensemble"],
+                  ["parcours", "Parcours"],
+                  ["acquisition", "Acquisition"],
+                  ["sante", "Santé produit"],
+                  ["offres", "Offres & tests"],
+                  ["retention", "Rétention"],
+                  ["pays", "Pays"],
+                  ["fiabilite", "Fiabilité"],
+                ] as const
+              ).map(([v, label]) => (
+                <TabsTrigger key={v} value={v} className="flex-none">
+                  {label}
+                </TabsTrigger>
+              ))}
             </TabsList>
 
-            <TabsContent value="overview" className="mt-6">
+            <TabsContent value="overview">
               <OverviewTab
                 analytics={analytics}
                 revenue={revenue}
@@ -421,10 +470,22 @@ function AnalyticsPageContenu() {
                 }
                 dataRange={dataRange}
                 now={now}
+                vues={vues}
+                creators={
+                  attributionQ.status === "error"
+                    ? null
+                    : (windowedAttr?.creators ?? attribution?.creators)
+                }
+                conversions={
+                  conversionsQ.status === "error" ? null : conversionsQ.data
+                }
+                marketGroups={marketGroupsQ.data}
+                orbe={orbeVisible ? orbe : null}
+                onOnglet={ouvrirOnglet}
               />
             </TabsContent>
 
-            <TabsContent value="parcours" className="mt-6">
+            <TabsContent value="parcours">
               {analytics.configured ? (
                 <ParcoursTab
                   analytics={analytics}
@@ -438,9 +499,9 @@ function AnalyticsPageContenu() {
               )}
             </TabsContent>
 
-            <TabsContent value="acquisition" className="mt-6">
+            <TabsContent value="acquisition">
               {attribution === undefined ? (
-                <Skeleton className="h-64 w-full" />
+                <div className="card jv-analytics-sk" style={{ height: 320 }} />
               ) : (
                 <AcquisitionTab
                   attribution={windowedAttr ?? attribution}
@@ -451,7 +512,7 @@ function AnalyticsPageContenu() {
               )}
             </TabsContent>
 
-            <TabsContent value="sante" className="mt-6">
+            <TabsContent value="sante">
               {analytics.configured ? (
                 <SanteProduitTab
                   analytics={analytics}
@@ -462,7 +523,7 @@ function AnalyticsPageContenu() {
               )}
             </TabsContent>
 
-            <TabsContent value="offres" className="mt-6">
+            <TabsContent value="offres">
               <OffresTab
                 analytics={analytics}
                 revenue={revenue}
@@ -472,9 +533,9 @@ function AnalyticsPageContenu() {
               />
             </TabsContent>
 
-            <TabsContent value="retention" className="mt-6">
+            <TabsContent value="retention">
               {churn === undefined ? (
-                <Skeleton className="h-64 w-full" />
+                <div className="card jv-analytics-sk" style={{ height: 320 }} />
               ) : (
                 <RetentionTab
                   // Fenêtrée À NOUVEAU, mais seulement parce que `churn` l'est
@@ -496,7 +557,7 @@ function AnalyticsPageContenu() {
               )}
             </TabsContent>
 
-            <TabsContent value="pays" className="mt-6">
+            <TabsContent value="pays">
               <PaysTab
                 pnl={marketPnlQ.data}
                 groups={marketGroupsQ.data}
@@ -508,9 +569,9 @@ function AnalyticsPageContenu() {
               />
             </TabsContent>
 
-            <TabsContent value="fiabilite" className="mt-6">
+            <TabsContent value="fiabilite">
               {reliability === undefined ? (
-                <Skeleton className="h-64 w-full" />
+                <div className="card jv-analytics-sk" style={{ height: 320 }} />
               ) : (
                 <FiabiliteTab reliability={reliability} now={now} />
               )}

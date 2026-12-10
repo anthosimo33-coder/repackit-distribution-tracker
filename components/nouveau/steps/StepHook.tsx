@@ -8,7 +8,6 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -19,7 +18,6 @@ import {
 import { HookCombobox } from "../HookCombobox";
 import { SourceIdCombobox } from "@/components/shorts/SourceIdCombobox";
 import { SourceStatusBadge } from "@/components/shorts/SourceStatusBadge";
-import { cn } from "@/lib/utils";
 import type {
   Langue,
   NouveauAction,
@@ -73,10 +71,10 @@ export function StepHook({
           hook, car c'est l'identité du fichier source qui pilote toute la
           validation cross-plateforme. */}
       {isShort && (
-        <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+        <div className="space-y-2 rounded-[14px] border border-[var(--jv-line)] bg-[var(--jv-card-solid)] p-3">
           <Label htmlFor="source-id-combobox">
             {tr("sourceNomDeFichierDrive")}{" "}
-            <span className="text-rose-500">*</span>
+            <span className="text-[var(--jv-neg)]">*</span>
           </Label>
           <SourceIdCombobox
             value={data.sourceId}
@@ -105,10 +103,10 @@ export function StepHook({
 
         <TabsContent value="biblio" className="mt-4 space-y-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <span className="jv-scripts-cap">
               {tr("langue")}
             </span>
-            <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5">
+            <div className="seg jv-scripts-seg sm">
               {LANGUES.map((l) => (
                 <button
                   key={l}
@@ -119,12 +117,7 @@ export function StepHook({
                       dispatch({ type: "SET_HOOK_ID", hookId: null });
                     }
                   }}
-                  className={cn(
-                    "rounded px-3 py-1 text-xs font-semibold transition-colors",
-                    data.biblioLangue === l
-                      ? "bg-primary text-primary-foreground"
-                      : "text-slate-600 hover:text-slate-900",
-                  )}
+                  aria-pressed={data.biblioLangue === l}
                 >
                   {l}
                 </button>
@@ -139,11 +132,9 @@ export function StepHook({
             }
           />
           {selectedHook && (
-            <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
-              <p className="font-medium text-slate-800">{selectedHook.text}</p>
-              <div className="flex gap-1.5">
-                <Badge variant="outline">{selectedHook.langue}</Badge>
-              </div>
+            <div className="jv-scripts-sub flex flex-col items-start gap-2">
+              <p className="text-[15px] font-medium text-[var(--jv-tx)]">{selectedHook.text}</p>
+              <span className="tg jv-scripts-tg0">{selectedHook.langue}</span>
             </div>
           )}
         </TabsContent>

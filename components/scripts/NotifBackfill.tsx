@@ -87,24 +87,23 @@ export function NotifBackfill({ campaignId }: { campaignId: Id<"scriptCampaigns"
 
   return (
     <>
-      <Button
-        size="xs"
-        variant="outline"
-        className="mt-1"
+      <button
+        type="button"
+        className="sp jv-scripts-i self-start"
         onClick={openDialog}
         data-testid="notif-backfill"
       >
         {tr("notifRattrapage", { count: candidates.length })}
-      </Button>
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="jv jv-scripts-dlg sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{tr("notifRattrapage", { count: candidates.length })}</DialogTitle>
             <DialogDescription>{tr("notifRattrapageExplication")}</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-500" data-testid="notif-backfill-selected">
+            <p className="text-[13.5px] text-[var(--jv-tx2)]" data-testid="notif-backfill-selected">
               {tr("notifRattrapageCochees", {
                 selected: selected.length,
                 total: candidates.length,
@@ -126,7 +125,7 @@ export function NotifBackfill({ campaignId }: { campaignId: Id<"scriptCampaigns"
             </div>
           </div>
 
-          <div className="max-h-[50vh] divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+          <div className="jv-scripts-lines max-h-[50vh] overflow-y-auto rounded-[18px] border border-[var(--jv-sub-bd)] bg-[var(--jv-sub)]">
             {candidates.map((c) => {
               const st = ASSIGNMENT_STATUS[c.status as AssignmentStatus];
               const checked = !unchecked.has(c.assignmentId);
@@ -134,7 +133,7 @@ export function NotifBackfill({ campaignId }: { campaignId: Id<"scriptCampaigns"
                 <label
                   key={c.assignmentId}
                   className={cn(
-                    "flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-slate-50",
+                    "flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-[var(--jv-row-hov)]",
                     !checked && "opacity-60",
                   )}
                   data-testid="notif-backfill-row"
@@ -146,11 +145,11 @@ export function NotifBackfill({ campaignId }: { campaignId: Id<"scriptCampaigns"
                     className="mt-0.5"
                   />
                   <span className="min-w-0 flex-1 space-y-1">
-                    <span className="line-clamp-2 text-sm font-medium text-slate-900">
+                    <span className="line-clamp-2 text-[14.5px] font-medium text-[var(--jv-tx)]">
                       {c.hook || "—"}
                     </span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                      <span className="font-medium text-slate-700">{c.creatorName}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--jv-tx3)]">
+                      <span className="font-medium text-[var(--jv-tx2)]">{c.creatorName}</span>
                       {c.accounts.map((a, i) => (
                         <span key={i} className="font-mono break-all">
                           {a.platform} {a.handle ?? "—"}

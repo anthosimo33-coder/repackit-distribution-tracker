@@ -23,7 +23,9 @@ import { useTranslations } from "next-intl";
  *    dispo + compte + « Voir la vidéo »), JAMAIS de texte brut.
  *
  * Composant partagé admin (aperçu) ET portail créateur (brief). Toute
- * correction du rendu vaut donc partout, sans duplication.
+ * correction du rendu vaut donc partout, sans duplication. Les classes
+ * `admin:` (rayon, teintes de la refonte noir/blanc) n'agissent que dans l'app
+ * interne (html.jv-admin) : le portail garde son rendu exact.
  */
 export type FormatExample =
   | {
@@ -63,7 +65,7 @@ export function VideoExample({
   return (
     <figure className="space-y-1.5">
       <div
-        className={`overflow-hidden rounded-lg border border-slate-200 bg-slate-50 ${frameWidthClass}`}
+        className={`overflow-hidden rounded-lg border border-slate-200 bg-slate-50 admin:rounded-[18px] admin:border-[var(--jv-sub-bd)] admin:bg-[var(--jv-ctl)] ${frameWidthClass}`}
       >
         {example.kind === "file" ? (
           <FileVideo
@@ -84,7 +86,7 @@ export function VideoExample({
         )}
       </div>
       {example.title && (
-        <figcaption className="text-xs text-slate-500">
+        <figcaption className="text-xs text-slate-500 admin:text-[var(--jv-tx3)]">
           {example.title}
         </figcaption>
       )}
@@ -106,8 +108,8 @@ function FileVideo({
   if (!url) return <FallbackCard label={tve("unavailable")} />;
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center gap-1 p-6 text-center text-sm text-slate-500">
-        <FilmIcon className="size-6 text-slate-300" />
+      <div className="flex flex-col items-center justify-center gap-1 p-6 text-center text-sm text-slate-500 admin:text-[var(--jv-tx3)]">
+        <FilmIcon className="size-6 text-slate-300 admin:text-[var(--jv-tx3)]" />
         <p>
           {tve("codecHint")}
         </p>
@@ -262,13 +264,13 @@ function FallbackCard({
           className="h-16 w-12 shrink-0 rounded object-cover"
         />
       ) : (
-        <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded bg-slate-200 text-slate-400">
+        <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded bg-slate-200 text-slate-400 admin:bg-[var(--jv-ctl)] admin:text-[var(--jv-tx3)]">
           <FilmIcon className="size-5" />
         </span>
       )}
       <div className="min-w-0 flex-1">
         {handle && (
-          <p className="truncate text-sm font-medium text-slate-900">
+          <p className="truncate text-sm font-medium text-slate-900 admin:text-[var(--jv-tx)]">
             @{handle}
           </p>
         )}
@@ -284,7 +286,7 @@ function FallbackCard({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="block hover:bg-slate-50"
+      className="block hover:bg-slate-50 admin:hover:bg-[var(--jv-row-hov)]"
     >
       {content}
     </a>

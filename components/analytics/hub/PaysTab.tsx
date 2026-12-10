@@ -1,17 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ChevronDownIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { HubCardHeader, dash, HUB_TABLE_MOBILE } from "./HubPrimitives";
+import { ChevronDownIcon, Clock3Icon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { HubCard, HubCardHeader, HubNotice, dash, HUB_TABLE_MOBILE } from "./HubPrimitives";
+import { classeDrapeau } from "./marketVerdictUi";
 import { EXPLAIN } from "./explanations";
 import { formatNumber } from "@/lib/format";
 import { formatMoney } from "@/lib/format-rate";
@@ -95,12 +88,19 @@ export type MarketPnl = {
  */
 function MarketLabel({ code }: { code: string | null }) {
   if (code === null) {
-    return <span className="text-slate-500">Aucun pays défini</span>;
+    return <span className="text-[var(--jv-tx3)]">Aucun pays défini</span>;
   }
-  const flag = countryFlag(code);
+  // Le drapeau DESSINÉ de la maquette quand il existe, l'emoji sinon.
+  const dessin = classeDrapeau(code);
+  const flag = dessin ? null : countryFlag(code);
   return (
-    <span className="flex items-center gap-2">
-      {flag ? <span aria-hidden>{flag}</span> : null}
+    <span className="flex items-center gap-2.5">
+      {dessin ? <span className={dessin} aria-hidden="true" /> : null}
+      {flag ? (
+        <span className="jv-analytics-pays-emo" aria-hidden>
+          {flag}
+        </span>
+      ) : null}
       {isoCountryLabel(code)}
     </span>
   );
@@ -210,20 +210,21 @@ export function PaysTab({
   // différemment : l'écran ne doit pas les afficher pareil.
   if (error) {
     return (
-      <Card className="border-red-200 bg-red-50/60">
-        <CardContent className="p-4 text-sm text-red-900">
-          La rentabilité par marché n&apos;a pas pu être lue. {error}
-        </CardContent>
-      </Card>
+      <HubNotice tone="r">
+        La rentabilité par marché n&apos;a pas pu être lue. {error}
+      </HubNotice>
     );
   }
   if (pnl === undefined) {
     return (
-      <Card>
-        <CardContent className="p-4 text-sm text-slate-400">
-          Chargement…
-        </CardContent>
-      </Card>
+      <div className="card" aria-busy="true">
+        <span className="jv-analytics-wait">Chargement…</span>
+        <div className="tiles c4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="jv-analytics-sk h-24" aria-hidden="true" />
+          ))}
+        </div>
+      </div>
     );
   }
 
@@ -243,36 +244,34 @@ export function PaysTab({
   const fraicheur = c.total > 0 ? c.fresh / c.total : null;
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {/* ── La fraîcheur du relevé conditionne la colonne coût ───────────────
           Le CPM d'une vidéo court tant que le relevé lui ajoute des vues : un
           coût non mesuré se lit sinon comme un coût faible. Dit ICI, avant les
           chiffres, et pas en note de bas de page. */}
-      <Card className="border-amber-200 bg-amber-50/70">
-        <CardContent className="flex flex-wrap items-center gap-x-2 gap-y-1 p-3 text-xs text-amber-900">
-          <strong>Relevé de vues</strong>
+      <HubNotice tone="w" icon={Clock3Icon}>
+        <strong>Relevé de vues</strong>{" "}
+        <span>
+          {c.lastAt === null
+            ? "jamais effectué"
+            : `dernier passage le ${formatDateFr(c.lastAt)}`}
+        </span>
+        {fraicheur !== null ? (
           <span>
-            {c.lastAt === null
-              ? "jamais effectué"
-              : `dernier passage le ${formatDateFr(c.lastAt)}`}
+            {" "}
+            · <strong className="tabular-nums">{Math.round(fraicheur * 100)} %</strong>{" "}
+            des {formatNumber(c.total)} vidéos de la période mesurées à moins
+            de 48 h
           </span>
-          {fraicheur !== null ? (
-            <span>
-              · <strong className="tabular-nums">
-                {Math.round(fraicheur * 100)} %
-              </strong>{" "}
-              des {formatNumber(c.total)} vidéos de la période mesurées à moins
-              de 48 h
-            </span>
-          ) : null}
-          {c.failing > 0 ? (
-            <span>
-              · <strong className="tabular-nums">{formatNumber(c.failing)}</strong>{" "}
-              en échec de relevé
-            </span>
-          ) : null}
-        </CardContent>
-      </Card>
+        ) : null}
+        {c.failing > 0 ? (
+          <span>
+            {" "}
+            · <strong className="tabular-nums">{formatNumber(c.failing)}</strong>{" "}
+            en échec de relevé
+          </span>
+        ) : null}
+      </HubNotice>
 
       <MarketDecisionBoard
         marches={marches}
@@ -281,416 +280,369 @@ export function PaysTab({
       />
 
       <div ref={tableau} className="scroll-mt-4">
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Marché par marché"
-              subtitle="Clique un marché : ses créateurs, son entonnoir et les plans vendus."
-            />
-            <MarketComposer
-              groups={groups ?? []}
-              countries={paysConnus}
-              maille={maille}
-              onMaille={setMaille}
-            />
-            <MarketRoiTable
-              marches={marches}
-              devise={pnl.revenueCurrency}
-              ctx={ctx}
-              ouvert={deplie}
-              onToggle={(k) => setDeplie((d) => (d === k ? null : k))}
-              onDetail={setOuvert}
-            />
-            <p className="text-xs text-slate-400">
-              Vues et coûts sur les posts <strong>promo</strong> uniquement, montants
-              convertis en euros au taux du projet. Le <strong>coût</strong> suit le
-              marché visé par le compte du créateur, le <strong>revenu</strong>{" "}
-              le pays de facturation du client : les marchés composés rapprochent les
-              deux. La valeur à 30 jours porte sur tous les clients du marché, pas
-              seulement ceux de la période.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardContent className="space-y-3 p-4">
+        <HubCard>
           <HubCardHeader
-            title="Ce que coûtent 1 000 vues, ce qu'elles valent"
-            subtitle="Chaque bulle est un marché. Clique pour ouvrir sa ligne."
-            info={EXPLAIN.marcheRpmAcquisition}
+            title="Marché par marché"
+            subtitle="Clique un marché : ses créateurs, son entonnoir et les plans vendus."
           />
-          <MarketRpmPlot
+          <MarketComposer
+            groups={groups ?? []}
+            countries={paysConnus}
+            maille={maille}
+            onMaille={setMaille}
+          />
+          <MarketRoiTable
             marches={marches}
             devise={pnl.revenueCurrency}
-            onSelect={ouvrirLigne}
+            ctx={ctx}
+            ouvert={deplie}
+            onToggle={(k) => setDeplie((d) => (d === k ? null : k))}
+            onDetail={setOuvert}
           />
-        </CardContent>
-      </Card>
+          <p className="jv-analytics-foot">
+            Vues et coûts sur les posts <strong>promo</strong> uniquement, montants
+            convertis en euros au taux du projet. Le <strong>coût</strong> suit le
+            marché visé par le compte du créateur, le <strong>revenu</strong>{" "}
+            le pays de facturation du client : les marchés composés rapprochent les
+            deux. La valeur à 30 jours porte sur tous les clients du marché, pas
+            seulement ceux de la période.
+          </p>
+        </HubCard>
+      </div>
 
-      <div className="space-y-4">
+      <HubCard>
+        <HubCardHeader
+          title="Ce que coûtent 1 000 vues, ce qu'elles valent"
+          subtitle="Chaque bulle est un marché. Clique pour ouvrir sa ligne."
+          info={EXPLAIN.marcheRpmAcquisition}
+        />
+        <MarketRpmPlot
+          marches={marches}
+          devise={pnl.revenueCurrency}
+          onSelect={ouvrirLigne}
+        />
+      </HubCard>
+
+      <div className="flex flex-col gap-4">
         <button
           type="button"
           onClick={() => setAnalyse((a) => !a)}
           aria-expanded={analyse}
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left hover:border-slate-300"
+          className="card jv-analytics-pays-toggle"
         >
-          <span className="space-y-0.5">
-            <span className="block text-sm font-semibold text-slate-900">
-              Analyse détaillée
-            </span>
-            <span className="block text-xs text-slate-500">
+          <span className="flex min-w-0 flex-col gap-1.5">
+            <span className="cti">Analyse détaillée</span>
+            <span className="jv-analytics-sub">
               Marge, valeur d&apos;un client dans le temps, remboursement, trafic par
               pays, plans vendus, évolution mensuelle.
             </span>
           </span>
-          <ChevronDownIcon
-            className={`size-4 shrink-0 text-slate-400 transition-transform motion-reduce:transition-none ${
-              analyse ? "rotate-180" : ""
-            }`}
-          />
+          <span className="ib sm" aria-hidden="true">
+            <ChevronDownIcon
+              className={cn(
+                "size-4 transition-transform motion-reduce:transition-none",
+                analyse && "rotate-180",
+              )}
+            />
+          </span>
         </button>
         {analyse ? (
-          <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="flex flex-col gap-1 p-4">
-            <span className="text-xs font-medium text-slate-500">
-              Revenu net encaissé
-            </span>
-            <span className="text-2xl font-bold tabular-nums text-slate-900">
-              {pnl.whopConfigured
-                ? formatMoney(totalRevenue, pnl.revenueCurrency ?? undefined)
-                : "—"}
-            </span>
-            <span className="text-xs text-slate-400">
-              {pnl.whopConfigured
-                ? "Pays de facturation du client"
-                : "Whop n'est pas configuré sur ce projet"}
-            </span>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex flex-col gap-1 p-4">
-            <span className="text-xs font-medium text-slate-500">
-              Coût créateurs
-            </span>
-            <span className="text-2xl font-bold tabular-nums text-slate-900">
-              {argent(totalCost)}
-            </span>
-            <span className="text-xs text-slate-400">
-              Plancher — les vues courent encore. {rateNote(ctx)}
-            </span>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex flex-col gap-1 p-4">
-            <span className="text-xs font-medium text-slate-500">Marge</span>
-            <span
-              className={`text-2xl font-bold tabular-nums ${
-                totalMarge === null
-                  ? "text-slate-900"
-                  : totalMarge < 0
-                    ? "text-rose-600"
-                    : "text-emerald-600"
-              }`}
-            >
-              {totalMarge === null
-                ? "—"
-                : formatMoney(totalMarge, pnl.revenueCurrency ?? undefined)}
-            </span>
-            <span className="text-xs text-slate-400">
-              Paliers et primes de défi compris
-            </span>
-          </CardContent>
-        </Card>
-      </div>
+          <div className="flex flex-col gap-4">
+            <HubCard>
+              <div className="tiles">
+                <div className="tile">
+                  <span className="tl">Revenu net encaissé</span>
+                  <span className="tv text-[26px]">
+                    {pnl.whopConfigured
+                      ? formatMoney(totalRevenue, pnl.revenueCurrency ?? undefined)
+                      : "—"}
+                  </span>
+                  <span className="jv-analytics-hint">
+                    {pnl.whopConfigured
+                      ? "Pays de facturation du client"
+                      : "Whop n'est pas configuré sur ce projet"}
+                  </span>
+                </div>
+                <div className="tile">
+                  <span className="tl">Coût créateurs</span>
+                  <span className="tv text-[26px]">{argent(totalCost)}</span>
+                  <span className="jv-analytics-hint">
+                    Plancher — les vues courent encore. {rateNote(ctx)}
+                  </span>
+                </div>
+                <div className="tile">
+                  <span className="tl">Marge</span>
+                  <span
+                    className={cn(
+                      "tv text-[26px]",
+                      totalMarge !== null && (totalMarge < 0 ? "neg" : "pos"),
+                    )}
+                  >
+                    {totalMarge === null
+                      ? "—"
+                      : formatMoney(totalMarge, pnl.revenueCurrency ?? undefined)}
+                  </span>
+                  <span className="jv-analytics-hint">
+                    Paliers et primes de défi compris
+                  </span>
+                </div>
+              </div>
+            </HubCard>
 
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Ce qu'un client coûte, ce qu'il rapporte"
-              subtitle="Chaque bulle est un marché, sa taille ses clients. Clique pour ouvrir son détail."
-              info={EXPLAIN.marcheQuadrant}
-            />
-            <MarketQuadrant
-              marches={marches}
-              devise={pnl.revenueCurrency}
-              selection={ouvert}
-              onSelect={setOuvert}
-            />
-          </CardContent>
-        </Card>
+            <div className="row">
+              <HubCard style={{ flex: "1.15 1 420px" }}>
+                <HubCardHeader
+                  title="Ce qu'un client coûte, ce qu'il rapporte"
+                  subtitle="Chaque bulle est un marché, sa taille ses clients. Clique pour ouvrir son détail."
+                  info={EXPLAIN.marcheQuadrant}
+                />
+                <MarketQuadrant
+                  marches={marches}
+                  devise={pnl.revenueCurrency}
+                  selection={ouvert}
+                  onSelect={setOuvert}
+                />
+              </HubCard>
 
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Remboursé en combien de temps"
-              subtitle="Jours avant que la valeur d'un client rattrape son coût d'acquisition."
-              info={EXPLAIN.marcheRemboursement}
-            />
-            <MarketPayback
-              marches={marches}
-              selection={ouvert}
-              onSelect={setOuvert}
-            />
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="La valeur d'un client, jour après jour"
-            subtitle="Trait plein : ce qu'il a rapporté. Pointillé : ce qu'il a coûté à acquérir."
-            info={EXPLAIN.marcheCourbe}
-          />
-          <MarketValueCurve
-            marches={marches}
-            devise={pnl.revenueCurrency}
-            selection={ouvert}
-            onSelect={setOuvert}
-          />
-        </CardContent>
-      </Card>
-
-      {/* ── TRAFIC ET CONVERSION — une seule source, des personnes ──────────
-          Le taux est calculé DANS PostHog, sur les mêmes personnes des deux
-          bouts (cf QUERIES.countryPersons). Les parts servent la comparaison
-          qui, elle, ne divise jamais deux populations l'une par l'autre. */}
-      {lignesTrafic.length > 0 ? (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="D'où vient le trafic, et ce qu'il devient"
-              subtitle="Pays de connexion du visiteur. Une personne est rattachée au pays de ses visites, et ses achats lui sont comptés d'où qu'ils partent."
-            />
-            <div className="overflow-x-auto">
-              <Table className={HUB_TABLE_MOBILE}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Pays de connexion</TableHead>
-                    <TableHead className="text-right">Visiteurs</TableHead>
-                    <TableHead className="text-right">Paywall</TableHead>
-                    <TableHead className="text-right">Checkouts</TableHead>
-                    <TableHead className="text-right">Clients</TableHead>
-                    <TableHead className="text-right">Conversion</TableHead>
-                    <TableHead className="text-right">
-                      Part checkouts → clients
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {lignesTrafic.map((r) => {
-                    const ecart = shareGap(r);
-                    return (
-                      <TableRow key={r.country}>
-                        <TableCell className="text-xs font-medium text-slate-700">
-                          <MarketLabel
-                            code={r.country === "(inconnu)" ? null : r.country}
-                          />
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(r.visitors)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(r.paywall)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(r.checkouts)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(r.clients)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs font-medium tabular-nums">
-                          {pctFromFraction(r.conversion)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          <span className="text-slate-500">
-                            {pctFromFraction(r.checkoutShare)} →{" "}
-                            {pctFromFraction(r.clientShare)}
-                          </span>
-                          {ecart !== null ? (
-                            <span
-                              className={`ml-2 font-medium ${
-                                ecart < 0 ? "text-rose-600" : "text-emerald-600"
-                              }`}
-                            >
-                              {/* POINTS, jamais « % » : l'écart entre deux
-                                  parts se compte en points. Écrire « 13 % » là
-                                  où il y a 13 POINTS est le glissement d'unité
-                                  que ce dépôt paie cher (cf lib/pct-units). */}
-                              {ecart > 0 ? "+" : "−"}
-                              {formatNumber(
-                                Math.round(Math.abs(ecart) * 1000) / 10,
-                              )}{" "}
-                              pts
-                            </span>
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+              <HubCard style={{ flex: "1 1 360px" }}>
+                <HubCardHeader
+                  title="Remboursé en combien de temps"
+                  subtitle="Jours avant que la valeur d'un client rattrape son coût d'acquisition."
+                  info={EXPLAIN.marcheRemboursement}
+                />
+                <MarketPayback
+                  marches={marches}
+                  selection={ouvert}
+                  onSelect={setOuvert}
+                />
+              </HubCard>
             </div>
-            <p className="text-xs text-slate-400">
-              La conversion ne s&apos;affiche qu&apos;au-delà de{" "}
-              {MIN_COUNTRY_SAMPLE} visiteurs. La colonne de droite compare la
-              place d&apos;un pays dans les checkouts à sa place dans les
-              clients : un écart négatif dit que son trafic se transforme moins
-              bien que son volume ne le laissait attendre. Ces visiteurs ne sont
-              pas les clients du tableau ci-dessus — l&apos;un compte des
-              connexions, l&apos;autre des adresses de facturation.
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
 
-      {/* ── QUEL PLAN PASSE, ET OÙ ──────────────────────────────────────────
-          Entièrement côté Whop : plan et pays y sont complets. Le « taux de
-          réussite » est le seul taux mesurable sans croiser deux sources — il
-          compare des tentatives de paiement à des encaissements. */}
-      {pnl.planCells.length > 0 ? (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Quel plan passe, et où"
-              subtitle="Paiements encaissés et part des tentatives qui aboutissent. Du moins cher au plus cher."
-            />
-            <div className="overflow-x-auto">
-              <Table className={HUB_TABLE_MOBILE}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Plan</TableHead>
-                    <TableHead>Pays</TableHead>
-                    <TableHead className="text-right">Clients</TableHead>
-                    <TableHead className="text-right">Encaissés</TableHead>
-                    <TableHead className="text-right">Réussite</TableHead>
-                    <TableHead className="text-right">Revenu net</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pnl.planCells.map((c) => {
-                    const reussite =
-                      c.attempts > 0 ? c.paid / c.attempts : null;
-                    return (
-                      <TableRow key={`${c.planId}|${c.country ?? ""}`}>
-                        <TableCell className="text-xs text-slate-700">
-                          <span className="font-medium">
+            <HubCard>
+              <HubCardHeader
+                title="La valeur d'un client, jour après jour"
+                subtitle="Trait plein : ce qu'il a rapporté. Pointillé : ce qu'il a coûté à acquérir."
+                info={EXPLAIN.marcheCourbe}
+              />
+              <MarketValueCurve
+                marches={marches}
+                devise={pnl.revenueCurrency}
+                selection={ouvert}
+                onSelect={setOuvert}
+              />
+            </HubCard>
+
+            {/* ── TRAFIC ET CONVERSION — une seule source, des personnes ──────────
+                Le taux est calculé DANS PostHog, sur les mêmes personnes des deux
+                bouts (cf QUERIES.countryPersons). Les parts servent la comparaison
+                qui, elle, ne divise jamais deux populations l'une par l'autre. */}
+            {lignesTrafic.length > 0 ? (
+              <HubCard>
+                <HubCardHeader
+                  title="D'où vient le trafic, et ce qu'il devient"
+                  subtitle="Pays de connexion du visiteur. Une personne est rattachée au pays de ses visites, et ses achats lui sont comptés d'où qu'ils partent."
+                />
+                <div className="tw">
+                  <table className={cn("tb", HUB_TABLE_MOBILE)}>
+                    <thead>
+                      <tr>
+                        <th>Pays de connexion</th>
+                        <th className="nu">Visiteurs</th>
+                        <th className="nu">Paywall</th>
+                        <th className="nu">Checkouts</th>
+                        <th className="nu">Clients</th>
+                        <th className="nu">Conversion</th>
+                        <th className="nu">Part checkouts → clients</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lignesTrafic.map((r) => {
+                        const ecart = shareGap(r);
+                        return (
+                          <tr key={r.country}>
+                            <td className="font-medium">
+                              <MarketLabel
+                                code={r.country === "(inconnu)" ? null : r.country}
+                              />
+                            </td>
+                            <td className="nu">{formatNumber(r.visitors)}</td>
+                            <td className="nu">{formatNumber(r.paywall)}</td>
+                            <td className="nu">{formatNumber(r.checkouts)}</td>
+                            <td className="nu">{formatNumber(r.clients)}</td>
+                            <td className="nu font-semibold">
+                              {pctFromFraction(r.conversion)}
+                            </td>
+                            <td className="nu">
+                              <span className="text-[var(--jv-tx2)]">
+                                {pctFromFraction(r.checkoutShare)} →{" "}
+                                {pctFromFraction(r.clientShare)}
+                              </span>
+                              {ecart !== null ? (
+                                <span
+                                  className={cn(
+                                    "ml-2 font-medium",
+                                    ecart < 0 ? "neg" : "pos",
+                                  )}
+                                >
+                                  {/* POINTS, jamais « % » : l'écart entre deux
+                                      parts se compte en points. Écrire « 13 % » là
+                                      où il y a 13 POINTS est le glissement d'unité
+                                      que ce dépôt paie cher (cf lib/pct-units). */}
+                                  {ecart > 0 ? "+" : "−"}
+                                  {formatNumber(
+                                    Math.round(Math.abs(ecart) * 1000) / 10,
+                                  )}{" "}
+                                  pts
+                                </span>
+                              ) : null}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="jv-analytics-foot">
+                  La conversion ne s&apos;affiche qu&apos;au-delà de{" "}
+                  {MIN_COUNTRY_SAMPLE} visiteurs. La colonne de droite compare la
+                  place d&apos;un pays dans les checkouts à sa place dans les
+                  clients : un écart négatif dit que son trafic se transforme moins
+                  bien que son volume ne le laissait attendre. Ces visiteurs ne sont
+                  pas les clients du tableau ci-dessus — l&apos;un compte des
+                  connexions, l&apos;autre des adresses de facturation.
+                </p>
+              </HubCard>
+            ) : null}
+
+            {/* ── QUEL PLAN PASSE, ET OÙ ──────────────────────────────────────────
+                Entièrement côté Whop : plan et pays y sont complets. Le « taux de
+                réussite » est le seul taux mesurable sans croiser deux sources — il
+                compare des tentatives de paiement à des encaissements. */}
+            {pnl.planCells.length > 0 ? (
+              <HubCard>
+                <HubCardHeader
+                  title="Quel plan passe, et où"
+                  subtitle="Paiements encaissés et part des tentatives qui aboutissent. Du moins cher au plus cher."
+                />
+                <div className="tw">
+                  <table className={cn("tb", HUB_TABLE_MOBILE)}>
+                    <thead>
+                      <tr>
+                        <th>Plan</th>
+                        <th>Pays</th>
+                        <th className="nu">Clients</th>
+                        <th className="nu">Encaissés</th>
+                        <th className="nu">Réussite</th>
+                        <th className="nu">Revenu net</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pnl.planCells.map((c) => {
+                        const reussite =
+                          c.attempts > 0 ? c.paid / c.attempts : null;
+                        return (
+                          <tr key={`${c.planId}|${c.country ?? ""}`}>
+                            <td>
+                              <span className="font-semibold">
+                                {formatMoney(
+                                  c.price,
+                                  pnl.revenueCurrency ?? undefined,
+                                )}
+                              </span>
+                              {/* Le slug vient de l'agrégat A/B ; Whop n'expose
+                                  aucun libellé. Absent ⇒ l'identifiant, jamais un
+                                  nom inventé. */}
+                              <span className="ml-2 text-[13.5px] text-[var(--jv-tx3)]">
+                                {c.planLabel ?? c.planId}
+                              </span>
+                            </td>
+                            <td className="font-medium">
+                              <MarketLabel code={c.country} />
+                            </td>
+                            <td className="nu">{formatNumber(c.clients)}</td>
+                            <td className="nu">{formatNumber(c.paid)}</td>
+                            <td
+                              className={cn(
+                                "nu font-semibold",
+                                reussite !== null &&
+                                  reussite < 0.6 &&
+                                  "text-[var(--jv-warn)]",
+                              )}
+                            >
+                              {pctFromFraction(reussite)}
+                            </td>
+                            <td className="nu">
+                              {formatMoney(c.net, pnl.revenueCurrency ?? undefined)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="jv-analytics-foot">
+                  Le plan qu&apos;une personne peut acheter dépend de son bras de
+                  test A/B : une répartition par pays mélange donc la préférence et
+                  le tirage. Le taux de réussite, lui, se lit sans cette réserve —
+                  il porte sur des gens qui ont déjà choisi.
+                </p>
+              </HubCard>
+            ) : null}
+
+            {/* ── UN MARCHÉ DANS LE TEMPS ─────────────────────────────────────────
+                Deux colonnes côte à côte, JAMAIS un ratio mensuel : le retour arrive
+                après la dépense (une vidéo d'août encaisse en septembre) et le CPM
+                d'une vidéo récente n'a pas fini de courir. */}
+            {mois.length > 0 ? (
+              <HubCard>
+                <HubCardHeader
+                  title="Un marché dans le temps"
+                  subtitle="Coût des vidéos publiées le mois, contre revenu encaissé le mois. Tous marchés confondus."
+                />
+                <div className="tw">
+                  <table className={cn("tb", HUB_TABLE_MOBILE)}>
+                    <thead>
+                      <tr>
+                        <th>Mois</th>
+                        <th className="nu">Coût</th>
+                        <th className="nu">Revenu net</th>
+                        <th className="nu">Écart</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mois.map((m) => (
+                        <tr key={m.month}>
+                          <td className="font-medium">{m.month}</td>
+                          <td className="nu">{argent(m.cost)}</td>
+                          <td className="nu">
                             {formatMoney(
-                              c.price,
+                              m.revenueNet,
                               pnl.revenueCurrency ?? undefined,
                             )}
-                          </span>
-                          {/* Le slug vient de l'agrégat A/B ; Whop n'expose
-                              aucun libellé. Absent ⇒ l'identifiant, jamais un
-                              nom inventé. */}
-                          <span className="ml-2 text-slate-400">
-                            {c.planLabel ?? c.planId}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-xs font-medium text-slate-700">
-                          <MarketLabel code={c.country} />
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(c.clients)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(c.paid)}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right text-xs font-medium tabular-nums ${
-                            reussite !== null && reussite < 0.6
-                              ? "text-amber-700"
-                              : ""
-                          }`}
-                        >
-                          {pctFromFraction(reussite)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatMoney(c.net, pnl.revenueCurrency ?? undefined)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-            <p className="text-xs text-slate-400">
-              Le plan qu&apos;une personne peut acheter dépend de son bras de
-              test A/B : une répartition par pays mélange donc la préférence et
-              le tirage. Le taux de réussite, lui, se lit sans cette réserve —
-              il porte sur des gens qui ont déjà choisi.
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* ── UN MARCHÉ DANS LE TEMPS ─────────────────────────────────────────
-          Deux colonnes côte à côte, JAMAIS un ratio mensuel : le retour arrive
-          après la dépense (une vidéo d'août encaisse en septembre) et le CPM
-          d'une vidéo récente n'a pas fini de courir. */}
-      {mois.length > 0 ? (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Un marché dans le temps"
-              subtitle="Coût des vidéos publiées le mois, contre revenu encaissé le mois. Tous marchés confondus."
-            />
-            <div className="overflow-x-auto">
-              <Table className={HUB_TABLE_MOBILE}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mois</TableHead>
-                    <TableHead className="text-right">Coût</TableHead>
-                    <TableHead className="text-right">Revenu net</TableHead>
-                    <TableHead className="text-right">Écart</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mois.map((m) => (
-                    <TableRow key={m.month}>
-                      <TableCell className="text-xs font-medium text-slate-700">
-                        {m.month}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {argent(m.cost)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatMoney(
-                          m.revenueNet,
-                          pnl.revenueCurrency ?? undefined,
-                        )}
-                      </TableCell>
-                      <TableCell
-                        className={`text-right text-xs font-medium tabular-nums ${
-                          m.ecart === null
-                            ? ""
-                            : m.ecart < 0
-                              ? "text-rose-600"
-                              : "text-emerald-600"
-                        }`}
-                      >
-                        {dash(m.ecart, (n) =>
-                          formatMoney(n, pnl.revenueCurrency ?? undefined),
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <p className="text-xs text-slate-400">
-              L&apos;écart d&apos;un mois n&apos;est pas sa rentabilité : une
-              vidéo publiée en août encaisse encore en septembre, et son CPM
-              continue de courir tant que le relevé lui ajoute des vues. Le mois
-              en cours est un plancher, jamais un solde.
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
+                          </td>
+                          <td
+                            className={cn(
+                              "nu font-semibold",
+                              m.ecart !== null && (m.ecart < 0 ? "neg" : "pos"),
+                            )}
+                          >
+                            {dash(m.ecart, (n) =>
+                              formatMoney(n, pnl.revenueCurrency ?? undefined),
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="jv-analytics-foot">
+                  L&apos;écart d&apos;un mois n&apos;est pas sa rentabilité : une
+                  vidéo publiée en août encaisse encore en septembre, et son CPM
+                  continue de courir tant que le relevé lui ajoute des vues. Le mois
+                  en cours est un plancher, jamais un solde.
+                </p>
+              </HubCard>
+            ) : null}
           </div>
         ) : null}
       </div>

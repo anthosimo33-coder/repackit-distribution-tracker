@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import type { FunctionReturnType } from "convex/server";
@@ -34,30 +33,29 @@ export function JournalFiche({ lignes }: { lignes: LigneJournal[] }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{tr("titre")}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {lignes.length === 0 ? (
-          <p className="text-sm text-slate-500">{tr("aucun")}</p>
-        ) : (
-          <ol className="space-y-3" data-testid="playbook-journal">
-            {lignes.map((l) => (
-              <li key={l._id} className="space-y-0.5 text-sm" data-testid="playbook-journal-ligne">
-                <p className="text-slate-900">{quoi(l)}</p>
-                {l.postUrl && <p className="truncate text-xs text-slate-500">{l.postUrl}</p>}
-                {l.motif && <p className="text-xs italic text-slate-600">{tr("motif", { motif: l.motif })}</p>}
-                <p className="text-xs text-slate-400">
-                  {formatDate(l.le, loc)}
-                  {l.par ? ` · ${tr("par", { nom: l.par })}` : ""}
-                  {l.via ? ` · ${tr("via", { nom: l.via })}` : ""}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
-      </CardContent>
-    </Card>
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">{tr("titre")}</h2>
+      </div>
+      {lignes.length === 0 ? (
+        <p className="mut text-sm">{tr("aucun")}</p>
+      ) : (
+        // Une frise : le point violet est le dernier changement.
+        <ol className="jv-contenu-tl" data-testid="playbook-journal">
+          {lignes.map((l) => (
+            <li key={l._id} data-testid="playbook-journal-ligne">
+              <p className="q">{quoi(l)}</p>
+              {l.postUrl && <p className="truncate text-[13px]">{l.postUrl}</p>}
+              {l.motif && <p className="text-[14px] text-[var(--jv-tx)] italic">{tr("motif", { motif: l.motif })}</p>}
+              <p className="text-[13px] text-[var(--jv-tx3)]">
+                {formatDate(l.le, loc)}
+                {l.par ? ` · ${tr("par", { nom: l.par })}` : ""}
+                {l.via ? ` · ${tr("via", { nom: l.via })}` : ""}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

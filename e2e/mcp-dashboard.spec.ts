@@ -270,6 +270,9 @@ test.describe("Outil MCP dashboard", () => {
       // ── L'écran dit la même chose ───────────────────────────────────────────
       await page.goto(`/admin/${slug}/dashboard`);
       await expect(page.getByText(/5 posts consécutifs sous les seuils/)).toBeVisible();
+      // Refonte noir/blanc (maquette approuvée) : les posts des 48 h sont rangés par
+      // créateur, et la ligne s'ouvre pour montrer chaque post et ses chiffres.
+      await page.getByRole("button", { name: `Voir les posts de ${nomCreatrice}` }).click();
       // Le post porte les chiffres du relevé rapide, DATÉS à son heure (pas « 23h30 »).
       const paris = (ms: number, o: Intl.DateTimeFormatOptions) =>
         new Date(ms).toLocaleString("fr-FR", { timeZone: "Europe/Paris", ...o });

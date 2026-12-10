@@ -7,14 +7,13 @@ import {
   useProjectMutation,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { MixedCurrencyNotice } from "@/components/MixedCurrencyNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format-rate";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import {
+  ChevronDownIcon,
   InfoIcon,
   Loader2Icon,
   RefreshCwIcon,
@@ -49,7 +48,7 @@ export function WhopRevenueCard() {
   const [syncing, setSyncing] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
-  if (data === undefined) return <Skeleton className="h-40 w-full" />;
+  if (data === undefined) return <Skeleton className="h-40 w-full rounded-[28px]" />;
   // Projet sans mapping Whop → on n'affiche rien (pas de bruit sur les autres projets).
   if (!data.configured) return null;
 
@@ -92,118 +91,105 @@ export function WhopRevenueCard() {
   }
 
   return (
-    <Card className="border-emerald-200 bg-emerald-50/40">
-      <CardContent className="space-y-4 p-5">
-        <MixedCurrencyNotice
-          mixed={mixedCurrency}
-          present={mixedPresent}
-          conversions={(current ?? data.total).conversions}
-          currency={(current ?? data.total).currency}
-          currencies={data.total.currenciesPresent}
-        />
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-emerald-800">
-            <WalletIcon className="size-4" />
-            Revenu Whop — {formatMonth(data.currentPeriod)}
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onSync}
-            disabled={syncing}
-          >
+    <article className="card">
+      <MixedCurrencyNotice
+        mixed={mixedCurrency}
+        present={mixedPresent}
+        conversions={(current ?? data.total).conversions}
+        currency={(current ?? data.total).currency}
+        currencies={data.total.currenciesPresent}
+      />
+      <div className="ch">
+        <span className="cti">
+          <WalletIcon className="i l" aria-hidden />
+          Revenu Whop — {formatMonth(data.currentPeriod)}
+        </span>
+        <div className="ca">
+          <button type="button" className="sp jv-argent-sp" onClick={onSync} disabled={syncing}>
             {syncing ? (
-              <Loader2Icon className="mr-2 size-4 animate-spin" />
+              <Loader2Icon className="size-4 animate-spin" />
             ) : (
-              <RefreshCwIcon className="mr-2 size-4" />
+              <RefreshCwIcon className="size-4" />
             )}
             Synchroniser
-          </Button>
+          </button>
         </div>
+      </div>
 
-        <div>
-          <div className="text-3xl font-semibold tracking-tight text-slate-900">
-            {formatMoney(net, currency)}
-          </div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-            <InfoIcon className="size-3.5" />
+      <div className="jv-argent-whop">
+        <div className="kl">
+          <span className="big m tabular-nums">{formatMoney(net, currency)}</span>
+          <span className="mut inline-flex items-center gap-1.5">
+            <InfoIcon className="size-4 shrink-0" />
             {tax > 0 ? "Net — après TVA et frais Whop" : "Net — après frais Whop"}
             {count > 0 && ` · ${count} paiement${count > 1 ? "s" : ""}`}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500">
-          <span>
-            Brut&nbsp;:{" "}
-            <span className="font-medium text-slate-700">
-              {formatMoney(gross, currency)}
-            </span>
           </span>
+        </div>
+        <div className="tiles">
+          <div className="tile">
+            <span className="tl">Brut</span>
+            <span className="tv tabular-nums">{formatMoney(gross, currency)}</span>
+          </div>
           {tax > 0 && (
-            <span>
-              TVA&nbsp;:{" "}
-              <span className="font-medium text-slate-700">
-                −{formatMoney(tax, currency)}
-              </span>
-            </span>
+            <div className="tile">
+              <span className="tl">TVA</span>
+              <span className="tv tabular-nums">−{formatMoney(tax, currency)}</span>
+            </div>
           )}
-          <span>
-            Frais Whop&nbsp;:{" "}
-            <span className="font-medium text-slate-700">
-              −{formatMoney(fees, currency)}
-            </span>
-          </span>
+          <div className="tile">
+            <span className="tl">Frais Whop</span>
+            <span className="tv tabular-nums">−{formatMoney(fees, currency)}</span>
+          </div>
           {refunded > 0 && (
-            <span>
-              Remboursements&nbsp;:{" "}
-              <span className="font-medium text-slate-700">
-                −{formatMoney(refunded, currency)}
-              </span>
-            </span>
+            <div className="tile">
+              <span className="tl">Remboursements</span>
+              <span className="tv tabular-nums">−{formatMoney(refunded, currency)}</span>
+            </div>
           )}
         </div>
+      </div>
 
-        {count === 0 && (
-          <p className="text-xs text-slate-400">
-            Aucun paiement Whop importé ce mois-ci. L&apos;ingestion tourne chaque
-            heure.
-          </p>
-        )}
+      {count === 0 && (
+        <p className="mut3 text-[14px]">
+          Aucun paiement Whop importé ce mois-ci. L&apos;ingestion tourne chaque
+          heure.
+        </p>
+      )}
 
-        {history.length > 0 && (
-          <div className="border-t border-emerald-200/70 pt-3">
-            <button
-              type="button"
-              onClick={() => setShowHistory((v) => !v)}
-              className="text-xs font-medium text-emerald-700 hover:underline"
-            >
-              {showHistory ? "Masquer" : "Voir"} l&apos;historique ({history.length}{" "}
-              mois)
-            </button>
-            {showHistory && (
-              <ul className="mt-2 space-y-1">
-                {history.map((m) => (
-                  <li
-                    key={m.period}
-                    className="flex items-center justify-between text-xs text-slate-600"
-                  >
-                    <span>{formatMonth(m.period)}</span>
-                    <span className="tabular-nums">
-                      <span className="font-medium text-slate-800">
-                        {formatMoney(m.summary.net, m.summary.currency)}
-                      </span>
-                      <span className="text-slate-400">
-                        {" "}
-                        net · brut {formatMoney(m.summary.gross, m.summary.currency)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {history.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            aria-expanded={showHistory}
+            className="more self-start"
+          >
+            {showHistory ? "Masquer" : "Voir"} l&apos;historique ({history.length}{" "}
+            mois)
+            <ChevronDownIcon className={showHistory ? "size-4 rotate-180" : "size-4"} aria-hidden />
+          </button>
+          {showHistory && (
+            <div className="tw">
+              <table className="tb">
+                <tbody>
+                  {history.map((m) => (
+                    <tr key={m.period}>
+                      <td>{formatMonth(m.period)}</td>
+                      <td className="nu tabular-nums">
+                        <b>{formatMoney(m.summary.net, m.summary.currency)}</b>
+                        <span className="mut3">
+                          {" "}
+                          net · brut {formatMoney(m.summary.gross, m.summary.currency)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </article>
   );
 }

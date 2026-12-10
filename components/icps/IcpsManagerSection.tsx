@@ -5,7 +5,6 @@ import { useMutation, useQuery } from "convex/react";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { IcpEditDialog } from "./IcpEditDialog";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -110,146 +110,128 @@ export function IcpsManagerSection({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
+    <>
+      <button type="button" onClick={onBack} className="jv-createurs-back">
+        <ArrowLeftIcon aria-hidden />
+        {tr("retourAuxComptes")}
+      </button>
+      <AdminPageHeader
+        title={tr("icps")}
+        subtitle={tr("profilsDAudienceCibleAssignables")}
+        actions={
           <button
             type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900"
+            className="wp pp jv-createurs-h44"
+            onClick={openCreate}
           >
-            <ArrowLeftIcon className="size-4" />
-            {tr("retourAuxComptes")}
-          </button>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {tr("icps")}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {tr("profilsDAudienceCibleAssignables")}
-          </p>
-        </div>
-        <Button onClick={openCreate}>
-          <PlusIcon className="size-4" />
-          {tr("nouvelIcp")}
-        </Button>
-      </div>
-
-      {icps === undefined ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
-      ) : icps.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-6 py-16 text-center">
-          <TargetIcon className="size-16 text-slate-300" strokeWidth={1.5} />
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-slate-900">
-              {tr("aucunIcp")}
-            </h2>
-            <p className="text-sm text-slate-500">
-              {tr("creeTonPremierIcpPour")}
-            </p>
-          </div>
-          <Button onClick={openCreate}>
-            <PlusIcon className="size-4" />
+            <PlusIcon aria-hidden />
             {tr("nouvelIcp")}
-          </Button>
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {icps.map((i) => {
-            const color = getFolderColor(i.color);
-            return (
-              <li
-                key={i._id}
-                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
-              >
-                <span
-                  className={cn(
-                    "size-3 shrink-0 rounded-full",
-                    color.dotClass,
-                  )}
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900">
-                    {i.nom}
-                  </p>
-                  {i.description && (
-                    <p className="line-clamp-1 text-xs text-slate-500">
-                      {i.description}
-                    </p>
-                  )}
-                </div>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-700">
-                  {tr("short", { shortsCount: i.shortsCount })}
-                </span>
-                <div className="flex shrink-0 gap-1">
-                  <Popover>
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={tr("changerLaCouleurDe", { nom: i.nom })}
-                        >
-                          <PaletteIcon className="size-4" />
-                        </Button>
-                      }
-                    />
-                    <PopoverContent align="end" className="w-auto p-2">
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {FOLDER_COLORS.map((c) => (
+          </button>
+        }
+      />
+
+      <section className="card">
+        {icps === undefined ? (
+          <div className="flex flex-col gap-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-14 w-full rounded-[18px]" />
+            ))}
+          </div>
+        ) : icps.length === 0 ? (
+          <div className="jv-createurs-empty">
+            <TargetIcon aria-hidden />
+            <div className="flex flex-col gap-1">
+              <h2 className="text-[17px] font-semibold text-[var(--jv-tx)]">
+                {tr("aucunIcp")}
+              </h2>
+              <p>{tr("creeTonPremierIcpPour")}</p>
+            </div>
+            <button type="button" className="wp pp" onClick={openCreate}>
+              <PlusIcon aria-hidden className="size-[18px]" />
+              {tr("nouvelIcp")}
+            </button>
+          </div>
+        ) : (
+          <ul className="lst">
+            {icps.map((i) => {
+              const color = getFolderColor(i.color);
+              return (
+                <li key={i._id} className="tx">
+                  <span className="jv-createurs-ic" aria-hidden>
+                    <span className={cn("size-3.5 rounded-full", color.dotClass)} />
+                  </span>
+                  <div className="txm">
+                    <span className="n">{i.nom}</span>
+                    {i.description && (
+                      <span className="s block truncate">{i.description}</span>
+                    )}
+                  </div>
+                  <span className="tg jv-createurs-tn tabular-nums">
+                    {tr("short", { shortsCount: i.shortsCount })}
+                  </span>
+                  <div className="flex shrink-0 gap-1.5">
+                    <Popover>
+                      <PopoverTrigger
+                        render={
                           <button
-                            key={c.key}
                             type="button"
-                            onClick={() => handleColorChange(i._id, c.key)}
-                            aria-label={tr("couleur", { label: c.label })}
-                            className={cn(
-                              "relative flex size-8 items-center justify-center rounded-md transition-colors hover:bg-slate-50",
-                            )}
+                            className="ib sm"
+                            aria-label={tr("changerLaCouleurDe", { nom: i.nom })}
                           >
-                            <span
-                              className={cn("size-5 rounded-full", c.dotClass)}
-                            />
-                            {i.color === c.key && (
-                              <CheckIcon className="absolute size-3.5 text-white drop-shadow" />
-                            )}
+                            <PaletteIcon aria-hidden />
                           </button>
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={tr("renommer", { nom: i.nom })}
-                    onClick={() => openEdit(i._id)}
-                  >
-                    <PencilIcon className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={tr("supprimer3", { nom: i.nom })}
-                    onClick={() =>
-                      setDeleteTarget({
-                        id: i._id,
-                        nom: i.nom,
-                        count: i.shortsCount,
-                      })
-                    }
-                    className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Trash2Icon className="size-4" />
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                        }
+                      />
+                      <PopoverContent align="end" className="w-auto p-2">
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {FOLDER_COLORS.map((c) => (
+                            <button
+                              key={c.key}
+                              type="button"
+                              onClick={() => handleColorChange(i._id, c.key)}
+                              aria-label={tr("couleur", { label: c.label })}
+                              className="relative flex size-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--jv-row-hov)]"
+                            >
+                              <span
+                                className={cn("size-5 rounded-full", c.dotClass)}
+                              />
+                              {i.color === c.key && (
+                                <CheckIcon className="absolute size-3.5 text-white drop-shadow" />
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                    <button
+                      type="button"
+                      className="ib sm"
+                      aria-label={tr("renommer", { nom: i.nom })}
+                      onClick={() => openEdit(i._id)}
+                    >
+                      <PencilIcon aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      className="ib sm hover:!text-[var(--jv-neg)]"
+                      aria-label={tr("supprimer3", { nom: i.nom })}
+                      onClick={() =>
+                        setDeleteTarget({
+                          id: i._id,
+                          nom: i.nom,
+                          count: i.shortsCount,
+                        })
+                      }
+                    >
+                      <Trash2Icon aria-hidden />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <IcpEditDialog
         key={editDialogKey}
@@ -289,6 +271,6 @@ export function IcpsManagerSection({ onBack }: { onBack: () => void }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

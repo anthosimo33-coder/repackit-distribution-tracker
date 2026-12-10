@@ -6,13 +6,12 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { strToU8, zipSync } from "fflate";
 import { ArrowLeftIcon, CheckCircle2Icon, ChevronDownIcon, ClapperboardIcon, DownloadIcon, Loader2Icon } from "lucide-react";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectAction, useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { usePermissions } from "@/components/project/use-permissions";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConvexError } from "@/lib/use-convex-error";
@@ -53,55 +52,59 @@ export default function TournagePage() {
   const { has, chargement } = usePermissions();
   const donnees = useTournages(has("scripts.manage"));
 
-  if (chargement) return <Skeleton className="h-96 w-full" />;
+  if (chargement) return <Skeleton className="h-96 w-full rounded-[28px]" />;
+  const retour = (
+    <Link href={projectPath("/scenarios")} prefetch={false} className="jv-contenu-back">
+      <ArrowLeftIcon aria-hidden />
+      {tr("retour")}
+    </Link>
+  );
   if (!has("scripts.manage")) {
     return (
-      <Card>
-        <CardContent className="py-16 text-center text-sm text-slate-500">{tr("accesRefuse")}</CardContent>
-      </Card>
+      <div className="main">
+        <AdminPageHeader className="jv-contenu-top" title={tr("titre")} subtitle={retour} />
+        <section className="card">
+          <p className="jv-contenu-empty">{tr("accesRefuse")}</p>
+        </section>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <Link
-        href={projectPath("/scenarios")}
-        prefetch={false}
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeftIcon className="size-4" />
-        {tr("retour")}
-      </Link>
-      <header className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-          <ClapperboardIcon className="size-5" />
-        </span>
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{tr("titre")}</h1>
-          <p className="text-sm text-slate-500">{tr("sousTitre")}</p>
+    <div className="main">
+      <AdminPageHeader className="jv-contenu-top" title={tr("titre")} subtitle={retour} />
+      {/* Ce que fait l'écran, puis la marche à suivre : une carte, deux colonnes. */}
+      <section className="card">
+        <div className="row items-start gap-x-10 gap-y-5">
+          <div className="flex min-w-[min(100%,300px)] flex-[1_1_0%] items-start gap-4">
+            <span className="mic shrink-0 bg-[var(--jv-sel-bg)] text-[var(--jv-sel-tx)]">
+              <ClapperboardIcon className="size-[22px]" aria-hidden />
+            </span>
+            <p className="mut pt-1 text-[15px] leading-relaxed">{tr("sousTitre")}</p>
+          </div>
+          <ol className="jv-contenu-steps min-w-[min(100%,340px)] flex-[1.2_1_0%]">
+            {donnees?.apiBlush ? (
+              <>
+                <li>{tr("etapeAuto1")}</li>
+                <li>{tr("etapeAuto2")}</li>
+              </>
+            ) : (
+              <>
+                <li>{tr("etape1")}</li>
+                <li>{tr("etape2")}</li>
+                <li>{tr("etape3")}</li>
+              </>
+            )}
+          </ol>
         </div>
-      </header>
-      <ol className="list-decimal space-y-1 rounded-lg border border-slate-200 bg-white py-3 pr-4 pl-9 text-sm text-slate-700">
-        {donnees?.apiBlush ? (
-          <>
-            <li>{tr("etapeAuto1")}</li>
-            <li>{tr("etapeAuto2")}</li>
-          </>
-        ) : (
-          <>
-            <li>{tr("etape1")}</li>
-            <li>{tr("etape2")}</li>
-            <li>{tr("etape3")}</li>
-          </>
-        )}
-      </ol>
+      </section>
 
       {donnees === undefined ? (
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-64 w-full rounded-[28px]" />
       ) : donnees.createatrices.length === 0 || donnees.scenarios.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-500">{tr("rien")}</CardContent>
-        </Card>
+        <section className="card">
+          <p className="jv-contenu-empty">{tr("rien")}</p>
+        </section>
       ) : (
         donnees.createatrices.map((c) => (
           <CarteCreatrice
@@ -183,61 +186,90 @@ function CarteCreatrice({
     }
   }
 
+  const initiales = c.nom
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((m) => m[0]?.toUpperCase())
+    .join("");
+  const part = scenarios.length > 0 ? Math.round((liens / scenarios.length) * 100) : 0;
+
   return (
-    <Card data-testid="tournage-createatrice">
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="card" data-testid="tournage-createatrice">
+      <div className="ch">
         <button
           type="button"
           onClick={() => setOuverte((o) => !o)}
           aria-expanded={ouverte}
-          className="flex min-w-0 items-center gap-2 text-left"
+          className="flex min-w-0 flex-[1_1_260px] items-center gap-3.5 text-left"
         >
-          <ChevronDownIcon className={`size-4 shrink-0 text-slate-400 transition-transform ${ouverte ? "" : "-rotate-90"}`} />
-          <span className="min-w-0 space-y-0.5">
-            <CardTitle className="truncate text-base">{c.nom}</CardTitle>
-            <span className="block text-xs text-slate-500" data-testid="tournage-progression">
-              {tr("progression", { liens, total: scenarios.length })}
+          <ChevronDownIcon
+            className={cn("size-[18px] shrink-0 text-[var(--jv-tx3)] transition-transform", !ouverte && "-rotate-90")}
+            aria-hidden
+          />
+          <span className="av bg-[linear-gradient(180deg,#8E6FDB_0%,#5B3FA8_100%)]" aria-hidden>
+            {initiales}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="cti block truncate">{c.nom}</span>
+            <span className="flex items-center gap-3">
+              <span className="pg w-28 shrink-0" aria-hidden>
+                <i style={{ width: `${part}%` }} />
+              </span>
+              <span className="mut text-sm" data-testid="tournage-progression">
+                {tr("progression", { liens, total: scenarios.length })}
+              </span>
             </span>
           </span>
         </button>
-        <div className="flex flex-wrap gap-2">
+        <div className="ca flex-wrap">
           {manquants > 0 && (
-            <Button size="sm" onClick={() => lancerPreparation()} disabled={busy !== null} data-testid="tournage-preparer">
-              {busy === "preparer" && <Loader2Icon className="mr-2 size-4 animate-spin" />}
+            <button
+              type="button"
+              className="sp go jv-contenu-b"
+              onClick={() => lancerPreparation()}
+              disabled={busy !== null}
+              data-testid="tournage-preparer"
+            >
+              {busy === "preparer" && <Loader2Icon className="animate-spin" aria-hidden />}
               {tr("preparer", { n: manquants })}
-            </Button>
+            </button>
           )}
           {apiBlush && sansLien > 0 && (
-            <Button size="sm" onClick={() => demanderLiens()} disabled={busy !== null} data-testid="tournage-creer-liens">
-              {busy === "liens" && <Loader2Icon className="mr-2 size-4 animate-spin" />}
+            <button
+              type="button"
+              className="sp go jv-contenu-b"
+              onClick={() => demanderLiens()}
+              disabled={busy !== null}
+              data-testid="tournage-creer-liens"
+            >
+              {busy === "liens" && <Loader2Icon className="animate-spin" aria-hidden />}
               {tr("creerLiens", { n: sansLien })}
-            </Button>
+            </button>
           )}
           {c.tournages.length > 0 && (
-            <Button size="sm" variant="outline" onClick={toutTelecharger} disabled={busy !== null}>
-              {busy === "zip" ? <Loader2Icon className="mr-2 size-4 animate-spin" /> : <DownloadIcon className="mr-2 size-4" />}
+            <button type="button" className="sp jv-contenu-b" onClick={toutTelecharger} disabled={busy !== null}>
+              {busy === "zip" ? <Loader2Icon className="animate-spin" aria-hidden /> : <DownloadIcon aria-hidden />}
               {tr("toutTelecharger")}
-            </Button>
+            </button>
           )}
         </div>
-      </CardHeader>
+      </div>
       {ouverte && (
-        <CardContent className="p-0">
-          <div className="divide-y divide-slate-100 border-t border-slate-100">
-            {scenarios.map((s) => (
-              <LigneTournage
-                key={s._id}
-                prenom={c.prenom}
-                scenario={s}
-                tournage={parScenario.get(s._id) ?? null}
-                preparer={busy === null ? () => lancerPreparation([s._id as Id<"scenarios">]) : null}
-                reessayer={apiBlush && busy === null ? () => demanderLiens([s._id as Id<"scenarios">]) : null}
-              />
-            ))}
-          </div>
-        </CardContent>
+        <div className="flex flex-col border-t border-[var(--jv-line)] pt-2">
+          {scenarios.map((s) => (
+            <LigneTournage
+              key={s._id}
+              prenom={c.prenom}
+              scenario={s}
+              tournage={parScenario.get(s._id) ?? null}
+              preparer={busy === null ? () => lancerPreparation([s._id as Id<"scenarios">]) : null}
+              reessayer={apiBlush && busy === null ? () => demanderLiens([s._id as Id<"scenarios">]) : null}
+            />
+          ))}
+        </div>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -288,25 +320,24 @@ function LigneTournage({
   }
 
   return (
-    <div className="flex flex-col gap-2 px-4 py-3 lg:flex-row lg:items-center" data-testid="tournage-ligne">
-      <div className="flex min-w-0 items-center gap-3 lg:w-72 lg:shrink-0">
-        <span className="min-w-10 shrink-0 font-mono text-sm font-semibold text-slate-900">{s.code}</span>
-        <span className="min-w-0 truncate text-sm text-slate-700">{s.titre}</span>
+    <div className="flex flex-col gap-3 py-3 lg:min-h-[62px] lg:flex-row lg:items-center lg:py-2" data-testid="tournage-ligne">
+      <div className="flex min-w-0 items-center gap-3.5 lg:w-80 lg:shrink-0">
+        <span className="jv-contenu-code sm">{s.code}</span>
+        <span className="min-w-0 truncate text-[15px] font-medium">{s.titre}</span>
       </div>
       {!t ? (
-        <Button
-          size="sm"
-          variant="outline"
-          className="w-fit"
+        <button
+          type="button"
+          className="sp jv-contenu-b w-fit"
           onClick={() => preparer?.()}
           disabled={preparer === null}
           aria-label={tr("preparerUn", { code: s.code, prenom })}
         >
           {tr("aPreparer")}
-        </Button>
+        </button>
       ) : (
         <form
-          className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center"
+          className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center"
           onSubmit={(e) => {
             e.preventDefault();
             void enregistrerLien();
@@ -315,33 +346,32 @@ function LigneTournage({
           <button
             type="button"
             onClick={telecharger}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}
+            className="sp jv-contenu-b shrink-0"
             title={tr("messages", { n: t.messages })}
           >
-            <DownloadIcon className="mr-1.5 size-3.5" />
+            <DownloadIcon aria-hidden />
             {tr("fichier")}
           </button>
           {!t.lien && (t.blush?.statut === "demande" || t.blush?.statut === "en_lecture") && (
-            <span className="flex shrink-0 items-center gap-2 text-sm text-slate-500" data-testid="tournage-en-creation">
-              <Loader2Icon className="size-4 animate-spin" />
+            <span className="st v shrink-0" data-testid="tournage-en-creation">
+              <Loader2Icon className="i animate-spin" aria-hidden />
               {tr("enCreation")}
             </span>
           )}
           {!t.lien && t.blush?.statut === "echec" && (
-            <span className="flex shrink-0 items-center gap-2 text-sm text-rose-600" data-testid="tournage-echec">
-              <span className="max-w-64 truncate" title={t.blush.erreur ?? undefined}>
+            <span className="flex shrink-0 items-center gap-2" data-testid="tournage-echec">
+              <span className="st r max-w-64 truncate" title={t.blush.erreur ?? undefined}>
                 {tr("echecLien", { erreur: t.blush.erreur ?? "" })}
               </span>
               {reessayer && (
-                <Button
+                <button
                   type="button"
-                  size="sm"
-                  variant="outline"
+                  className="sp jv-contenu-b"
                   onClick={reessayer}
                   title={t.blush.reprise ? tr("reprendreAide") : tr("relancerAide")}
                 >
                   {tr("reessayer")}
-                </Button>
+                </button>
               )}
             </span>
           )}
@@ -350,15 +380,15 @@ function LigneTournage({
             onChange={(e) => setSaisie(e.target.value)}
             placeholder={tr("lienPlaceholder")}
             aria-label={tr("lienLabel", { code: s.code, prenom })}
-            className="min-w-0 flex-1"
+            className="h-10 min-w-0 flex-1 rounded-full px-4"
             inputMode="url"
           />
           {change ? (
-            <Button type="submit" size="sm" disabled={busy} className="shrink-0">
+            <button type="submit" className="sp go jv-contenu-b shrink-0" disabled={busy}>
               {tr("enregistrer")}
-            </Button>
+            </button>
           ) : t.lien ? (
-            <CheckCircle2Icon className="size-5 shrink-0 text-emerald-600" aria-label={tr("pret")} />
+            <CheckCircle2Icon className="size-5 shrink-0 text-[var(--jv-pos)]" aria-label={tr("pret")} />
           ) : null}
         </form>
       )}

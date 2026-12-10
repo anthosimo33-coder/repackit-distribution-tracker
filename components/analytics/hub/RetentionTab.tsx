@@ -1,16 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import { formatMoney } from "@/lib/format-rate";
 import { toDisplayAmount, conversionNote } from "@/lib/currency-display";
@@ -26,6 +17,7 @@ import {
   type CancelServerPayload,
 } from "@/convex/cancelReasons";
 import {
+  HubCard,
   HubCardHeader,
   HubNotice,
   HubEmptyState,
@@ -134,168 +126,164 @@ function CancelReasonsCard({
   );
   if (data === null || s === null) {
     return (
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          {header}
-          <p className="text-xs text-slate-500">
-            PostHog n&apos;est pas configuré sur ce projet : le questionnaire de
-            résiliation n&apos;est lu nulle part ailleurs.
-          </p>
-        </CardContent>
-      </Card>
+      <HubCard>
+        {header}
+        <p className="jv-analytics-foot">
+          PostHog n&apos;est pas configuré sur ce projet : le questionnaire de
+          résiliation n&apos;est lu nulle part ailleurs.
+        </p>
+      </HubCard>
     );
   }
   if (data.flow.rows.length === 0 && data.server.rows.length === 0) {
     return (
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          {header}
-          <p className="text-xs text-slate-500">
-            En attente de la première synchro PostHog (cron horaire ou
-            Actualiser).
-          </p>
-        </CardContent>
-      </Card>
+      <HubCard>
+        {header}
+        <p className="jv-analytics-foot">
+          En attente de la première synchro PostHog (cron horaire ou
+          Actualiser).
+        </p>
+      </HubCard>
     );
   }
   const pauseDetail = s.offers.pauseMonths
     .map((p) => `${p.months} mois : ${formatNumber(p.persons)}`)
     .join(" · ");
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        {header}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiTile
-            label="Passées par le questionnaire"
-            value={dash(s.persons)}
-            delta={null}
-            hint={`${formatNumber(s.answered)} ont donné un motif`}
-          />
-          <KpiTile
-            label="Retenues par une contre-offre"
-            value={dash(s.outcomes.retained)}
-            delta={null}
-            hint={`${share(s.outcomes.retained, s.persons)} des personnes du parcours`}
-          />
-          <KpiTile
-            label="Pauses acceptées"
-            value={dash(s.offers.acceptedPause)}
-            delta={null}
-            hint={pauseDetail || "aucune pause posée"}
-          />
-          <KpiTile
-            label="Résiliations sans questionnaire"
-            value={s.server.canceled === 0 ? "—" : `≤ ${formatNumber(s.server.withoutFlow)}`}
-            delta={null}
-            hint={`sur ${formatNumber(s.server.canceled)} vues par le serveur (${share(s.server.withoutFlow, s.server.canceled)}, borne haute)`}
-          />
-        </div>
+    <HubCard>
+      {header}
+      <div className="tiles c4">
+        <KpiTile
+          label="Passées par le questionnaire"
+          value={dash(s.persons)}
+          delta={null}
+          hint={`${formatNumber(s.answered)} ont donné un motif`}
+        />
+        <KpiTile
+          label="Retenues par une contre-offre"
+          value={dash(s.outcomes.retained)}
+          delta={null}
+          hint={`${share(s.outcomes.retained, s.persons)} des personnes du parcours`}
+        />
+        <KpiTile
+          label="Pauses acceptées"
+          value={dash(s.offers.acceptedPause)}
+          delta={null}
+          hint={pauseDetail || "aucune pause posée"}
+        />
+        <KpiTile
+          label="Résiliations sans questionnaire"
+          value={s.server.canceled === 0 ? "—" : `≤ ${formatNumber(s.server.withoutFlow)}`}
+          delta={null}
+          hint={`sur ${formatNumber(s.server.canceled)} vues par le serveur (${share(s.server.withoutFlow, s.server.canceled)}, borne haute)`}
+        />
+      </div>
+      <div className="flex flex-col gap-6">
         {s.persons === 0 ? (
-          <p className="text-xs text-slate-400">
+          <p className="jv-analytics-foot">
             — personne n&apos;est passé par le questionnaire sur la période.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Motif</TableHead>
-                  <TableHead className="text-right">Personnes</TableHead>
-                  <TableHead className="text-right">Part des réponses</TableHead>
-                  <TableHead className="text-right">Ont résilié</TableHead>
-                  <TableHead className="text-right">Retenues</TableHead>
-                  <TableHead className="text-right">Parties en cours</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Motif</th>
+                  <th scope="col" className="nu">Personnes</th>
+                  <th scope="col" className="nu">Part des réponses</th>
+                  <th scope="col" className="nu">Ont résilié</th>
+                  <th scope="col" className="nu">Retenues</th>
+                  <th scope="col" className="nu">Parties en cours</th>
+                </tr>
+              </thead>
+              <tbody>
                 {s.reasons.map((r) => {
                   const answer = r.reason !== REASON_SKIPPED && r.reason !== REASON_NONE;
                   return (
-                    <TableRow key={r.reason || "(none)"} aria-label={`Motif ${r.reason || "(none)"}`}>
-                      <TableCell className={answer ? "text-xs" : "text-xs italic text-slate-500"}>
+                    <tr key={r.reason || "(none)"} aria-label={`Motif ${r.reason || "(none)"}`}>
+                      <td className={answer ? undefined : "italic text-[var(--jv-tx2)]"}>
                         {CANCEL_REASON_LABELS[r.reason] ?? r.reason}
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-semibold tabular-nums">
-                        {formatNumber(r.persons)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {answer ? share(r.persons, s.answered) : "—"}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.canceled)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
+                      </td>
+                      <td className="nu font-semibold">{formatNumber(r.persons)}</td>
+                      <td className="nu">{answer ? share(r.persons, s.answered) : "—"}</td>
+                      <td className="nu">{formatNumber(r.canceled)}</td>
+                      <td className="nu">
                         {r.retained > 0 ? (
-                          <span className="font-medium text-emerald-700">
-                            {formatNumber(r.retained)}
-                          </span>
+                          <span className="pos font-medium">{formatNumber(r.retained)}</span>
                         ) : (
-                          <span className="text-slate-300">0</span>
+                          <span className="dim2">0</span>
                         )}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums text-slate-500">
-                        {formatNumber(r.abandoned)}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                      <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.abandoned)}</td>
+                    </tr>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
         )}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Contre-offre</TableHead>
-              <TableHead className="text-right">Cliquée</TableHead>
-              <TableHead className="text-right">Acceptée</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell className="text-xs">Mettre en pause</TableCell>
-              <TableCell className="text-right text-xs tabular-nums">
-                {formatNumber(s.offers.selectedPause)}
-              </TableCell>
-              <TableCell className="text-right text-xs font-semibold tabular-nums">
-                {formatNumber(s.offers.acceptedPause)}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="text-xs">Changer de cible</TableCell>
-              <TableCell className="text-right text-xs tabular-nums">
-                {formatNumber(s.offers.selectedSwap)}
-              </TableCell>
-              <TableCell className="text-right text-xs font-semibold tabular-nums">
-                {formatNumber(s.offers.acceptedSwap)}
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-        {s.server.pausedBefore > 0 ? (
-          <HubNotice className="border-amber-200 bg-amber-50/70 text-amber-900">
-            <strong>
-              {formatNumber(s.server.pausedBefore)} résiliation(s) enregistrée(s)
-              par le serveur suivent une pause acceptée.
-            </strong>{" "}
-            Mesuré le 27/10 : presque toutes les pauses en ont une, souvent
-            environ 7 jours après. Tant que l&apos;app n&apos;a pas dit si une pause
-            remonte du serveur comme une résiliation, une pause acceptée n&apos;est
-            pas un client sauvé.
-          </HubNotice>
-        ) : null}
-        <p className="text-xs text-slate-400">
-          Une personne compte une fois, avec le dernier motif qu&apos;elle a donné
-          (passer la question ensuite ne l&apos;efface pas) et le dernier
-          dénouement (retenue par une pause puis revenue annuler = résiliation).
-          « Autre chose » n&apos;a pas de détail : l&apos;app n&apos;envoie aucun texte
-          libre. « Sans questionnaire » : résiliation faite directement sur Whop,
-          échec de paiement que Whop annule — ou personne que PostHog n&apos;a pas
-          reliée entre l&apos;app et le serveur, d&apos;où la borne haute.
-        </p>
-      </CardContent>
-    </Card>
+        <div className="tw max-w-[560px]">
+          <table className="tb">
+            <thead>
+              <tr>
+                <th scope="col">Contre-offre</th>
+                <th scope="col" className="nu">Cliquée</th>
+                <th scope="col" className="nu">Acceptée</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Mettre en pause</td>
+                <td className="nu">{formatNumber(s.offers.selectedPause)}</td>
+                <td className="nu font-semibold">{formatNumber(s.offers.acceptedPause)}</td>
+              </tr>
+              <tr>
+                <td>Changer de cible</td>
+                <td className="nu">{formatNumber(s.offers.selectedSwap)}</td>
+                <td className="nu font-semibold">{formatNumber(s.offers.acceptedSwap)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {s.server.pausedBefore > 0 ? (
+        <HubNotice tone="w">
+          <strong>
+            {formatNumber(s.server.pausedBefore)} résiliation(s) enregistrée(s)
+            par le serveur suivent une pause acceptée.
+          </strong>{" "}
+          Mesuré le 27/10 : presque toutes les pauses en ont une, souvent
+          environ 7 jours après. Tant que l&apos;app n&apos;a pas dit si une pause
+          remonte du serveur comme une résiliation, une pause acceptée n&apos;est
+          pas un client sauvé.
+        </HubNotice>
+      ) : null}
+      <p className="jv-analytics-foot">
+        Une personne compte une fois, avec le dernier motif qu&apos;elle a donné
+        (passer la question ensuite ne l&apos;efface pas) et le dernier
+        dénouement (retenue par une pause puis revenue annuler = résiliation).
+        « Autre chose » n&apos;a pas de détail : l&apos;app n&apos;envoie aucun texte
+        libre. « Sans questionnaire » : résiliation faite directement sur Whop,
+        échec de paiement que Whop annule — ou personne que PostHog n&apos;a pas
+        reliée entre l&apos;app et le serveur, d&apos;où la borne haute.
+      </p>
+    </HubCard>
+  );
+}
+
+/**
+ * Barre de proportion posée à côté d'un nombre de table (cohortes, cycles) :
+ * l'œil compare les lignes sans relire les chiffres. `dim` = ligne non
+ * interprétable (trop peu de clients) — la barre s'efface avec elle.
+ */
+function Barre({ part, dim = false }: { part: number; dim?: boolean }) {
+  return (
+    <span className="jv-analytics-hbar inline-block w-16 align-middle sm:w-24" aria-hidden="true">
+      <i
+        className={dim ? "n" : undefined}
+        style={{ width: `${Math.max(part > 0 ? 3 : 0, Math.min(100, part * 100))}%` }}
+      />
+    </span>
   );
 }
 
@@ -455,8 +443,13 @@ export function RetentionTab({
   }
 
   const devisesMelangees = (renewals?.securedCurrencies.length ?? 0) > 1;
+  const maxParClient = Math.max(
+    0,
+    ...(renewals?.cohorts ?? []).map((c) => c.netPerClient),
+  );
+  const maxCycles = Math.max(0, ...(renewals?.cycleDistribution ?? []).map((c) => c.members));
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       {/* A5 — les montants de l'onglet sont convertis au taux du projet (le dire),
           ou zéroïsés par abstention quand une devise n'a pas de taux (le dire
           plus fort : ce 0 n'est pas un montant). */}
@@ -474,14 +467,14 @@ export function RetentionTab({
           un total — et la rétention d'une cohorte jeune n'a rien à voir avec
           celle de toute la base. */}
       {churn.cohortFrom ? (
-        <HubNotice className="border-slate-200 bg-slate-50 text-slate-600">
+        <HubNotice tone="i">
           <strong>
             Cohorte du {formatDayShort(churn.cohortFrom)} au{" "}
             {formatDayShort(churn.cohortTo ?? churn.cohortFrom)}
           </strong>{" "}
           : {formatNumber(churn.memberships.length)} abonnement(s) dont le{" "}
           <strong>premier encaissement</strong> tombe dans cette période, suivis{" "}
-          <strong>jusqu&apos;à aujourd&apos;hui</strong> — renouvellements
+          <strong>jusqu&apos;à aujourd&apos;hui</strong>{" "}— renouvellements
           postérieurs compris. Les abonnements qui n&apos;ont JAMAIS encaissé
           (essais, paiements refusés) n&apos;appartiennent à aucune cohorte : ils
           sortent du compte, ce qui déplace aussi le taux de résiliation. Et une
@@ -492,7 +485,7 @@ export function RetentionTab({
       ) : null}
       {/* Avertissement — échantillon (premiers renouvellements ~2 août) */}
       {!result.sampleSufficient ? (
-        <HubNotice>
+        <HubNotice tone="w">
           <strong>Échantillon insuffisant pour les taux de renouvellement.</strong>{" "}
           Les premiers renouvellements hebdomadaires tombent vers le 2 août :{" "}
           <strong>{formatNumber(result.reachedTerm)}</strong> abonnement(s) sont
@@ -502,83 +495,97 @@ export function RetentionTab({
         </HubNotice>
       ) : null}
 
-      {/* KPI churn : résiliations, expirations, taux */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <KpiTile
-          label="Résiliations"
-          value={dash(result.resiliations)}
-          delta={null}
-          hint="annulés, accès encore valide"
-          info={EXPLAIN.churnResilieExpire}
-        />
-        <KpiTile
-          label="Expirations"
-          value={dash(result.expirations)}
-          delta={null}
-          hint="accès perdu · vrai churn"
-          info={EXPLAIN.churnResilieExpire}
-        />
-        <KpiTile
-          label="Taux de résiliation"
-          value={pct(result.cancelRate)}
-          delta={null}
-          hint={`${formatNumber(result.resiliations)} / ${formatNumber(result.clients)} clients`}
-          info={EXPLAIN.tauxResiliation}
-        />
-      </div>
-
-      {/* RENOUVELLEMENTS — la métrique qui décide si le moteur est viable */}
-      {renewals ? (
-        <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* ── Le verdict : un chiffre dominant par carte, le reste en tuiles ── */}
+      <div className="row">
+        {/* KPI churn : le taux domine, résiliations et expirations l'expliquent */}
+        <HubCard style={{ flex: "1 1 360px" }}>
+          <div className="ch">
+            <span className="cti">
+              <ColLabel label="Taux de résiliation" info={EXPLAIN.tauxResiliation} />
+            </span>
+          </div>
+          <div className="kl">
+            <span className="big m">{pct(result.cancelRate)}</span>
+            <span className="mut">
+              {`${formatNumber(result.resiliations)} / ${formatNumber(result.clients)} clients`}
+            </span>
+          </div>
+          <div className="tiles c2">
             <KpiTile
-              label="Revenu à ce jour par client"
-              value={
-                renewals.revenueToDatePerClient === null
-                  ? "—"
-                  : formatMoney(renewals.revenueToDatePerClient, churn.currency)
-              }
+              label="Résiliations"
+              value={dash(result.resiliations)}
               delta={null}
-              hint={
-                renewals.securedCurrencies.length > 1
+              hint="annulés, accès encore valide"
+              info={EXPLAIN.churnResilieExpire}
+            />
+            <KpiTile
+              label="Expirations"
+              value={dash(result.expirations)}
+              delta={null}
+              hint="accès perdu · vrai churn"
+              info={EXPLAIN.churnResilieExpire}
+            />
+          </div>
+        </HubCard>
+
+        {/* RENOUVELLEMENTS — la métrique qui décide si le moteur est viable */}
+        {renewals ? (
+          <HubCard style={{ flex: "2 1 600px" }}>
+            <div className="ch">
+              <span className="cti">Revenu à ce jour par client</span>
+            </div>
+            <div className="kl">
+              <span className="big m">
+                {renewals.revenueToDatePerClient === null
+                  ? "—"
+                  : formatMoney(renewals.revenueToDatePerClient, churn.currency)}
+              </span>
+              <span className="mut">
+                {renewals.securedCurrencies.length > 1
                   ? `devises mélangées (${renewals.securedCurrencies.join(", ")}) — aucun ratio calculable`
                   : `${formatMoney(renewals.netTotal, churn.currency)} encaissés / ${formatNumber(renewals.securedMembers)} clients au net sécurisé${
                       renewals.atRiskOnlyMembers > 0
                         ? ` · ${formatNumber(renewals.atRiskOnlyMembers)} client(s) hors ratio (argent en litige)`
                         : ""
-                    }`
-              }
-            />
-            <KpiTile
-              label="Revenu projeté par client"
-              value={projectedLabel}
-              delta={null}
-              hint={projectedHint}
-            />
-            <KpiTile
-              label="Revenu de renouvellement"
-              value={formatMoney(renewals.renewalNet, churn.currency)}
-              delta={null}
-              hint={
-                renewals.renewalShare === null
-                  ? "aucun revenu classé"
-                  : `${pctFromFraction(renewals.renewalShare)} du revenu classé · ${formatNumber(renewals.renewalCount)} paiements`
-              }
-            />
-            <KpiTile
-              label="Maturité des cohortes"
-              value={renewals.matureShare === null ? "—" : pctFromFraction(renewals.matureShare)}
-              delta={null}
-              hint={`${formatNumber(renewals.due.notYetDue)} client(s) encore dans leur 1re période`}
-            />
-          </div>
+                    }`}
+              </span>
+            </div>
+            <div className="tiles">
+              <KpiTile
+                label="Revenu projeté par client"
+                value={projectedLabel}
+                delta={null}
+                hint={projectedHint}
+              />
+              <KpiTile
+                label="Revenu de renouvellement"
+                value={formatMoney(renewals.renewalNet, churn.currency)}
+                delta={null}
+                hint={
+                  renewals.renewalShare === null
+                    ? "aucun revenu classé"
+                    : `${pctFromFraction(renewals.renewalShare)} du revenu classé · ${formatNumber(renewals.renewalCount)} paiements`
+                }
+              />
+              <KpiTile
+                label="Maturité des cohortes"
+                value={renewals.matureShare === null ? "—" : pctFromFraction(renewals.matureShare)}
+                delta={null}
+                hint={`${formatNumber(renewals.due.notYetDue)} client(s) encore dans leur 1re période`}
+              />
+            </div>
+          </HubCard>
+        ) : null}
+      </div>
 
+      {renewals ? (
+        <>
           {/* Le ratio ne veut rien dire tant que les cohortes sont vertes. */}
           {!cohortsMature ? (
-            <HubNotice className="border-amber-200 bg-amber-50/70 text-amber-900">
+            <HubNotice tone="w">
               <strong>Cohortes encore vertes.</strong>{" "}
               {formatNumber(renewals.due.notYetDue)} client(s) sur{" "}
-              {formatNumber(renewals.payingMembers)} n&apos;ont pas encore atteint une
+              {formatNumber(renewals.payingMembers)}{" "}n&apos;ont pas encore atteint une
               seule échéance. Tant que c&apos;est le cas, ni le taux de renouvellement
               ni la projection ni le ratio face au coût d&apos;acquisition ne sont
               interprétables — c&apos;est mesurer une espérance de vie sur une
@@ -586,14 +593,14 @@ export function RetentionTab({
             </HubNotice>
           ) : null}
 
-          {/* Taux de renouvellement — DEUX bornes, et le sort des past_due dit. */}
-          <Card>
-            <CardContent className="space-y-3 p-4">
+          <div className="row">
+            {/* Taux de renouvellement — DEUX bornes, et le sort des past_due dit. */}
+            <HubCard style={{ flex: "3 1 560px" }}>
               <HubCardHeader
                 title="Taux de renouvellement"
                 subtitle="Calculé sur les seules échéances TRANCHÉES. Les renouvellements en cours de relance ne sont comptés ni en succès ni en échec — ils bornent la fourchette."
               />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="tiles">
                 <KpiTile
                   label="Sur échéances résolues"
                   value={
@@ -621,605 +628,562 @@ export function RetentionTab({
                   hint={`${formatMoney(renewals.pendingRenewalAmount, churn.currency)} bruts en suspens`}
                 />
               </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Issue de l&apos;échéance</TableHead>
-                    <TableHead className="text-right">Abonnements</TableHead>
-                    <TableHead>Compté dans le taux ?</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell className="text-xs">Renouvelée</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(renewals.due.renewed)}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-500">
-                      oui — au numérateur
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="text-xs">
-                      Échouée (accès expiré, sans relance)
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(renewals.due.failed)}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-500">
-                      oui — au dénominateur
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="text-xs font-medium text-amber-800">
-                      En attente (past_due, Whop relance)
-                    </TableCell>
-                    <TableCell className="text-right text-xs font-medium tabular-nums text-amber-800">
-                      {formatNumber(renewals.due.pending)}
-                    </TableCell>
-                    <TableCell className="text-xs font-medium text-amber-800">
-                      NON — issue inconnue, uniquement dans la borne basse
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="text-xs">Pas encore due</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(renewals.due.notYetDue)}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-500">
-                      non — n&apos;a rien décidé
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+              <div className="tw">
+                <table className="tb">
+                  <thead>
+                    <tr>
+                      <th scope="col">Issue de l&apos;échéance</th>
+                      <th scope="col" className="nu">Abonnements</th>
+                      <th scope="col">Compté dans le taux ?</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Renouvelée</td>
+                      <td className="nu">{formatNumber(renewals.due.renewed)}</td>
+                      <td className="text-[var(--jv-tx2)]">oui — au numérateur</td>
+                    </tr>
+                    <tr>
+                      <td className="jv-analytics-wrap">Échouée (accès expiré, sans relance)</td>
+                      <td className="nu">{formatNumber(renewals.due.failed)}</td>
+                      <td className="text-[var(--jv-tx2)]">oui — au dénominateur</td>
+                    </tr>
+                    <tr className="text-[var(--jv-warn)]">
+                      <td className="jv-analytics-wrap font-medium">
+                        En attente (past_due, Whop relance)
+                      </td>
+                      <td className="nu font-medium">{formatNumber(renewals.due.pending)}</td>
+                      <td className="jv-analytics-wrap font-medium">
+                        NON — issue inconnue, uniquement dans la borne basse
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Pas encore due</td>
+                      <td className="nu">{formatNumber(renewals.due.notYetDue)}</td>
+                      <td className="text-[var(--jv-tx2)]">non — n&apos;a rien décidé</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </HubCard>
 
-          {/* Face au coût d'acquisition — même dénominateur, devises converties. */}
-          <Card>
-            <CardContent className="space-y-3 p-4">
+            {/* Face au coût d'acquisition — même dénominateur, devises converties. */}
+            <HubCard style={{ flex: "2 1 420px" }}>
               <HubCardHeader
                 title="Revenu par client contre coût d'acquisition"
                 subtitle="Deux devises : le coût créateurs est en dollars, le revenu Whop en euros. Le coût est converti au taux du projet pour être comparable — jamais soustrait brut."
               />
               {acqCostRevCur === null ? (
-                <p className="text-xs text-slate-500">
+                <p className="jv-analytics-foot">
                   Coût d&apos;acquisition indisponible (coût par vidéo manquant ou taux
                   de change du projet non réglé) — aucun ratio affiché plutôt qu&apos;un
                   ratio inventé.
                 </p>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Grandeur</TableHead>
-                      <TableHead className="text-right">Par client</TableHead>
-                      <TableHead className="text-right">
-                        Ratio / coût d&apos;acquisition
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow>
-                      <TableCell className="text-xs">
-                        Coût d&apos;acquisition
-                        <span className="text-slate-400">
-                          {" "}
-                          ({conversionNote(acqCost)})
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatMoney(acqCostRevCur, churn.currency)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums text-slate-400">
-                        1,00
-                      </TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="text-xs">Revenu à ce jour</TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {renewals.revenueToDatePerClient === null
-                          ? "—"
-                          : formatMoney(renewals.revenueToDatePerClient, churn.currency)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-medium tabular-nums">
-                        {ratioToDate === null ? "—" : ratioToDate.toFixed(2)}
-                      </TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="text-xs">
-                        Revenu projeté (borne basse)
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {renewals.projectedPerClientWorstCase === null
-                          ? "—"
-                          : formatMoney(
-                              renewals.projectedPerClientWorstCase,
-                              churn.currency,
-                            )}
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-medium tabular-nums">
-                        {ratioWorst === null ? "—" : ratioWorst.toFixed(2)}
-                      </TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
+                <div className="tw">
+                  <table className="tb">
+                    <thead>
+                      <tr>
+                        <th scope="col">Grandeur</th>
+                        <th scope="col" className="nu">Par client</th>
+                        <th scope="col" className="nu">
+                          Ratio / coût d&apos;acquisition
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="jv-analytics-wrap">
+                          Coût d&apos;acquisition
+                          <span className="dim2"> ({conversionNote(acqCost)})</span>
+                        </td>
+                        <td className="nu">{formatMoney(acqCostRevCur, churn.currency)}</td>
+                        <td className="nu dim2">1,00</td>
+                      </tr>
+                      <tr>
+                        <td>Revenu à ce jour</td>
+                        <td className="nu">
+                          {renewals.revenueToDatePerClient === null
+                            ? "—"
+                            : formatMoney(renewals.revenueToDatePerClient, churn.currency)}
+                        </td>
+                        <td
+                          className={cn(
+                            "nu font-semibold",
+                            ratioToDate !== null && (ratioToDate >= 1 ? "pos" : "neg"),
+                          )}
+                        >
+                          {ratioToDate === null ? "—" : ratioToDate.toFixed(2)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Revenu projeté (borne basse)</td>
+                        <td className="nu">
+                          {renewals.projectedPerClientWorstCase === null
+                            ? "—"
+                            : formatMoney(
+                                renewals.projectedPerClientWorstCase,
+                                churn.currency,
+                              )}
+                        </td>
+                        <td
+                          className={cn(
+                            "nu font-semibold",
+                            ratioWorst !== null && (ratioWorst >= 1 ? "pos" : "neg"),
+                          )}
+                        >
+                          {ratioWorst === null ? "—" : ratioWorst.toFixed(2)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               )}
-              <p className="text-xs text-slate-500">
+              <p className="jv-analytics-foot mt-auto">
                 Un ratio supérieur à 1 signifie que le client rapporte plus qu&apos;il
                 n&apos;a coûté. {cohortsMature ? "" : "Non concluant à ce stade : "}
                 {cohortsMature
                   ? ""
                   : "la majorité des abonnements n'a pas franchi une seule échéance."}
               </p>
-            </CardContent>
-          </Card>
+            </HubCard>
+          </div>
 
           {/* Renouvellement PAR OFFRE — un écart ici est une décision de pricing */}
-          <Card>
-            <CardContent className="space-y-3 p-4">
-              <HubCardHeader
-                title="Renouvellement par offre"
-                subtitle="Deux offres au même taux global peuvent diverger. Si la petite renouvelle deux fois moins bien que la grande, c'est une décision de pricing — elle ne dépend d'aucun test A/B."
-              />
-              {renewals.byPlanOutcome.length === 0 ? (
-                <p className="text-xs text-slate-500">
-                  Aucune échéance atteinte sur aucune offre.
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Offre</TableHead>
-                      <TableHead className="text-right">Renouvelés</TableHead>
-                      <TableHead className="text-right">En attente</TableHead>
-                      <TableHead className="text-right">Échecs</TableHead>
-                      <TableHead className="text-right">Taux résolu</TableHead>
-                      <TableHead className="text-right">Borne basse</TableHead>
-                      <TableHead>Cause d&apos;échec dominante</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+          <HubCard>
+            <HubCardHeader
+              title="Renouvellement par offre"
+              subtitle="Deux offres au même taux global peuvent diverger. Si la petite renouvelle deux fois moins bien que la grande, c'est une décision de pricing — elle ne dépend d'aucun test A/B."
+            />
+            {renewals.byPlanOutcome.length === 0 ? (
+              <p className="jv-analytics-foot">
+                Aucune échéance atteinte sur aucune offre.
+              </p>
+            ) : (
+              <div className="tw">
+                <table className="tb">
+                  <thead>
+                    <tr>
+                      <th scope="col">Offre</th>
+                      <th scope="col" className="nu">Renouvelés</th>
+                      <th scope="col" className="nu">En attente</th>
+                      <th scope="col" className="nu">Échecs</th>
+                      <th scope="col" className="nu">Taux résolu</th>
+                      <th scope="col" className="nu">Borne basse</th>
+                      <th scope="col">Cause d&apos;échec dominante</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {renewals.byPlanOutcome.map((o) => (
-                      <TableRow key={o.planId}>
-                        <TableCell className="text-xs">{planLabel(o.planId)}</TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(o.renewed)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
+                      <tr key={o.planId}>
+                        <td>{planLabel(o.planId)}</td>
+                        <td className="nu">{formatNumber(o.renewed)}</td>
+                        <td className="nu">
                           {o.pending > 0 ? (
-                            <span className="font-medium text-amber-800">
+                            <span className="font-medium text-[var(--jv-warn)]">
                               {formatNumber(o.pending)}
                             </span>
                           ) : (
-                            <span className="text-slate-300">0</span>
+                            <span className="dim2">0</span>
                           )}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
+                        </td>
+                        <td className="nu">
                           {o.failed > 0 ? (
-                            <span className="font-medium text-red-600">
-                              {formatNumber(o.failed)}
-                            </span>
+                            <span className="neg font-medium">{formatNumber(o.failed)}</span>
                           ) : (
-                            <span className="text-slate-300">0</span>
+                            <span className="dim2">0</span>
                           )}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
+                        </td>
+                        <td className="nu">
                           {o.rateResolved === null ? "—" : pctFromFraction(o.rateResolved)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs font-medium tabular-nums">
+                        </td>
+                        <td className="nu font-semibold">
                           {o.rateWorstCase === null ? "—" : pctFromFraction(o.rateWorstCase)}
-                        </TableCell>
-                        <TableCell className="text-xs text-slate-600">
-                          {o.topFailureCause ?? (
-                            <span className="text-slate-300">—</span>
-                          )}
+                        </td>
+                        <td className="jv-analytics-wrap min-w-[280px] text-[var(--jv-tx2)]">
+                          {o.topFailureCause ?? <span className="dim2">—</span>}
                           {o.pendingAmount > 0 ? (
-                            <span className="text-slate-400">
+                            <span className="dim2">
                               {" "}
                               · {formatMoney(o.pendingAmount, churn.currency)} en suspens
                             </span>
                           ) : null}
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     ))}
-                  </TableBody>
-                </Table>
-              )}
-              {renewals.failureCauses.length > 0 ? (
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-slate-500">
-                    Causes d&apos;échec, telles que Whop les formule
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {renewals.failureCauses.length > 0 ? (
+              <div className="flex flex-col gap-1.5 border-t border-[var(--jv-line)] pt-4">
+                <p className="text-[12px] font-medium uppercase tracking-[.07em] text-[var(--jv-tx3)]">
+                  Causes d&apos;échec, telles que Whop les formule
+                </p>
+                {renewals.failureCauses.map((f) => (
+                  <p key={f.cause} className="text-[14px] text-[var(--jv-tx2)]">
+                    <strong className="font-semibold text-[var(--jv-tx)]">
+                      {formatNumber(f.count)}×
+                    </strong>{" "}
+                    {f.cause}
                   </p>
-                  {renewals.failureCauses.map((f) => (
-                    <p key={f.cause} className="text-xs text-slate-600">
-                      <strong>{formatNumber(f.count)}×</strong> {f.cause}
-                    </p>
-                  ))}
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
+                ))}
+              </div>
+            ) : null}
+          </HubCard>
 
           {/* Cohortes — la seule lecture honnête de la durée de vie qui se construit */}
-          <Card>
-            <CardContent className="space-y-3 p-4">
-              <HubCardHeader
-                title="Cohortes par semaine d'acquisition"
-                subtitle="Les cohortes anciennes ont un historique, les récentes non. C'est là qu'on voit la durée de vie se construire, sans moyenne qui écrase."
-              />
-              {renewals.cohorts.length === 0 ? (
-                <p className="text-xs text-slate-500">Aucun client encaissé.</p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Semaine d&apos;acquisition</TableHead>
-                      <TableHead className="text-right">Clients</TableHead>
-                      <TableHead className="text-right">Cycles franchis</TableHead>
-                      <TableHead className="text-right">Revenu cumulé</TableHead>
-                      <TableHead className="text-right">Par client</TableHead>
-                      <TableHead>Lecture</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {renewals.cohorts.map((c) => (
-                      <TableRow key={c.week}>
-                        <TableCell className="whitespace-nowrap text-xs tabular-nums">
-                          {c.week}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(c.clients)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(c.cycles)}
-                          {c.cyclesWithoutNet > 0 ? (
-                            <span className="text-amber-700">
-                              {" "}
-                              (dont {formatNumber(c.cyclesWithoutNet)} à 0 €)
+          <HubCard>
+            <HubCardHeader
+              title="Cohortes par semaine d'acquisition"
+              subtitle="Les cohortes anciennes ont un historique, les récentes non. C'est là qu'on voit la durée de vie se construire, sans moyenne qui écrase."
+            />
+            {renewals.cohorts.length === 0 ? (
+              <p className="jv-analytics-foot">Aucun client encaissé.</p>
+            ) : (
+              <div className="tw">
+                <table className="tb">
+                  <thead>
+                    <tr>
+                      <th scope="col">Semaine d&apos;acquisition</th>
+                      <th scope="col" className="nu">Clients</th>
+                      <th scope="col" className="nu">Cycles franchis</th>
+                      <th scope="col" className="nu">Revenu cumulé</th>
+                      <th scope="col" className="nu">Par client</th>
+                      <th scope="col">Lecture</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {renewals.cohorts.map((c) => {
+                      const mince = c.clients < COHORT_MIN_CLIENTS;
+                      return (
+                        <tr key={c.week}>
+                          <td className="tabular-nums">{c.week}</td>
+                          <td className="nu">{formatNumber(c.clients)}</td>
+                          <td className="nu">
+                            {formatNumber(c.cycles)}
+                            {c.cyclesWithoutNet > 0 ? (
+                              <span className="text-[var(--jv-warn)]">
+                                {" "}
+                                (dont {formatNumber(c.cyclesWithoutNet)} à 0 €)
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="nu">{formatMoney(c.net, churn.currency)}</td>
+                          <td className={cn("nu", mince ? "dim2" : "font-semibold")}>
+                            <span className="inline-flex items-center justify-end gap-3">
+                              <Barre
+                                part={maxParClient > 0 ? c.netPerClient / maxParClient : 0}
+                                dim={mince}
+                              />
+                              {formatMoney(c.netPerClient, churn.currency)}
                             </span>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatMoney(c.net, churn.currency)}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right text-xs tabular-nums ${
-                            c.clients < COHORT_MIN_CLIENTS
-                              ? "text-slate-400"
-                              : "font-medium"
-                          }`}
-                        >
-                          {formatMoney(c.netPerClient, churn.currency)}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {c.clients < COHORT_MIN_CLIENTS ? (
-                            <span className="text-slate-500">
-                              non interprétable ({formatNumber(c.clients)} client
-                              {c.clients > 1 ? "s" : ""})
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-              <p className="text-xs text-slate-500">
-                Sous {COHORT_MIN_CLIENTS} clients, une cohorte n&apos;est pas une
-                tendance : c&apos;est une poignée de personnes. Un cycle « à 0 € » est
-                un paiement encaissé puis mis en LITIGE — il compte comme cycle
-                (le client a bien payé) mais vaut 0 au net tant que l&apos;issue du
-                litige est inconnue, ce qui explique un revenu plus bas que le nombre
-                de cycles ne le laisse attendre.
-              </p>
-            </CardContent>
-          </Card>
+                          </td>
+                          <td>
+                            {mince ? (
+                              <span className="text-[var(--jv-tx2)]">
+                                non interprétable ({formatNumber(c.clients)} client
+                                {c.clients > 1 ? "s" : ""})
+                              </span>
+                            ) : (
+                              <span className="dim2">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className="jv-analytics-foot">
+              Sous {COHORT_MIN_CLIENTS}{" "}clients, une cohorte n&apos;est pas une
+              tendance : c&apos;est une poignée de personnes. Un cycle « à 0 € » est
+              un paiement encaissé puis mis en LITIGE — il compte comme cycle
+              (le client a bien payé) mais vaut 0 au net tant que l&apos;issue du
+              litige est inconnue, ce qui explique un revenu plus bas que le nombre
+              de cycles ne le laisse attendre.
+            </p>
+          </HubCard>
 
-          <Card>
-            <CardContent className="space-y-3 p-4">
-              <HubCardHeader
-                title="Revenu nouveau contre revenu de renouvellement"
-                subtitle="Source Whop (billing_reason). Un renouvellement n'est PAS un nouveau client : sans cette séparation, une journée faite de renouvellements affiche « 0 client payant » à côté d'un revenu non nul."
-              />
-              {renewals.unknownPayments > 0 ? (
-                <HubNotice>
-                  <strong>
-                    {formatNumber(renewals.unknownPayments)} paiement(s) d&apos;origine
-                    inconnue
-                  </strong>{" "}
-                  ({formatMoney(renewals.unknownNet, churn.currency)}) : importés avant
-                  la capture de <code>billing_reason</code>. Ils ne sont comptés ni en
-                  acquisition ni en rétention — la part de renouvellement porte
-                  uniquement sur le revenu classé.
-                </HubNotice>
-              ) : null}
-              {renewals.days.length === 0 ? (
-                <p className="text-xs text-slate-500">Aucun paiement encaissé.</p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Jour</TableHead>
-                      <TableHead className="text-right">
+          <HubCard>
+            <HubCardHeader
+              title="Revenu nouveau contre revenu de renouvellement"
+              subtitle="Source Whop (billing_reason). Un renouvellement n'est PAS un nouveau client : sans cette séparation, une journée faite de renouvellements affiche « 0 client payant » à côté d'un revenu non nul."
+            />
+            {renewals.unknownPayments > 0 ? (
+              <HubNotice tone="w">
+                <strong>
+                  {formatNumber(renewals.unknownPayments)}{" "}paiement(s) d&apos;origine
+                  inconnue
+                </strong>{" "}
+                ({formatMoney(renewals.unknownNet, churn.currency)}) : importés avant
+                la capture de <code>billing_reason</code>. Ils ne sont comptés ni en
+                acquisition ni en rétention — la part de renouvellement porte
+                uniquement sur le revenu classé.
+              </HubNotice>
+            ) : null}
+            {renewals.days.length === 0 ? (
+              <p className="jv-analytics-foot">Aucun paiement encaissé.</p>
+            ) : (
+              <div className="tw">
+                <table className="tb">
+                  <thead>
+                    <tr>
+                      <th scope="col">Jour</th>
+                      <th scope="col" className="nu">
                         <ColLabel label="Nouveau" />
-                      </TableHead>
-                      <TableHead className="text-right">
+                      </th>
+                      <th scope="col" className="nu">
                         <ColLabel label="Renouvellement" />
-                      </TableHead>
-                      <TableHead className="text-right">
+                      </th>
+                      <th scope="col" className="nu">
                         <ColLabel label="Cumul renouv." />
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {[...renewals.days].reverse().map((d) => (
-                      <TableRow key={d.day}>
-                        <TableCell className="whitespace-nowrap text-xs tabular-nums">
-                          {d.day}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
+                      <tr key={d.day}>
+                        <td className="tabular-nums">{d.day}</td>
+                        <td className="nu">
                           {d.newCount === 0 ? (
-                            <span className="text-slate-400">—</span>
+                            <span className="dim2">—</span>
                           ) : (
                             <>
                               {formatMoney(d.newNet, churn.currency)}{" "}
-                              <span className="text-slate-400">
-                                ({formatNumber(d.newCount)})
-                              </span>
+                              <span className="dim2">({formatNumber(d.newCount)})</span>
                             </>
                           )}
-                        </TableCell>
-                        <TableCell className="text-right text-xs font-medium tabular-nums">
+                        </td>
+                        <td className="nu font-semibold">
                           {d.renewalCount === 0 ? (
-                            <span className="text-slate-400">—</span>
+                            <span className="dim2 font-normal">—</span>
                           ) : (
                             <>
                               {formatMoney(d.renewalNet, churn.currency)}{" "}
-                              <span className="text-slate-400">
+                              <span className="dim2 font-normal">
                                 ({formatNumber(d.renewalCount)})
                               </span>
                             </>
                           )}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums text-slate-500">
+                        </td>
+                        <td className="nu text-[var(--jv-tx2)]">
                           {formatMoney(d.cumulativeRenewalNet, churn.currency)}
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </HubCard>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card>
-              <CardContent className="space-y-3 p-4">
-                <HubCardHeader
-                  title="Renouvellements par offre"
-                  subtitle="Quelle offre se reconduit, et pour combien de clients distincts."
-                />
-                {renewals.byPlan.length === 0 ? (
-                  <p className="text-xs text-slate-500">Aucun renouvellement encaissé.</p>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Offre</TableHead>
-                        <TableHead className="text-right">Renouv.</TableHead>
-                        <TableHead className="text-right">Clients</TableHead>
-                        <TableHead className="text-right">Net</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+          <div className="row">
+            <HubCard style={{ flex: "1 1 420px" }}>
+              <HubCardHeader
+                title="Renouvellements par offre"
+                subtitle="Quelle offre se reconduit, et pour combien de clients distincts."
+              />
+              {renewals.byPlan.length === 0 ? (
+                <p className="jv-analytics-foot">Aucun renouvellement encaissé.</p>
+              ) : (
+                <div className="tw">
+                  <table className="tb">
+                    <thead>
+                      <tr>
+                        <th scope="col">Offre</th>
+                        <th scope="col" className="nu">Renouv.</th>
+                        <th scope="col" className="nu">Clients</th>
+                        <th scope="col" className="nu">Net</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {renewals.byPlan.map((r) => (
-                        <TableRow key={r.planId}>
-                          <TableCell className="text-xs">
-                            {planLabel(r.planId)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatNumber(r.renewalCount)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatNumber(r.members)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
+                        <tr key={r.planId}>
+                          <td>{planLabel(r.planId)}</td>
+                          <td className="nu">{formatNumber(r.renewalCount)}</td>
+                          <td className="nu">{formatNumber(r.members)}</td>
+                          <td className="nu font-semibold">
                             {formatMoney(r.renewalNet, churn.currency)}
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </HubCard>
 
-            <Card>
-              <CardContent className="space-y-3 p-4">
-                <HubCardHeader
-                  title="Cycles par client"
-                  subtitle="Combien de fois un même abonnement a payé. La moyenne SOUS-ESTIME tant que des abonnements sont jeunes."
-                />
-                {renewals.cycleDistribution.length === 0 ? (
-                  <p className="text-xs text-slate-500">Aucun paiement encaissé.</p>
-                ) : (
-                  <>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Cycles payés</TableHead>
-                          <TableHead className="text-right">Clients</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
+            <HubCard style={{ flex: "1 1 420px" }}>
+              <HubCardHeader
+                title="Cycles par client"
+                subtitle="Combien de fois un même abonnement a payé. La moyenne SOUS-ESTIME tant que des abonnements sont jeunes."
+              />
+              {renewals.cycleDistribution.length === 0 ? (
+                <p className="jv-analytics-foot">Aucun paiement encaissé.</p>
+              ) : (
+                <>
+                  <div className="tw">
+                    <table className="tb">
+                      <thead>
+                        <tr>
+                          <th scope="col">Cycles payés</th>
+                          <th scope="col" className="nu">Clients</th>
+                        </tr>
+                      </thead>
+                      <tbody>
                         {renewals.cycleDistribution.map((c) => (
-                          <TableRow key={c.cycles}>
-                            <TableCell className="text-xs tabular-nums">
-                              {formatNumber(c.cycles)}
-                            </TableCell>
-                            <TableCell className="text-right text-xs tabular-nums">
-                              {formatNumber(c.members)}
-                            </TableCell>
-                          </TableRow>
+                          <tr key={c.cycles}>
+                            <td className="tabular-nums">{formatNumber(c.cycles)}</td>
+                            <td className="nu">
+                              <span className="inline-flex items-center justify-end gap-3">
+                                <Barre part={maxCycles > 0 ? c.members / maxCycles : 0} />
+                                {formatNumber(c.members)}
+                              </span>
+                            </td>
+                          </tr>
                         ))}
-                      </TableBody>
-                    </Table>
-                    <p className="text-xs text-slate-500">
-                      {formatNumber(renewals.due.notYetDue)} abonnement(s) sont encore
-                      dans leur première période : ils n&apos;ont pas encore décidé, et
-                      sont exclus du taux (les compter en échec l&apos;écraserait).
-                      Cette moyenne de cycles est DESCRIPTIVE — elle ne sert pas à
-                      projeter, justement parce que les abonnements jeunes l&apos;écrasent.
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="jv-analytics-foot mt-auto">
+                    {formatNumber(renewals.due.notYetDue)}{" "}abonnement(s) sont encore
+                    dans leur première période : ils n&apos;ont pas encore décidé, et
+                    sont exclus du taux (les compter en échec l&apos;écraserait).
+                    Cette moyenne de cycles est DESCRIPTIVE — elle ne sert pas à
+                    projeter, justement parce que les abonnements jeunes l&apos;écrasent.
+                  </p>
+                </>
+              )}
+            </HubCard>
           </div>
-
         </>
       ) : null}
 
       {/* Ce qui ARRIVE — pertes d'accès à venir + clients projetés */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Ce qui arrive"
-            subtitle={`Clients qui perdront l'accès dans les ${HORIZON_DAYS} prochains jours (résiliés dont la période se termine).`}
-            info={EXPLAIN.churnAVenir}
-          />
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-bold tabular-nums text-amber-600">
+      <HubCard>
+        <HubCardHeader
+          title="Ce qui arrive"
+          subtitle={`Clients qui perdront l'accès dans les ${HORIZON_DAYS} prochains jours (résiliés dont la période se termine).`}
+          info={EXPLAIN.churnAVenir}
+        />
+        <div className="kl">
+          <span className="kr">
+            <span
+              className={cn(
+                "big m",
+                result.upcomingExpirations.length > 0 && "text-[var(--jv-warn)]",
+              )}
+            >
               {formatNumber(result.upcomingExpirations.length)}
             </span>
-            <span className="text-sm text-slate-600">
+            <span className="mut text-[15px]">
               perte(s) d&apos;accès à venir · clients payants{" "}
-              <strong className="tabular-nums">{formatNumber(result.clients)}</strong> →{" "}
-              <strong className="tabular-nums text-amber-700">
+              <strong className="font-semibold text-[var(--jv-tx)]">
+                {formatNumber(result.clients)}
+              </strong>{" "}
+              →{" "}
+              <strong className="font-semibold text-[var(--jv-warn)]">
                 {formatNumber(result.projectedClients)}
               </strong>
             </span>
-          </div>
-          <p className="text-xs text-slate-500">
-            Ces personnes ont <strong>encore l&apos;accès</strong> jusqu&apos;à la date
+          </span>
+          <p className="jv-analytics-foot">
+            Ces personnes ont <strong>encore l&apos;accès</strong>{" "}jusqu&apos;à la date
             ci-dessous : elles sont <strong>récupérables</strong> tant que leur accès
             est valide.
           </p>
-          {result.upcomingExpirations.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Abonnement</TableHead>
-                  <TableHead>Offre</TableHead>
-                  <TableHead className="text-right">Accès expire</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+        </div>
+        {result.upcomingExpirations.length > 0 ? (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Abonnement</th>
+                  <th scope="col">Offre</th>
+                  <th scope="col" className="nu">Accès expire</th>
+                </tr>
+              </thead>
+              <tbody>
                 {result.upcomingExpirations.map((u) => (
-                  <TableRow key={u.membershipId}>
-                    <TableCell className="font-mono text-[11px] text-slate-500">
+                  <tr key={u.membershipId}>
+                    <td className="font-mono text-[12.5px] text-[var(--jv-tx3)]">
                       {u.membershipId}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-600">
-                      {planLabel(u.planId)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums font-medium text-amber-700">
+                    </td>
+                    <td className="text-[var(--jv-tx2)]">{planLabel(u.planId)}</td>
+                    <td className="nu font-medium text-[var(--jv-warn)]">
                       {frDateTime(u.accessEndsAt)}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="text-xs text-slate-400">
-              — aucune perte d&apos;accès prévue dans les {HORIZON_DAYS} prochains jours.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="jv-analytics-foot">
+            — aucune perte d&apos;accès prévue dans les {HORIZON_DAYS} prochains jours.
+          </p>
+        )}
+      </HubCard>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="row">
         {/* Délai avant résiliation */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Délai avant résiliation"
-              subtitle="Entre le premier paiement et l'annulation. La métrique la plus parlante ici : toutes ces annulations précèdent le premier renouvellement."
-              info={EXPLAIN.delaiResiliation}
-            />
-            <Table>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    <ColLabel label="Médiane" info={EXPLAIN.delaiResiliation} />
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {formatDelay(result.medMsToCancel)}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    <ColLabel label="9 sur 10 sous" info={EXPLAIN.delaiResiliation} />
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {formatDelay(result.p90MsToCancel)}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-            {result.resiliations === 0 ? (
-              <p className="text-xs text-slate-400">
-                — aucune résiliation sur la période.
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Délai avant résiliation"
+            subtitle="Entre le premier paiement et l'annulation. La métrique la plus parlante ici : toutes ces annulations précèdent le premier renouvellement."
+            info={EXPLAIN.delaiResiliation}
+          />
+          <div className="tiles c2">
+            <div className="tile">
+              <span className="tl">
+                <ColLabel label="Médiane" info={EXPLAIN.delaiResiliation} />
+              </span>
+              <span className="tv">{formatDelay(result.medMsToCancel)}</span>
+            </div>
+            <div className="tile">
+              <span className="tl">
+                <ColLabel label="9 sur 10 sous" info={EXPLAIN.delaiResiliation} />
+              </span>
+              <span className="tv">{formatDelay(result.p90MsToCancel)}</span>
+            </div>
+          </div>
+          {result.resiliations === 0 ? (
+            <p className="jv-analytics-foot">— aucune résiliation sur la période.</p>
+          ) : null}
+        </HubCard>
 
         {/* Renouvellement */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Renouvellement"
-              subtitle="Parmi les abonnements arrivés à échéance, combien ont repayé."
-              info={EXPLAIN.tauxRenouvellement}
-            />
-            <Table>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    Arrivés à échéance
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {formatNumber(result.reachedTerm)}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">Renouvelés</TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatNumber(result.renewed)}
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    Taux de renouvellement
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums font-semibold">
-                    {result.sampleSufficient ? pct(result.renewalRate) : "—"}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-            {!result.sampleSufficient ? (
-              <p className="text-xs text-amber-700">
-                Échantillon insuffisant ({formatNumber(result.reachedTerm)} sous{" "}
-                {SAMPLE_THRESHOLD}) : taux non interprétable.
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Renouvellement"
+            subtitle="Parmi les abonnements arrivés à échéance, combien ont repayé."
+            info={EXPLAIN.tauxRenouvellement}
+          />
+          <div className="tiles">
+            <div className="tile">
+              <span className="tl jv-analytics-wrap">Arrivés à échéance</span>
+              <span className="tv">{formatNumber(result.reachedTerm)}</span>
+            </div>
+            <div className="tile">
+              <span className="tl jv-analytics-wrap">Renouvelés</span>
+              <span className="tv">{formatNumber(result.renewed)}</span>
+            </div>
+            <div className="tile">
+              <span className="tl jv-analytics-wrap">Taux de renouvellement</span>
+              <span className="tv">
+                {result.sampleSufficient ? pct(result.renewalRate) : "—"}
+              </span>
+            </div>
+          </div>
+          {!result.sampleSufficient ? (
+            <p className="jv-analytics-foot text-[var(--jv-warn)]">
+              Échantillon insuffisant ({formatNumber(result.reachedTerm)} sous{" "}
+              {SAMPLE_THRESHOLD}) : taux non interprétable.
+            </p>
+          ) : null}
+        </HubCard>
       </div>
 
       {/* Motifs de résiliation — POURQUOI, à côté du QUAND ci-dessous */}
@@ -1232,124 +1196,100 @@ export function RetentionTab({
       ) : null}
 
       {/* Résiliations en détail — le délai distingue le bug du produit */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Résiliations en détail"
-            subtitle="Une annulation en quelques minutes n'a jamais eu d'accès (bug) ; une annulation après des heures ou des jours en a eu (produit)."
-            info={EXPLAIN.churnDetail}
-          />
-          {result.resiliationDetails.length === 0 ? (
-            <p className="text-xs text-slate-400">— aucune résiliation sur la période.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Abonnement</TableHead>
-                    <TableHead>Offre</TableHead>
-                    <TableHead className="text-right">Payé</TableHead>
-                    <TableHead className="text-right">Annulé</TableHead>
-                    <TableHead className="text-right">
-                      <ColLabel label="Délai" info={EXPLAIN.churnDetail} />
-                    </TableHead>
-                    <TableHead className="text-right">Accès expire</TableHead>
-                    <TableHead className="text-right">Indice</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {result.resiliationDetails.map((d) => (
-                    <TableRow key={d.membershipId}>
-                      <TableCell className="font-mono text-[11px] text-slate-500">
-                        {d.membershipId}
-                      </TableCell>
-                      <TableCell className="text-xs text-slate-600">
-                        {planLabel(d.planId)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums text-slate-500">
-                        {frDateTime(d.firstPaidAt)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums text-slate-500">
-                        {frDateTime(d.canceledAt)}
-                      </TableCell>
-                      <TableCell
-                        className={
-                          d.delayMs !== null && d.delayMs < 90 * 60_000
-                            ? "text-right text-xs tabular-nums font-semibold text-red-600"
-                            : "text-right text-xs tabular-nums font-semibold"
-                        }
-                      >
-                        {formatDelay(d.delayMs)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums text-slate-500">
-                        {frDateTime(d.accessEndsAt)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {d.paidDuringOutage ? (
-                          <Badge
-                            variant="outline"
-                            className="border-red-200 bg-red-50 text-[10px] text-red-700"
-                          >
-                            payé pendant la panne
-                          </Badge>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-          <p className="text-xs text-slate-400">
-            L&apos;accès applicatif exact par personne n&apos;est pas ingéré ici : le
-            délai est le fait, et « payé pendant la panne » (paiement avant la
-            réparation du webhook) n&apos;est qu&apos;un indice, pas une preuve.
-          </p>
-        </CardContent>
-      </Card>
+      <HubCard>
+        <HubCardHeader
+          title="Résiliations en détail"
+          subtitle="Une annulation en quelques minutes n'a jamais eu d'accès (bug) ; une annulation après des heures ou des jours en a eu (produit)."
+          info={EXPLAIN.churnDetail}
+        />
+        {result.resiliationDetails.length === 0 ? (
+          <p className="jv-analytics-foot">— aucune résiliation sur la période.</p>
+        ) : (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Abonnement</th>
+                  <th scope="col">Offre</th>
+                  <th scope="col" className="nu">Payé</th>
+                  <th scope="col" className="nu">Annulé</th>
+                  <th scope="col" className="nu">
+                    <ColLabel label="Délai" info={EXPLAIN.churnDetail} />
+                  </th>
+                  <th scope="col" className="nu">Accès expire</th>
+                  <th scope="col" className="nu">Indice</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.resiliationDetails.map((d) => (
+                  <tr key={d.membershipId}>
+                    <td className="font-mono text-[12.5px] text-[var(--jv-tx3)]">
+                      {d.membershipId}
+                    </td>
+                    <td className="text-[var(--jv-tx2)]">{planLabel(d.planId)}</td>
+                    <td className="nu text-[var(--jv-tx2)]">{frDateTime(d.firstPaidAt)}</td>
+                    <td className="nu text-[var(--jv-tx2)]">{frDateTime(d.canceledAt)}</td>
+                    <td
+                      className={cn(
+                        "nu font-semibold",
+                        d.delayMs !== null && d.delayMs < 90 * 60_000 && "neg",
+                      )}
+                    >
+                      {formatDelay(d.delayMs)}
+                    </td>
+                    <td className="nu text-[var(--jv-tx2)]">{frDateTime(d.accessEndsAt)}</td>
+                    <td className="nu">
+                      {d.paidDuringOutage ? (
+                        <span className="tg r">payé pendant la panne</span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="jv-analytics-foot">
+          L&apos;accès applicatif exact par personne n&apos;est pas ingéré ici : le
+          délai est le fait, et « payé pendant la panne » (paiement avant la
+          réparation du webhook) n&apos;est qu&apos;un indice, pas une preuve.
+        </p>
+      </HubCard>
 
       {/* Résiliations par offre */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Résiliations par offre"
-            subtitle="Pour voir si un prix retient mieux qu'un autre."
-            info={EXPLAIN.churnParOffre}
-          />
-          {result.byPlan.length === 0 ? (
-            <p className="text-xs text-slate-400">— aucun abonnement.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Offre</TableHead>
-                  <TableHead className="text-right">Clients</TableHead>
-                  <TableHead className="text-right">Résiliations</TableHead>
-                  <TableHead className="text-right">Expirations</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+      <HubCard>
+        <HubCardHeader
+          title="Résiliations par offre"
+          subtitle="Pour voir si un prix retient mieux qu'un autre."
+          info={EXPLAIN.churnParOffre}
+        />
+        {result.byPlan.length === 0 ? (
+          <p className="jv-analytics-foot">— aucun abonnement.</p>
+        ) : (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Offre</th>
+                  <th scope="col" className="nu">Clients</th>
+                  <th scope="col" className="nu">Résiliations</th>
+                  <th scope="col" className="nu">Expirations</th>
+                </tr>
+              </thead>
+              <tbody>
                 {result.byPlan.map((p) => (
-                  <TableRow key={p.planId}>
-                    <TableCell className="text-xs font-medium text-slate-700">
-                      {planLabel(p.planId)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(p.clients)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(p.resiliations)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(p.expirations)}
-                    </TableCell>
-                  </TableRow>
+                  <tr key={p.planId}>
+                    <td className="font-medium">{planLabel(p.planId)}</td>
+                    <td className="nu">{formatNumber(p.clients)}</td>
+                    <td className="nu">{formatNumber(p.resiliations)}</td>
+                    <td className="nu">{formatNumber(p.expirations)}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </HubCard>
     </div>
   );
 }

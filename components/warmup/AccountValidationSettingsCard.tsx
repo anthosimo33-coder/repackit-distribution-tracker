@@ -67,17 +67,17 @@ export function AccountValidationSettingsCard() {
         : tr("impactSouple", { accounts });
 
   return (
-    <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+    <div className="space-y-4 rounded-[20px] bg-[var(--jv-sub)] p-5 ring-1 ring-inset ring-[var(--jv-sub-bd)]">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--jv-ctl)] text-[var(--jv-tx2)]">
             <ShieldCheckIcon className="size-4" />
           </span>
           <div className="min-w-0 space-y-1">
-            <Label htmlFor="account-validation" className="text-sm font-semibold text-slate-900">
+            <Label htmlFor="account-validation" className="text-sm font-semibold text-[var(--jv-tx)]">
               {tr("titre")}
             </Label>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--jv-tx2)]">
               {settings.mode === "strict" ? tr("aideStrict") : tr("aideSouple")}
             </p>
           </div>
@@ -91,7 +91,7 @@ export function AccountValidationSettingsCard() {
       </div>
 
       {accounts > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[var(--jv-tx2)]">
           {tr("enAttente", { accounts })}
         </p>
       )}

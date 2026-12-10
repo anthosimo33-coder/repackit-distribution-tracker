@@ -1,5 +1,4 @@
 import { RepeatIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
@@ -15,17 +14,14 @@ import { useTranslations } from "next-intl";
 export function ImposedComboBadge({ className }: { className?: string }) {
   const tr = useTranslations("admin.assignments.ImposedComboBadge");
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "gap-1 border-indigo-200 bg-indigo-50 text-indigo-700",
-        className,
-      )}
+    // Étiquette `.tg.v` de la maquette : violette, l'accent pour une info neutre.
+    <span
+      className={cn("tg v jv-missions-tgi", className)}
       title={tr("combinaisonImposeeManuellementRejeuOu")}
       data-testid="imposed-combo-badge"
     >
-      <RepeatIcon className="size-3" />
+      <RepeatIcon />
       {tr("combinaisonImposee")}
-    </Badge>
+    </span>
   );
 }

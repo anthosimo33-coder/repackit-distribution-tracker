@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowLeftIcon, Loader2Icon, Trash2Icon } from "lucide-react";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
@@ -21,8 +22,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -63,30 +62,41 @@ export default function PlaybookFichePage() {
   const { has, chargement } = usePermissions();
   const fiche = useProjectQuery(api.playbook.getFiche, has("scripts.manage") ? { id } : "skip");
 
-  if (chargement || fiche === undefined) return <Skeleton className="h-96 w-full" />;
+  if (chargement || fiche === undefined) return <Skeleton className="h-96 w-full rounded-[28px]" />;
+  const retour = (
+    <Link href={projectPath("/playbook")} prefetch={false} className="jv-contenu-back">
+      <ArrowLeftIcon aria-hidden />
+      {tr("retour")}
+    </Link>
+  );
   if (fiche === null) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center text-sm text-slate-500">{tr("introuvable")}</CardContent>
-      </Card>
+      <div className="main">
+        <AdminPageHeader className="jv-contenu-top" title={tr("retour")} subtitle={retour} />
+        <section className="card">
+          <p className="jv-contenu-empty">{tr("introuvable")}</p>
+        </section>
+      </div>
     );
   }
   return (
-    <div className="space-y-4">
-      <Link
-        href={projectPath("/playbook")}
-        prefetch={false}
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeftIcon className="size-4" />
-        {tr("retour")}
-      </Link>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div className="main">
+      <AdminPageHeader className="jv-contenu-top"
+        title={fiche.titre}
+        subtitle={
+          <span className="jv-contenu-meta">
+            {retour}
+            <span className="dot" aria-hidden />
+            <StatutFiche statut={fiche.statut} />
+          </span>
+        }
+      />
+      <div className="row items-start">
         {/* Après un enregistrement, la base REJOINT la saisie : rien à remonter.
             Remonter à chaque version perdrait une saisie en cours dès qu'un post
             est ajouté. */}
         <Editeur key={fiche._id} fiche={fiche} />
-        <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <div className="flex min-w-[min(100%,360px)] flex-[1_1_0%] flex-col gap-4 lg:sticky lg:top-4">
           <PostsFiche ficheId={fiche._id} posts={fiche.posts} />
           <JournalFiche lignes={fiche.journal} />
         </div>
@@ -160,26 +170,31 @@ function Editeur({ fiche }: { fiche: Fiche }) {
   }
 
   return (
-    <section className="space-y-4" aria-label={fiche.titre}>
-      <header className="space-y-3">
-        <div className="flex items-center gap-2">
-          <StatutFiche statut={fiche.statut} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="playbook-fiche-titre">{tr("titre")}</Label>
+    <section className="card min-w-[min(100%,440px)] flex-[1.3_1_0%] gap-6" aria-label={fiche.titre}>
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="jv-contenu-field">
+          <Label htmlFor="playbook-fiche-titre" className="jv-contenu-lbl">
+            {tr("titre")}
+          </Label>
           <Input
             id="playbook-fiche-titre"
             value={titre}
             maxLength={MAX_TITRE}
             onChange={(e) => setTitre(e.target.value)}
-            className="text-base font-semibold"
+            className="h-12 rounded-full px-4 text-[17px] font-semibold md:text-[17px]"
             aria-invalid={!titreOk}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="playbook-fiche-statut">{tr("statut")}</Label>
+        <div className="jv-contenu-field">
+          <Label htmlFor="playbook-fiche-statut" className="jv-contenu-lbl">
+            {tr("statut")}
+          </Label>
           <Select value={statut} onValueChange={(v) => v && setStatut(v as Statut)}>
-            <SelectTrigger id="playbook-fiche-statut" className="h-9 w-44" data-testid="playbook-statut-select">
+            <SelectTrigger
+              id="playbook-fiche-statut"
+              className="h-12 w-full rounded-full px-4 text-[15px] font-medium sm:w-48"
+              data-testid="playbook-statut-select"
+            >
               <SelectValue>{tStatut(statut)}</SelectValue>
             </SelectTrigger>
             <SelectContent align="start">
@@ -191,50 +206,62 @@ function Editeur({ fiche }: { fiche: Fiche }) {
             </SelectContent>
           </Select>
         </div>
-      </header>
+      </div>
 
       {CHAMPS_TEXTE.map((c) => (
-        <div key={c} className="space-y-1.5">
-          <Label htmlFor={`playbook-fiche-${c}`}>{tChamp(c)}</Label>
-          <p className="text-xs text-slate-400">{tr(AIDE[c])}</p>
+        <div key={c} className="flex flex-col gap-2 border-t border-[var(--jv-line)] pt-5">
+          <Label htmlFor={`playbook-fiche-${c}`} className="text-[17px] font-medium tracking-[-0.015em]">
+            {tChamp(c)}
+          </Label>
+          <p className="jv-contenu-hint -mt-1 text-[13.5px]">{tr(AIDE[c])}</p>
           <Textarea
             id={`playbook-fiche-${c}`}
             value={textes[c]}
             onChange={(e) => setTextes((t) => ({ ...t, [c]: e.target.value }))}
-            className="min-h-24 text-sm leading-relaxed"
+            className="min-h-28 rounded-[18px] p-4 text-[14.5px] leading-relaxed md:text-[14.5px]"
             data-testid={`playbook-champ-${c}`}
           />
         </div>
       ))}
 
-      <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="playbook-fiche-motif">{tr("motif")}</Label>
+      {/* Enregistrer : le motif part au journal avec le changement. */}
+      <div className="jv-contenu-sub pad gap-4">
+        <div className="jv-contenu-field">
+          <Label htmlFor="playbook-fiche-motif" className="jv-contenu-lbl">
+            {tr("motif")}
+          </Label>
           <Input
             id="playbook-fiche-motif"
             value={motif}
             maxLength={MAX_MOTIF}
             onChange={(e) => setMotif(e.target.value)}
             placeholder={tr("motifExemple")}
+            className="h-11 rounded-full bg-[var(--jv-card-solid)]! px-4"
           />
-          <p className="text-xs text-slate-400">{tr("motifAide")}</p>
+          <p className="jv-contenu-hint">{tr("motifAide")}</p>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button
-            variant="outline"
-            className="text-rose-600 hover:text-rose-700"
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            className="ol jv-contenu-b neg"
             onClick={() => setSuppression(true)}
             data-testid="playbook-supprimer"
           >
-            <Trash2Icon className="mr-2 size-4" />
+            <Trash2Icon className="size-4" aria-hidden />
             {tr("supprimer")}
-          </Button>
-          <div className="flex items-center gap-3">
-            {modifie && <span className="text-xs text-amber-700">{tr("nonEnregistre")}</span>}
-            <Button onClick={enregistrer} disabled={!modifie || !titreOk || busy} data-testid="playbook-enregistrer">
-              {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
+          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {modifie && <span className="st w">{tr("nonEnregistre")}</span>}
+            <button
+              type="button"
+              className="wp pp jv-contenu-b jv-contenu-h"
+              onClick={enregistrer}
+              disabled={!modifie || !titreOk || busy}
+              data-testid="playbook-enregistrer"
+            >
+              {busy && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
               {tr("enregistrer")}
-            </Button>
+            </button>
           </div>
         </div>
       </div>
@@ -247,7 +274,7 @@ function Editeur({ fiche }: { fiche: Fiche }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tr("annuler")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmerSuppression()} className="bg-rose-600 hover:bg-rose-700">
+            <AlertDialogAction onClick={() => void confirmerSuppression()} variant="destructive">
               {tr("supprimer")}
             </AlertDialogAction>
           </AlertDialogFooter>

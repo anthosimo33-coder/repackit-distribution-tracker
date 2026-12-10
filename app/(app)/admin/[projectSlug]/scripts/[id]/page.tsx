@@ -1,6 +1,6 @@
 "use client";
 
-import { useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -14,15 +14,13 @@ import {
 import { usePermissions } from "@/components/project/use-permissions";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -39,6 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
@@ -53,6 +52,11 @@ import {
   BarChart3Icon,
   GraduationCapIcon,
   SearchIcon,
+  BellIcon,
+  SlidersHorizontalIcon,
+  ShuffleIcon,
+  PencilLineIcon,
+  CheckIcon,
 } from "lucide-react";
 import {
   assembleScript,
@@ -69,6 +73,7 @@ import { isNotifEnabled, notifBloqueAssignation } from "@/convex/scriptNotif";
 import { enDur, VARIABLES, variablesDe, variablesInconnues } from "@/convex/scenarioFiche";
 import { ScriptNotifCard } from "@/components/scripts/ScriptNotifCard";
 import { NotifBackfill } from "@/components/scripts/NotifBackfill";
+import { InfoHint } from "@/components/scripts/InfoHint";
 import { CampaignModelVideos } from "@/components/scripts/CampaignModelVideos";
 import {
   BRICK_MODE_OPTIONS,
@@ -116,6 +121,11 @@ import { useConvexError } from "@/lib/use-convex-error";
  * dans le volet de droite — la liste reste visible pendant l'édition, et
  * l'aperçu montre en permanence le bloc tel qu'il arrivera dans la fiche de la
  * créatrice, consigne comprise.
+ *
+ * Mise en page (refonte de décembre 2026, système de la maquette) : en tête,
+ * la carte dégradée du TIRAGE (combinaisons possibles + « Assigner ») et la
+ * carte des réglages de la campagne (notif, vidéos exemples) ; dessous, la
+ * liste des briques (onglets, recherche, filtres) et le volet d'édition.
  */
 
 type CampaignDetail = NonNullable<
@@ -309,24 +319,33 @@ export default function ScriptCampaignDetailPage() {
     setChecked(new Set());
   }
 
+  const backLink = (
+    <Link href={projectPath("/scripts")} className="jv-scripts-back">
+      <ArrowLeftIcon />
+      {tr("scripts")}
+    </Link>
+  );
+
   if (campaign === undefined) {
-    return <Skeleton className="h-96 w-full" />;
+    return (
+      <div className="main">
+        {backLink}
+        <Skeleton className="h-11 w-96 max-w-full rounded-full" />
+        <div className="row">
+          <Skeleton className="h-[236px] flex-[1_1_360px] rounded-[28px]" />
+          <Skeleton className="h-[236px] flex-[2_1_520px] rounded-[28px]" />
+        </div>
+        <Skeleton className="h-96 w-full rounded-[28px]" />
+      </div>
+    );
   }
   if (campaign === null) {
     return (
-      <div className="space-y-4">
-        <Link
-          href={projectPath("/scripts")}
-          className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-        >
-          <ArrowLeftIcon className="size-4" />
-          {tr("scripts")}
-        </Link>
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-500">
-            {tr("campagneIntrouvable")}
-          </CardContent>
-        </Card>
+      <div className="main">
+        {backLink}
+        <section className="card">
+          <div className="jv-scripts-empty">{tr("campagneIntrouvable")}</div>
+        </section>
       </div>
     );
   }
@@ -344,192 +363,190 @@ export default function ScriptCampaignDetailPage() {
   const checkedIds = [...checked].filter((cid) =>
     ofKind.some((b) => b._id === cid),
   ) as Id<"scriptBricks">[];
+  const assignDisabled =
+    combos.total === 0 || campaign.status === "archived" || notifMissing;
 
   return (
-    <div className="space-y-4">
-      <Link
-        href={projectPath("/scripts")}
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeftIcon className="size-4" />
-        {tr("scripts")}
-      </Link>
+    <div className="main">
+      <AdminPageHeader
+        title={campaign.name}
+        subtitle={backLink}
+        actions={
+          <>
+            <Link
+              href={projectPath(`/scripts/${campaign._id}/analytics`)}
+              prefetch={false}
+              className="jv-scripts-hb"
+            >
+              <BarChart3Icon />
+              {tr("analytics")}
+            </Link>
+            <button
+              type="button"
+              className="jv-scripts-hb"
+              onClick={() => setImportOpen(true)}
+            >
+              <DownloadIcon />
+              {tr("importerDesHooks")}
+            </button>
+            <button
+              type="button"
+              className="jv-scripts-hb"
+              onClick={() => setPreviewOpen(true)}
+              disabled={combos.total === 0}
+            >
+              <EyeIcon />
+              {tr("apercuDUnScript")}
+            </button>
+          </>
+        }
+      />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-            {campaign.name}
-          </h1>
-          <p className="text-sm text-slate-500" data-testid="combo-count">
-            <span className="font-semibold text-slate-900">{combos.total}</span>{" "}{tr("combinaisonPossible", { total: combos.total })}
-            <span className="text-slate-400">
-              {" "}{tr("hooksFluxCta", { hook: combos.byKind.hook, flux: combos.byKind.flux, cta: combos.byKind.cta })}
-            </span>
-          </p>
-          <NotifToggle
-            campaignId={campaign._id}
-            enabled={notifOn}
-            missing={notifMissing}
-            onDisabled={() => {
-              if (kind === "notif") void switchKind("hook");
-            }}
-          />
-          <CampaignModelVideos
-            campaignId={campaign._id}
-            campaignName={campaign.name}
-            modelVideos={campaign.modelVideos ?? []}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={projectPath(`/scripts/${campaign._id}/analytics`)}
-            prefetch={false}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <BarChart3Icon className="mr-2 size-4" />
-            {tr("analytics")}
-          </Link>
-          <Button variant="outline" onClick={() => setImportOpen(true)}>
-            <DownloadIcon className="mr-2 size-4" />
-            {tr("importerDesHooks")}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setPreviewOpen(true)}
-            disabled={combos.total === 0}
-          >
-            <EyeIcon className="mr-2 size-4" />
-            {tr("apercuDUnScript")}
-          </Button>
-          <Button
-            onClick={() => setAssignOpen(true)}
-            disabled={
-              combos.total === 0 || campaign.status === "archived" || notifMissing
-            }
-            title={notifMissing ? tr("notifAucuneActive") : undefined}
-          >
-            <SendIcon className="mr-2 size-4" />
-            {tr("assignerCetteCampagne")}
-          </Button>
-        </div>
-      </header>
+      {/* ─── Le tirage et les réglages ──────────────────────────────────── */}
+      <section className="row">
+        <ComboHero
+          total={combos.total}
+          byKind={combos.byKind}
+          disabled={assignDisabled}
+          disabledTitle={notifMissing ? tr("notifAucuneActive") : undefined}
+          onAssign={() => setAssignOpen(true)}
+        />
+        <article className="card jv-scripts-set">
+          <div className="ch">
+            <h2 className="cti">
+              <SlidersHorizontalIcon className="size-5" aria-hidden />
+              {tr("reglagesCampagne")}
+            </h2>
+          </div>
+          <div className="tiles">
+            <NotifToggle
+              campaignId={campaign._id}
+              enabled={notifOn}
+              missing={notifMissing}
+              onDisabled={() => {
+                if (kind === "notif") void switchKind("hook");
+              }}
+            />
+            <CampaignModelVideos
+              campaignId={campaign._id}
+              campaignName={campaign.name}
+              modelVideos={campaign.modelVideos ?? []}
+            />
+          </div>
+        </article>
+      </section>
 
       {briquesEnDur > 0 && (
-        <p
-          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
-          data-testid="campagne-en-dur"
-        >
-          {tr("enDurBandeau", { count: briquesEnDur })}
-        </p>
+        <div className="ban" role="status">
+          <span className="bic">!</span>
+          <p data-testid="campagne-en-dur">
+            {tr("enDurBandeau", { count: briquesEnDur })}
+          </p>
+        </div>
       )}
 
-      {/* ─── Barre d'outils ────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-2">
-        <div
-          className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
-          role="tablist"
-          aria-label={tr("typeDeBrique")}
-        >
-          {kinds.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={k === kind}
-              onClick={() => switchKind(k)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                k === kind
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-900",
-              )}
-            >
-              {tKind(KIND_LABEL_KEYS[k])}
-              <span className="ml-1.5 tabular-nums text-xs text-slate-400">
-                {bricks.filter((b) => b.kind === k).length}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="relative min-w-40 flex-1">
-          <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={tr("chercherDansLeTexteDes", { value: KIND_PLURAL[kind] })}
-            aria-label={tr("chercherUneBrique")}
-            className="h-8 pl-8"
-          />
-        </div>
-
-        <FilterChip pressed={onlyActive} onClick={() => setOnlyActive((v) => !v)}>
-          {tr("activesSeulement")}
-        </FilterChip>
-        <FilterChip
-          pressed={onlyWithInstruction}
-          onClick={() => setOnlyWithInstruction((v) => !v)}
-        >
-          {tr("avecConsigne")}
-        </FilterChip>
-
-        <Select
-          value={availableFor}
-          onValueChange={(v) => v && setAvailableFor(v)}
-        >
-          <SelectTrigger
-            id="dispo-pour"
-            className="h-8 w-52"
-            aria-label={tr("disponiblePour")}
-          >
-            <SelectValue>
-              {availableFor === NO_CREATOR
-                ? tr("dispoPour")
-                : tr("dispoPour2", { value: (creators ?? []).find((c) => c._id === availableFor)?.name ??
-                    "?" })}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_CREATOR}>{tr("aucuneCreatrice")}</SelectItem>
-            {(creators ?? []).map((c) => (
-              <SelectItem key={c._id} value={c._id}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {availableFor !== NO_CREATOR && (
-          <FilterChip
-            pressed={onlyAvailable}
-            onClick={() => setOnlyAvailable((v) => !v)}
-          >
-            {tr("masquerLesIndisponibles")}
-          </FilterChip>
-        )}
-        {availableFor !== NO_CREATOR && creatorPlatforms.length === 0 && (
-          <span className="text-xs text-amber-700">
-            {tr("cetteCreatriceNAAucun")}
-          </span>
-        )}
-      </div>
-
       {/* ─── Les deux volets ───────────────────────────────────────────────── */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <section className="space-y-2" aria-label={tr("briquesDeLaCampagne")}>
-          <div className="flex items-center justify-between px-1">
-            <p className="text-xs text-slate-500" data-testid="brick-count">
-              <span className="font-medium text-slate-700">{shown.length}</span>{" "}{tr("sur", { count: ofKind.length, value: KIND_PLURAL[kind] })}
-              {activeCount !== ofKind.length && (
-                <span className="text-slate-400">
-                  {" "}{tr("active", { activeCount: activeCount })}
-                </span>
-              )}
-            </p>
-            <Button size="sm" variant="outline" onClick={() => pick(NEW_BRICK)}>
-              <PlusIcon className="mr-2 size-4" />
-              {tr("ajouter")}
-            </Button>
+      <div className="jv-scripts-cols">
+        <section className="card" aria-label={tr("briquesDeLaCampagne")}>
+          <div className="ch">
+            <div
+              className="seg jv-scripts-seg"
+              role="tablist"
+              aria-label={tr("typeDeBrique")}
+            >
+              {kinds.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={k === kind}
+                  onClick={() => switchKind(k)}
+                >
+                  {tKind(KIND_LABEL_KEYS[k])}{" "}
+                  <em>{bricks.filter((b) => b.kind === k).length}</em>
+                </button>
+              ))}
+            </div>
+            <div className="ca">
+              <button
+                type="button"
+                className="sp go jv-scripts-i"
+                onClick={() => pick(NEW_BRICK)}
+              >
+                <PlusIcon />
+                {tr("ajouter")}
+              </button>
+            </div>
           </div>
+
+          {/* ─── Recherche et filtres ─────────────────────────────────────── */}
+          <div className="jv-scripts-tool">
+            <label className="jv-scripts-srch">
+              <SearchIcon aria-hidden />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={tr("chercherDansLeTexteDes", { value: KIND_PLURAL[kind] })}
+                aria-label={tr("chercherUneBrique")}
+              />
+            </label>
+            <FilterChip pressed={onlyActive} onClick={() => setOnlyActive((v) => !v)}>
+              {tr("activesSeulement")}
+            </FilterChip>
+            <FilterChip
+              pressed={onlyWithInstruction}
+              onClick={() => setOnlyWithInstruction((v) => !v)}
+            >
+              {tr("avecConsigne")}
+            </FilterChip>
+            <Select
+              value={availableFor}
+              onValueChange={(v) => v && setAvailableFor(v)}
+            >
+              <SelectTrigger
+                id="dispo-pour"
+                className="jv-scripts-pill !h-9 w-52 max-w-full !text-[13.5px]"
+                aria-label={tr("disponiblePour")}
+              >
+                <SelectValue>
+                  {availableFor === NO_CREATOR
+                    ? tr("dispoPour")
+                    : tr("dispoPour2", { value: (creators ?? []).find((c) => c._id === availableFor)?.name ??
+                        "?" })}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_CREATOR}>{tr("aucuneCreatrice")}</SelectItem>
+                {(creators ?? []).map((c) => (
+                  <SelectItem key={c._id} value={c._id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {availableFor !== NO_CREATOR && (
+              <FilterChip
+                pressed={onlyAvailable}
+                onClick={() => setOnlyAvailable((v) => !v)}
+              >
+                {tr("masquerLesIndisponibles")}
+              </FilterChip>
+            )}
+            {availableFor !== NO_CREATOR && creatorPlatforms.length === 0 && (
+              <span className="text-[13.5px] text-[var(--jv-warn)]">
+                {tr("cetteCreatriceNAAucun")}
+              </span>
+            )}
+          </div>
+
+          <p className="text-[14px] text-[var(--jv-tx2)]" data-testid="brick-count">
+            <b className="font-semibold text-[var(--jv-tx)]">{shown.length}</b>{" "}{tr("sur", { count: ofKind.length, value: KIND_PLURAL[kind] })}
+            {activeCount !== ofKind.length && (
+              <span className="text-[var(--jv-tx3)]">
+                {" "}{tr("active", { activeCount: activeCount })}
+              </span>
+            )}
+          </p>
 
           {checkedIds.length > 0 && (
             <BulkBar
@@ -540,18 +557,13 @@ export default function ScriptCampaignDetailPage() {
           )}
 
           {shown.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-sm text-slate-400">
-                {ofKind.length === 0
-                  ? tr("aucuneBrique", { value: tKind(KIND_LABEL_KEYS[kind]).toLowerCase() })
-                  : tr("aucuneBriqueNeCorrespondAux")}
-              </CardContent>
-            </Card>
+            <div className="jv-scripts-empty !py-10">
+              {ofKind.length === 0
+                ? tr("aucuneBrique", { value: tKind(KIND_LABEL_KEYS[kind]).toLowerCase() })
+                : tr("aucuneBriqueNeCorrespondAux")}
+            </div>
           ) : (
-            <div
-              className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white"
-              data-testid="brick-list"
-            >
+            <div className="jv-scripts-bl" data-testid="brick-list">
               {shown.map((b) => (
                 <BrickRow
                   key={b._id}
@@ -578,7 +590,7 @@ export default function ScriptCampaignDetailPage() {
         </section>
 
         <section
-          className="lg:sticky lg:top-4 lg:self-start"
+          className="jv-scripts-pane"
           aria-label={tr("editionDeLaBriqueSelectionnee")}
         >
           <BrickEditor
@@ -624,6 +636,71 @@ export default function ScriptCampaignDetailPage() {
 }
 
 /**
+ * LE TIRAGE — carte dégradée de la maquette : le nombre de combinaisons
+ * possibles (le chiffre qui dit si la campagne est assignable) et l'action
+ * « Assigner cette campagne ». `data-testid="combo-count"` porte le chiffre et
+ * son détail par type, comme l'ancienne ligne d'en-tête.
+ */
+function ComboHero({
+  total,
+  byKind,
+  disabled,
+  disabledTitle,
+  onAssign,
+}: {
+  total: number;
+  byKind: Record<ScriptKind, number>;
+  disabled: boolean;
+  disabledTitle?: string;
+  onAssign: () => void;
+}) {
+  const tr = useTranslations("admin.scripts.ScriptCampaignDetailPage");
+  const loc = useIntlLocale();
+  const grainId = useId();
+  return (
+    <article className="mesh jv-scripts-hero">
+      <svg className="grain" aria-hidden="true">
+        <filter id={grainId}>
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency=".85"
+            numOctaves={3}
+            stitchTiles="stitch"
+          />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter={`url(#${CSS.escape(grainId)})`} />
+      </svg>
+      <div className="mh">
+        <span className="mic">
+          <ShuffleIcon className="size-5" aria-hidden />
+        </span>
+        <div>
+          <h2>{tr("combinaisons")}</h2>
+          <p>{tr("hooksFluxCta", { hook: byKind.hook, flux: byKind.flux, cta: byKind.cta })}</p>
+        </div>
+      </div>
+      <div className="mb">
+        <div className="mbig" data-testid="combo-count">
+          {formatNumber(total, loc)}
+          <small>{tr("combinaisonPossible", { total })}</small>
+        </div>
+        <button
+          type="button"
+          className="wp"
+          onClick={onAssign}
+          disabled={disabled}
+          title={disabledTitle}
+        >
+          <SendIcon className="size-[17px]" aria-hidden />
+          {tr("assignerCetteCampagne")}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/**
  * Interrupteur NOTIF de la campagne (cf convex/scriptNotif). Allumé : un onglet
  * « Notif » apparaît et chaque vidéo assignée porte une notif, tirée en
  * rotation. Éteint : les notifs saisies restent, mais aucune ne part.
@@ -658,25 +735,31 @@ function NotifToggle({
   }
 
   return (
-    <div className="space-y-1 pt-1">
-      <label className="flex w-fit items-center gap-2 text-sm text-slate-700">
+    <div className="tile">
+      <span className="tl">
+        <BellIcon className="!size-[15px] !text-[var(--jv-tx2)]" aria-hidden />
+        <label htmlFor="notif-toggle" className="cursor-pointer">
+          {tr("notifToggle")}
+        </label>
+        <InfoHint text={tr("notifToggleHint")} />
+      </span>
+      {missing && (
+        <p className="text-[13.5px] leading-[1.45] text-[var(--jv-warn)]" data-testid="notif-missing">
+          {tr("notifAucuneActive")}
+        </p>
+      )}
+      {enabled && !missing && <NotifBackfill campaignId={campaignId} />}
+      <div className="jv-scripts-sw">
+        <span className="tv">{enabled ? tr("notifAllumee") : tr("notifEteinte")}</span>
         <Switch
+          id="notif-toggle"
           checked={enabled}
           onCheckedChange={toggle}
           disabled={busy}
           aria-label={tr("notifToggle")}
           data-testid="notif-toggle"
         />
-        <span aria-hidden>🔔</span>
-        {tr("notifToggle")}
-      </label>
-      <p className="text-xs text-slate-400">{tr("notifToggleHint")}</p>
-      {missing && (
-        <p className="text-xs text-amber-700" data-testid="notif-missing">
-          {tr("notifAucuneActive")}
-        </p>
-      )}
-      {enabled && !missing && <NotifBackfill campaignId={campaignId} />}
+      </div>
     </div>
   );
 }
@@ -695,12 +778,7 @@ function FilterChip({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={cn(
-        "h-8 rounded-full border px-3 text-xs font-medium transition-colors",
-        pressed
-          ? "border-transparent bg-primary/10 text-primary"
-          : "border-slate-200 bg-white text-slate-600 hover:text-slate-900",
-      )}
+      className="fc jv-scripts-fc"
     >
       {children}
     </button>
@@ -776,11 +854,9 @@ function BrickRow({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 px-3 py-2.5 transition-colors",
-        selected
-          ? "bg-primary/5 shadow-[inset_3px_0_0] shadow-primary"
-          : "hover:bg-slate-50",
-        !brick.active && "opacity-60",
+        "jv-scripts-brk",
+        selected && "on",
+        !brick.active && "off",
       )}
       data-testid="brick-row"
     >
@@ -788,22 +864,14 @@ function BrickRow({
         checked={checked}
         onCheckedChange={(v) => onCheck(v === true)}
         aria-label={tr("selectionnerLaBrique")}
-        className="mt-1"
       />
       <Switch
         checked={brick.active}
         onCheckedChange={setActive}
         aria-label={tr("activerLaBrique")}
-        className="mt-0.5"
       />
-      <button
-        type="button"
-        onClick={onSelect}
-        className="min-w-0 flex-1 space-y-1 text-left"
-      >
-        <p className="line-clamp-2 text-sm font-medium text-slate-900">
-          {brick.content}
-        </p>
+      <button type="button" onClick={onSelect}>
+        <span className="jv-scripts-bt">{brick.content}</span>
         {(brick.instruction ||
           brick.libre ||
           note ||
@@ -812,70 +880,61 @@ function BrickRow({
           conv.variables.length > 0 ||
           conv.enDur.length > 0 ||
           conv.inconnues.length > 0) && (
-          <span className="flex flex-wrap items-center gap-1.5">
+          <span className="jv-scripts-btags">
             {conv.variables.length > 0 && (
-              <Badge
-                variant="outline"
-                className="border-violet-200 bg-violet-50 text-[10px] text-violet-700"
+              <span
+                className="tg jv-scripts-tg0 jv-scripts-tgs"
                 data-testid="brick-variables-tag"
               >
                 {tr("citeLaConv", { variables: conv.variables.map((x) => `{${x}}`).join(" ") })}
-              </Badge>
+              </span>
             )}
             {conv.enDur.length > 0 && (
-              <Badge
-                variant="outline"
-                className="border-amber-300 bg-amber-50 text-[10px] text-amber-800"
+              <span
+                className="tg a jv-scripts-tgs"
                 data-testid="brick-en-dur-tag"
                 title={tr("enDurAide")}
               >
                 {tr("enDur", { texte: conv.enDur.join(", ") })}
-              </Badge>
+              </span>
             )}
             {conv.inconnues.length > 0 && (
-              <Badge
-                variant="outline"
-                className="border-rose-200 bg-rose-50 text-[10px] text-rose-700"
+              <span
+                className="tg r jv-scripts-tgs"
                 data-testid="brick-variable-inconnue-tag"
               >
                 {tr("variableInconnue", { variables: conv.inconnues.map((x) => `{${x}}`).join(" ") })}
-              </Badge>
+              </span>
             )}
             {brick.kind === "hook" && brick.libre && (
-              <Badge
-                variant="outline"
-                className="border-sky-200 bg-sky-50 text-[10px] text-sky-700"
+              <span
+                className="tg v jv-scripts-tgs"
                 data-testid="brick-libre-tag"
               >
                 {tr("libre")}
-              </Badge>
+              </span>
             )}
             {brick.instruction && (
-              <Badge
-                variant="outline"
-                className="border-amber-200 bg-amber-50 text-[10px] text-amber-700"
+              <span
+                className="tg v jv-scripts-tgs"
                 data-testid="brick-instruction-tag"
               >
                 {tr("consigne")}
-              </Badge>
-            )}
-            {!brick.active && (
-              <Badge variant="outline" className="text-[10px] text-slate-500">
-                {tr("inactive")}
-              </Badge>
-            )}
-            {availability && <HookAvailabilityBadge availability={availability} />}
-            {note && (
-              <span className="truncate text-xs italic text-slate-400">
-                {note}
               </span>
             )}
+            {!brick.active && (
+              <span className="tg jv-scripts-tg0 jv-scripts-tgs">
+                {tr("inactive")}
+              </span>
+            )}
+            {availability && <HookAvailabilityBadge availability={availability} />}
+            {note && <span className="nt">{note}</span>}
           </span>
         )}
       </button>
       {showMode && (
         <span
-          className="mt-0.5 shrink-0 text-base leading-none"
+          className="jv-scripts-mode"
           title={tLabel(modeDisplay.labelKey)}
           aria-label={tLabel(modeDisplay.labelKey)}
           data-testid="brick-mode-indicator"
@@ -888,27 +947,20 @@ function BrickRow({
           si le bloc analytics n'est pas accordé. */}
       {perf && (
         <div
-          className="flex w-20 shrink-0 flex-col items-end tabular-nums"
+          className="jv-scripts-pf"
           title={tr("medianeDesVuesAuDernier")}
           data-testid="brick-perf"
         >
           {/* Aucun run : un « — » seul, sans « 0 run » sous chaque ligne — une
               colonne de zéros ne dit rien et alourdit la liste. */}
-          <p className="text-sm font-semibold text-slate-900">
-            {perf.postCount === 0 ? "—" : formatNumber(perf.viewsMedian, loc)}
-          </p>
+          <b>{perf.postCount === 0 ? "—" : formatNumber(perf.viewsMedian, loc)}</b>
           {perf.postCount > 0 && (
-            <p className="text-[11px] text-slate-400">
-              {tr("run", { postCount: perf.postCount })}
-            </p>
+            <em>{tr("run", { postCount: perf.postCount })}</em>
           )}
           {/* La pente des derniers runs, sous la médiane : elle sépare le hook
               régulier de celui qui a explosé une fois avant de s'effondrer —
               deux profils que la médiane range côte à côte. */}
-          <BrickSparkline
-            values={perf.lastRunViews}
-            className="ml-auto mt-0.5 text-primary"
-          />
+          <BrickSparkline values={perf.lastRunViews} />
         </div>
       )}
     </div>
@@ -1061,78 +1113,83 @@ function BrickEditor({
 
   if (!brick && !creating) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center text-sm text-slate-400">
+      <article className="card">
+        <div className="jv-scripts-empty">
+          <PencilLineIcon />
           {tr("choisisUneBriqueDansLa")}
-        </CardContent>
-      </Card>
+        </div>
+      </article>
     );
   }
 
   return (
     <div
-      className="space-y-4"
+      className="contents"
       onKeyDown={(e) => {
+        // Enregistrer au clavier (Cmd/Ctrl + S) — gardé, sans l'afficher.
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
           e.preventDefault();
           if (dirty) void save();
         }
       }}
     >
-      <Card>
-        <CardContent className="space-y-4 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              {creating ? tr("nouvelleBrique") : tr("modifier")} — {tKind(KIND_LABEL_KEYS[kind])}
-            </h2>
-            {dirty && (
-              <span className="text-xs text-amber-700" data-testid="brick-dirty">
+      <article className="card">
+        <div className="ch">
+          <h2 className="cti">
+            {creating ? tr("nouvelleBrique") : tr("modifier")} — {tKind(KIND_LABEL_KEYS[kind])}
+          </h2>
+          {dirty && (
+            <div className="ca">
+              <span className="tg a" data-testid="brick-dirty">
                 {tr("modificationsNonEnregistrees")}
               </span>
-            )}
-          </div>
+            </div>
+          )}
+        </div>
 
+        <div className="jv-scripts-form">
           {/* HOOK LIBRE — la brique devient une direction : la créatrice
               tourne sa propre formulation, les vues restent comptées ici. */}
           {isHook && (
-            <div className="flex items-start justify-between gap-3 rounded-md border border-sky-200 bg-sky-50/40 px-3 py-2">
-              <div className="space-y-0.5">
-                <Label htmlFor="brick-libre">{tr("hookLibre")}</Label>
-                <p className="text-xs text-slate-500">{tr("hookLibreAide")}</p>
+            <div className="jv-scripts-sub jv-scripts-sw">
+              <div>
+                <Label htmlFor="brick-libre" className="text-[14.5px]">
+                  {tr("hookLibre")}
+                </Label>
+                <InfoHint text={tr("hookLibreAide")} />
               </div>
               <Switch
                 id="brick-libre"
                 checked={libre}
                 onCheckedChange={(v) => touch(setLibre)(v === true)}
-                className="mt-0.5"
               />
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <Label htmlFor="brick-content">
-              {isHook && libre ? tr("exemplePrincipal") : tr("texte")}{" "}
-              <span className="font-normal text-slate-400">
-                {kind === "notif"
-                  ? tr("afficheALEcran")
-                  : isHook && libre
-                    ? tr("montreEnPremier")
-                    : tr("partDansLeScript")}
-              </span>
-            </Label>
+          <div className="jv-scripts-f">
+            <div className="jv-scripts-fl">
+              <Label htmlFor="brick-content">
+                {isHook && libre ? tr("exemplePrincipal") : tr("texte")}{" "}
+                <span className="font-normal text-[var(--jv-tx3)]">
+                  {kind === "notif"
+                    ? tr("afficheALEcran")
+                    : isHook && libre
+                      ? tr("montreEnPremier")
+                      : tr("partDansLeScript")}
+                </span>
+              </Label>
+              {kind !== "notif" && (
+                <InfoHint text={tr("variablesAide", { liste: VARIABLES.map((x) => `{${x}}`).join(", ") })} />
+              )}
+            </div>
             <Textarea
               id="brick-content"
               value={content}
               onChange={(e) => touch(setContent)(e.target.value)}
               rows={isHook && libre ? 2 : 6}
             />
-            {kind !== "notif" && (
-              <p className="text-xs text-slate-400">
-                {tr("variablesAide", { liste: VARIABLES.map((x) => `{${x}}`).join(", ") })}
-              </p>
-            )}
             {kind !== "notif" && enDur(content).length > 0 && (
-              <p className="text-xs text-amber-700" data-testid="brick-editor-en-dur">
+              <p className="w" data-testid="brick-editor-en-dur">
                 {tr("enDurAvertissement", { texte: enDur(content).join(", ") })}
               </p>
             )}
@@ -1140,10 +1197,10 @@ function BrickEditor({
 
           {isHook && libre && (
             <>
-              <div className="space-y-1.5">
+              <div className="jv-scripts-f">
                 <Label htmlFor="brick-direction">
                   {tr("direction")}{" "}
-                  <span className="font-normal text-slate-400">
+                  <span className="font-normal text-[var(--jv-tx3)]">
                     {tr("lIdeeAGarder")}
                   </span>
                 </Label>
@@ -1155,10 +1212,10 @@ function BrickEditor({
                   placeholder={tr("exDirection")}
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="jv-scripts-f">
                 <Label htmlFor="brick-autres-exemples">
                   {tr("autresExemples")}{" "}
-                  <span className="font-normal text-slate-400">
+                  <span className="font-normal text-[var(--jv-tx3)]">
                     {tr("unParLigneAuPlus", { max: MAX_AUTRES_EXEMPLES })}
                   </span>
                 </Label>
@@ -1175,28 +1232,27 @@ function BrickEditor({
           {/* CONSIGNE — texte libre OPTIONNEL, lu par la créatrice sous ce bloc
               dans sa fiche. Ce n'est PAS du script : rien n'en part dans la
               vidéo ni dans la description. */}
-          <div className="space-y-1.5">
-            <Label htmlFor="brick-instruction">
-              {tr("instruction")}{" "}
-              <span className="font-normal text-slate-400">
-                {tr("optionnelleLueParLaCreatrice")}
-              </span>
-            </Label>
+          <div className="jv-scripts-f ins">
+            <div className="jv-scripts-fl">
+              <Label htmlFor="brick-instruction">
+                {tr("instruction")}{" "}
+                <span className="font-normal text-[var(--jv-tx3)]">
+                  {tr("optionnelleLueParLaCreatrice")}
+                </span>
+              </Label>
+              <InfoHint text={tr("afficheeSousCeBlocDans")} />
+            </div>
             <Textarea
               id="brick-instruction"
               value={instruction}
               onChange={(e) => touch(setInstruction)(e.target.value)}
               rows={2}
               placeholder={tr("exLElementPrecisQui")}
-              className="border-amber-200 bg-amber-50/40"
             />
-            <p className="text-xs text-slate-400">
-              {tr("afficheeSousCeBlocDans")}
-            </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
+          <div className="jv-scripts-f2">
+            <div className="jv-scripts-f">
               <Label htmlFor="brick-label">{tr("nomCourtInterne")}</Label>
               <Input
                 id="brick-label"
@@ -1208,7 +1264,7 @@ function BrickEditor({
             {/* DEUX ZONES (réglage du projet) — mode d'usage dans la vidéo (hook/flux) : dire / afficher
                 / les deux. Ce que la créatrice verra étiqueté sur ce bloc. */}
             {showMode && (
-              <div className="space-y-1.5">
+              <div className="jv-scripts-f">
                 <Label htmlFor="brick-mode">{tr("dansLaVideo")}</Label>
                 <Select
                   value={mode}
@@ -1236,43 +1292,47 @@ function BrickEditor({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span className="text-xs text-slate-400">
-              {tr("sEnregistreChangerDeLigne")}
-            </span>
-            <div className="flex items-center gap-2">
-              {/* Graduer n'a de sens que pour un hook ENCORE actif du LAB : un
-                  hook déjà désactivé a, en principe, déjà été gradué. */}
-              {brick && isLab && brick.kind === "hook" && brick.active && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onGraduate(brick._id)}
-                >
-                  <GraduationCapIcon className="mr-2 size-3.5" />
-                  {tr("graduer")}
-                </Button>
+          <div className="jv-scripts-foot">
+            {/* Graduer n'a de sens que pour un hook ENCORE actif du LAB : un
+                hook déjà désactivé a, en principe, déjà été gradué. */}
+            {brick && isLab && brick.kind === "hook" && brick.active && (
+              <button
+                type="button"
+                className="sp jv-scripts-i mr-auto"
+                onClick={() => onGraduate(brick._id)}
+              >
+                <GraduationCapIcon />
+                {tr("graduer")}
+              </button>
+            )}
+            {brick && (
+              <button
+                type="button"
+                className="ib sm neg jv-scripts-i"
+                onClick={onDelete}
+                disabled={busy}
+                aria-label={tr("supprimer")}
+                title={tr("supprimer")}
+              >
+                <Trash2Icon />
+              </button>
+            )}
+            <button
+              type="button"
+              className="wp pp"
+              onClick={() => save()}
+              disabled={busy || !dirty}
+            >
+              {busy ? (
+                <Loader2Icon className="size-4 animate-spin" aria-hidden />
+              ) : (
+                <CheckIcon className="size-4" aria-hidden />
               )}
-              {brick && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-rose-600 hover:text-rose-700"
-                  onClick={onDelete}
-                  disabled={busy}
-                  aria-label={tr("supprimer")}
-                >
-                  <Trash2Icon className="size-4" />
-                </Button>
-              )}
-              <Button onClick={() => save()} disabled={busy || !dirty}>
-                {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
-                {creating ? tr("ajouter") : tr("enregistrer")}
-              </Button>
-            </div>
+              {creating ? tr("ajouter") : tr("enregistrer")}
+            </button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </article>
 
       <CreatorPreview
         kind={kind}
@@ -1318,27 +1378,30 @@ function CreatorPreview({
   // décision que la fiche créatrice.
   const zones = useProject().project.scriptZonesEnabled;
 
+  const empty = (
+    <article className="card">
+      <div className="jv-scripts-empty !py-8 !text-[14px]">
+        <EyeIcon />
+        {tr("lApercuSAfficheDes")}
+      </div>
+    </article>
+  );
+
   // NOTIF — hors script : la créatrice la voit dans sa propre carte, c'est
   // donc CETTE carte qu'on prévisualise (même composant que la fiche).
   if (kind === "notif") {
-    return (
-      <div className="space-y-2" data-testid="editor-preview">
-        <p className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-          {tr("ceQueVerraLaCreatrice")}
-        </p>
-        {draft.content.trim() ? (
-          <ScriptNotifCard
-            text={draft.content.trim()}
-            instruction={draft.instruction.trim() || null}
-          />
-        ) : (
-          <Card>
-            <CardContent className="py-6 text-center text-xs text-slate-400">
-              {tr("lApercuSAfficheDes")}
-            </CardContent>
-          </Card>
-        )}
-      </div>
+    return draft.content.trim() ? (
+      <article className="card" data-testid="editor-preview">
+        <div className="ch">
+          <h2 className="cti">{tr("ceQueVerraLaCreatrice")}</h2>
+        </div>
+        <ScriptNotifCard
+          text={draft.content.trim()}
+          instruction={draft.instruction.trim() || null}
+        />
+      </article>
+    ) : (
+      <div data-testid="editor-preview">{empty}</div>
     );
   }
 
@@ -1380,13 +1443,7 @@ function CreatorPreview({
     !cta ||
     [hook, flux, cta].some((b) => b.content.trim().length === 0)
   ) {
-    return (
-      <Card>
-        <CardContent className="py-6 text-center text-xs text-slate-400">
-          {tr("lApercuSAfficheDes")}
-        </CardContent>
-      </Card>
-    );
+    return empty;
   }
 
   const instructions = (
@@ -1401,13 +1458,13 @@ function CreatorPreview({
   });
 
   return (
-    <div className="space-y-2" data-testid="editor-preview">
-      <p className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {tr("ceQueVerraLaCreatrice")}
-        <span className="ml-1 font-normal normal-case tracking-normal text-slate-400">
+    <article className="card" data-testid="editor-preview">
+      <div className="ch">
+        <h2 className="cti">{tr("ceQueVerraLaCreatrice")}</h2>
+        <span className="gp !mt-0">
           {tr("enCoursDEdition", { value: tKind(KIND_LABEL_KEYS[kind]).toLowerCase() })}
         </span>
-      </p>
+      </div>
       {zones ? (
         <ScriptDestinationZones
           videoBlocks={[
@@ -1420,21 +1477,19 @@ function CreatorPreview({
           variant="sheet"
         />
       ) : (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <SingleCardPreview
-              input={{
-                hook: hook.content,
-                flux: flux.content,
-                cta: cta.content,
-              }}
-              hookBrick={hookBrick}
-            />
-            <ScriptInstructionList items={instructions} />
-          </CardContent>
-        </Card>
+        <div className="jv-scripts-prev space-y-3">
+          <SingleCardPreview
+            input={{
+              hook: hook.content,
+              flux: flux.content,
+              cta: cta.content,
+            }}
+            hookBrick={hookBrick}
+          />
+          <ScriptInstructionList items={instructions} />
+        </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -1495,17 +1550,14 @@ function BulkBar({
   }
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2"
-      data-testid="bulk-bar"
-    >
-      <span className="text-xs text-slate-700">
-        <span className="font-semibold">{ids.length}</span>{" "}{tr("selectionne", { kindLabel: kindLabel, count: ids.length })}
+    <div className="jv-scripts-bulk" data-testid="bulk-bar">
+      <span>
+        <b className="font-semibold">{ids.length}</b>{" "}{tr("selectionne", { kindLabel: kindLabel, count: ids.length })}
       </span>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
+      <div>
+        <button
+          type="button"
+          className="sp jv-scripts-i"
           disabled={busy}
           onClick={() =>
             run(
@@ -1515,10 +1567,10 @@ function BulkBar({
           }
         >
           {tr("activer")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
+        </button>
+        <button
+          type="button"
+          className="sp jv-scripts-i"
           disabled={busy}
           onClick={() =>
             run(
@@ -1528,10 +1580,10 @@ function BulkBar({
           }
         >
           {tr("desactiver")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
+        </button>
+        <button
+          type="button"
+          className="sp jv-scripts-i"
           disabled={busy}
           onClick={() => {
             setText("");
@@ -1539,21 +1591,20 @@ function BulkBar({
           }}
         >
           {tr("consigne")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-rose-600 hover:text-rose-700"
+        </button>
+        <button
+          type="button"
+          className="sp neg jv-scripts-i"
           disabled={busy}
           onClick={() => setConfirmOpen(true)}
         >
-          <Trash2Icon className="mr-1.5 size-3.5" />
+          <Trash2Icon />
           {tr("supprimer")}
-        </Button>
+        </button>
       </div>
 
       <Dialog open={instrOpen} onOpenChange={setInstrOpen}>
-        <DialogContent>
+        <DialogContent className="jv jv-scripts-dlg">
           <DialogHeader>
             <DialogTitle>
               {tr("consignePourBrique", { count: ids.length })}
@@ -1562,12 +1613,14 @@ function BulkBar({
               {tr("laMemeConsigneEstPosee")}
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={3}
-            aria-label={tr("consigne2")}
-          />
+          <div className="jv-scripts-f ins">
+            <Textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={3}
+              aria-label={tr("consigne2")}
+            />
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setInstrOpen(false)}>
               {tr("annuler")}
@@ -1589,7 +1642,7 @@ function BulkBar({
       </Dialog>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
+        <DialogContent className="jv jv-scripts-dlg">
           <DialogHeader>
             <DialogTitle>
               {tr("supprimerBrique", { count: ids.length })}
@@ -1679,18 +1732,18 @@ function ImportHooksDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[80vh] overflow-hidden">
+      <DialogContent className="jv jv-scripts-dlg max-h-[80vh] overflow-hidden">
         <DialogHeader>
           <DialogTitle>{tr("importerDesHooks")}</DialogTitle>
           <DialogDescription>
             {tr("lesHooksSelectionnesSontCopies")}
           </DialogDescription>
         </DialogHeader>
-        <div className="max-h-[50vh] space-y-1.5 overflow-y-auto">
+        <div className="-mx-2 flex max-h-[50vh] flex-col gap-1 overflow-y-auto px-2">
           {hooks === undefined ? (
-            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-40 w-full rounded-[18px]" />
           ) : hooks.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">
+            <p className="jv-scripts-empty !py-8">
               {tr("laBibliothequeDeHooksEst")}
             </p>
           ) : (
@@ -1699,21 +1752,10 @@ function ImportHooksDialog({
                 key={h._id}
                 type="button"
                 onClick={() => toggle(h._id)}
-                className={cn(
-                  "flex w-full items-start gap-2 rounded-md border p-2 text-left text-sm transition-colors",
-                  selected.has(h._id)
-                    ? "border-primary bg-primary/5"
-                    : "border-slate-200 hover:bg-slate-50",
-                )}
+                aria-pressed={selected.has(h._id)}
+                className={cn("jv-scripts-pick", selected.has(h._id) && "on")}
               >
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border",
-                    selected.has(h._id)
-                      ? "border-primary bg-primary text-white"
-                      : "border-slate-300",
-                  )}
-                >
+                <span className="jv-scripts-box" aria-hidden>
                   {selected.has(h._id) && "✓"}
                 </span>
                 <span className="min-w-0 flex-1">{h.text}</span>
@@ -1796,7 +1838,7 @@ function PreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-2xl">
+      <DialogContent className="jv jv-scripts-dlg max-h-[85vh] overflow-hidden sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{tr("apercuDUnScriptMonte")}</DialogTitle>
           <DialogDescription>
@@ -1806,13 +1848,13 @@ function PreviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {SCRIPT_KINDS.map((kind) => {
             const actives = activeByKind(kind);
             const cur = resolve(kind);
             return (
-              <div key={kind} className="min-w-0 space-y-1">
-                <Label className="block truncate text-xs text-slate-500">
+              <div key={kind} className="jv-scripts-f">
+                <Label className="jv-scripts-cap block truncate">
                   {tKind(KIND_LABEL_KEYS[kind])}
                 </Label>
                 <Select
@@ -1821,7 +1863,7 @@ function PreviewDialog({
                     v && setPicks((p) => ({ ...p, [kind]: v }))
                   }
                 >
-                  <SelectTrigger className="h-8 w-full min-w-0 text-xs">
+                  <SelectTrigger className="w-full min-w-0">
                     <SelectValue>
                       <span className="block truncate">
                         {cur?.label ?? "—"}
@@ -1842,7 +1884,7 @@ function PreviewDialog({
         </div>
 
         <div
-          className="max-h-[45vh] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-4"
+          className="jv-scripts-prev max-h-[45vh] overflow-y-auto"
           data-testid="preview-output"
         >
           {ready ? (
@@ -1877,7 +1919,7 @@ function PreviewDialog({
               </div>
             )
           ) : (
-            <p className="text-sm text-slate-500">
+            <p className="text-[14px] text-[var(--jv-tx2)]">
               {tr("activeAuMoinsUneBrique")}
             </p>
           )}

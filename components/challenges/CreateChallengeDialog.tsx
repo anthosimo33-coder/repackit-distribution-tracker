@@ -232,7 +232,7 @@ export function CreateChallengeDialog({
                 onChange={(e) => setTargetViews(e.target.value)}
                 placeholder="100000"
               />
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--jv-tx3)]">
                 {targetOk ? tr("vues", { count: formatViews(target, loc) }) : tr("unEntierPositif")}
               </p>
             </div>
@@ -348,7 +348,7 @@ export function CreateChallengeDialog({
               avec 3 gagnantes se lit spontanément comme 200 € à partager — et
               c'est 600 €. Mieux vaut le chiffrer ici qu'au moment de payer. */}
           <p
-            className="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-900"
+            className="rounded-[18px] bg-[var(--jv-warn-bg)] px-3.5 py-3 text-xs text-[var(--jv-warn)]"
             data-testid="ch-engagement"
           >
             {engagement !== null ? (
@@ -379,7 +379,7 @@ export function CreateChallengeDialog({
                 aria-invalid={!deadlineOk}
                 onChange={(e) => setDeadline(e.target.value)}
               />
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--jv-tx3)]">
                 {tr("leDefiCourtJusquA")}
               </p>
             </div>
@@ -406,7 +406,7 @@ export function CreateChallengeDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--jv-tx3)]">
                 {/* ⚠️ `{" "}` EXPLICITE : l'espace qui suit une balise inline
                     est mangé au transpile — la page affichait « fixe nulsont
                     proposés », vu à l'œil sur une capture, pas à la relecture
@@ -414,7 +414,7 @@ export function CreateChallengeDialog({
                 {tr("seulsLesBaremesA")}{" "}<strong>{tr("fixeNul")}</strong>{" "}{tr("sontProposesLesVideosD")}
               </p>
               {pricings !== undefined && pricings.length === 0 && (
-                <p className="text-xs text-rose-600">
+                <p className="text-xs text-[var(--jv-neg)]">
                   {tr("aucunBaremeEligibleCreeEn")}
                 </p>
               )}

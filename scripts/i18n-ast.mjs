@@ -55,6 +55,12 @@ const TECHNICAL_ATTR = new Set([
   "controlsList", "layout", "variantKey", "chartType", "axis", "unit",
   "timeZone", "dateFormat", "inputFormat", "mask", "field", "sortKey",
   "storageKey", "storageSuffix", "slug", "projectSlug", "event", "metric",
+  "scope", "aria-autocomplete", "colSpan", "rowSpan", "headers",
+  // Attributs SVG (filtres de grain, dégradés) : jamais du texte affiché.
+  "filter", "stitchTiles", "baseFrequency", "numOctaves", "result", "in",
+  "in2", "operator", "values", "stopColor", "stopOpacity", "clipPath",
+  "gradientUnits", "gradientTransform", "patternUnits", "preserveAspectRatio",
+  "colorInterpolationFilters",
 ]);
 
 const isTechnicalAttr = (name) =>

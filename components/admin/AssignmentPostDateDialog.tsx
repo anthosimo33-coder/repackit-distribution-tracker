@@ -67,12 +67,12 @@ export function AssignmentPostDateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-fit">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6 sm:max-w-fit">
         <DialogHeader className="min-w-0">
-          <DialogTitle className="break-words">
+          <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em] break-words">
             {tr("dateDePublication", { creatorName: creatorName })}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">
             {tr("leJourOuCetteVideo")}
           </DialogDescription>
         </DialogHeader>
@@ -86,12 +86,12 @@ export function AssignmentPostDateDialog({
             defaultMonth={selected}
           />
         </div>
-        <DialogFooter className="sm:justify-between">
+        <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1 sm:justify-between">
           <Button
             variant="ghost"
             onClick={() => void save(undefined)}
             disabled={busy || currentPostDate === undefined}
-            className="text-slate-500"
+            className="text-[var(--jv-tx3)]"
           >
             {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
             {tr("retirerLaDate")}

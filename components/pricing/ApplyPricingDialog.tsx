@@ -34,6 +34,15 @@ import { convexErrorMessage } from "@/lib/convex-error";
 import { formatMoney } from "@/lib/format-rate";
 import { formatCycleRange } from "@/lib/pay-cycle";
 import { useIntlLocale } from "@/lib/use-intl-locale";
+import { cn } from "@/lib/utils";
+
+/** Fenêtre à la maquette (utilitaires : seuls à passer devant ceux du composant). */
+const FEN =
+  "jv gap-[18px] rounded-[28px] p-[26px] text-[15px] [&>[data-slot=dialog-close]]:top-[18px] [&>[data-slot=dialog-close]]:right-[18px]";
+const FEN_PIED =
+  "-mx-[26px] -mb-[26px] mt-1 gap-2.5 border-[var(--jv-line)] bg-transparent px-[26px] pt-[18px] pb-[22px]";
+const BTN = "h-10 rounded-full px-[18px] text-[14.5px] font-semibold";
+const CHAMP = "h-10 px-4 text-[15px] md:text-[14.5px]";
 
 type Preview = FunctionReturnType<typeof api.pricingReassign.previewReassign>;
 type Terms = Preview["terms"];
@@ -154,24 +163,31 @@ export function ApplyPricingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className={cn(FEN, "sm:max-w-2xl")}>
         <DialogHeader>
-          <DialogTitle>{t("title", { pricing: pricingName })}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogTitle className="pr-10 text-[22px] leading-[1.2] font-semibold tracking-[-0.025em]">
+            {t("title", { pricing: pricingName })}
+          </DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-relaxed text-[var(--jv-tx2)]">
+            {t("description")}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="flex min-w-0 flex-col gap-[18px]">
           {/* Colonne bornée aussi sur mobile : une piste `auto` prend la largeur
               du plus long nom de créatrice et pousse les champs hors de la modale. */}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem]">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
+            <div className="jv-reglages-field">
               <Label htmlFor="apply-pricing-creator">{t("creator")}</Label>
               <Select
                 value={creatorId}
                 onValueChange={(v) => setCreatorId(v ?? "")}
                 items={(creators ?? []).map((c) => ({ value: c._id, label: c.name }))}
               >
-                <SelectTrigger id="apply-pricing-creator" className="w-full min-w-0">
+                <SelectTrigger
+                  id="apply-pricing-creator"
+                  className="h-10 w-full min-w-0 rounded-full pr-3 pl-4 text-[14.5px] data-[size=default]:h-10"
+                >
                   <SelectValue placeholder={t("creatorPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -183,7 +199,7 @@ export function ApplyPricingDialog({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="apply-pricing-from">{t("from")}</Label>
               <Input
                 id="apply-pricing-from"
@@ -191,9 +207,10 @@ export function ApplyPricingDialog({
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
                 disabled={submitting}
+                className={CHAMP}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="jv-reglages-field">
               <Label htmlFor="apply-pricing-to">{t("to")}</Label>
               <Input
                 id="apply-pricing-to"
@@ -202,60 +219,65 @@ export function ApplyPricingDialog({
                 min={from || undefined}
                 onChange={(e) => setTo(e.target.value)}
                 disabled={submitting}
+                className={CHAMP}
               />
             </div>
           </div>
 
           {!rangeOk ? (
-            <p className="text-sm text-amber-700">{t("rangeInvalid")}</p>
+            <p className="text-[14.5px] text-[var(--jv-warn)]">{t("rangeInvalid")}</p>
           ) : creatorId === "" ? (
-            <p className="text-sm text-slate-500">{t("pickCreator")}</p>
+            <p className="jv-reglages-hint">{t("pickCreator")}</p>
           ) : preview === undefined ? (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full rounded-[18px]" />
             </div>
           ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-slate-700">
-                {t("summary", { count: preview.toChange, pricing: pricingName })}{" "}
-                <span className="text-slate-500">{termsText(preview.terms)}</span>
+            <div className="flex flex-col gap-3">
+              <p className="text-[15px]">
+                <b className="font-semibold">
+                  {t("summary", { count: preview.toChange, pricing: pricingName })}
+                </b>{" "}
+                <span className="text-[var(--jv-tx2)]">{termsText(preview.terms)}</span>
               </p>
               {!preview.currency.compatible && (
-                <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                  <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
-                  {t("currencyMismatch", {
-                    name: preview.creatorName,
-                    creatorCurrency: (preview.currency.createatrice ?? "—").toUpperCase(),
-                    pricingCurrency: (preview.currency.bareme ?? "—").toUpperCase(),
-                  })}
-                </p>
+                <div className="jv-reglages-note">
+                  <AlertTriangleIcon aria-hidden />
+                  <p>
+                    {t("currencyMismatch", {
+                      name: preview.creatorName,
+                      creatorCurrency: (preview.currency.createatrice ?? "—").toUpperCase(),
+                      pricingCurrency: (preview.currency.bareme ?? "—").toUpperCase(),
+                    })}
+                  </p>
+                </div>
               )}
               {preview.videos.length === 0 ? (
-                <p className="text-sm text-slate-500">{t("noVideos")}</p>
+                <p className="jv-reglages-hint">{t("noVideos")}</p>
               ) : (
                 <ul
-                  className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200"
+                  className="jv-reglages-sub jv-reglages-lines max-h-72 overflow-y-auto px-4 py-1"
                   data-testid="apply-pricing-videos"
                 >
                   {preview.videos.map((v) => (
                     <li
                       key={v.assignmentId}
-                      className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-sm"
+                      className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 text-[14.5px]"
                     >
-                      <span className="w-16 shrink-0 font-medium text-slate-800 tabular-nums">
+                      <span className="w-16 shrink-0 font-semibold tabular-nums">
                         {dayText(v.day)}
                       </span>
-                      <span className="w-24 shrink-0 text-xs text-slate-500">
+                      <span className="w-24 shrink-0 text-[13.5px] text-[var(--jv-tx2)]">
                         {tStatus(v.status as "todo")}
                       </span>
                       {/* Mobile : le barème actuel passe sous la ligne, pleine
                           largeur, au lieu de s'écraser entre deux colonnes fixes. */}
-                      <span className="order-last min-w-0 basis-full text-xs text-slate-500 sm:order-none sm:basis-0 sm:flex-1">
+                      <span className="order-last min-w-0 basis-full text-[13.5px] text-[var(--jv-tx2)] sm:order-none sm:basis-0 sm:flex-1">
                         {v.currentPricingName ?? t("noPricing")}
                         {v.currentTerms && ` — ${termsText(v.currentTerms)}`}
                         {v.cycleStart !== null && v.cycleEnd !== null && (
-                          <span className="block text-slate-400">
+                          <span className="block text-[var(--jv-tx3)]">
                             {t("cycle", { range: formatCycleRange(v.cycleStart, v.cycleEnd, locale) })}
                           </span>
                         )}
@@ -263,8 +285,8 @@ export function ApplyPricingDialog({
                       <span
                         className={
                           v.refusal === null
-                            ? "ml-auto shrink-0 text-xs font-medium text-primary"
-                            : "ml-auto shrink-0 text-xs text-slate-400"
+                            ? "tg v jv-reglages-tgs ml-auto shrink-0"
+                            : "ml-auto shrink-0 text-[13px] text-[var(--jv-tx3)]"
                         }
                       >
                         {v.refusal === null ? t("willChange") : refusalText(v.refusal)}
@@ -273,16 +295,21 @@ export function ApplyPricingDialog({
                   ))}
                 </ul>
               )}
-              <p className="text-xs text-slate-500">{t("footnote")}</p>
+              <p className="text-[13px] leading-relaxed text-[var(--jv-tx3)]">{t("footnote")}</p>
             </div>
           )}
         </div>
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={submitting}>
+        <DialogFooter className={FEN_PIED}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={submitting}
+            className={BTN}
+          >
             {t("cancel")}
           </Button>
-          <Button onClick={handleApply} disabled={!canApply}>
+          <Button onClick={handleApply} disabled={!canApply} className={BTN}>
             {t("apply", { count: preview?.toChange ?? 0 })}
           </Button>
         </DialogFooter>

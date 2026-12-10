@@ -64,7 +64,7 @@ export function CopyableLink({
         aria-label={tr("copierLeLien")}
       >
         {copied ? (
-          <CheckIcon className="size-4 text-emerald-600" />
+          <CheckIcon className="size-4 text-[var(--jv-pos)]" />
         ) : (
           <CopyIcon className="size-4" />
         )}

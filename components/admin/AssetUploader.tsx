@@ -1,11 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useConvex, useMutation } from "convex/react";
 import { useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
 import { Loader2Icon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -103,10 +102,13 @@ type IngestedFile = {
 export function AssetUploader({
   folderId,
   postprocess,
+  className,
 }: {
   folderId: Id<"assetFolders">;
   postprocess: boolean;
+  className?: string;
 }) {
+  const grainId = `jv-bibliotheque-up-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const showError = useConvexError();
   const tr = useTranslations("admin.library.AssetUploader");
   const tErr = useTranslations("admin.library.assetError");
@@ -259,6 +261,10 @@ export function AssetUploader({
     }
   }
 
+  // Refonte : la zone de dépôt est la carte `.mesh` de la maquette (le héros
+  // de la page) — pastille blanche, titre, formats, et l'action « Parcourir »
+  // en pilule blanche. Pendant l'envoi : statut et barre blanche ; au survol
+  // d'un glisser, contour pointillé blanc.
   return (
     <div
       onDragOver={(e) => {
@@ -272,44 +278,71 @@ export function AssetUploader({
         if (!uploading && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
       }}
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors",
-        dragOver
-          ? "border-slate-900 bg-slate-50"
-          : "border-slate-300 bg-white hover:border-slate-400",
-        uploading && "cursor-not-allowed opacity-60",
+        "mesh jv-bibliotheque-drop",
+        dragOver && "over",
+        uploading && "busy",
+        className,
       )}
     >
+      <svg className="grain" aria-hidden="true">
+        <filter id={grainId}>
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency=".85"
+            numOctaves={3}
+            stitchTiles="stitch"
+          />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter={`url(#${grainId})`} />
+      </svg>
+      <div className="mh">
+        <span className="mic">
+          {uploading ? (
+            <Loader2Icon className="size-[22px] animate-spin" />
+          ) : (
+            <UploadIcon className="size-[22px]" />
+          )}
+        </span>
+        <div>
+          <h2>{tr("glisseDesImagesOuVideos")}</h2>
+          <p>{tr("imagesJpgPngWebp10")}</p>
+        </div>
+      </div>
       {uploading ? (
-        <>
-          <Loader2Icon className="size-6 animate-spin text-slate-400" />
-          <p className="text-sm text-slate-500">
+        <div className="jv-bibliotheque-up" role="status">
+          <span>
             {processing
               ? tr("nettoyageDesMetadonnees")
               : progress === null
                 ? tr("preparation")
                 : tr("uploadEnCours", { progress: progress })}
-          </p>
-        </>
-      ) : (
-        <>
-          <UploadIcon className="size-6 text-slate-400" />
-          <div>
-            <p className="text-sm font-medium text-slate-700">
-              {tr("glisseDesImagesOuVideos")}
-            </p>
-            <p className="text-xs text-slate-500">
-              {tr("imagesJpgPngWebp10")}
-            </p>
+          </span>
+          <div
+            className={cn(
+              "jv-bibliotheque-upg",
+              (processing || progress === null) && "ind",
+            )}
+          >
+            <i
+              style={
+                processing || progress === null
+                  ? undefined
+                  : { width: `${Math.max(progress, 2)}%` }
+              }
+            />
           </div>
-          <Button
+        </div>
+      ) : (
+        <div className="mb">
+          <button
             type="button"
-            variant="outline"
-            size="sm"
+            className="wp"
             onClick={() => inputRef.current?.click()}
           >
             {tr("parcourir")}
-          </Button>
-        </>
+          </button>
+        </div>
       )}
       <input
         ref={inputRef}

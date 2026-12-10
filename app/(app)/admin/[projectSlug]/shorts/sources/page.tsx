@@ -5,13 +5,12 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
-import { Input } from "@/components/ui/input";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, FilmIcon, SearchIcon } from "lucide-react";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { ShortSourcesTable } from "@/components/shorts/sources/ShortSourcesTable";
 import { ShortSourcesSkeleton } from "@/components/shorts/sources/ShortSourcesSkeleton";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 /**
  * Bibliothèque sources (/shorts/sources) — matrice sourceId × plateforme.
@@ -55,92 +54,83 @@ export default function ShortSourcesPage() {
   }, [sources, search, coverageFilter]);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <Link
-          href={projectPath("/shorts")}
-          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900"
-        >
-          <ArrowLeftIcon className="size-4" />
-          Retour aux Shorts
-        </Link>
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-          Bibliothèque sources
-        </h1>
-        <p className="text-sm text-slate-500">
-          {sources === undefined
-            ? "Chargement…"
-            : `${formatNumber(filtered.length)} source${
-                filtered.length > 1 ? "s" : ""
-              }${
-                filtered.length !== sources.length
-                  ? ` sur ${formatNumber(sources.length)}`
-                  : ""
-              }`}
-        </p>
-      </header>
+    <div className="main">
+      <AdminPageHeader
+        title="Bibliothèque sources"
+        subtitle={
+          <Link href={projectPath("/shorts")} className="jv-scripts-back">
+            <ArrowLeftIcon />
+            Retour aux Shorts
+          </Link>
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3">
-        <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
-          <label
-            htmlFor="source-search"
-            className="text-xs font-medium text-slate-600"
-          >
-            Recherche
-          </label>
-          <Input
-            id="source-search"
-            placeholder="Nom de source…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-slate-600">Couverture</span>
-          <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5">
-            {FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setCoverageFilter(f.key)}
-                className={cn(
-                  "rounded px-3 py-1 text-xs font-semibold transition-colors",
-                  coverageFilter === f.key
-                    ? "bg-primary text-primary-foreground"
-                    : "text-slate-600 hover:text-slate-900",
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
+      <section className="card">
+        <div className="jv-scripts-filters">
+          <div className="flex min-w-[220px] flex-1 flex-col gap-[7px]">
+            <label htmlFor="source-search" className="jv-scripts-cap pl-1 leading-tight">
+              Recherche
+            </label>
+            <div className="jv-scripts-srch">
+              <SearchIcon aria-hidden />
+              <input
+                id="source-search"
+                placeholder="Nom de source…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
           </div>
+          <div className="flex flex-col gap-[7px]">
+            <span className="jv-scripts-cap pl-1 leading-tight">Couverture</span>
+            <div className="seg jv-scripts-seg">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setCoverageFilter(f.key)}
+                  aria-pressed={coverageFilter === f.key}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="gp ml-auto self-end !mt-0 pb-3">
+            {sources === undefined
+              ? "Chargement…"
+              : `${formatNumber(filtered.length)} source${
+                  filtered.length > 1 ? "s" : ""
+                }${
+                  filtered.length !== sources.length
+                    ? ` sur ${formatNumber(sources.length)}`
+                    : ""
+                }`}
+          </p>
         </div>
-      </div>
 
-      {sources === undefined ? (
-        <ShortSourcesSkeleton />
-      ) : filtered.length === 0 ? (
-        <EmptyState hasAny={sources.length > 0} />
-      ) : (
-        <ShortSourcesTable sources={filtered} />
-      )}
+        {sources === undefined ? (
+          <ShortSourcesSkeleton />
+        ) : filtered.length === 0 ? (
+          <EmptyState hasAny={sources.length > 0} />
+        ) : (
+          <ShortSourcesTable sources={filtered} />
+        )}
+      </section>
     </div>
   );
 }
 
 function EmptyState({ hasAny }: { hasAny: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white py-16 text-center">
-      <p className="text-sm text-slate-500">
+    <div className="jv-scripts-empty">
+      <FilmIcon />
+      <p>
         {hasAny
           ? "Aucune source ne correspond à ces filtres."
           : "Aucune source de Short pour l'instant."}
       </p>
-      {!hasAny && (
-        <p className="text-xs text-slate-400">
-          Les sourceId saisis sur les Shorts apparaîtront ici.
-        </p>
-      )}
+      {!hasAny && <p>Les sourceId saisis sur les Shorts apparaîtront ici.</p>}
     </div>
   );
 }

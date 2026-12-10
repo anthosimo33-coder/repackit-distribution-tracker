@@ -75,24 +75,24 @@ export function ComboCooldownSettingsCard() {
 
   return (
     <div
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-5"
+      className="jv-scripts-sub flex flex-col gap-4 !p-5"
       data-testid="combo-cooldown-settings"
     >
       <div className="flex items-start gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600">
-          <RepeatIcon className="size-4" />
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--jv-ctl)] text-[var(--jv-tx2)] shadow-[inset_0_0_0_1px_var(--jv-ctl-bd)]">
+          <RepeatIcon className="size-[18px]" />
         </span>
         <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--jv-tx)]">
             {tr("cooldownDUnScriptEn")}
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13.5px] leading-[1.45] text-[var(--jv-tx2)]">
             {tr("unScriptDejaProgrammeOu")}
           </p>
         </div>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="jv-scripts-f">
         <Label htmlFor="combo-cooldown-days">{tr("jours")}</Label>
         <Input
           id="combo-cooldown-days"
@@ -102,7 +102,7 @@ export function ComboCooldownSettingsCard() {
           aria-invalid={invalid}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <p className="text-xs text-slate-400" data-testid="combo-cooldown-effective">
+        <p className="text-[13.5px] text-[var(--jv-tx3)]" data-testid="combo-cooldown-effective">
           {current.trim() === ""
             ? tr("nonDefiniJourApplique", { fallback: settings.fallback })
             : parsed === 0
@@ -110,13 +110,13 @@ export function ComboCooldownSettingsCard() {
               : tr("jourApplique", { parsed: parsed ?? 0, value: parsed ?? 0 })}
         </p>
         {invalid && (
-          <p className="text-xs text-rose-600">
+          <p className="text-[13.5px] text-[var(--jv-neg)]">
             {tr("unEntierEntreEtOu", { COMBO_COOLDOWN_DAYS_MIN: COMBO_COOLDOWN_DAYS_MIN, COMBO_COOLDOWN_DAYS_MAX: COMBO_COOLDOWN_DAYS_MAX })}
           </p>
         )}
       </div>
 
-      <p className="rounded-md border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-900">
+      <p className="jv-scripts-warn">
         {tr("ceReglageNeChange")}{" "}<strong>{tr("queLesTiragesAVenir")}</strong>{" "}{tr("unComboDejaAttribueEst")}{" "}{tr("scriptDejaFaitPeutRevenir")}
       </p>
 

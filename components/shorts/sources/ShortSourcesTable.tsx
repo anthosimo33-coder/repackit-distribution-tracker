@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
 import {
   PublicationDetailDialog,
   type PublicationWithImage,
@@ -30,9 +29,9 @@ type SourceRow = FunctionReturnType<typeof api.publications.listSources>[number]
 type PubLite = SourceRow["publications"][number];
 
 const STATUS_STYLE: Record<PubLite["status"], string> = {
-  published: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  late: "border-amber-200 bg-amber-50 text-amber-700",
-  draft: "border-slate-200 bg-slate-50 text-slate-600",
+  published: "tg g",
+  late: "tg a",
+  draft: "tg jv-scripts-tg0",
 };
 const STATUS_LABEL: Record<PubLite["status"], string> = {
   published: "✅ Posté",
@@ -85,7 +84,7 @@ export function ShortSourcesTable({ sources }: { sources: SourceRow[] }) {
 
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="tw">
         <Table>
           <TableHeader>
             <TableRow>
@@ -117,23 +116,22 @@ export function ShortSourcesTable({ sources }: { sources: SourceRow[] }) {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
+                    <button
+                      type="button"
+                      className="ib sm jv-scripts-i"
                       aria-label={`Renommer la source ${s.displaySourceId}`}
                       onClick={() => setRenameTarget(s)}
                     >
-                      <PencilIcon className="size-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="gap-1.5 whitespace-nowrap"
+                      <PencilIcon />
+                    </button>
+                    <button
+                      type="button"
+                      className="sp jv-scripts-i"
                       onClick={() => createWithSource(s.displaySourceId)}
                     >
-                      <PlusIcon className="size-3.5" />
+                      <PlusIcon />
                       Nouveau Short
-                    </Button>
+                    </button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -182,7 +180,7 @@ function PlatformCell({
   if (pubs.length === 0) {
     return (
       <TableCell>
-        <span className="text-xs text-slate-400">⬜ Disponible</span>
+        <span className="text-[13px] text-[var(--jv-tx3)]">⬜ Disponible</span>
       </TableCell>
     );
   }
@@ -195,7 +193,7 @@ function PlatformCell({
             type="button"
             onClick={() => onOpen(p.publicationId)}
             className={cn(
-              "inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-opacity hover:opacity-80",
+              "inline-flex w-fit items-center gap-1 transition-opacity hover:opacity-80",
               STATUS_STYLE[p.status],
             )}
             title={`${p.carouselId} · ${p.compte}`}

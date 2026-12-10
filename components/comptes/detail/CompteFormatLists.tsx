@@ -49,23 +49,25 @@ export function CompteFormatLists({
   const fmt = useFormatLabels();
 
   return (
-    <Tabs value={tab} onValueChange={(v) => setTab(v as FormatKey)}>
-      <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+    <section className="card">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as FormatKey)}>
+        <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+          {FORMAT_ORDER.map((key) => (
+            <TabsTrigger key={key} value={key}>
+              {fmt.plural(key)} ({groups[key].length})
+            </TabsTrigger>
+          ))}
+        </TabsList>
         {FORMAT_ORDER.map((key) => (
-          <TabsTrigger key={key} value={key}>
-            {fmt.plural(key)} ({groups[key].length})
-          </TabsTrigger>
+          <TabsContent key={key} value={key} className="mt-2">
+            <CompteFormatList
+              publications={groups[key]}
+              mediaType={key}
+              onView={onView}
+            />
+          </TabsContent>
         ))}
-      </TabsList>
-      {FORMAT_ORDER.map((key) => (
-        <TabsContent key={key} value={key} className="mt-4">
-          <CompteFormatList
-            publications={groups[key]}
-            mediaType={key}
-            onView={onView}
-          />
-        </TabsContent>
-      ))}
-    </Tabs>
+      </Tabs>
+    </section>
   );
 }

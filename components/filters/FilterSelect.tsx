@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 export const FILTER_ALL = "all";
 
@@ -32,10 +33,17 @@ export function FilterSelect({
   width?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-medium text-slate-600">{label}</label>
+    <div className="flex flex-col gap-1.5 admin:gap-[7px]">
+      {/* App interne (`admin:`) : mêmes capitales et même pilule que
+          FilterMultiSelect. Hors admin, rendu inchangé. */}
+      <label className="text-xs font-medium text-slate-600 admin:pl-1 admin:leading-tight admin:tracking-[.07em] admin:text-[var(--jv-tx3)] admin:uppercase">{label}</label>
       <Select value={value} onValueChange={(v) => v !== null && onChange(v)}>
-        <SelectTrigger className={width}>
+        <SelectTrigger
+          className={cn(
+            "admin:h-10 admin:data-[size=default]:h-10 admin:rounded-full admin:border-transparent admin:pr-3 admin:pl-4 admin:text-[14.5px] admin:font-medium admin:shadow-[inset_0_0_0_1px_var(--jv-ctl-bd)]",
+            width,
+          )}
+        >
           <SelectValue>{value === FILTER_ALL ? allLabel : value}</SelectValue>
         </SelectTrigger>
         <SelectContent>

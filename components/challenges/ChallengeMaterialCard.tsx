@@ -3,16 +3,9 @@
 import { useState } from "react";
 import { useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AlertTriangleIcon, Loader2Icon } from "lucide-react";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -51,11 +44,13 @@ export function ChallengeMaterialCard({
   script,
   legacy,
   instructions,
+  className,
 }: {
   challengeId: Id<"challenges">;
   script: string | null;
   legacy: ChallengeLegacyMaterial;
   instructions: string | null;
+  className?: string;
 }) {
   const showError = useConvexError();
   const tr = useTranslations("admin.challenges.ChallengeMaterialCard");
@@ -79,68 +74,71 @@ export function ChallengeMaterialCard({
     }
   }
 
+  // Refonte : `.card` de la maquette, « Enregistrer le script » en pilule de
+  // tête de carte ; l'avertissement d'ancien format en sous-bloc ambre.
   return (
-    <Card data-testid="challenge-material">
-      <CardHeader>
-        <CardTitle className="text-base">{tr("scriptDuDefi")}</CardTitle>
-        <CardDescription>
-          {tr("unSeulTexteLeMeme")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {legacy !== null && (
-          <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-amber-900">
-            <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
-            <div>
-              <strong>{tr("ceDefiEstEncoreA")}</strong>{" "}{tr("hookEnRotationDepuisUne", { hookCount: legacy.hookCount })}{" "}
-              <strong>{tr("premierHookMonte")}</strong>{tr("proposeCommePointDeDepart")}
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-1.5">
-          <div className="flex items-baseline justify-between">
-            <Label htmlFor="challenge-script">{tr("script")}</Label>
-            <span className="text-xs tabular-nums text-slate-400">
-              {tr("caracteres", { count: texte.length })}
-            </span>
-          </div>
-          <Textarea
-            id="challenge-script"
-            value={texte}
-            onChange={(e) => setTexte(e.target.value)}
-            rows={14}
-            className="font-mono text-[13px] leading-relaxed"
-            placeholder={tr("ecrisLeScriptDUne")}
-          />
-          <p className="text-xs leading-relaxed text-slate-500">
-            {tr("tantQuIlEstVide")}
-          </p>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="challenge-instructions">
-            {tr("instructionsDeProduction")}
-          </Label>
-          <Textarea
-            id="challenge-instructions"
-            value={instr}
-            onChange={(e) => setInstr(e.target.value)}
-            rows={3}
-            placeholder={tr("consignesDeTournagePasLe")}
-          />
-          <p className="text-xs leading-relaxed text-slate-500">
-            {tr("recopieesSurChaqueVideoDu")}
-          </p>
-        </div>
-
-        <div className="flex justify-end">
-          <Button size="sm" onClick={handleSave} disabled={saving || !modifie}>
+    <article data-testid="challenge-material" className={cn("card", className)}>
+      <div className="ch">
+        <span className="cti">{tr("scriptDuDefi")}</span>
+        <div className="ca">
+          <button
+            type="button"
+            className="sp go inline-flex items-center gap-2 disabled:opacity-50"
+            onClick={handleSave}
+            disabled={saving || !modifie}
+          >
             {saving && <Loader2Icon className="size-3.5 animate-spin" />}
             {tr("enregistrerLeScript")}
-          </Button>
+          </button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+      <p className="mut -mt-2 text-sm">{tr("unSeulTexteLeMeme")}</p>
+
+      {legacy !== null && (
+        <div className="jv-bibliotheque-warn">
+          <AlertTriangleIcon />
+          <div>
+            <strong>{tr("ceDefiEstEncoreA")}</strong>{" "}
+            {tr("hookEnRotationDepuisUne", { hookCount: legacy.hookCount })}{" "}
+            <strong>{tr("premierHookMonte")}</strong>
+            {tr("proposeCommePointDeDepart")}
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <div className="flex items-baseline justify-between">
+          <Label htmlFor="challenge-script">{tr("script")}</Label>
+          <span className="mut3 text-xs tabular-nums">
+            {tr("caracteres", { count: texte.length })}
+          </span>
+        </div>
+        <Textarea
+          id="challenge-script"
+          value={texte}
+          onChange={(e) => setTexte(e.target.value)}
+          rows={14}
+          className="font-mono text-[13px] leading-relaxed"
+          placeholder={tr("ecrisLeScriptDUne")}
+        />
+        <p className="mut text-xs leading-relaxed">{tr("tantQuIlEstVide")}</p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="challenge-instructions">
+          {tr("instructionsDeProduction")}
+        </Label>
+        <Textarea
+          id="challenge-instructions"
+          value={instr}
+          onChange={(e) => setInstr(e.target.value)}
+          rows={3}
+          placeholder={tr("consignesDeTournagePasLe")}
+        />
+        <p className="mut text-xs leading-relaxed">
+          {tr("recopieesSurChaqueVideoDu")}
+        </p>
+      </div>
+    </article>
   );
 }

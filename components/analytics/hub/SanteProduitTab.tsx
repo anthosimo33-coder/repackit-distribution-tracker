@@ -1,16 +1,7 @@
 "use client";
 
 import { Fragment, useMemo } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import {
   firstSearchVerdict,
@@ -24,6 +15,7 @@ import {
   searchOutcome,
 } from "@/lib/analytics-hub";
 import {
+  HubCard,
   HubCardHeader,
   HubNotice,
   RecalculRetryButton,
@@ -111,18 +103,20 @@ export function SanteProduitTab({
     };
   }, [analytics.firstSearchAfterPay]);
 
+  const exploitableBas = (fsp.exploitableRate ?? 100) < 60;
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       {windowed.error !== null ? (
-        <HubNotice className="border-red-200 bg-red-50/70 text-red-900">
+        <HubNotice tone="r">
           <strong>Recalcul sur la période impossible.</strong> {windowed.error}{" "}
           Les chiffres ci-dessous portent donc sur toute la profondeur, pas sur la
           période choisie. <RecalculRetryButton onClick={windowed.retry} />
         </HubNotice>
       ) : null}
       {windowed.data?.stale === true && windowed.data.cachedAt !== null ? (
-        <HubNotice className="border-amber-200 bg-amber-50/70 text-amber-900">
-          <strong>PostHog a refusé le recalcul</strong> (trop de requêtes). Les
+        <HubNotice tone="w">
+          <strong>PostHog a refusé le recalcul</strong>{" "}(trop de requêtes). Les
           chiffres de cette période sont ceux calculés le{" "}
           {new Date(windowed.data.cachedAt).toLocaleString("fr-FR", {
             day: "2-digit",
@@ -134,429 +128,366 @@ export function SanteProduitTab({
         </HubNotice>
       ) : null}
       <div
-        className={
-          windowed.loading ? "space-y-6 opacity-50 transition-opacity" : "space-y-6"
-        }
+        className={cn(
+          "flex flex-col gap-4",
+          windowed.loading && "opacity-50 transition-opacity",
+        )}
         aria-busy={windowed.loading}
       >
       {/* Réussite de la première recherche après paiement — la demande la plus importante */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Réussite de la première recherche après paiement"
-            subtitle="Là où un client neuf se décide : ce qu'il obtient à sa toute première recherche, une fois payé."
-            info={EXPLAIN.premiereRecherche}
-          />
-          {fsp.paid === 0 ? (
-            <p className="text-xs text-slate-400">
-              — en attente de subscription_completed.
-            </p>
-          ) : (
-            <>
-              <HubNotice
-                className={
-                  fsp.sampleSufficient
-                    ? "border-slate-200 bg-slate-50 text-slate-600"
-                    : "border-amber-200 bg-amber-50 text-amber-800"
-                }
-              >
-                {!fsp.sampleSufficient ? (
-                  <>
-                    <strong>Échantillon insuffisant.</strong>{" "}
-                  </>
-                ) : null}
-                Le taux porte sur <strong>{formatNumber(fsp.searched)}</strong>{" "}
-                payant(s) qui ont cherché
-                {/* La phrase disait « sous le seuil » à 488 payants : le seuil
-                    n'était lu que pour la couleur, jamais pour le texte. */}
-                {fsp.sampleSufficient
-                  ? "."
-                  : `, sous le seuil de ${MIN_SAMPLE_SIZE} : à lire comme une tendance, pas un chiffre stable.`}
-                {fsp.paidExcluded > 0 && fsp.instrStartLabel ? (
-                  <>
-                    {" "}
-                    <strong>{formatNumber(fsp.paidExcluded)}</strong> payant(s) sont
-                    exclus du calcul : ils ont payé avant que la recherche soit
-                    instrumentée ({fsp.instrStartLabel}), donc leur absence de
-                    recherche n&apos;est pas mesurable et ne veut pas dire
-                    qu&apos;ils n&apos;ont pas cherché.
-                  </>
-                ) : null}
-              </HubNotice>
+      <HubCard>
+        <HubCardHeader
+          title="Réussite de la première recherche après paiement"
+          subtitle="Là où un client neuf se décide : ce qu'il obtient à sa toute première recherche, une fois payé."
+          info={EXPLAIN.premiereRecherche}
+        />
+        {fsp.paid === 0 ? (
+          <p className="jv-analytics-foot">— en attente de subscription_completed.</p>
+        ) : (
+          <>
+            <HubNotice tone={fsp.sampleSufficient ? "i" : "w"}>
+              {!fsp.sampleSufficient ? (
+                <>
+                  <strong>Échantillon insuffisant.</strong>{" "}
+                </>
+              ) : null}
+              Le taux porte sur <strong>{formatNumber(fsp.searched)}</strong>{" "}
+              payant(s) qui ont cherché
+              {/* La phrase disait « sous le seuil » à 488 payants : le seuil
+                  n'était lu que pour la couleur, jamais pour le texte. */}
+              {fsp.sampleSufficient
+                ? "."
+                : `, sous le seuil de ${MIN_SAMPLE_SIZE} : à lire comme une tendance, pas un chiffre stable.`}
+              {fsp.paidExcluded > 0 && fsp.instrStartLabel ? (
+                <>
+                  {" "}
+                  <strong>{formatNumber(fsp.paidExcluded)}</strong>{" "}payant(s) sont
+                  exclus du calcul : ils ont payé avant que la recherche soit
+                  instrumentée ({fsp.instrStartLabel}), donc leur absence de
+                  recherche n&apos;est pas mesurable et ne veut pas dire
+                  qu&apos;ils n&apos;ont pas cherché.
+                </>
+              ) : null}
+            </HubNotice>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-                  <p className="text-xs text-slate-500">Payés (période mesurable)</p>
-                  <p className="text-xl font-bold tabular-nums text-slate-900">
-                    {formatNumber(fsp.paid)}
-                  </p>
-                  {fsp.paidExcluded > 0 ? (
-                    <p className="text-[11px] text-slate-400">
-                      +{formatNumber(fsp.paidExcluded)} avant instrumentation
-                    </p>
-                  ) : null}
-                </div>
-                <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-                  <p className="text-xs text-slate-500">Ont cherché après</p>
-                  <p className="text-xl font-bold tabular-nums text-slate-900">
-                    {formatNumber(fsp.searched)}
-                  </p>
-                </div>
-                <div
-                  className={
-                    (fsp.exploitableRate ?? 100) < 60
-                      ? "rounded-lg border border-red-200 bg-red-50/60 p-3"
-                      : "rounded-lg border border-emerald-200 bg-emerald-50/60 p-3"
-                  }
-                >
-                  <p className="text-xs text-slate-500">Résultat exploitable</p>
-                  <p
-                    className={
-                      (fsp.exploitableRate ?? 100) < 60
-                        ? "text-xl font-bold tabular-nums text-red-700"
-                        : "text-xl font-bold tabular-nums text-emerald-700"
-                    }
-                  >
-                    {pct(fsp.exploitableRate)}
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    {formatNumber(fsp.found)} sur {formatNumber(fsp.searched)} trouvés
-                  </p>
-                  <div className="mt-0.5">
-                    <SampleBadge
-                      n={fsp.searched}
-                      conclusive={fsp.sampleSufficient}
-                    />
-                  </div>
-                </div>
-                <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-                  <p className="text-xs text-slate-500">Délai médian accès→recherche</p>
-                  <p className="text-xl font-bold tabular-nums text-slate-900">
-                    {formatDuration(
-                      fsp.medDelaySec !== null ? fsp.medDelaySec * 1000 : null,
-                    )}
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    9 sur 10 :{" "}
-                    {formatDuration(
-                      fsp.p90DelaySec !== null ? fsp.p90DelaySec * 1000 : null,
-                    )}
-                  </p>
-                </div>
+            <div className="tiles c4">
+              <div className="tile">
+                <span className="tl jv-analytics-wrap">Payés (période mesurable)</span>
+                <span className="tv">{formatNumber(fsp.paid)}</span>
+                {fsp.paidExcluded > 0 ? (
+                  <span className="jv-analytics-hint">
+                    +{formatNumber(fsp.paidExcluded)} avant instrumentation
+                  </span>
+                ) : null}
               </div>
+              <div className="tile">
+                <span className="tl jv-analytics-wrap">Ont cherché après</span>
+                <span className="tv">{formatNumber(fsp.searched)}</span>
+              </div>
+              <div
+                className={cn(
+                  "tile",
+                  exploitableBas ? "jv-analytics-par-r" : "jv-analytics-par-g",
+                )}
+              >
+                <span className="tl jv-analytics-wrap">Résultat exploitable</span>
+                <span className={cn("tv", exploitableBas ? "neg" : "pos")}>
+                  {pct(fsp.exploitableRate)}
+                </span>
+                <span className="jv-analytics-hint">
+                  {formatNumber(fsp.found)} sur {formatNumber(fsp.searched)} trouvés
+                </span>
+                <SampleBadge
+                  n={fsp.searched}
+                  conclusive={fsp.sampleSufficient}
+                  className="self-start"
+                />
+              </div>
+              <div className="tile">
+                <span className="tl jv-analytics-wrap">Délai médian accès→recherche</span>
+                <span className="tv">
+                  {formatDuration(
+                    fsp.medDelaySec !== null ? fsp.medDelaySec * 1000 : null,
+                  )}
+                </span>
+                <span className="jv-analytics-hint">
+                  9 sur 10 :{" "}
+                  {formatDuration(
+                    fsp.p90DelaySec !== null ? fsp.p90DelaySec * 1000 : null,
+                  )}
+                </span>
+              </div>
+            </div>
 
-              {fsp.results.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Résultat de la 1re recherche</TableHead>
-                      <TableHead className="text-right">Clients</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+            {fsp.results.length > 0 ? (
+              <div className="tw">
+                <table className="tb">
+                  <thead>
+                    <tr>
+                      <th scope="col">Résultat de la 1re recherche</th>
+                      <th scope="col" className="nu">Clients</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {fsp.results.map((r) => (
-                      <TableRow key={r.result}>
-                        <TableCell
-                          className={
-                            r.result === "found"
-                              ? "text-xs font-medium text-emerald-700"
-                              : "text-xs text-slate-600"
-                          }
-                        >
+                      <tr key={r.result}>
+                        <td className={r.result === "found" ? "pos font-medium" : undefined}>
                           {RESULT_LABELS[r.result] ?? r.result}
                           {r.result === "found" ? " (exploitable)" : null}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatNumber(r.persons)}
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                        <td className="nu">{formatNumber(r.persons)}</td>
+                      </tr>
                     ))}
-                  </TableBody>
-                </Table>
-              ) : null}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
 
-              <HubNotice className="border-slate-200 bg-slate-50 text-slate-600">
-                Le taux de résiliation dans l&apos;heure qui suit un échec n&apos;est
-                pas mesurable ici : <code>subscription_cancelled</code> ne se rattache{" "}
-                {fsp.cancelJoinable > 0 ? (
-                  <>
-                    qu&apos;à <strong>{formatNumber(fsp.cancelJoinable)}</strong> de ces
-                    payants mesurables
-                  </>
-                ) : (
-                  "à aucun de ces payants mesurables"
-                )}{" "}
-                (les vraies résiliations vivent côté Whop, non rattachables à la
-                personne PostHog). Pour comparer échec et succès, il faut émettre{" "}
-                <code>subscription_cancelled</code> de façon fiable côté app.
-              </HubNotice>
-            </>
-          )}
-        </CardContent>
-      </Card>
+            <HubNotice tone="i">
+              Le taux de résiliation dans l&apos;heure qui suit un échec n&apos;est
+              pas mesurable ici : <code>subscription_cancelled</code>{" "}ne se rattache{" "}
+              {fsp.cancelJoinable > 0 ? (
+                <>
+                  qu&apos;à <strong>{formatNumber(fsp.cancelJoinable)}</strong>{" "}de ces
+                  payants mesurables
+                </>
+              ) : (
+                "à aucun de ces payants mesurables"
+              )}{" "}
+              (les vraies résiliations vivent côté Whop, non rattachables à la
+              personne PostHog). Pour comparer échec et succès, il faut émettre{" "}
+              <code>subscription_cancelled</code>{" "}de façon fiable côté app.
+            </HubNotice>
+          </>
+        )}
+      </HubCard>
 
       {/* Fiabilité des scans — détail par raison */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Fiabilité des scans"
-            subtitle="Le scan de détection produit la valeur du produit. Le détail par raison est plus parlant que le taux global."
-            info={EXPLAIN.fiabiliteScans}
-          />
-          {scansByReason.length === 0 ? (
-            <p className="text-xs text-slate-400">— en attente de scan_completed.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Déclenchement · résultat</TableHead>
-                  <TableHead className="text-right">Exécutés</TableHead>
-                  <TableHead className="text-right">Taux d&apos;échec</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+      <HubCard>
+        <HubCardHeader
+          title="Fiabilité des scans"
+          subtitle="Le scan de détection produit la valeur du produit. Le détail par raison est plus parlant que le taux global."
+          info={EXPLAIN.fiabiliteScans}
+        />
+        {scansByReason.length === 0 ? (
+          <p className="jv-analytics-foot">— en attente de scan_completed.</p>
+        ) : (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Déclenchement · résultat</th>
+                  <th scope="col" className="nu">Exécutés</th>
+                  <th scope="col" className="nu">Taux d&apos;échec</th>
+                </tr>
+              </thead>
+              <tbody>
                 {scansByReason.map((s) => (
                   <Fragment key={s.reason}>
-                    <TableRow className={s.isUnfollowScan ? "bg-primary/5" : "bg-slate-50/70"}>
-                      <TableCell className="text-xs font-semibold text-slate-800">
-                        <span className="inline-flex items-center gap-1.5">
+                    <tr className={cn("jv-analytics-par-grp", s.isUnfollowScan && "v")}>
+                      <td>
+                        <span className="inline-flex flex-wrap items-center gap-2">
                           {REASON_LABELS[s.reason] ?? s.reason}
                           {s.isUnfollowScan ? (
-                            <Badge
-                              variant="outline"
-                              className="border-primary/30 bg-primary/10 text-[10px] text-primary"
-                            >
-                              détecte les désabonnements
-                            </Badge>
+                            <span className="tg v">détecte les désabonnements</span>
                           ) : null}
                         </span>
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums font-medium">
-                        {formatNumber(s.runs)}
-                      </TableCell>
-                      <TableCell
-                        className={
-                          (s.rate ?? 0) > 15
-                            ? "text-right text-xs tabular-nums font-semibold text-red-600"
-                            : "text-right text-xs tabular-nums font-semibold"
-                        }
-                      >
+                      </td>
+                      <td className="nu">{formatNumber(s.runs)}</td>
+                      <td className={cn("nu", (s.rate ?? 0) > 15 && "neg")}>
                         {pct(s.rate)}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                     {s.results.map((r) => (
-                      <TableRow key={`${s.reason}-${r.result}`}>
-                        <TableCell
-                          className={
-                            isScanFailure(r.result)
-                              ? "pl-6 text-xs text-red-600"
-                              : "pl-6 text-xs text-slate-500"
-                          }
+                      <tr key={`${s.reason}-${r.result}`}>
+                        <td
+                          className={cn(
+                            "jv-analytics-par-sub",
+                            isScanFailure(r.result) && "neg",
+                          )}
                         >
                           {SCAN_RESULT_LABELS[r.result] ?? r.result}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums text-slate-500">
-                          {formatNumber(r.runs)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums text-slate-400">
+                        </td>
+                        <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.runs)}</td>
+                        <td className="nu dim2">
                           {pct(s.runs > 0 ? Math.round((r.runs / s.runs) * 1000) / 10 : null)}
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     ))}
                   </Fragment>
                 ))}
-              </TableBody>
-            </Table>
-          )}
-          <p className="text-xs text-slate-400">
-            <code>scheduled_full</code> est le scan planifié complet : c&apos;est lui
-            qui détecte les désabonnements, donc le plus important à garder fiable. Taux
-            d&apos;échec = échecs / exécutés.
-          </p>
-        </CardContent>
-      </Card>
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="jv-analytics-foot">
+          <code>scheduled_full</code>{" "}est le scan planifié complet : c&apos;est lui
+          qui détecte les désabonnements, donc le plus important à garder fiable. Taux
+          d&apos;échec = échecs / exécutés.
+        </p>
+      </HubCard>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="row">
         {/* Résultats de recherche */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Résultats de recherche"
-              subtitle="Ce que les gens obtiennent quand ils cherchent un compte."
-              info={EXPLAIN.resultatsRecherche}
-            />
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Résultat</TableHead>
-                  <TableHead className="text-right">Personnes</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Résultats de recherche"
+            subtitle="Ce que les gens obtiennent quand ils cherchent un compte."
+            info={EXPLAIN.resultatsRecherche}
+          />
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Résultat</th>
+                  <th scope="col" className="nu">Personnes</th>
+                </tr>
+              </thead>
+              <tbody>
                 {search.rows.map((r) => (
-                  <TableRow key={r.result}>
-                    <TableCell className="text-xs text-slate-600">
-                      {RESULT_LABELS[r.result] ?? r.result}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(r.persons)}
-                    </TableCell>
-                  </TableRow>
+                  <tr key={r.result}>
+                    <td>{RESULT_LABELS[r.result] ?? r.result}</td>
+                    <td className="nu">{formatNumber(r.persons)}</td>
+                  </tr>
                 ))}
                 {!search.measured &&
                 search.deducedPaywalled !== null &&
                 search.deducedPaywalled > 0 ? (
-                  <TableRow>
-                    <TableCell className="text-xs font-semibold text-amber-700">
+                  <tr>
+                    <td className="jv-analytics-wrap font-semibold text-[var(--jv-warn)]">
                       Bloqués par le paywall avant résultat{" "}
-                      <span className="font-normal text-slate-400">(déduit)</span>
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums font-semibold text-amber-700">
+                      <span className="dim2 font-normal">(déduit)</span>
+                    </td>
+                    <td className="nu font-semibold text-[var(--jv-warn)]">
                       {formatNumber(search.deducedPaywalled)}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ) : null}
-              </TableBody>
-            </Table>
-            <p className="text-xs text-slate-400">
-              Ces personnes ont saisi un nom, puis le hard paywall les intercepte avant
-              que la recherche s&apos;exécute : un choix produit, pas un trou de mesure.
-              Déduit par <code>handle_submitted</code> −{" "}
-              <code>handle_search_result</code> tant que le dev n&apos;émet pas result «{" "}
-              paywalled », mesuré ensuite.
-            </p>
-          </CardContent>
-        </Card>
+              </tbody>
+            </table>
+          </div>
+          <p className="jv-analytics-foot">
+            Ces personnes ont saisi un nom, puis le hard paywall les intercepte avant
+            que la recherche s&apos;exécute : un choix produit, pas un trou de mesure.
+            Déduit par <code>handle_submitted</code>{" "}−{" "}
+            <code>handle_search_result</code>{" "}tant que le dev n&apos;émet pas result «{" "}
+            paywalled », mesuré ensuite.
+          </p>
+        </HubCard>
 
         {/* Latence perçue */}
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <HubCardHeader
-              title="Latence perçue"
-              subtitle="Temps d'attente du scan, par taille de compte."
-              info={EXPLAIN.latencePercue}
-            />
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Étape</TableHead>
-                  <TableHead className="text-right">
+        <HubCard style={{ flex: "1 1 420px" }}>
+          <HubCardHeader
+            title="Latence perçue"
+            subtitle="Temps d'attente du scan, par taille de compte."
+            info={EXPLAIN.latencePercue}
+          />
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Étape</th>
+                  <th scope="col" className="nu">
                     <ColLabel label="Médiane" info={EXPLAIN.medianeP90} />
-                  </TableHead>
-                  <TableHead className="text-right">
+                  </th>
+                  <th scope="col" className="nu">
                     <ColLabel label="9 sur 10" info={EXPLAIN.medianeP90} />
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="text-xs text-slate-600">
-                    Recherche du compte
-                  </TableCell>
-                  <TableCell colSpan={2} className="text-right text-xs text-slate-400">
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Recherche du compte</td>
+                  <td colSpan={2} className="nu dim2">
                     non mesurable (pas de durée émise)
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
                 {analytics.scanLatency.rows.map((r) => (
-                  <TableRow key={r.bucket}>
-                    <TableCell className="text-xs text-slate-600">
-                      {`Scan ${r.bucket}`}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatDuration(r.medianMs)}
-                    </TableCell>
-                    <TableCell
-                      className={
-                        (r.p90Ms ?? 0) > 60_000
-                          ? "text-right text-xs tabular-nums font-semibold text-red-600"
-                          : "text-right text-xs tabular-nums"
-                      }
-                    >
+                  <tr key={r.bucket}>
+                    <td>{`Scan ${r.bucket}`}</td>
+                    <td className="nu">{formatDuration(r.medianMs)}</td>
+                    <td className={cn("nu", (r.p90Ms ?? 0) > 60_000 && "neg font-semibold")}>
                       {formatDuration(r.p90Ms)}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-            <p className="text-xs text-slate-400">
-              Si la durée ne croît pas avec la taille du compte, c&apos;est de la
-              file d&apos;attente, pas du volume.
-            </p>
-          </CardContent>
-        </Card>
+              </tbody>
+            </table>
+          </div>
+          <p className="jv-analytics-foot">
+            Si la durée ne croît pas avec la taille du compte, c&apos;est de la
+            file d&apos;attente, pas du volume.
+          </p>
+        </HubCard>
       </div>
 
       {/* Points de friction */}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <HubCardHeader
-            title="Points de friction"
-            subtitle="Clics répétés au même endroit en quelques secondes — le signal de frustration le plus fiable."
-            info={EXPLAIN.pointsFriction}
-          />
-          {analytics.friction.rows.length === 0 ? (
-            <p className="text-xs text-slate-400">— aucun rageclick sur la fenêtre.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Page</TableHead>
-                  <TableHead className="text-right">Personnes</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+      <HubCard>
+        <HubCardHeader
+          title="Points de friction"
+          subtitle="Clics répétés au même endroit en quelques secondes — le signal de frustration le plus fiable."
+          info={EXPLAIN.pointsFriction}
+        />
+        {analytics.friction.rows.length === 0 ? (
+          <p className="jv-analytics-foot">— aucun rageclick sur la fenêtre.</p>
+        ) : (
+          <div className="tw">
+            <table className="tb">
+              <thead>
+                <tr>
+                  <th scope="col">Page</th>
+                  <th scope="col" className="nu">Personnes</th>
+                </tr>
+              </thead>
+              <tbody>
                 {analytics.friction.rows.map((r) => (
-                  <TableRow key={r.page}>
-                    <TableCell className="text-xs tabular-nums text-slate-600">
-                      {r.page}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatNumber(r.persons)}
-                    </TableCell>
-                  </TableRow>
+                  <tr key={r.page}>
+                    <td className="tabular-nums">{r.page}</td>
+                    <td className="nu">{formatNumber(r.persons)}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          )}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-          {/* Ventilation par étape d'onboarding — provisionnée, en attente d'émission. */}
-          {stepEmitted ? (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-slate-500">
-                Friction d&apos;onboarding par étape
-              </p>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Étape</TableHead>
-                    <TableHead className="text-right">Personnes</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+        {/* Ventilation par étape d'onboarding — provisionnée, en attente d'émission. */}
+        {stepEmitted ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-[12px] font-medium uppercase tracking-[.07em] text-[var(--jv-tx3)]">
+              Friction d&apos;onboarding par étape
+            </p>
+            <div className="tw">
+              <table className="tb">
+                <thead>
+                  <tr>
+                    <th scope="col">Étape</th>
+                    <th scope="col" className="nu">Personnes</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {stepRows.map((r) => (
-                    <TableRow key={r.step}>
-                      <TableCell className="text-xs text-slate-600">{r.step}</TableCell>
-                      <TableCell className="text-right text-xs tabular-nums">
-                        {formatNumber(r.persons)}
-                      </TableCell>
-                    </TableRow>
+                    <tr key={r.step}>
+                      <td>{r.step}</td>
+                      <td className="nu">{formatNumber(r.persons)}</td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
-          ) : (
-            <HubNotice className="border-slate-200 bg-slate-50 text-slate-600">
-              Sur <code>/onboarding</code>, on ne sait pas QUELLE étape frustre : les
-              9 écrans partagent la même adresse, de la saisie du handle jusqu&apos;au
-              paywall. Ça change tout, entre la saisie du handle et le paywall.
-              Impossible de trancher tant que l&apos;app n&apos;émet pas le numéro
-              d&apos;étape (<code>onboarding_step</code> sur le rageclick). La
-              ventilation par étape est prête et s&apos;allumera d&apos;elle-même dès
-              que la propriété sera émise.
-            </HubNotice>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        ) : (
+          <HubNotice tone="i">
+            Sur <code>/onboarding</code>, on ne sait pas QUELLE étape frustre : les
+            9 écrans partagent la même adresse, de la saisie du handle jusqu&apos;au
+            paywall. Ça change tout, entre la saisie du handle et le paywall.
+            Impossible de trancher tant que l&apos;app n&apos;émet pas le numéro
+            d&apos;étape (<code>onboarding_step</code>{" "}sur le rageclick). La
+            ventilation par étape est prête et s&apos;allumera d&apos;elle-même dès
+            que la propriété sera émise.
+          </HubNotice>
+        )}
+      </HubCard>
       </div>
     </div>
   );

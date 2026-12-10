@@ -75,10 +75,12 @@ test.describe("Dashboard — vue action", () => {
 
     // Les cartes-action : une par geste qui ATTEND quelqu'un.
     await expect(page.getByText("À valider", { exact: true })).toBeVisible();
+    // Refonte noir/blanc : la carte des warmups porte le titre « Warmups », et
+    // le dû s'appelle « À verser aux créateurs » (maquette approuvée).
+    await expect(page.getByRole("heading", { name: "Warmups" })).toBeVisible();
     await expect(
-      page.getByText("Warmups en retard", { exact: true }),
+      page.getByText("À verser aux créateurs", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Dû", { exact: true })).toBeVisible();
     // ABSENCE, appariée aux trois présences ci-dessus (même écran, même
     // instant — le rendu est donc prouvé monté) : « Deadlines 7 j » comptait des
     // échéances À VENIR, qui ne demandent rien aujourd'hui. Le planning se lit

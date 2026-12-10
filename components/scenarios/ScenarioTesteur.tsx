@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DicesIcon, DownloadIcon, FlaskConicalIcon, Loader2Icon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -128,112 +126,118 @@ export function ScenarioTesteur({
   }, [auto, bible]);
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          <FlaskConicalIcon className="size-4" />
+    <section className="card">
+      <div className="ch">
+        <h2 className="cti">
+          <FlaskConicalIcon className="size-5 text-[var(--jv-tx2)]" aria-hidden />
           {tr("titre")}
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="testeur-prenom">{tr("prenom")}</Label>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="jv-contenu-field">
+          <Label htmlFor="testeur-prenom" className="jv-contenu-lbl">
+            {tr("prenom")}
+          </Label>
+          <Input
+            id="testeur-prenom"
+            value={prenom}
+            onChange={(e) => setPrenom(e.target.value)}
+            aria-invalid={!prenomOk}
+            className="h-11 rounded-full px-4"
+          />
+        </div>
+        <div className="jv-contenu-field">
+          <Label htmlFor="testeur-graine" className="jv-contenu-lbl">
+            {tr("graine")}
+          </Label>
+          <div className="flex gap-2">
             <Input
-              id="testeur-prenom"
-              value={prenom}
-              onChange={(e) => setPrenom(e.target.value)}
-              aria-invalid={!prenomOk}
+              id="testeur-graine"
+              type="number"
+              inputMode="numeric"
+              value={graine}
+              onChange={(e) => setGraine(Math.trunc(Number(e.target.value) || 0))}
+              className="h-11 rounded-full px-4"
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="testeur-graine">{tr("graine")}</Label>
-            <div className="flex gap-2">
-              <Input
-                id="testeur-graine"
-                type="number"
-                inputMode="numeric"
-                value={graine}
-                onChange={(e) => setGraine(Math.trunc(Number(e.target.value) || 0))}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setGraine(Math.floor(Math.random() * 1_000_000))}
-                title={tr("autreConv")}
-                aria-label={tr("autreConv")}
-              >
-                <DicesIcon className="size-4" />
-              </Button>
-            </div>
+            <button
+              type="button"
+              className="ib jv-contenu-b"
+              onClick={() => setGraine(Math.floor(Math.random() * 1_000_000))}
+              title={tr("autreConv")}
+              aria-label={tr("autreConv")}
+            >
+              <DicesIcon className="size-[18px]" aria-hidden />
+            </button>
           </div>
         </div>
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium text-slate-700">{tr("dates")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {[true, false].map((v) => (
-              <button
-                key={String(v)}
-                type="button"
-                aria-pressed={aujourdhui === v}
-                onClick={() => setAujourdhui(v)}
-                className={cn(
-                  "h-8 rounded-full border px-3 text-xs font-medium transition-colors",
-                  aujourdhui === v
-                    ? "border-transparent bg-primary/10 text-primary"
-                    : "border-slate-200 bg-white text-slate-600 hover:text-slate-900",
-                )}
-              >
-                {v ? tr("finirAujourdhui") : tr("datesBible")}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <Button onClick={tester} disabled={!bible || !prenomOk || busy} data-testid="scenario-tester">
-          {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
+      </div>
+      <fieldset className="jv-contenu-field">
+        <legend className="jv-contenu-lbl mb-2">{tr("dates")}</legend>
+        <div className="chips">
+          {[true, false].map((v) => (
+            <button
+              key={String(v)}
+              type="button"
+              aria-pressed={aujourdhui === v}
+              onClick={() => setAujourdhui(v)}
+              className={cn("fc h-9 px-3.5 text-[13.5px]", aujourdhui === v && "on")}
+            >
+              {v ? tr("finirAujourdhui") : tr("datesBible")}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="wp pp jv-contenu-b jv-contenu-h"
+          onClick={tester}
+          disabled={!bible || !prenomOk || busy}
+          data-testid="scenario-tester"
+        >
+          {busy && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
           {tr("tester")}
-        </Button>
-        {!bible && <p className="text-xs text-slate-400">{tr("bibleInvalide")}</p>}
+        </button>
+        {!bible && <p className="jv-contenu-hint">{tr("bibleInvalide")}</p>}
         {echec && (
-          <p className="text-sm text-rose-600" role="alert">
+          <p className="neg text-sm font-medium" role="alert">
             {tr("echec")}
           </p>
         )}
+      </div>
 
-        {resultat && (
-          <div className="space-y-4" data-testid="scenario-resultat">
-            <p className="text-xs text-slate-500">
-              {resultat.decalageJours === 0
-                ? tr("datesTellesQuelles")
-                : tr("decalage", { jours: resultat.decalageJours })}
-            </p>
-            <pre
-              className="overflow-x-auto whitespace-pre rounded-md bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-100"
-              data-testid="scenario-stats"
+      {resultat && (
+        <div className="flex flex-col gap-3 border-t border-[var(--jv-line)] pt-4" data-testid="scenario-resultat">
+          <p className="jv-contenu-hint">
+            {resultat.decalageJours === 0
+              ? tr("datesTellesQuelles")
+              : tr("decalage", { jours: resultat.decalageJours })}
+          </p>
+          <pre className="jv-contenu-pre" data-testid="scenario-stats">
+            {resultat.stats}
+          </pre>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="ol jv-contenu-b"
+              onClick={() => telecharger(resultat, "txt")}
+              data-testid="telecharger-txt"
             >
-              {resultat.stats}
-            </pre>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => telecharger(resultat, "txt")}
-                data-testid="telecharger-txt"
-              >
-                <DownloadIcon className="mr-2 size-4" />
-                {tr("telechargerTxt")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => telecharger(resultat, "zip")}
-                data-testid="telecharger-zip"
-              >
-                <DownloadIcon className="mr-2 size-4" />
-                {tr("telechargerZip")}
-              </Button>
-            </div>
+              <DownloadIcon className="size-4" aria-hidden />
+              {tr("telechargerTxt")}
+            </button>
+            <button
+              type="button"
+              className="ol jv-contenu-b"
+              onClick={() => telecharger(resultat, "zip")}
+              data-testid="telecharger-zip"
+            >
+              <DownloadIcon className="size-4" aria-hidden />
+              {tr("telechargerZip")}
+            </button>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+    </section>
   );
 }

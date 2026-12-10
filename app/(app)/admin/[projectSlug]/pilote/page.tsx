@@ -10,9 +10,9 @@ import type { FunctionReturnType } from "convex/server";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { usePermissions } from "@/components/project/use-permissions";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
-import { Badge } from "@/components/ui/badge";
+import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -29,7 +29,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConvexError } from "@/lib/use-convex-error";
 import { formatNumber } from "@/lib/format";
@@ -95,12 +94,20 @@ export default function PilotePage() {
     setExclusions([]);
   };
 
-  if (chargement) return <Skeleton className="h-96 w-full" />;
+  if (chargement) {
+    return (
+      <div className="main">
+        <AdminPageHeader title={tr("titre")} subtitle={tr("sousTitre")} />
+        <Skeleton className="h-96 w-full rounded-[28px]" />
+      </div>
+    );
+  }
   if (!peut) {
     return (
-      <Card>
-        <CardContent className="py-16 text-center text-sm text-slate-500">{tr("accesRefuse")}</CardContent>
-      </Card>
+      <div className="main">
+        <AdminPageHeader title={tr("titre")} subtitle={tr("sousTitre")} />
+        <section className="card items-center py-16 text-center text-[15px] text-[var(--jv-tx2)]">{tr("accesRefuse")}</section>
+      </div>
     );
   }
 
@@ -109,19 +116,12 @@ export default function PilotePage() {
   const avecMissions = aAssigner.filter((c) => c.creneaux.some((x) => x.source !== null)).length;
 
   return (
-    <div className="space-y-6 pb-24">
-      <header className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-          <CalendarRangeIcon className="size-5" />
-        </span>
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{tr("titre")}</h1>
-          <p className="text-sm text-slate-500">{tr("sousTitre")}</p>
-        </div>
-      </header>
+    <div className="main">
+      <AdminPageHeader title={tr("titre")} subtitle={tr("sousTitre")} />
 
-      <Card>
-        <CardContent className="flex flex-wrap items-end gap-x-6 gap-y-4 py-4">
+      {/* Réglages du plan : créateurs, départ, durée, part d'exploration. */}
+      <section className="card">
+        <div className="jv-missions-set">
           <div>
             <FilterMultiSelect
               label={tr("createatrices")}
@@ -135,16 +135,16 @@ export default function PilotePage() {
               options={(creators ?? []).map((c) => ({ value: c._id, label: c.name }))}
             />
           </div>
-          <label className="space-y-1.5">
-            <span className="block text-xs font-medium text-slate-500">{tr("aPartirDu")}</span>
-            <Input
+          <label className="jv-missions-fx">
+            <span className="l">{tr("aPartirDu")}</span>
+            <input
               type="date"
               value={du}
               onChange={(e) => {
                 setDu(e.target.value);
                 remettreAZero();
               }}
-              className="w-40"
+              className="jv-missions-date"
               data-testid="pilote-du"
             />
           </label>
@@ -169,15 +169,20 @@ export default function PilotePage() {
               remettreAZero();
             }}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {cadences.size === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-500">{tr("choisisDesCreatrices")}</CardContent>
-        </Card>
+        <section className="card">
+          <div className="jv-missions-empty">
+            <span className="ic" aria-hidden>
+              <CalendarRangeIcon />
+            </span>
+            <p>{tr("choisisDesCreatrices")}</p>
+          </div>
+        </section>
       ) : plan === undefined ? (
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-64 w-full rounded-[28px]" />
       ) : (
         <>
           <Campagnes campagnes={plan.campagnes} />
@@ -200,13 +205,12 @@ export default function PilotePage() {
       )}
 
       {plan && missions > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:left-64">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-            <span className="text-sm text-slate-600">{tr("resume", { missions, createatrices: avecMissions })}</span>
-            <Button onClick={() => setConfirmer(true)} data-testid="pilote-assigner">
-              {tr("assigner", { n: missions })}
-            </Button>
-          </div>
+        // Barre d'action collée en bas du contenu : le récapitulatif et l'unique bouton plein.
+        <div className="jv-missions-dock">
+          <p>{tr("resume", { missions, createatrices: avecMissions })}</p>
+          <button type="button" className="wp pp" onClick={() => setConfirmer(true)} data-testid="pilote-assigner">
+            {tr("assigner", { n: missions })}
+          </button>
         </div>
       )}
 
@@ -239,9 +243,9 @@ function Segments<T extends number>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="space-y-1.5" title={aide}>
-      <span className="block text-xs font-medium text-slate-500">{label}</span>
-      <div className="flex overflow-hidden rounded-md border border-slate-200" role="radiogroup" aria-label={label}>
+    <div className="jv-missions-fx" title={aide}>
+      <span className="l">{label}</span>
+      <div className="seg jv-missions-seg sm w-fit" role="radiogroup" aria-label={label}>
         {valeurs.map((v) => (
           <button
             key={v}
@@ -249,9 +253,7 @@ function Segments<T extends number>({
             role="radio"
             aria-checked={v === valeur}
             onClick={() => onChange(v)}
-            className={`px-3 py-1.5 text-sm tabular-nums transition-colors ${
-              v === valeur ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:bg-slate-50"
-            }`}
+            className="tabular-nums"
           >
             {libelle(v)}
           </button>
@@ -278,26 +280,27 @@ function Campagnes({ campagnes }: { campagnes: Plan["campagnes"] }) {
   ];
 
   return (
-    <Card data-testid="pilote-campagnes">
-      <CardContent className="space-y-3 py-4">
-        <button type="button" onClick={() => setOuvert((o) => !o)} className="flex w-full items-center justify-between text-left">
-          <span className="text-sm font-medium text-slate-900">
-            {tr("campagnes")}
-            {nonClassees > 0 && (
-              <span className="ml-2 font-normal text-amber-700">{tr("aClasser", { n: nonClassees })}</span>
-            )}
+    <section className="card" data-testid="pilote-campagnes">
+      <button type="button" onClick={() => setOuvert((o) => !o)} className="ch w-full flex-nowrap text-left">
+        <span className="cti min-w-0 flex-wrap gap-y-1 whitespace-normal">
+          {tr("campagnes")}
+          {nonClassees > 0 && <span className="tg a">{tr("aClasser", { n: nonClassees })}</span>}
+        </span>
+        <span className="ca">
+          <span className="ib sm" aria-hidden>
+            <ChevronDownIcon className={`size-4 transition-transform ${visible ? "rotate-180" : ""}`} />
           </span>
-          <ChevronDownIcon className={`size-4 text-slate-400 transition-transform ${visible ? "rotate-180" : ""}`} />
-        </button>
-        {visible && (
-          <>
-            <p className="text-xs text-slate-500">{tr("campagnesAide")}</p>
-            <ul className="divide-y divide-slate-100">
-              {campagnes.map((c) => (
-                <li key={c.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between" data-testid="pilote-campagne">
-                  <span className="text-sm text-slate-800">{c.nom}</span>
-                  {has("scripts.manage") ? (
-                    <div className="flex overflow-hidden rounded-md border border-slate-200" role="radiogroup" aria-label={c.nom}>
+        </span>
+      </button>
+      {visible && (
+        <>
+          <p className="-mt-1 text-[14px] text-[var(--jv-tx2)]">{tr("campagnesAide")}</p>
+          <ul>
+            {campagnes.map((c) => (
+              <li key={c.id} className="jv-missions-camp" data-testid="pilote-campagne">
+                <span className="n">{c.nom}</span>
+                {has("scripts.manage") ? (
+                  <div className="seg jv-missions-seg sm" role="radiogroup" aria-label={c.nom}>
                       {options.map((o) => (
                         <button
                           key={o.label}
@@ -311,26 +314,22 @@ function Campagnes({ campagnes }: { campagnes: Plan["campagnes"] }) {
                               toast.error(showError(e));
                             }
                           }}
-                          className={`px-2.5 py-1 text-xs transition-colors ${
-                            c.etage === o.etage ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:bg-slate-50"
-                          }`}
                         >
                           {o.label}
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <span className="text-xs text-slate-500">
+                    <span className="text-[13.5px] text-[var(--jv-tx2)]">
                       {c.etage === "tofu" ? tr("parle") : c.etage === "bofu" ? tr("muet") : tr("horsPilote")}
                     </span>
                   )}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </CardContent>
-    </Card>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -362,12 +361,13 @@ function PlanDeCreatrice({
   for (const x of c.creneaux) parJour.set(x.jour, [...(parJour.get(x.jour) ?? []), x]);
 
   return (
-    <Card data-testid="pilote-createatrice">
-      <CardContent className="space-y-4 py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-slate-900">{c.nom}</h2>
-            <p className="text-xs text-slate-500">
+    <section className="card" data-testid="pilote-createatrice">
+      <div className="jv-missions-ph">
+        <div className="whob">
+          <CreatorAvatar jv name={c.nom} avatarUrl={null} />
+          <div className="min-w-0">
+            <h2>{c.nom}</h2>
+            <p className="meta">
               {[
                 c.comptes.map((x) => `${x.handle} (${x.plateforme})`).join(" · ") || tr("sansCompte"),
                 c.bareme ?? tr("sansBareme"),
@@ -375,7 +375,7 @@ function PlanDeCreatrice({
               ].join(" — ")}
             </p>
             {c.medianes.length > 0 && (
-              <p className="text-xs text-slate-500">
+              <p className="med">
                 {tr("medianes")}{" "}
                 {c.medianes
                   .map((m) => `${m.etage === "tofu" ? tr("parle") : tr("muet")} ${m.plateforme} ${m.valeur === null ? tr("pasAssez") : formatNumber(m.valeur, loc)}`)
@@ -383,40 +383,41 @@ function PlanDeCreatrice({
               </p>
             )}
           </div>
-          <Segments
-            label={tr("parJour")}
-            valeurs={CADENCES}
-            valeur={cadence}
-            libelle={(n) => String(n)}
-            onChange={setCadence}
-          />
         </div>
+        <Segments
+          label={tr("parJour")}
+          valeurs={CADENCES}
+          valeur={cadence}
+          libelle={(n) => String(n)}
+          onChange={setCadence}
+        />
+      </div>
 
-        {c.bloquee !== null && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            {c.bloquee === "sansCompte" ? tr("bloqueeSansCompte") : tr("bloqueeSansBareme")}
-          </p>
-        )}
-        {c.nonClassees.length > 0 && (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            {tr("nonClassees", { campagnes: c.nonClassees.map((x) => x.nom).join(", ") })}
-          </p>
-        )}
-        {c.dejaPrevus.length > 0 && (
-          <p className="text-xs text-slate-500">
-            {tr("dejaPrevus")}{" "}
-            {c.dejaPrevus.map((d) => tr("dejaPrevusJour", { jour: libelleJour(d.jour), n: d.missions })).join(" · ")}
-          </p>
-        )}
+      {c.bloquee !== null && (
+        <p className="jv-missions-al r">
+          {c.bloquee === "sansCompte" ? tr("bloqueeSansCompte") : tr("bloqueeSansBareme")}
+        </p>
+      )}
+      {c.nonClassees.length > 0 && (
+        <p className="jv-missions-al a">
+          {tr("nonClassees", { campagnes: c.nonClassees.map((x) => x.nom).join(", ") })}
+        </p>
+      )}
+      {c.dejaPrevus.length > 0 && (
+        <p className="text-[13.5px] text-[var(--jv-tx2)]">
+          {tr("dejaPrevus")}{" "}
+          {c.dejaPrevus.map((d) => tr("dejaPrevusJour", { jour: libelleJour(d.jour), n: d.missions })).join(" · ")}
+        </p>
+      )}
 
-        {c.creneaux.length === 0 ? (
-          <p className="text-sm text-slate-500">{tr("riendARemplir")}</p>
-        ) : (
-          <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-            {[...parJour].map(([jour, creneaux]) => (
-              <div key={jour} className="flex flex-col gap-2 px-3 py-2 sm:flex-row">
-                <span className="w-28 shrink-0 pt-1 text-xs font-medium capitalize text-slate-500">{libelleJour(jour)}</span>
-                <div className="min-w-0 flex-1 space-y-2">
+      {c.creneaux.length === 0 ? (
+        <p className="text-[14px] text-[var(--jv-tx3)]">{tr("riendARemplir")}</p>
+      ) : (
+        <div>
+          {[...parJour].map(([jour, creneaux]) => (
+            <div key={jour} className="jv-missions-dy">
+              <span className="dl">{libelleJour(jour)}</span>
+              <div className="sl">
                   {creneaux.map((x) => (
                     <LigneCreneau
                       key={x.id}
@@ -428,13 +429,12 @@ function PlanDeCreatrice({
                       setExclusions={setExclusions}
                     />
                   ))}
-                </div>
               </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -471,16 +471,17 @@ function LigneCreneau({
   };
 
   return (
-    <div className={`flex flex-wrap items-start gap-x-3 gap-y-1 ${retire ? "opacity-50" : ""}`} data-testid="pilote-creneau">
-      <div className="flex w-16 shrink-0 flex-col gap-1 sm:w-32">
-        <span className="text-xs text-slate-500">{tPlage(x.plage)}</span>
-        <Badge variant="outline" className={x.etage === "tofu" ? "border-sky-200 text-sky-700" : "border-violet-200 text-violet-700"}>
+    <div className={`jv-missions-cr ${retire ? "off" : ""}`} data-testid="pilote-creneau">
+      <div className="pl">
+        <span>{tPlage(x.plage)}</span>
+        {/* Parlé = accent, muet = neutre : l'étage se lit d'un coup d'œil. */}
+        <span className={x.etage === "tofu" ? "tg v" : "tg jv-missions-tgn"}>
           {x.etage === "tofu" ? tr("parle") : tr("muet")}
-        </Badge>
+        </span>
       </div>
-      <div className="min-w-0 flex-1 basis-48 space-y-0.5">
+      <div className="src">
         {s === null ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-[var(--jv-tx2)]">
             {x.vide === "retire"
               ? tr("videRetire")
               : x.vide === "aCourt"
@@ -491,39 +492,40 @@ function LigneCreneau({
           </p>
         ) : s.kind === "rejeu" ? (
           <>
-            <p className="text-sm text-slate-900">
+            <p>
               {s.propre ? tr("rejeuPropre") : tr("rejeuEquipe", { createatrice: s.createatrice })}{" "}
               {s.lien ? (
-                <a href={s.lien} target="_blank" rel="noreferrer" className="text-slate-500 underline-offset-2 hover:underline">
+                <a href={s.lien} target="_blank" rel="noreferrer" className="m">
                   {vues(s.vues, s.plateforme, s.ratio)}
                 </a>
               ) : (
-                <span className="text-slate-500">{vues(s.vues, s.plateforme, s.ratio)}</span>
+                <span className="m">{vues(s.vues, s.plateforme, s.ratio)}</span>
               )}
             </p>
-            <p className="text-xs text-slate-400">{s.campagne}</p>
-            {s.texte && <p className="line-clamp-2 text-xs text-slate-600">{s.texte}</p>}
+            <p className="c">{s.campagne}</p>
+            {s.texte && <p className="x">{s.texte}</p>}
           </>
         ) : (
           <>
-            <p className="text-sm text-slate-900">
-              {tr("nouveau")} <span className="text-slate-500">· {s.campagne}</span>{" "}
-              <span className="text-xs text-slate-400">{x.exploration ? tr("enExploration") : tr("aucunGagnantLibre")}</span>
+            <p>
+              {tr("nouveau")} <span className="m">· {s.campagne}</span>{" "}
+              <span className="text-[13px] text-[var(--jv-tx3)]">{x.exploration ? tr("enExploration") : tr("aucunGagnantLibre")}</span>
             </p>
             {s.apercu ? (
-              <p className="line-clamp-2 text-xs text-slate-600">{s.apercu.texte}</p>
+              <p className="x">{s.apercu.texte}</p>
             ) : (
-              <p className="text-xs text-amber-700">{tr("aCourt")}</p>
+              <p className="a">{tr("aCourt")}</p>
             )}
           </>
         )}
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-1">
+      <div className="ac">
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" data-testid="pilote-changer" />}>
+          <DropdownMenuTrigger render={<button type="button" className="sp" data-testid="pilote-changer" />}>
             {tr("changer")}
+            <ChevronDownIcon className="size-3.5" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="max-w-sm">
+          <DropdownMenuContent align="end" className="jv max-w-sm rounded-[18px] p-1.5">
             {x.alternatives.length > 0 && <DropdownMenuLabel>{tr("autresGagnants")}</DropdownMenuLabel>}
             {x.alternatives.map((alt) => (
               <DropdownMenuItem key={alt.comboKey} onClick={() => choisir(alt.comboKey)} className="flex-col items-start">
@@ -531,7 +533,7 @@ function LigneCreneau({
                   {alt.propre ? tr("rejeuPropre") : tr("rejeuEquipe", { createatrice: alt.createatrice })} ·{" "}
                   {vues(alt.vues, alt.plateforme, alt.ratio)}
                 </span>
-                {alt.texte && <span className="line-clamp-1 text-xs text-slate-500">{alt.texte}</span>}
+                {alt.texte && <span className="line-clamp-1 text-[12.5px] text-[var(--jv-tx3)]">{alt.texte}</span>}
               </DropdownMenuItem>
             ))}
             {(x.alternatives.length > 0 || x.campagnes.length > 0) && <DropdownMenuSeparator />}
@@ -553,16 +555,16 @@ function LigneCreneau({
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          variant="ghost"
-          size="sm"
+        <button
+          type="button"
+          className="jv-missions-gb del"
           aria-label={retire ? tr("remettre") : tr("retirer")}
           title={retire ? tr("remettre") : tr("retirer")}
           onClick={() => setRetires((prev) => (retire ? prev.filter((id) => id !== x.id) : [...prev, x.id]))}
           data-testid="pilote-retirer"
         >
           {retire ? <RotateCcwIcon className="size-4" /> : <XIcon className="size-4" />}
-        </Button>
+        </button>
       </div>
     </div>
   );
@@ -626,19 +628,19 @@ function ConfirmerAssignation({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="jv gap-5 rounded-[28px] p-6 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{tr("confirmerTitre", { n: missions })}</DialogTitle>
-          <DialogDescription>{tr("confirmerAide", { createatrices: avec.length })}</DialogDescription>
+          <DialogTitle className="text-[22px] leading-tight font-medium tracking-[-0.02em]">{tr("confirmerTitre", { n: missions })}</DialogTitle>
+          <DialogDescription className="text-[14.5px] leading-normal text-[var(--jv-tx2)]">{tr("confirmerAide", { createatrices: avec.length })}</DialogDescription>
         </DialogHeader>
-        <ul className="space-y-1 text-sm text-slate-700">
+        <ul className="jv-missions-ul">
           {avec.map((c) => (
             <li key={c.creatorId}>
               {tr("confirmerLigne", { createatrice: c.nom, n: c.creneaux.filter((x) => x.source !== null).length })}
             </li>
           ))}
         </ul>
-        <DialogFooter>
+        <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0 pt-1">
           <Button variant="outline" onClick={onClose} disabled={busy}>
             {tr("annuler")}
           </Button>

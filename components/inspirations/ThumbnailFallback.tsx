@@ -3,14 +3,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Fallback PROPRE de vignette d'inspiration — remplace l'ancien gros bloc
- * dégradé bleu/sombre. Fond neutre clair + glyphe de la PLATEFORME, discret,
- * cohérent avec le branding clair + orange. Affiché quand aucune vignette
+ * dégradé bleu/sombre. Fond neutre + glyphe de la PLATEFORME, discret. Affiché quand aucune vignette
  * n'est récupérable (pas d'URL / status "failed" / image cassée). Pour un
  * compte, on garde l'icône utilisateur.
  *
  * lucide-react ne fournit plus les logos de marque (Instagram/YouTube retirés
  * pour raisons de trademark) → glyphes inline monochromes (currentColor, donc
- * teintés par `text-slate-400`). Mutualisé entre la grille (InspirationCard)
+ * teintés par la couleur du conteneur). Mutualisé entre la grille (InspirationCard)
  * et la vue liste (InspirationsList) pour un rendu identique.
  */
 
@@ -62,28 +61,29 @@ const PLATFORM_GLYPHS: Record<
 export function ThumbnailFallback({
   plateforme,
   type,
-  iconClassName,
+  size = "lg",
   className,
 }: {
   plateforme: string;
   type: "video" | "account";
-  iconClassName?: string;
+  /** `lg` : vignette de la grille (pastille ronde sur trame de points) ;
+   *  `sm` : vignette de 40 px de la vue liste (glyphe seul). */
+  size?: "lg" | "sm";
   className?: string;
 }) {
   const Glyph = PLATFORM_GLYPHS[plateforme];
 
+  // Refonte : trame de points de la maquette (`.orbc`) + glyphe en gris
+  // `--jv-tx3`, dans une pastille de la couleur de la carte — mêmes jetons en
+  // noir et en blanc (`jv-bibliotheque-fb`).
   return (
     <div
-      className={cn(
-        "flex size-full items-center justify-center bg-slate-100",
-        className,
-      )}
+      className={cn("jv-bibliotheque-fb", size === "sm" && "sm", className)}
+      aria-hidden
     >
-      {type === "account" || !Glyph ? (
-        <UserIcon className={cn("text-slate-400", iconClassName)} />
-      ) : (
-        <Glyph className={cn("text-slate-400", iconClassName)} />
-      )}
+      <span className="jv-bibliotheque-fbi">
+        {type === "account" || !Glyph ? <UserIcon /> : <Glyph />}
+      </span>
     </div>
   );
 }

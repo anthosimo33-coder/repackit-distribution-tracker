@@ -56,25 +56,27 @@ export function MarketQuadrant({
 
   if (places.length === 0) {
     return (
-      <p className="px-1 py-8 text-center text-xs text-slate-400">
-        Aucun marché n&apos;a encore assez de recul pour être placé : il faut un
-        coût par client et une valeur à 90 jours.
-      </p>
+      <div className="jv-analytics-empty sm">
+        <p>
+          Aucun marché n&apos;a encore assez de recul pour être placé : il faut un
+          coût par client et une valeur à 90 jours.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="mx-auto aspect-square w-full max-w-[26rem] overflow-visible"
+        className="jv-analytics-pays-svg mx-auto aspect-square w-full max-w-[26rem] overflow-visible"
         role="img"
         aria-label="Coût d'acquisition d'un client contre sa valeur à 90 jours, par marché"
       >
         {/* Zone rentable : le triangle AU-DESSUS de la diagonale. */}
         <path
           d={`M ${px(echelle.x(0))} ${py(echelle.y(0))} L ${px(echelle.x(echelle.max))} ${py(echelle.y(echelle.max))} L ${px(echelle.x(0))} ${py(echelle.y(echelle.max))} Z`}
-          fill="#ecfdf5"
+          style={{ fill: "var(--jv-pos-bg)" }}
         />
         {/* Grille et graduations */}
         {echelle.ticks.map((t) => (
@@ -84,7 +86,7 @@ export function MarketQuadrant({
               y1={py(echelle.y(t))}
               x2={px(echelle.x(echelle.max))}
               y2={py(echelle.y(t))}
-              stroke="#e2e8f0"
+              style={{ stroke: "var(--jv-line)" }}
               strokeWidth={0.35}
             />
             <line
@@ -92,7 +94,7 @@ export function MarketQuadrant({
               y1={py(echelle.y(0))}
               x2={px(echelle.x(t))}
               y2={py(echelle.y(echelle.max))}
-              stroke="#e2e8f0"
+              style={{ stroke: "var(--jv-line)" }}
               strokeWidth={0.35}
             />
             <text
@@ -100,7 +102,7 @@ export function MarketQuadrant({
               y={py(echelle.y(t)) + 1}
               textAnchor="end"
               fontSize={3.2}
-              fill="#94a3b8"
+              style={{ fill: "var(--jv-tx3)" }}
             >
               {argent(t)}
             </text>
@@ -110,7 +112,7 @@ export function MarketQuadrant({
                 y={py(echelle.y(0)) + 4}
                 textAnchor="middle"
                 fontSize={3.2}
-                fill="#94a3b8"
+                style={{ fill: "var(--jv-tx3)" }}
               >
                 {argent(t)}
               </text>
@@ -123,7 +125,7 @@ export function MarketQuadrant({
           y1={py(echelle.y(0))}
           x2={px(echelle.x(echelle.max))}
           y2={py(echelle.y(echelle.max))}
-          stroke="#059669"
+          style={{ stroke: "var(--jv-pos)" }}
           strokeWidth={0.5}
           strokeDasharray="2 1.5"
         />
@@ -134,8 +136,7 @@ export function MarketQuadrant({
           y={py(echelle.y(echelle.max * 0.62)) + 4.2}
           textAnchor="middle"
           fontSize={3.2}
-          fill="#059669"
-          stroke="#ffffff"
+          style={{ fill: "var(--jv-pos)", stroke: "var(--jv-card-solid)" }}
           strokeWidth={1.1}
           paintOrder="stroke"
         >
@@ -152,7 +153,9 @@ export function MarketQuadrant({
             const r = bubbleRadius(m.clients, maxClients) * W;
             const dessus = auDessusDuSeuil(m);
             const gratuit = (m.cac ?? 0) === 0;
-            const teinte = gratuit ? "#6d28d9" : dessus ? "#0d7a6f" : "#c01048";
+            // Gratuit = le violet de la maquette (pas un verdict : aucun coût) ;
+            // au-dessus / en dessous du seuil = vert / rouge, le sens.
+            const teinte = gratuit ? "#9D7FE8" : dessus ? "var(--jv-pos)" : "var(--jv-neg)";
             const choisi = selection === m.key;
             return (
               <g
@@ -173,9 +176,8 @@ export function MarketQuadrant({
                   cx={cx}
                   cy={cy}
                   r={r}
-                  fill={teinte}
-                  fillOpacity={choisi ? 0.4 : 0.18}
-                  stroke={teinte}
+                  style={{ fill: teinte, stroke: teinte }}
+                  fillOpacity={choisi ? 0.42 : 0.2}
                   strokeWidth={choisi ? 1 : 0.5}
                 />
                 {/* Halo blanc : deux marchés voisins se chevauchent forcément
@@ -187,8 +189,7 @@ export function MarketQuadrant({
                   textAnchor="middle"
                   fontSize={3.6}
                   fontWeight={600}
-                  fill="#0f172a"
-                  stroke="#ffffff"
+                  style={{ fill: "var(--jv-tx)", stroke: "var(--jv-card-solid)" }}
                   strokeWidth={1.1}
                   paintOrder="stroke"
                 >
@@ -198,7 +199,7 @@ export function MarketQuadrant({
             );
           })}
       </svg>
-      <p className="text-xs text-slate-400">
+      <p className="jv-analytics-foot">
         La diagonale est le seuil : <strong>au-dessus, un client rapporte plus
         qu&apos;il n&apos;a coûté</strong>. La taille d&apos;une bulle est son
         nombre de clients. Les marchés collés à l&apos;axe gauche ne coûtent rien,

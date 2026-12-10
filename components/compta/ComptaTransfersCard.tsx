@@ -23,7 +23,6 @@ import {
 import { api } from "@/convex/_generated/api";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -41,15 +40,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CHARGE_CATEGORIES,
@@ -65,25 +55,28 @@ import { convexErrorMessage } from "@/lib/convex-error";
 import { cn } from "@/lib/utils";
 import { useComptaFormat, type ComptaFormat } from "./compta-format";
 import { partnerColor } from "./ComptaPartnersCard";
+import { COMPTA_SP, DIALOG_JV, ROW_ICON, UNIT } from "./compta-ui";
 
 type TransfersData = FunctionReturnType<typeof api.compta.listComptaTransfers>;
 type Transfer = TransfersData["transfers"][number];
 
+/** Étiquette d'usage : violet pour l'argent qui sort de l'activité, ambre pour l'argent bloqué, gris sinon. */
 const USAGE_BADGE: Record<TransferUsage, string> = {
-  pay: "bg-violet-50 text-violet-700",
-  creators: "bg-amber-50 text-amber-700",
-  provision: "bg-sky-50 text-sky-700",
-  business: "bg-slate-100 text-slate-700",
-  recover: "bg-orange-50 text-orange-700",
-  other: "bg-slate-100 text-slate-600",
+  pay: "tg v",
+  creators: "tg jv-argent-c-tgn",
+  provision: "tg jv-argent-c-tgn",
+  business: "tg v",
+  recover: "tg a",
+  other: "tg jv-argent-c-tgn",
 };
+/** Segment de la barre de ventilation : un violet par usage (ordre catégoriel), l'ambre pour « à récupérer ». */
 const USAGE_BAR: Record<TransferUsage, string> = {
-  pay: "bg-violet-400",
-  creators: "bg-amber-400",
-  provision: "bg-sky-400",
-  business: "bg-primary",
-  recover: "bg-orange-400",
-  other: "bg-slate-400",
+  pay: "jv-argent-c-u1",
+  creators: "jv-argent-c-u2",
+  provision: "jv-argent-c-u3",
+  business: "jv-argent-c-u0",
+  recover: "jv-argent-c-uw",
+  other: "jv-argent-c-u4",
 };
 
 /** Statut Whop d'un retrait réussi ou en cours (un échec est signalé par `failed`). */
@@ -138,103 +131,99 @@ export function ComptaTransfersCard({
   const foreign = ok.filter((x) => x.currency !== cur);
 
   return (
-    <Card className="gap-0 py-0" data-testid="compta-transfers">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-        <div className="space-y-0.5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-            {t("title")}
-            {sansMotif.length > 0 && (
-              <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-[11px] font-medium text-amber-700">
-                {t("noMotifBadge", { count: sansMotif.length })}
-              </span>
-            )}
-          </h2>
-          <p className="text-xs text-slate-500">{t("subtitle")}</p>
+    <article className="card" data-testid="compta-transfers">
+      <div className="ch">
+        <h2 className="cti jv-argent-c-ctiw">
+          {t("title")}
+          {sansMotif.length > 0 && <span className="tg a">{t("noMotifBadge", { count: sansMotif.length })}</span>}
+        </h2>
+        <div className="ca jv-argent-c-cawrap">
+          <Select
+            value={month}
+            onValueChange={(v) => v !== null && setMonth(v)}
+            items={Object.fromEntries(options.map((m) => [m, f.month(m)]))}
+          >
+            <SelectTrigger className={COMPTA_SP}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+              {options.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {f.month(m)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <Select
-          value={month}
-          onValueChange={(v) => v !== null && setMonth(v)}
-          items={Object.fromEntries(options.map((m) => [m, f.month(m)]))}
-        >
-          <SelectTrigger className="w-44" size="sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent align="start" alignItemWithTrigger={false}>
-            {options.map((m) => (
-              <SelectItem key={m} value={m}>
-                {f.month(m)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
+      <p className="jv-argent-c-sub">{t("subtitle")}</p>
       {data === undefined ? (
-        <Skeleton className="m-5 h-24" />
+        <Skeleton className="h-24 rounded-[20px]" />
       ) : list.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-slate-500">{t("none")}</p>
+        <p className="jv-argent-c-none">{t("none")}</p>
       ) : (
-        <Table className="text-[13px]">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="pl-5 text-xs text-slate-500">{t("date")}</TableHead>
-              <TableHead className="text-right text-xs text-slate-500">{t("amount")}</TableHead>
-              <TableHead className="text-xs text-slate-500">{t("to")}</TableHead>
-              <TableHead className="text-xs text-slate-500">{t("status")}</TableHead>
-              <TableHead className="text-xs text-slate-500">{t("usage")}</TableHead>
-              <TableHead className="text-xs text-slate-500">{t("note")}</TableHead>
-              <TableHead className="w-12 pr-4" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {list.map((x) => (
-              <TransferRows key={x._id} x={x} cur={cur} f={f} onEdit={() => setEdit(x)} />
-            ))}
-          </TableBody>
-          <TableFooter className="bg-slate-50/80">
-            <TableRow className="hover:bg-transparent">
-              <TableCell className="pl-5 text-xs font-normal text-slate-500">
-                {t("received", { count: ok.length })}
-              </TableCell>
-              <TableCell className="text-right font-semibold tabular-nums text-slate-900" data-testid="compta-transfers-total">
-                {total === null ? "—" : f.money(total, cur)}
-              </TableCell>
-              <TableCell colSpan={5} className="whitespace-normal text-xs font-normal text-slate-500">
-                {[...byUsage.entries()]
-                  .map(([u, v]) =>
-                    u === "business" && counted > 0
-                      ? `${tu(u)} ${f.money(round2(v), cur)} (${t("countedOf", { amount: f.money(round2(counted), cur) })})`
-                      : `${tu(u)} ${f.money(round2(v), cur)}`,
-                  )
-                  .join(" · ")}
-                {unexplained > 0.005 && (
-                  <span className="text-amber-700">
-                    {byUsage.size > 0 ? " · " : ""}
-                    {t("withoutMotif", { amount: f.money(round2(unexplained), cur) })}
-                  </span>
-                )}
-                {(failed.length > 0 || foreign.length > 0) && (
-                  <span className="block text-slate-400">
-                    {[
-                      failed.length > 0
-                        ? t("failedNote", {
-                            count: failed.length,
-                            list: failed.map((x) => f.money(x.amount, x.currency)).join(" · "),
-                          })
-                        : null,
-                      foreign.length > 0
-                        ? t("convertedNote", {
-                            list: foreign.map((x) => f.money(x.amount, x.currency)).join(" · "),
-                          })
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                )}
-              </TableCell>
-            </TableRow>
-          </TableFooter>
-        </Table>
+        <div className="tw">
+          <table className="tb jv-argent-c-tt">
+            <thead>
+              <tr>
+                <th>{t("date")}</th>
+                <th className="nu">{t("amount")}</th>
+                <th>{t("to")}</th>
+                <th>{t("status")}</th>
+                <th>{t("usage")}</th>
+                <th>{t("note")}</th>
+                <th className="w-12" />
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((x) => (
+                <TransferRows key={x._id} x={x} cur={cur} f={f} onEdit={() => setEdit(x)} />
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td className="mut font-normal">{t("received", { count: ok.length })}</td>
+                <td className="nu" data-testid="compta-transfers-total">
+                  {total === null ? "—" : f.money(total, cur)}
+                </td>
+                <td colSpan={5} className="jv-argent-c-tsum">
+                  {[...byUsage.entries()]
+                    .map(([u, v]) =>
+                      u === "business" && counted > 0
+                        ? `${tu(u)} ${f.money(round2(v), cur)} (${t("countedOf", { amount: f.money(round2(counted), cur) })})`
+                        : `${tu(u)} ${f.money(round2(v), cur)}`,
+                    )
+                    .join(" · ")}
+                  {unexplained > 0.005 && (
+                    <span className="jv-argent-c-wtx">
+                      {byUsage.size > 0 ? " · " : ""}
+                      {t("withoutMotif", { amount: f.money(round2(unexplained), cur) })}
+                    </span>
+                  )}
+                  {(failed.length > 0 || foreign.length > 0) && (
+                    <span className="mut3 block">
+                      {[
+                        failed.length > 0
+                          ? t("failedNote", {
+                              count: failed.length,
+                              list: failed.map((x) => f.money(x.amount, x.currency)).join(" · "),
+                            })
+                          : null,
+                        foreign.length > 0
+                          ? t("convertedNote", {
+                              list: foreign.map((x) => f.money(x.amount, x.currency)).join(" · "),
+                            })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       )}
       <Dialog open={edit !== null} onOpenChange={(o) => !o && setEdit(null)}>
         {edit && (
@@ -247,7 +236,7 @@ export function ComptaTransfersCard({
           />
         )}
       </Dialog>
-    </Card>
+    </article>
   );
 }
 
@@ -271,137 +260,125 @@ function TransferRows({
   const single = whole ? x.parts[0] : null;
   return (
     <Fragment>
-      <TableRow
-        className={cn(x.failed && "bg-slate-50/60", split && "border-b-0")}
+      <tr
+        className={cn("jv-argent-c-trow", x.failed && "is-failed", split && "is-split")}
         data-testid={`compta-transfer-${x.sourceId ?? x._id}`}
       >
-        <TableCell className={cn("pl-5 tabular-nums", x.failed ? "text-slate-300" : "text-slate-500")}>
-          {f.day(x.day)}
-        </TableCell>
-        <TableCell className="text-right tabular-nums">
-          <span className={cn("font-medium", x.failed ? "text-slate-300 line-through" : "text-slate-900")}>
-            {f.money(x.amount, x.currency)}
-          </span>
+        <td className={x.failed ? "mut3" : "mut"}>{f.day(x.day)}</td>
+        <td className="nu">
+          <span className={cn("font-semibold", x.failed && "jv-argent-c-strike")}>{f.money(x.amount, x.currency)}</span>
           {!x.failed && x.currency !== cur && x.converted !== null && (
-            <span className="block text-[11px] font-normal text-slate-400">≈ {f.money(x.converted, cur)}</span>
+            <span className="mut3 block text-[12.5px] font-normal">≈ {f.money(x.converted, cur)}</span>
           )}
-        </TableCell>
-        <TableCell className={cn(x.failed ? "text-slate-300" : "text-slate-500")}>
+        </td>
+        <td className={x.failed ? "mut3" : "mut"}>
           <span className="inline-flex items-center gap-1.5">
-            <LandmarkIcon className="size-3.5 text-slate-300" />
+            <LandmarkIcon className="mut3 size-3.5" aria-hidden />
             {x.destination ?? t("bank")}
           </span>
-          {x.sourceId && <code className="ml-2 font-mono text-[10px] text-slate-300">{x.sourceId}</code>}
-        </TableCell>
-        <TableCell>
+          {x.sourceId && <code className="jv-argent-c-code jv-argent-c-src">{x.sourceId}</code>}
+        </td>
+        <td>
           {x.failed ? (
-            <span className="inline-flex items-center gap-1 text-xs text-red-600">
-              <XCircleIcon className="size-3.5" />
+            <span className="st r jv-argent-c-stsm">
+              <XCircleIcon className="i" />
               {t("statusFailed")}
             </span>
           ) : pendingStatus(x.status) ? (
-            <span className="inline-flex items-center gap-1 text-xs text-amber-700">
-              <ClockIcon className="size-3.5" />
+            <span className="st w jv-argent-c-stsm">
+              <ClockIcon className="i" />
               {t("statusPending")}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
-              <CheckCircle2Icon className="size-3.5" />
+            <span className="st ok jv-argent-c-stsm">
+              <i />
               {t("statusDone")}
             </span>
           )}
-        </TableCell>
-        <TableCell>
+        </td>
+        <td>
           {x.failed || x.parts.length === 0 ? (
-            <span className="text-xs text-slate-300">—</span>
+            <span className="mut3">—</span>
           ) : split ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-              <SplitIcon className="size-3" />
+            <span className="tg v jv-argent-c-tgi">
+              <SplitIcon className="size-3" aria-hidden />
               {t("ventilated", { count: x.parts.length })}
             </span>
           ) : (
-            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", USAGE_BADGE[single!.usage])}>
-              {tu(single!.usage)}
-            </span>
+            <span className={USAGE_BADGE[single!.usage]}>{tu(single!.usage)}</span>
           )}
-        </TableCell>
-        <TableCell className="max-w-80 whitespace-normal">
+        </td>
+        <td className="jv-argent-c-tnote">
           {x.failed ? (
-            <span className="inline-flex items-center gap-1 text-xs text-slate-400">
-              <Undo2Icon className="size-3.5" />
+            <span className="mut3 inline-flex items-center gap-1.5">
+              <Undo2Icon className="size-3.5" aria-hidden />
               {x.returnedDay ? t("returned", { date: f.dayShort(x.returnedDay) }) : t("returnedNoDate")}
             </span>
           ) : split ? (
-            <span className="text-xs text-slate-400">{t("detailBelow")}</span>
+            <span className="mut3">{t("detailBelow")}</span>
           ) : single ? (
-            <span className="block text-slate-700">
-              {single.note ?? <span className="text-slate-300">—</span>}
+            <span className="block">
+              {single.note ?? <span className="mut3">—</span>}
               {single.countedAs && (
                 <CountedBadge label={t("countedBadge", { category: tc(single.countedAs as ChargeCategory) })} />
               )}
               {x.annotatedAt !== null && (
-                <span className="block text-[11px] text-slate-400">
+                <span className="mut3 block text-[12.5px]">
                   {t("annotatedOn", { date: f.dayShort(parisDayKey(x.annotatedAt)) })}
                 </span>
               )}
             </span>
           ) : (
-            <button
-              type="button"
-              onClick={onEdit}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-            >
-              <MessageSquareTextIcon className="size-3.5" />
+            <button type="button" onClick={onEdit} className="jv-argent-c-link jv-argent-c-linki">
+              <MessageSquareTextIcon className="size-3.5" aria-hidden />
               {t("annotate")}
             </button>
           )}
-        </TableCell>
-        <TableCell className="pr-4 text-right">
+        </td>
+        <td className="nu">
           {!x.failed && (
-            <Button variant="ghost" size="icon-sm" aria-label={t("ventilate")} onClick={onEdit}>
-              <SplitIcon className="size-3.5 text-slate-400" />
-            </Button>
+            <button type="button" className="ib jv-argent-c-ibx jv-argent-c-b" aria-label={t("ventilate")} onClick={onEdit}>
+              <SplitIcon className="i s" />
+            </button>
           )}
-        </TableCell>
-      </TableRow>
+        </td>
+      </tr>
       {split &&
         [...x.parts.map((p) => ({ kind: "part" as const, p })), ...(remaining > 0.005 ? [{ kind: "rest" as const }] : [])].map(
-          (row, i, all) => (
-            <TableRow
+          (row) => (
+            <tr
               key={row.kind === "part" ? row.p.id : "rest"}
-              className={cn("bg-slate-50/50 hover:bg-slate-50/50", i < all.length - 1 && "border-b-0")}
+              className="jv-argent-c-prt"
               data-testid={row.kind === "part" ? `compta-transfer-part-${row.p.id}` : undefined}
             >
-              <TableCell className="py-1.5 pl-5 text-right">
-                <CornerDownRightIcon className="ml-auto size-3.5 text-slate-300" />
-              </TableCell>
-              <TableCell className={cn("py-1.5 text-right tabular-nums", row.kind === "rest" ? "text-amber-700" : "text-slate-700")}>
+              <td className="nu">
+                <CornerDownRightIcon className="mut3 ml-auto size-3.5" aria-hidden />
+              </td>
+              <td className={cn("nu", row.kind === "rest" && "jv-argent-c-wtx")}>
                 {f.money(row.kind === "part" ? row.p.amount : remaining, x.currency)}
-              </TableCell>
-              <TableCell colSpan={2} className="py-1.5" />
-              <TableCell className="py-1.5">
+              </td>
+              <td colSpan={2} />
+              <td>
                 {row.kind === "part" ? (
-                  <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", USAGE_BADGE[row.p.usage])}>
-                    {tu(row.p.usage)}
-                  </span>
+                  <span className={USAGE_BADGE[row.p.usage]}>{tu(row.p.usage)}</span>
                 ) : (
-                  <span className="text-xs text-slate-300">—</span>
+                  <span className="mut3">—</span>
                 )}
-              </TableCell>
-              <TableCell className="py-1.5 whitespace-normal">
+              </td>
+              <td className="jv-argent-c-tnote">
                 {row.kind === "part" ? (
                   <>
-                    <span className="text-slate-700">{row.p.note ?? <span className="text-slate-300">—</span>}</span>
+                    <span>{row.p.note ?? <span className="mut3">—</span>}</span>
                     {row.p.countedAs && (
                       <CountedBadge label={t("countedBadge", { category: tc(row.p.countedAs as ChargeCategory) })} />
                     )}
                   </>
                 ) : (
-                  <span className="text-xs text-amber-700">{t("remaining", { amount: f.money(remaining, x.currency) })}</span>
+                  <span className="jv-argent-c-wtx">{t("remaining", { amount: f.money(remaining, x.currency) })}</span>
                 )}
-              </TableCell>
-              <TableCell className="pr-4" />
-            </TableRow>
+              </td>
+              <td />
+            </tr>
           ),
         )}
     </Fragment>
@@ -410,8 +387,8 @@ function TransferRows({
 
 function CountedBadge({ label }: { label: string }) {
   return (
-    <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[10px] font-medium text-emerald-700">
-      <Link2Icon className="size-2.5" />
+    <span className="tg v jv-argent-c-tgi jv-argent-c-counted">
+      <Link2Icon className="size-3" aria-hidden />
       {label}
     </span>
   );
@@ -551,7 +528,7 @@ function VentilationForm({
   }
 
   return (
-    <DialogContent className="sm:max-w-3xl" initialFocus={false}>
+    <DialogContent className={cn(DIALOG_JV, "sm:max-w-3xl")} initialFocus={false}>
       <DialogHeader>
         <DialogTitle>{t("dialogTitle")}</DialogTitle>
         <DialogDescription>
@@ -562,13 +539,13 @@ function VentilationForm({
           })}
         </DialogDescription>
       </DialogHeader>
-      <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-        <InfoIcon className="mt-px size-3.5 shrink-0 text-slate-400" />
+      <div className="jv-argent-c-note">
+        <InfoIcon className="i s" />
         <span>{t("dialogIntro")}</span>
       </div>
 
-      <div className="space-y-2">
-        <div className="grid grid-cols-[8rem_17rem_minmax(0,1fr)_2rem] gap-2 px-1 text-[11px] font-medium text-slate-500">
+      <div className="flex flex-col gap-2.5">
+        <div className="mut3 grid grid-cols-[8rem_17rem_minmax(0,1fr)_2rem] gap-2 px-1 text-[12px] font-medium tracking-[.07em] uppercase max-sm:hidden">
           <span>{t("amount")}</span>
           <span>{t("usage")}</span>
           <span>{t("note")}</span>
@@ -580,19 +557,19 @@ function VentilationForm({
           return (
             <div
               key={p.id}
-              className={cn("rounded-lg border p-2", isBusiness && p.counted ? "border-primary/40 bg-primary/[0.03]" : "border-slate-200")}
+              className={cn("jv-argent-c-part", isBusiness && p.counted && "is-counted")}
               data-testid={`compta-part-${i}`}
             >
-              <div className="grid grid-cols-[8rem_17rem_minmax(0,1fr)_2rem] items-center gap-2">
+              <div className="jv-argent-c-partg">
                 <div className="relative">
                   <Input
                     value={p.amount}
                     inputMode="decimal"
                     aria-label={t("amount")}
                     onChange={(e) => update(i, { amount: e.target.value })}
-                    className="pr-8 text-right tabular-nums"
+                    className="pr-11 text-right tabular-nums"
                   />
-                  <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[11px] text-slate-400 uppercase">
+                  <span className={UNIT}>
                     {transfer.currency}
                   </span>
                 </div>
@@ -625,12 +602,12 @@ function VentilationForm({
                   disabled={parts.length === 1}
                   onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))}
                 >
-                  <XIcon className="size-3.5 text-slate-400" />
+                  <XIcon className={cn("size-3.5", ROW_ICON)} />
                 </Button>
               </div>
               {p.usage === "pay" && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-100 pt-2 pl-1 text-xs">
-                  <span className="font-medium text-slate-800">{t("partner")}</span>
+                <div className="jv-argent-c-partx">
+                  <span className="font-medium">{t("partner")}</span>
                   {partners.length > 0 ? (
                     <>
                       <Select
@@ -644,27 +621,27 @@ function VentilationForm({
                         <SelectContent align="start" alignItemWithTrigger={false}>
                           {partners.map((x, k) => (
                             <SelectItem key={x.id} value={x.id}>
-                              <span className="size-2 rounded-[2px]" style={{ background: partnerColor(k) }} />
+                              <span className="size-2 rounded-full" style={{ background: partnerColor(k) }} />
                               {x.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      {p.partnerId === null && <span className="text-slate-500">{t("partnerHint")}</span>}
+                      {p.partnerId === null && <span className="mut">{t("partnerHint")}</span>}
                     </>
                   ) : (
-                    <span className="text-slate-500">{t("partnerNone")}</span>
+                    <span className="mut">{t("partnerNone")}</span>
                   )}
                 </div>
               )}
               {p.usage === "recover" && (
-                <p className="mt-1.5 border-t border-orange-100 pt-1.5 pl-1 text-[11px] text-orange-700">
+                <p className="jv-argent-c-partx jv-argent-c-wtx">
                   {t("recoverHint")}
                 </p>
               )}
               {isBusiness && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-primary/15 pt-2 pl-1 text-xs">
-                  <label className="inline-flex items-center gap-2 font-medium text-slate-800">
+                <div className="jv-argent-c-partx">
+                  <label className="inline-flex items-center gap-2 font-medium">
                     <Switch
                       checked={p.counted}
                       onCheckedChange={(v) => update(i, { counted: v })}
@@ -691,7 +668,7 @@ function VentilationForm({
                         </SelectContent>
                       </Select>
                       {amounts[i] > 0 && (
-                        <span className="tabular-nums text-slate-600">
+                        <span className="mut">
                           {p.category === "scans"
                             ? t("effectScansHint", { month: monthLabel })
                             : t("effectLine", {
@@ -701,14 +678,14 @@ function VentilationForm({
                         </span>
                       )}
                       {p.note.trim() === "" ? (
-                        <span className="w-full text-amber-700">{t("noteRequired")}</span>
+                        <span className="jv-argent-c-wtx w-full">{t("noteRequired")}</span>
                       ) : sim ? (
-                        <span className="inline-flex w-full items-start gap-1 text-amber-700">
-                          <AlertTriangleIcon className="mt-px size-3.5 shrink-0" />
+                        <span className="jv-argent-c-wtx inline-flex w-full items-start gap-1.5">
+                          <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
                           {t("similarFound", { label: sim.label, amount: f.money(sim.amount, sim.currency), month: monthLabel })}
                         </span>
                       ) : (
-                        <span className="inline-flex w-full items-center gap-1 text-emerald-700">
+                        <span className="pos inline-flex w-full items-center gap-1.5">
                           <CheckCircle2Icon className="size-3.5" />
                           {t("similarNone", { month: monthLabel })}
                         </span>
@@ -720,9 +697,9 @@ function VentilationForm({
             </div>
           );
         })}
-        <Button
-          variant="outline"
-          size="sm"
+        <button
+          type="button"
+          className="sp jv-argent-c-b jv-argent-c-spi self-start"
           disabled={parts.length >= 20}
           onClick={() =>
             setParts((ps) => [
@@ -739,44 +716,44 @@ function VentilationForm({
             ])
           }
         >
-          <PlusIcon className="size-3.5" />
+          <PlusIcon className="i s" />
           {t("addPart")}
-        </Button>
+        </button>
       </div>
 
-      <div className="space-y-1.5">
-        <div className="flex items-baseline justify-between text-xs">
-          <span className="font-medium text-slate-700 tabular-nums">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px]">
+          <span className="font-medium">
             {t("progress", { done: f.money(done, transfer.currency), total: f.money(total, transfer.currency) })}
           </span>
           {left < -0.005 ? (
-            <span className="text-red-600 tabular-nums">{t("over", { amount: f.money(-left, transfer.currency) })}</span>
+            <span className="neg">{t("over", { amount: f.money(-left, transfer.currency) })}</span>
           ) : left > 0.005 ? (
-            <span className="text-amber-700 tabular-nums">{t("remaining", { amount: f.money(left, transfer.currency) })}</span>
+            <span className="jv-argent-c-wtx">{t("remaining", { amount: f.money(left, transfer.currency) })}</span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-emerald-700">
+            <span className="pos inline-flex items-center gap-1.5">
               <CheckCircle2Icon className="size-3.5" />
               {t("allDone")}
             </span>
           )}
         </div>
-        <div className="flex h-2 overflow-hidden rounded-full bg-slate-100">
+        <div className="jv-argent-c-vbar">
           {parts.map((p, i) =>
             amounts[i] > 0 ? (
               <div
                 key={p.id}
-                className={cn("h-full", p.usage === "" ? "bg-slate-300" : USAGE_BAR[p.usage], i > 0 && "border-l-2 border-white")}
+                className={p.usage === "" ? "jv-argent-c-u4" : USAGE_BAR[p.usage]}
                 style={{ width: `${Math.min(100, (amounts[i] / total) * 100)}%` }}
               />
             ) : null,
           )}
         </div>
-        <p className="text-[11px] text-slate-400">{t("neverCounted")}</p>
+        <p className="mut3 text-[12.5px] leading-snug">{t("neverCounted")}</p>
       </div>
 
-      <div className="rounded-lg border border-slate-200 px-3 py-2 text-xs" data-testid="compta-ventilation-effect">
-        <div className="font-medium text-slate-800">{t("effectTitle", { month: monthLabel })}</div>
-        <ul className="mt-1 space-y-0.5 text-slate-600 tabular-nums">
+      <div className="jv-argent-c-box px-4 py-3 text-[13.5px]" data-testid="compta-ventilation-effect">
+        <div className="font-semibold">{t("effectTitle", { month: monthLabel })}</div>
+        <ul className="mut mt-1.5 flex flex-col gap-1">
           {countedParts.length === 0 ? (
             <li>{t("effectNone")}</li>
           ) : (
@@ -793,16 +770,16 @@ function VentilationForm({
                 </li>
               ))}
               {swap && (
-                <li className="font-medium text-slate-800" data-testid="compta-ventilation-scans">
+                <li className="font-medium text-[color:var(--jv-tx)]" data-testid="compta-ventilation-scans">
                   {t("effectScansSwap", { before: sideLabel(swap.before), after: sideLabel(swap.after) })}
                 </li>
               )}
               {scanLow && swap?.after.value !== null && scanEstimate !== null && (
                 <li
-                  className="flex items-start gap-1 rounded-md bg-amber-50 px-2 py-1 text-amber-800"
+                  className="jv-argent-c-wbox"
                   data-testid="compta-ventilation-scans-low"
                 >
-                  <AlertTriangleIcon className="mt-px size-3.5 shrink-0" />
+                  <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
                   {t("effectScansLow", {
                     month: monthLabel,
                     amount: f.money(round2(scanEstimate - (swap?.after.value ?? 0)), cur),
@@ -816,13 +793,13 @@ function VentilationForm({
               </li>
             </>
           )}
-          <li className="text-slate-400">{t("effectUnchanged")}</li>
+          <li className="mut3">{t("effectUnchanged")}</li>
         </ul>
       </div>
 
       <DialogFooter>
         {transfer.parts.length > 0 && (
-          <Button variant="outline" className="mr-auto text-slate-500" disabled={busy} onClick={() => save(true)}>
+          <Button variant="outline" className="mr-auto text-[color:var(--jv-tx2)]" disabled={busy} onClick={() => save(true)}>
             <Trash2Icon className="size-3.5" />
             {t("clear")}
           </Button>
