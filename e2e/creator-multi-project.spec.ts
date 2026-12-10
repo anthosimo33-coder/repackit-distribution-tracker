@@ -122,9 +122,12 @@ test.describe("Créateurs — multi-projets + switcher + isolation", () => {
       .getByRole("button", { name: /déclarer un compte/i })
       .first()
       .click();
-    const declareDialog = creatorPage.getByRole("dialog");
+    const declareDialog = creatorPage.getByRole("dialog", { name: "Déclarer un compte" });
     await expect(declareDialog).toBeVisible();
     await declareDialog.getByLabel("Handle *", { exact: true }).fill(handleA);
+    // Pays de l'audience : obligatoire pour un premier compte (2026-12-10).
+    await declareDialog.getByTestId("declare-country").click();
+    await creatorPage.getByTestId("audience-country-FR").click();
     await declareDialog
       .getByRole("button", { name: "Déclarer", exact: true })
       .click();

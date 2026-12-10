@@ -28,10 +28,13 @@ import { useTranslations } from "next-intl";
  */
 export function WarmupSettingsButton({
   trigger,
+  ajouterPays,
 }: {
   /** Autre déclencheur que le bouton de l'écran Comptes — la fiche d'un compte
-   *  ouvre le même panneau pour écrire la liste de mots-clés du projet. */
+   *  ouvre le même panneau pour écrire la liste de mots-clés de son pays. */
   trigger?: ReactElement;
+  /** Pays dont la liste (vide) doit être prête à remplir à l'ouverture. */
+  ajouterPays?: string;
 } = {}) {
   const tr = useTranslations("admin.accounts.WarmupSettingsButton");
   // Réglage de PROJET (durée de chauffe) : le manager pilote les comptes,
@@ -59,7 +62,7 @@ export function WarmupSettingsButton({
         </SheetHeader>
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {/* En tête : ce que le créateur voit dès la déclaration de son compte. */}
-          <WarmupKeywordsCard />
+          <WarmupKeywordsCard ajouterPays={ajouterPays} />
           <WarmupSettingsCard />
           {/* Même panneau : la validation est l'étape qui SUIT la chauffe, et
               le dépôt n'a pas de route « réglages du projet » (cf plus haut). */}

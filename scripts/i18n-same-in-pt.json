@@ -24,6 +24,7 @@
     "portal.paiements.total",
     "portal.profil.email",
     "portal.profil.method.paypal",
+    "portal.warmupCard.paysPour.PT",
     "publicShare.period.range",
     "status.compte.shadowban",
     "status.urgency.soon",

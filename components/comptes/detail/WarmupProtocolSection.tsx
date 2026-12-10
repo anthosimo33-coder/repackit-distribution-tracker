@@ -5,6 +5,9 @@ import { useProjectMutation, useProjectQuery } from "@/components/project/use-pr
 import { usePermissions } from "@/components/project/use-permissions";
 import { WarmupKeywordsEditor } from "@/components/warmup/WarmupKeywordsEditor";
 import { WarmupSettingsButton } from "@/components/warmup/WarmupSettingsButton";
+import { CountryChoice, useGroupesPaysVise } from "@/components/warmup/CountryChoice";
+import { usePays } from "@/components/warmup/use-pays";
+import type { CountryCode } from "@/lib/countries";
 import { api } from "@/convex/_generated/api";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,11 +15,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CheckIcon,
+  ChevronDownIcon,
   ClockIcon,
   FlameIcon,
+  GlobeIcon,
   Loader2Icon,
+  MapPinIcon,
   PencilIcon,
-  SlidersHorizontalIcon,
   Undo2Icon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,14 +40,21 @@ import { useConvexError } from "@/lib/use-convex-error";
  * (surcharge la durée plateforme) + compliance (checks récents, jours manqués,
  * dernière activité) + « Passer en actif ».
  *
- * Mots-clés, trois états (décision du 2026-12-10) :
- *  - le compte n'a pas les siens et le projet a une liste → la liste du projet,
- *    en lecture : c'est ce que le créateur voit déjà ;
- *  - le compte a les siens → ils remplacent la liste du projet pour lui seul ;
- *    « Revenir à la liste du projet » les vide ;
- *  - ni l'un ni l'autre → le créateur attend : on le dit, et on mène à la liste
- *    du projet (droit project.settings) ou aux mots-clés de ce compte.
+ * Mots-clés, quatre états (décisions du 2026-12-10) :
+ *  - le compte suit la liste du pays qu'il vise → elle s'affiche en lecture :
+ *    c'est ce que le créateur voit déjà ; « Personnaliser » la recopie ici ;
+ *  - le compte a ses propres mots-clés → ils remplacent la liste de son pays
+ *    pour lui seul ; « Revenir à la liste … » les vide ;
+ *  - il vise un pays qui n'a pas de liste → le créateur attend : on mène à
+ *    l'écriture de cette liste (droit project.settings) ;
+ *  - il ne vise aucun pays → le créateur attend : « Donner un pays » le règle
+ *    sur place (le vrai pays visé du compte).
+ *  Dans les deux derniers cas, des mots-clés pour ce compte seul restent
+ *  possibles.
  */
+/** « le Mexique » → « Le Mexique », en tête de phrase. */
+const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+
 export function WarmupProtocolSection({ compte }: { compte: Compte }) {
   const showError = useConvexError();
   const tr = useTranslations("admin.accounts.WarmupProtocolSection");
@@ -54,9 +66,12 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
   // « Personnaliser pour ce compte » cliqué : le bloc passe en édition même si
   // la liste du compte est encore vide.
   const [personnalise, setPersonnalise] = useState(false);
-  const motsClesProjet = useProjectQuery(api.comptes.warmupKeywordsDuProjet, {});
+  const listes = useProjectQuery(api.comptes.warmupKeywordListsForCompte, {});
+  const groupesPaysVise = useGroupesPaysVise(listes);
   const tk = useTranslations("admin.accounts.WarmupKeywords");
   const droits = usePermissions();
+  const pays = usePays();
+  const donner = useProjectMutation(api.comptes.donnerUnPays);
   const [instructions, setInstructions] = useState(
     protocol?.instructions ?? "",
   );
@@ -88,9 +103,30 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
       : 0;
   const last = lastCheck(dailyChecks);
 
-  const projet = motsClesProjet ?? [];
-  const etat: "compte" | "projet" | "vide" =
-    keywords.length > 0 || personnalise ? "compte" : projet.length > 0 ? "projet" : "vide";
+  const paysVise = compte.targetCountry;
+  const listePays = paysVise
+    ? listes?.listes.find((l) => l.country === paysVise)?.keywords
+    : undefined;
+  const comptesDuPays = paysVise
+    ? (listes?.pays.find((p) => p.country === paysVise)?.comptes ?? 0)
+    : 0;
+  const etat: "compte" | "pays" | "pays-sans-liste" | "sans-pays" =
+    keywords.length > 0 || personnalise
+      ? "compte"
+      : !paysVise
+        ? "sans-pays"
+        : listePays && listePays.length > 0
+          ? "pays"
+          : "pays-sans-liste";
+
+  async function donnerUnPays(country: string) {
+    try {
+      await donner({ id: compte._id, country: country as CountryCode });
+      toast.success(tk("paysDonne", { handle: compte.handle }));
+    } catch (e) {
+      toast.error(showError(e, tk("uneErreurEstSurvenue")));
+    }
+  }
 
   async function handleSave() {
     const td = Number(targetDays);
@@ -169,22 +205,32 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
       </div>
 
       <div className="jv-createurs-form">
-        {/* Mots-clés : liste du projet, liste du compte, ou rien encore. */}
+        {/* Mots-clés : liste du pays, liste du compte, ou rien encore. */}
         <div className="jv-createurs-f jv-createurs-full">
           <div className="flex flex-wrap items-center gap-2.5">
             <Label>{tr("motsCles")}</Label>
-            {etat === "projet" && (
-              <span className="tg jv-createurs-tn">{tk("listeDuProjet", { count: projet.length })}</span>
+            {etat === "pays" && paysVise && (
+              <span className="tg jv-createurs-tn inline-flex items-center gap-1.5">
+                <span aria-hidden>{pays.drapeau(paysVise)}</span>
+                {tk("listePays", { pays: pays.nom(paysVise), count: listePays?.length ?? 0 })}
+              </span>
             )}
+            {etat === "pays-sans-liste" && paysVise && (
+              <span className="tg jv-createurs-tn inline-flex items-center gap-1.5">
+                <span aria-hidden>{pays.drapeau(paysVise)}</span>
+                {tk("paysSansListe", { pays: pays.nom(paysVise) })}
+              </span>
+            )}
+            {etat === "sans-pays" && <span className="tg a">{tk("aucuneListe")}</span>}
             {etat === "compte" && (
               <span className="tg v">{tk("propresACeCompte", { count: keywords.length })}</span>
             )}
-            {etat === "projet" && (
+            {etat === "pays" && listePays && (
               <button
                 type="button"
                 className="ol ml-auto"
                 onClick={() => {
-                  setKeywords([...projet]);
+                  setKeywords([...listePays]);
                   setPersonnalise(true);
                 }}
               >
@@ -192,7 +238,7 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
                 {tk("personnaliser")}
               </button>
             )}
-            {etat === "compte" && projet.length > 0 && (
+            {etat === "compte" && paysVise && listePays && listePays.length > 0 && (
               <button
                 type="button"
                 className="ol ml-auto"
@@ -202,39 +248,87 @@ export function WarmupProtocolSection({ compte }: { compte: Compte }) {
                 }}
               >
                 <Undo2Icon aria-hidden />
-                {tk("revenirALaListe")}
+                {tk("revenirALaListePays", { pays: pays.nom(paysVise) })}
               </button>
             )}
           </div>
 
-          {motsClesProjet === undefined && keywords.length === 0 ? (
+          {listes === undefined && keywords.length === 0 ? (
             <Skeleton className="h-9 w-full" />
-          ) : etat === "projet" ? (
+          ) : etat === "pays" && paysVise && listePays ? (
             <>
-              <WarmupKeywordsEditor keywords={projet} />
-              <p className="jv-createurs-help">{tk("aideListeProjet")}</p>
+              <WarmupKeywordsEditor keywords={listePays} />
+              <p className="jv-createurs-help">
+                {tk("aideListePays", { pays: pays.nom(paysVise), article: pays.avecArticle(paysVise), count: comptesDuPays })}
+              </p>
             </>
           ) : etat === "compte" ? (
             <>
               <WarmupKeywordsEditor keywords={keywords} onChange={setKeywords} />
-              <p className="jv-createurs-help">{tk("aideListeCompte")}</p>
+              {paysVise && listePays && listePays.length > 0 ? (
+                <div className="flex items-center gap-2.5 rounded-[12px] bg-[var(--jv-sub)] px-3.5 py-2.5 text-[13.5px] text-[var(--jv-tx2)] ring-1 ring-inset ring-[var(--jv-sub-bd)]">
+                  <span aria-hidden>{pays.drapeau(paysVise)}</span>
+                  <span>
+                    {tk("rappelListe", { pays: pays.nom(paysVise) })}{" "}
+                    <strong className="font-semibold text-[var(--jv-tx)]">{listePays.join(" · ")}</strong>
+                  </span>
+                </div>
+              ) : (
+                <p className="jv-createurs-help">{tk("aideListeCompte")}</p>
+              )}
             </>
-          ) : (
+          ) : etat === "pays-sans-liste" && paysVise ? (
             <>
-              <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--jv-warn-bg)] px-4 py-3 text-[14px] text-[var(--jv-warn)]">
-                <ClockIcon className="size-4 shrink-0" aria-hidden />
+              <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--jv-warn-bg)] px-4 py-3 text-[13.5px] leading-[1.45] text-[var(--jv-warn)]">
+                <ClockIcon className="size-[18px] shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <strong className="font-semibold">{tk("createurAttend")}</strong>{" "}
-                  {droits.has("project.settings") ? tk("ecrisLaListe") : tk("ajouteLesPourCeCompte")}
+                  {compte.targetCountrySource === "creator"
+                    ? tk("aChoisiSansListe", { pays: pays.avecArticle(paysVise) })
+                    : tk("paysNaPasDeListe", { pays: majuscule(pays.avecArticle(paysVise)) })}
+                  {!droits.has("project.settings") && <> {tk("ajouteLesPourCeCompte")}</>}
                 </span>
                 <WarmupSettingsButton
+                  ajouterPays={paysVise}
                   trigger={
-                    <button type="button" className="ol shrink-0">
-                      <SlidersHorizontalIcon aria-hidden />
-                      {tk("ecrireLaListe")}
+                    <button type="button" className="ol shrink-0 bg-[var(--jv-card-solid)]">
+                      <GlobeIcon aria-hidden />
+                      {tk("ecrireLaListePays", { pays: pays.nom(paysVise) })}
                     </button>
                   }
                 />
+              </div>
+              <WarmupKeywordsEditor
+                keywords={keywords}
+                onChange={setKeywords}
+                placeholder={tk("ouPourCeCompte")}
+              />
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--jv-warn-bg)] px-4 py-3 text-[13.5px] leading-[1.45] text-[var(--jv-warn)]">
+                <ClockIcon className="size-[18px] shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <strong className="font-semibold">{tk("createurAttend")}</strong>{" "}
+                  {tk("sansPaysExplication")}
+                </span>
+                <CountryChoice
+                  align="end"
+                  ariaLabel={tk("paysVise", { handle: compte.handle })}
+                  groups={groupesPaysVise}
+                  autres={tk("autresPays")}
+                  onSelect={donnerUnPays}
+                  trigger={
+                    <button type="button" className="ol shrink-0 bg-[var(--jv-card-solid)] aria-expanded:ring-[1.5px] aria-expanded:ring-[var(--jv-tx)]">
+                      <MapPinIcon aria-hidden />
+                      {tk("donnerUnPays")}
+                      <ChevronDownIcon aria-hidden />
+                    </button>
+                  }
+                />
+              </div>
+              <div className="flex items-center gap-3.5 text-[13px] text-[var(--jv-tx3)] before:h-px before:flex-1 before:bg-[var(--jv-line)] after:h-px after:flex-1 after:bg-[var(--jv-line)]">
+                {tk("ou")}
               </div>
               <WarmupKeywordsEditor
                 keywords={keywords}

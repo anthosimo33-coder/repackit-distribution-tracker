@@ -4,11 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ChevronDownIcon,
   ChevronLeftIcon,
   PencilIcon,
   CheckIcon,
   ExternalLinkIcon,
+  MapPinIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { PlatformIcon } from "@/components/portal/PlatformGlyph";
 import { StatutCompte } from "@/components/comptes/StatutCompte";
@@ -21,10 +24,15 @@ import {
   isWarmupCompleteForCompte,
 } from "@/lib/compte-status";
 import { RestartWarmupButton } from "./RestartWarmupButton";
-import { countryLabel } from "@/lib/countries";
+import type { CountryCode } from "@/lib/countries";
+import { CountryChoice, useGroupesPaysVise } from "@/components/warmup/CountryChoice";
+import { usePays } from "@/components/warmup/use-pays";
+import { usePermissions } from "@/components/project/use-permissions";
+import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
+import { api } from "@/convex/_generated/api";
+import { useConvexError } from "@/lib/use-convex-error";
 import { compteProfileUrl } from "@/lib/compte-profile-url";
 import { useTranslations } from "next-intl";
-import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Header de la vue détail compte : retour /comptes, handle + plateforme +
@@ -34,7 +42,6 @@ import { useIntlLocale } from "@/lib/use-intl-locale";
  * supprimer, partagé avec la table /comptes).
  */
 export function CompteDetailHeader({ compte }: { compte: Compte }) {
-  const loc = useIntlLocale();
   const tr = useTranslations("admin.accounts.CompteDetailHeader");
   const [editOpen, setEditOpen] = useState(false);
   const projectPath = useProjectPath();
@@ -91,15 +98,7 @@ export function CompteDetailHeader({ compte }: { compte: Compte }) {
               {compte.plateforme}
             </span>
             <StatutCompte compte={compte} />
-            {compte.targetCountry && (
-              <span
-                data-testid="compte-country-badge"
-                className="tg jv-createurs-tn"
-                title={tr("paysCibleLabelInterneInformatif")}
-              >
-                {countryLabel(compte.targetCountry, loc)}
-              </span>
-            )}
+            <PaysVise compte={compte} enChauffe={effStatus === "warmup"} />
             {/* Rattachement : propriétaire (créateur ou interne) + gestionnaire.
                 Rendu lisible ici parce que c'est ce que « Réassigner… » (menu ⋯)
                 modifie. */}
@@ -170,5 +169,79 @@ export function CompteDetailHeader({ compte }: { compte: Compte }) {
         onOpenChange={setEditOpen}
       />
     </>
+  );
+}
+
+/**
+ * PASTILLE DU PAYS VISÉ (maquette WarmupDeclaration, 2026-12-10) : le pays, et
+ * « choisi par le créateur » quand c'est lui qui l'a posé. Un clic la corrige :
+ * le menu montre les pays qui ont une liste (et leurs mots-clés), puis ceux qui
+ * n'en ont pas. Un compte EN CHAUFFE sans pays le dit (il ne reçoit aucun
+ * mot-clé) ; hors chauffe, rien ne s'affiche, comme avant.
+ */
+function PaysVise({ compte, enChauffe }: { compte: Compte; enChauffe: boolean }) {
+  const tr = useTranslations("admin.accounts.CompteDetailHeader");
+  const tk = useTranslations("admin.accounts.WarmupKeywords");
+  const pays = usePays();
+  const showError = useConvexError();
+  const droits = usePermissions();
+  const peutCorriger = droits.has("accounts.manage");
+  const listes = useProjectQuery(api.comptes.warmupKeywordListsForCompte, peutCorriger ? {} : "skip");
+  const donner = useProjectMutation(api.comptes.donnerUnPays);
+  const actuel = compte.targetCountry as string | undefined;
+  const groupes = useGroupesPaysVise(listes, actuel);
+  if (!actuel && !enChauffe) return null;
+
+  const contenu = actuel ? (
+    <>
+      <span aria-hidden>{pays.drapeau(actuel)}</span>
+      <span>{pays.nom(actuel)}</span>
+      {compte.targetCountrySource === "creator" && (
+        <span className="font-normal text-[var(--jv-tx3)]">{tr("choisiParLeCreateur")}</span>
+      )}
+    </>
+  ) : (
+    <>
+      <MapPinIcon aria-hidden className="size-[15px]" />
+      <span>{tr("aucunPaysVise")}</span>
+    </>
+  );
+  const classe = actuel
+    ? "inline-flex h-[30px] items-center gap-2 rounded-[9px] bg-[var(--jv-ctl)] pr-2.5 pl-[9px] text-sm font-medium text-[var(--jv-tx)]"
+    : "inline-flex h-[30px] items-center gap-2 rounded-[9px] bg-[var(--jv-warn-bg)] pr-2.5 pl-[9px] text-sm font-medium text-[var(--jv-warn)] ring-1 ring-inset ring-[var(--jv-warn)]/40";
+
+  if (!peutCorriger) {
+    return (
+      <span data-testid="compte-country-badge" className={classe} title={tr("paysCibleLabelInterneInformatif")}>
+        {contenu}
+      </span>
+    );
+  }
+  return (
+    <CountryChoice
+      ariaLabel={tr("paysVise")}
+      groups={groupes}
+      autres={tk("autresPays")}
+      onSelect={async (code) => {
+        if (code === actuel) return;
+        try {
+          await donner({ id: compte._id, country: code as CountryCode });
+          toast.success(tk("paysDonne", { handle: compte.handle }));
+        } catch (e) {
+          toast.error(showError(e, tk("uneErreurEstSurvenue")));
+        }
+      }}
+      trigger={
+        <button
+          type="button"
+          data-testid="compte-country-badge"
+          title={tr("paysCibleLabelInterneInformatif")}
+          className={`${classe} hover:brightness-95 aria-expanded:ring-[1.5px] aria-expanded:ring-[var(--jv-tx)]`}
+        >
+          {contenu}
+          <ChevronDownIcon aria-hidden className="size-[15px] text-[var(--jv-tx3)]" />
+        </button>
+      }
+    />
   );
 }

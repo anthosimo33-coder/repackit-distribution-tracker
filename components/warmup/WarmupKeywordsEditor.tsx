@@ -19,10 +19,17 @@ export function WarmupKeywordsEditor({
   keywords,
   onChange,
   placeholder,
+  autoFocus,
+  label,
 }: {
   keywords: string[];
   onChange?: (next: string[]) => void;
   placeholder?: string;
+  /** Liste qu'on vient d'ajouter : le champ prend la main tout de suite. */
+  autoFocus?: boolean;
+  /** Ce que précise le nom accessible (ex. le pays), quand plusieurs
+   *  éditeurs se côtoient : « Ajouter un mot-clé · France ». */
+  label?: string;
 }) {
   const tr = useTranslations("admin.accounts.WarmupKeywords");
   const [saisie, setSaisie] = useState("");
@@ -39,7 +46,7 @@ export function WarmupKeywordsEditor({
   return (
     <div className="space-y-3">
       {keywords.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label={tr("motsCles")}>
+        <ul className="flex flex-wrap gap-2" aria-label={label ? `${tr("motsCles")} · ${label}` : tr("motsCles")}>
           {keywords.map((k) => (
             <li
               key={k}
@@ -75,7 +82,8 @@ export function WarmupKeywordsEditor({
               }
             }}
             placeholder={placeholder ?? tr("ajouterPuisEntree")}
-            aria-label={tr("ajouterUnMotCle")}
+            aria-label={label ? `${tr("ajouterUnMotCle")} · ${label}` : tr("ajouterUnMotCle")}
+            autoFocus={autoFocus}
           />
           {/* Bouton du kit, pas `.ol` : le panneau de réglage est rendu hors
               du conteneur `.jv` (portail), où `.ol` n'a pas de style. */}

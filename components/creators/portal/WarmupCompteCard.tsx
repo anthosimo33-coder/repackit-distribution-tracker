@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PlatformBadge } from "@/components/VerdictBadge";
 import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
-import { CheckCircle2Icon, CheckIcon, CopyIcon, Loader2Icon } from "lucide-react";
+import { CheckCircle2Icon, CheckIcon, ClockIcon, CopyIcon, Loader2Icon, MapPinIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useConvexError } from "@/lib/use-convex-error";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,9 @@ import { useLabel } from "@/lib/use-label";
 import { useTranslations } from "next-intl";
 import { celebrate } from "@/lib/celebrate";
 import { haptic } from "@/lib/haptics";
+import { countryFlag, countryName, type CountryCode } from "@/lib/countries";
+import { useIntlLocale } from "@/lib/use-intl-locale";
+import { AudienceCountryPicker } from "./AudienceCountryPicker";
 
 /**
  * P5 — carte d'un compte côté portail créateur. En warmup : mots-clés,
@@ -47,6 +50,8 @@ export function WarmupCompteCard({
   const tLabel = useLabel();
   const t = useTranslations("portal");
   const markCheck = useMutation(api.comptes.markWarmupCheck);
+  const choisirPays = useMutation(api.comptes.choisirPaysDuCompte);
+  const loc = useIntlLocale();
   const [submitting, setSubmitting] = useState(false);
   // Dernier mot-clé copié : sa pastille passe au vert deux secondes.
   const [copie, setCopie] = useState<string | null>(null);
@@ -80,8 +85,31 @@ export function WarmupCompteCard({
   const bioPending = hasBio && compte.bioStatus === "to_apply";
 
   // Mots-clés RÉSOLUS par le serveur : ceux du compte s'il en a, sinon la
-  // liste du projet — visibles dès la déclaration du compte.
+  // liste du pays qu'il vise — visibles dès la déclaration du compte.
   const keywords = compte.warmupKeywords;
+  // Sans mots-clés, le serveur dit pourquoi : un pays sans liste (l'équipe la
+  // prépare) ou aucun pays (déclaré avant le choix du pays : il le choisit ici,
+  // une seule fois).
+  const sansPays = compte.warmupKeywordsSource === "sans-pays";
+  const peutChoisirPays = isWarmup && sansPays && !readOnly && !managed;
+  const pays = useQuery(
+    api.comptes.paysPourDeclarer,
+    peutChoisirPays ? { projectId } : "skip",
+  );
+  const paysPour = (code: string) => {
+    const cle = `paysPour.${code}` as "paysPour.FR";
+    return tw.has(cle) ? tw(cle) : tw("paysPourDefaut", { nom: countryName(code, loc) ?? code });
+  };
+
+  async function handleChoisirPays(code: string) {
+    try {
+      await choisirPays({ projectId, id: compte._id, country: code as CountryCode });
+      haptic("tap");
+      toast.success(tw("countrySaved"));
+    } catch (e) {
+      toast.error(showError(e, tw("error")));
+    }
+  }
 
   // Un toucher copie le mot-clé : le créateur le colle dans la recherche de
   // l'app au lieu de le retaper (et de le mal orthographier).
@@ -131,6 +159,15 @@ export function WarmupCompteCard({
           <span className="truncate font-mono font-medium text-slate-900">
             {compte.handle}
           </span>
+          {compte.targetCountry && (
+            <span
+              className="shrink-0 text-base leading-none"
+              title={countryName(compte.targetCountry, loc) ?? undefined}
+              data-testid="compte-card-country"
+            >
+              {countryFlag(compte.targetCountry)}
+            </span>
+          )}
         </div>
         <span
           className={cn(
@@ -228,6 +265,32 @@ export function WarmupCompteCard({
                   })}
                 </div>
               </>
+            ) : compte.warmupKeywordsSource === "pays-sans-liste" && compte.targetCountry ? (
+              <p
+                data-testid="warmup-keywords-prep"
+                className="flex items-center gap-2.5 text-sm leading-snug text-slate-600"
+              >
+                <ClockIcon className="size-4 shrink-0 text-slate-400" aria-hidden />
+                {tw("keywordsPrep", { pays: paysPour(compte.targetCountry) })}
+              </p>
+            ) : peutChoisirPays ? (
+              <div
+                data-testid="warmup-keywords-need-country"
+                className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5"
+              >
+                <p className="text-sm leading-snug text-amber-800">{tw("keywordsNeedCountry")}</p>
+                <AudienceCountryPicker
+                  value={null}
+                  onChange={handleChoisirPays}
+                  plusChoisis={pays?.plusChoisis ?? []}
+                  trigger={
+                    <Button type="button" className="self-start">
+                      <MapPinIcon className="mr-2 size-4" aria-hidden />
+                      {tw("chooseCountry")}
+                    </Button>
+                  }
+                />
+              </div>
             ) : (
               <p className="text-sm text-slate-400">{tw("keywordsWait")}</p>
             )}

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useId, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
@@ -22,11 +22,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2Icon } from "lucide-react";
+import { ChevronDownIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useConvexError } from "@/lib/use-convex-error";
 import { urlSaisie } from "@/lib/url-saisie";
 import { useTranslations } from "next-intl";
+import { countryFlag, countryName, type CountryCode } from "@/lib/countries";
+import { useIntlLocale } from "@/lib/use-intl-locale";
+import { cn } from "@/lib/utils";
+import { AudienceCountryPicker } from "./AudienceCountryPicker";
 import {
   PLATEFORMES,
   PLATEFORME_KEY,
@@ -39,6 +43,12 @@ import {
  * P5 — déclaration d'un compte par le créateur. Hors ProjectProvider (portail
  * /app) : projectId passé explicitement à la creatorMutation. Le compte naît en
  * warmup (warmupStartedAt = now, targetDays au défaut plateforme, côté serveur).
+ *
+ * « Pays de ton audience » (2026-12-10) : il donne au compte sa liste de
+ * mots-clés de warmup dès la déclaration. Pré-rempli avec le pays de son autre
+ * compte le plus récent ; pour un premier compte il reste vide et OBLIGATOIRE
+ * — jamais deviné d'après la langue ou le fuseau. Choisi une fois : ensuite,
+ * seule l'équipe le corrige.
  */
 const NETWORK_KEY = PLATEFORME_KEY;
 
@@ -57,9 +67,17 @@ export function DeclareCompteDialog({
   const showError = useConvexError();
   const td = useTranslations("portal.declare");
   const declareCompte = useMutation(api.comptes.declareCompte);
+  const pays = useQuery(api.comptes.paysPourDeclarer, open ? { projectId } : "skip");
+  const loc = useIntlLocale();
+  const paysId = useId();
   const [plateforme, setPlateforme] = useState<Plateforme>("TikTok");
   const [handle, setHandle] = useState("");
   const [url, setUrl] = useState("");
+  // Choix du créateur ; tant qu'il n'a rien choisi, le pays pré-rempli (celui
+  // de son autre compte), qui arrive avec la requête.
+  const [choisi, setChoisi] = useState<string | null>(null);
+  const country = choisi ?? pays?.prerempli ?? null;
+  const [paysManquant, setPaysManquant] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // @ attendu pour la plateforme sélectionnée (si l'admin l'a renseigné).
@@ -69,11 +87,17 @@ export function DeclareCompteDialog({
     setPlateforme("TikTok");
     setHandle("");
     setUrl("");
+    setChoisi(null);
+    setPaysManquant(false);
     setSubmitting(false);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!country) {
+      setPaysManquant(true);
+      return;
+    }
     setSubmitting(true);
     try {
       await declareCompte({
@@ -81,6 +105,7 @@ export function DeclareCompteDialog({
         plateforme,
         handle: handle.trim(),
         url: urlSaisie(url),
+        targetCountry: country as CountryCode,
       });
       toast.success(td("declared"));
       reset();
@@ -140,6 +165,44 @@ export function DeclareCompteDialog({
                 <span className="font-mono font-medium text-slate-700">
                   {expected}
                 </span>
+              </p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={paysId}>{td("country")}</Label>
+            <AudienceCountryPicker
+              value={country}
+              onChange={(c) => {
+                setChoisi(c);
+                setPaysManquant(false);
+              }}
+              plusChoisis={pays?.plusChoisis ?? []}
+              trigger={
+                <button
+                  type="button"
+                  id={paysId}
+                  data-testid="declare-country"
+                  aria-describedby={paysManquant ? `${paysId}-err` : undefined}
+                  className={cn(
+                    "flex h-11 w-full items-center gap-2.5 rounded-[10px] border bg-white px-3 text-left text-[15px] text-slate-900 outline-none focus-visible:border-slate-900 focus-visible:ring-[3px] focus-visible:ring-slate-900/10 aria-expanded:border-slate-900 aria-expanded:ring-[3px] aria-expanded:ring-slate-900/10",
+                    paysManquant ? "border-red-500" : "border-slate-200",
+                  )}
+                >
+                  {country ? (
+                    <>
+                      <span aria-hidden className="text-[19px] leading-none">{countryFlag(country)}</span>
+                      <span className="truncate">{countryName(country, loc)}</span>
+                    </>
+                  ) : (
+                    <span className="text-slate-400">{td("countryPlaceholder")}</span>
+                  )}
+                  <ChevronDownIcon className="ml-auto size-4 shrink-0 text-slate-400" aria-hidden />
+                </button>
+              }
+            />
+            {paysManquant && (
+              <p id={`${paysId}-err`} role="alert" className="text-[13px] text-red-600">
+                {td("countryRequired")}
               </p>
             )}
           </div>

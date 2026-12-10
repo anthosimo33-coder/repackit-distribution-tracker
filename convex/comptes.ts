@@ -28,6 +28,8 @@ import {
   effectiveTargetDays,
   cleanWarmupKeywords,
   effectiveWarmupKeywords,
+  paysLesPlusChoisis,
+  paysPrerempli,
 } from "./warmup";
 
 /**
@@ -41,7 +43,7 @@ async function warmupDaysFor(
 ): Promise<WarmupTargetDays> {
   return warmupTargetDaysOf((await ctx.db.get(projectId)) ?? {});
 }
-import { isStrictAccountValidationFor } from "./projects";
+import { isStrictAccountValidationFor, warmupListesDuProjet } from "./projects";
 import { resolveCreatorKind } from "./roles";
 import { activateCreatorOnAccountValidated } from "./creatorActivation";
 import { auditCompteHandle } from "./handleHygiene";
@@ -54,7 +56,7 @@ import {
 } from "./clipperReadiness";
 import { countryValidator } from "./countries";
 import { avatarUrlOf, purgeCompteAvatar } from "./compteAvatar";
-import { v, ConvexError } from "convex/values";
+import { v, ConvexError, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { ERR, err } from "./errorCodes";
@@ -610,6 +612,7 @@ export const createCompte = permissionMutation("accounts.manage")({
       notes: args.notes,
       personneId: args.personneId,
       targetCountry: args.targetCountry,
+      ...(args.targetCountry ? { targetCountrySource: "admin" as const } : {}),
       status,
       warmupStartedAt: status === "warmup" ? args.warmupStartedAt : undefined,
       // Durée FIGÉE au démarrage du warmup (comme declareCompte) → un changement
@@ -868,6 +871,12 @@ export const updateCompte = permissionMutation("accounts.manage")({
       // null → « non défini » (unset) ; sinon code validé (countryValidator).
       update.targetCountry =
         args.targetCountry === null ? undefined : args.targetCountry;
+      // Un pays CHANGÉ ici l'est par l'équipe ; inchangé, il garde sa
+      // provenance (« choisi par le créateur » ne disparaît pas parce qu'on a
+      // enregistré la fiche pour autre chose).
+      if ((args.targetCountry ?? undefined) !== compte.targetCountry) {
+        update.targetCountrySource = args.targetCountry === null ? undefined : "admin";
+      }
     }
 
     // Chantier D — changement de PLATEFORME : VIERGE uniquement (sinon le
@@ -1225,7 +1234,7 @@ function normalizeHandle(h: string): string {
 /**
  * Édite le protocole de warmup d'un compte (keywords / instructions /
  * targetDays). Préserve dailyChecks. Les keywords sont trim + dédupliqués DANS
- * le compte ; non vides, ils REMPLACENT la liste du projet pour ce compte (insensible à la casse, garde la 1re forme). AUCUNE contrainte
+ * le compte ; non vides, ils REMPLACENT la liste de son pays pour ce compte (insensible à la casse, garde la 1re forme). AUCUNE contrainte
  * d'unicité inter-comptes : un même mot-clé peut être partagé entre plusieurs
  * comptes (la règle « unique par compte dans le projet » a été retirée — elle
  * bloquait l'admin qui assigne des niches communes aux comptes d'un créateur).
@@ -1255,7 +1264,7 @@ export const updateWarmupProtocol = permissionMutation("accounts.manage")({
 
     // Trim + dedupe intra-compte (insensible à la casse, garde la 1re forme).
     // Pas d'unicité inter-comptes : un mot-clé peut servir sur plusieurs comptes.
-    // Une liste VIDE remet le compte sur la liste du projet.
+    // Une liste VIDE remet le compte sur la liste du pays qu'il vise.
     const keywords =
       args.keywords !== undefined ? cleanWarmupKeywords(args.keywords) : current.keywords;
 
@@ -1278,15 +1287,35 @@ export const updateWarmupProtocol = permissionMutation("accounts.manage")({
 });
 
 /**
- * Liste de mots-clés de warmup DU PROJET, pour la fiche compte : elle montre
- * ce que voit le créateur quand le compte n'a pas ses propres mots-clés. Lecture
- * seule ici ; la liste s'écrit dans le réglage du projet
- * (projects.setWarmupKeywords, droit project.settings).
+ * Listes de mots-clés de warmup PAR PAYS, pour la fiche compte : elle montre la
+ * liste que suit le compte (celle du pays qu'il vise) et ce que proposerait
+ * « Donner un pays ». Lecture seule ici ; les listes s'écrivent dans le réglage
+ * du projet (projects.setWarmupKeywordLists, droit project.settings).
  */
-export const warmupKeywordsDuProjet = permissionQuery("accounts.manage")({
+export const warmupKeywordListsForCompte = permissionQuery("accounts.manage")({
   args: {},
-  handler: async (ctx): Promise<string[]> =>
-    (await ctx.db.get(ctx.projectId))?.warmupKeywords ?? [],
+  handler: async (ctx) => {
+    const { listes, pays } = await warmupListesDuProjet(ctx, ctx.projectId);
+    return { listes, pays };
+  },
+});
+
+/**
+ * DONNER UN PAYS à un compte (décision du 2026-12-10) : il reçoit aussitôt la
+ * liste de mots-clés de ce pays. C'est le VRAI pays visé du compte qui est
+ * écrit — le même que dans « Modifier le compte » —, donc l'onglet Pays et les
+ * répartitions par marché le suivent aussi.
+ */
+export const donnerUnPays = permissionMutation("accounts.manage")({
+  args: { id: v.id("comptes"), country: countryValidator },
+  handler: async (ctx, { id, country }) => {
+    const compte = await ctx.db.get(id);
+    if (!compte || compte.projectId !== ctx.projectId) {
+      throw err(ERR.ACCOUNT_NOT_FOUND, "Compte introuvable.");
+    }
+    await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, compte.creatorId);
+    await ctx.db.patch(id, { targetCountry: country, targetCountrySource: "admin" });
+  },
 });
 
 // ─── Bio à mettre (par compte) ───────────────────────────────────────────────
@@ -1413,8 +1442,8 @@ async function comptesForCreator(
   // publiable tant que l'admin ne l'a pas repassé actif. Résolu SERVEUR, comme
   // targetDays / dueToday juste en dessous.
   const strict = await isStrictAccountValidationFor(ctx, projectId);
-  // Liste de mots-clés du projet : lue ici, jamais recopiée sur les comptes.
-  const motsClesProjet = (await ctx.db.get(projectId))?.warmupKeywords;
+  // Listes de mots-clés par pays : lues ici, jamais recopiées sur les comptes.
+  const listesParPays = (await ctx.db.get(projectId))?.warmupKeywordsByCountry;
   return comptes
     .sort((a, b) => a.handle.localeCompare(b.handle, "fr", { sensitivity: "base" }))
     .map((c) => {
@@ -1445,11 +1474,19 @@ async function comptesForCreator(
         // Fuseau retenu pour ces calculs (null = à définir).
         creatorTimezone: tz,
         // Mots-clés à rechercher, RÉSOLUS serveur : ceux du compte s'il en a,
-        // sinon la liste du projet — le portail n'a pas à connaître la règle.
-        warmupKeywords: effectiveWarmupKeywords(
-          c.warmupProtocol?.keywords,
-          motsClesProjet,
-        ).keywords,
+        // sinon la liste du pays qu'il vise — le portail n'a pas à connaître
+        // la règle. Sans pays, ou pays sans liste : aucun.
+        ...(() => {
+          const r = effectiveWarmupKeywords(
+            c.warmupProtocol?.keywords,
+            c.targetCountry,
+            listesParPays,
+          );
+          // `source` dit au portail QUOI afficher sans liste : « l'équipe
+          // prépare tes mots-clés pour … » (pays sans liste) ou « Choisir le
+          // pays » (aucun pays).
+          return { warmupKeywords: r.keywords, warmupKeywordsSource: r.source };
+        })(),
       };
     });
 }
@@ -1523,7 +1560,12 @@ export const listComptesAsAdmin = adminViewAsQuery({
 async function declareCompteCore(
   ctx: MutationCtx,
   projectId: Id<"projects">,
-  args: { plateforme: Plateforme; handle: string; url?: string },
+  args: {
+    plateforme: Plateforme;
+    handle: string;
+    url?: string;
+    targetCountry?: Infer<typeof countryValidator>;
+  },
   owner: { creatorId: Id<"creators">; managedByAdmin?: boolean },
 ): Promise<Id<"comptes">> {
   const handle = normalizeHandle(args.handle);
@@ -1546,6 +1588,12 @@ async function declareCompteCore(
     plateforme: args.plateforme,
     notes: "",
     url: args.url?.trim() || undefined,
+    // Pays visé, choisi à la déclaration : c'est lui qui donne au compte sa
+    // liste de mots-clés de warmup, dès maintenant. Absent = aucun pays.
+    // Seul le créateur le passe ici : il est « choisi par le créateur ».
+    ...(args.targetCountry
+      ? { targetCountry: args.targetCountry, targetCountrySource: "creator" as const }
+      : {}),
     creatorId: owner.creatorId,
     ...(owner.managedByAdmin ? { managedByAdmin: true as const } : {}),
     status: "warmup",
@@ -1574,9 +1622,54 @@ export const declareCompte = creatorMutation({
     plateforme: plateformeValidator,
     handle: v.string(),
     url: v.optional(v.string()),
+    // Pays que vise le compte (liste fermée) : il reçoit la liste de
+    // mots-clés de warmup de ce pays. Facultatif — l'admin peut aussi le donner.
+    targetCountry: v.optional(countryValidator),
   },
   handler: async (ctx, args) =>
     declareCompteCore(ctx, ctx.projectId, args, { creatorId: ctx.creatorId }),
+});
+
+/**
+ * Le champ « Pays de ton audience » de la déclaration : le pays pré-rempli
+ * (celui de son autre compte le plus récent qui en a un ; null pour un premier
+ * compte) et « Les plus choisis » (pays des comptes du projet). Seuls des
+ * codes pays sortent : rien sur les autres créateurs.
+ */
+export const paysPourDeclarer = creatorQuery({
+  args: {},
+  handler: async (ctx) => {
+    const projet = await ctx.db
+      .query("comptes")
+      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+      .collect();
+    return {
+      prerempli: paysPrerempli(projet.filter((c) => c.creatorId === ctx.creatorId)),
+      plusChoisis: paysLesPlusChoisis(projet.filter((c) => effectiveStatus(c) !== "archived")),
+    };
+  },
+});
+
+/**
+ * Le créateur CHOISIT LE PAYS d'un compte déclaré sans (avant le 2026-12-10,
+ * ou depuis l'accueil). Une seule fois : un pays déjà posé — par lui ou par
+ * l'équipe — ne se change plus que côté admin.
+ */
+export const choisirPaysDuCompte = creatorMutation({
+  args: { id: v.id("comptes"), country: countryValidator },
+  handler: async (ctx, { id, country }) => {
+    const compte = await ctx.db.get(id);
+    if (!compte || compte.projectId !== ctx.projectId || compte.creatorId !== ctx.creatorId) {
+      throw err(ERR.ACCOUNT_NOT_FOUND, "Compte introuvable.");
+    }
+    if (compte.targetCountry) {
+      throw err(
+        ERR.COUNTRY_ALREADY_CHOSEN,
+        "Le pays de ce compte est déjà choisi : seule l'équipe peut le changer.",
+      );
+    }
+    await ctx.db.patch(id, { targetCountry: country, targetCountrySource: "creator" });
+  },
 });
 
 /**

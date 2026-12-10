@@ -57,9 +57,12 @@ test.describe("Bio à mettre — portail créateur (UI)", () => {
       .getByRole("button", { name: /déclarer un compte/i })
       .first()
       .click();
-    const dialog = creator.getByRole("dialog");
+    const dialog = creator.getByRole("dialog", { name: "Déclarer un compte" });
     await expect(dialog).toBeVisible();
     await dialog.getByLabel("Handle *", { exact: true }).fill(handle);
+    // Pays de l'audience : obligatoire pour un premier compte (2026-12-10).
+    await dialog.getByTestId("declare-country").click();
+    await creator.getByTestId("audience-country-FR").click();
     await dialog.getByRole("button", { name: "Déclarer", exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 8000 });
 

@@ -3,6 +3,7 @@ import { createE2eClient } from "./helpers/authed-client";
 import { createCreatorSession } from "./helpers/creator-client";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import type { Page } from "@playwright/test";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
@@ -11,86 +12,269 @@ if (!url) throw new Error("NEXT_PUBLIC_CONVEX_URL not set");
 const admin = createE2eClient(url);
 
 /**
- * MOTS-CLÉS DE WARMUP DU PROJET (décision du 2026-12-10).
+ * MOTS-CLÉS DE WARMUP PAR PAYS (décisions du 2026-12-10).
  *
- * Avant : un compte déclaré attendait que l'équipe lui écrive ses mots-clés, et
- * le créateur lisait « En attente des mots-clés définis par l'admin ». Désormais
- * le projet a UNE liste, que le créateur voit dès la déclaration ; un compte qui
- * a ses propres mots-clés les garde — ils REMPLACENT la liste, ils ne s'y
- * ajoutent pas — et « Revenir à la liste du projet » le remet sur la liste.
+ * Une liste par pays visé ; un compte reçoit celle du pays qu'il vise dès sa
+ * déclaration ; ses mots-clés propres la REMPLACENT. Pas de liste par défaut :
+ * un compte sans pays ne reçoit rien, jusqu'à ce que le créateur le choisisse
+ * (une seule fois) ou que l'équipe le lui donne. Le pays se choisit à la
+ * déclaration — pré-rempli avec celui de son autre compte, vide pour un premier.
  */
-test.describe("Warmup — mots-clés du projet", () => {
+test.describe("Warmup — mots-clés par pays", () => {
   test.afterEach(async () => {
     // Projet e2e PARTAGÉ : on le rend sans liste, comme avant ce test.
-    await admin.mutation(api.projects.setWarmupKeywords, { keywords: [] });
+    await admin.mutation(api.projects.setWarmupKeywordLists, { listes: [] });
   });
 
-  test("liste du projet vue dès la déclaration ; mots-clés du compte en remplacement", async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
+  /** Ajoute la liste d'un pays dans le panneau ouvert, avec ses mots-clés. */
+  async function ajouterListe(page: Page, nom: string, mots: string[]) {
+    const region = page.getByRole("dialog").getByRole("region", { name: /mots-clés du warmup/i });
+    await region.getByRole("button", { name: "Ajouter une liste pour un pays" }).click();
+    const choix = page.getByRole("dialog", { name: "Pays de la nouvelle liste" });
+    await choix.getByPlaceholder("Chercher un pays").fill(nom);
+    await choix.getByRole("option", { name: new RegExp(`^${nom}`) }).click();
+    const champ = region.getByRole("textbox", { name: `Ajouter un mot-clé · ${nom}` });
+    for (const m of mots) {
+      await champ.fill(m);
+      await champ.press("Enter");
+    }
+    return region;
+  }
+
+  test("listes France et États-Unis ; sans pays → rien ; donner un pays → la liste", async ({ page }) => {
+    test.setTimeout(150_000);
     const ts = Date.now();
-    const kw1 = `kwprojet-a-${ts}`;
-    const kw2 = `kwprojet-b-${ts}`;
+    const fr = [`kwfr-a-${ts}`, `kwfr-b-${ts}`];
+    const us = [`kwus-a-${ts}`, `kwus-b-${ts}`, `kwus-c-${ts}`];
     const kwCompte = `kwcompte-${ts}`;
 
-    // 1. L'admin écrit la liste dans le panneau de l'écran Comptes.
+    // 1. L'admin écrit les deux listes dans le panneau de l'écran Comptes.
     await page.goto(adminPath("/comptes"));
     await page.getByRole("button", { name: /durées de warmup/i }).click();
-    const motsCles = page
-      .getByRole("dialog")
-      .getByRole("region", { name: /mots-clés du warmup/i });
-    const champ = motsCles.getByRole("textbox", { name: "Ajouter un mot-clé" });
-    await champ.fill(kw1);
-    await champ.press("Enter");
-    await champ.fill(kw2);
-    await champ.press("Enter");
+    await ajouterListe(page, "France", fr);
     // Doublon à la casse près : écarté.
-    await champ.fill(kw1.toUpperCase());
-    await champ.press("Enter");
-    await motsCles.getByRole("button", { name: "Enregistrer" }).click();
+    const region = await ajouterListe(page, "États-Unis", [...us, us[0].toUpperCase()]);
+    await region.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Mots-clés enregistrés")).toBeVisible({ timeout: 10_000 });
-    expect((await admin.query(api.projects.getWarmupKeywords, {})).keywords).toEqual([kw1, kw2]);
+    expect((await admin.query(api.projects.getWarmupKeywordLists, {})).listes).toEqual([
+      { country: "FR", keywords: fr },
+      { country: "US", keywords: us },
+    ]);
 
-    // 2. Un créateur déclare un compte : la liste est là, sans rien attendre.
+    // 2. Un créateur déclare un compte qui vise les États-Unis : leur liste, aussitôt.
     const C = await createCreatorSession(url, {
       name: `[E2E_TEST] MotsCles ${ts}`,
       email: `e2e-creator-motscles-${ts}@repackit.test`,
       password: "creator-motscles-12345",
     });
-    const compteId: Id<"comptes"> = await C.client.mutation(api.comptes.declareCompte, {
+    const mien = async (id: Id<"comptes">) =>
+      (await C.client.query(api.comptes.listMyComptes, { projectId: C.projectId })).find((c) => c._id === id)!;
+    // Premier compte : rien à pré-remplir.
+    expect((await C.client.query(api.comptes.paysPourDeclarer, { projectId: C.projectId })).prerempli).toBeNull();
+    const usId = await C.client.mutation(api.comptes.declareCompte, {
       projectId: C.projectId,
       plateforme: "TikTok",
-      handle: `@e2e_motscles${ts}`,
+      handle: `@e2e_motscles_us${ts}`,
+      targetCountry: "US",
     });
-    const vus = async () =>
-      (await C.client.query(api.comptes.listMyComptes, { projectId: C.projectId })).find(
-        (c) => c._id === compteId,
-      )!.warmupKeywords;
-    expect(await vus()).toEqual([kw1, kw2]);
+    expect((await mien(usId)).warmupKeywords).toEqual(us);
+    expect((await mien(usId)).targetCountrySource).toBe("creator");
+    // Compte suivant : pré-rempli avec le pays de son autre compte.
+    expect((await C.client.query(api.comptes.paysPourDeclarer, { projectId: C.projectId })).prerempli).toBe("US");
 
-    // 3. Fiche du compte : la liste du projet en lecture, puis personnalisée.
-    await page.goto(adminPath(`/comptes/${compteId}`));
-    await expect(page.getByText("Liste du projet · 2")).toBeVisible({ timeout: 10_000 });
+    // 3. Un compte SANS pays : aucun mot-clé, même si la France et les
+    //    États-Unis ont leur liste. Le créateur le choisit, UNE fois.
+    const sansId = await C.client.mutation(api.comptes.declareCompte, {
+      projectId: C.projectId,
+      plateforme: "Instagram",
+      handle: `@e2e_motscles_sans${ts}`,
+    });
+    expect((await mien(sansId)).warmupKeywords).toEqual([]);
+    expect((await mien(sansId)).warmupKeywordsSource).toBe("sans-pays");
+    await C.client.mutation(api.comptes.choisirPaysDuCompte, { projectId: C.projectId, id: sansId, country: "FR" });
+    expect((await mien(sansId)).warmupKeywords).toEqual(fr);
+    await expect(
+      C.client.mutation(api.comptes.choisirPaysDuCompte, { projectId: C.projectId, id: sansId, country: "US" }),
+    ).rejects.toThrow(/COUNTRY_ALREADY_CHOSEN|déjà choisi/);
+
+    // 4. Un 3e compte sans pays : l'équipe le lui donne depuis la fiche.
+    const adminId = await C.client.mutation(api.comptes.declareCompte, {
+      projectId: C.projectId,
+      plateforme: "YouTube",
+      handle: `@e2e_motscles_admin${ts}`,
+    });
+    await page.goto(adminPath(`/comptes/${adminId}`));
+    await expect(page.getByTestId("compte-country-badge")).toContainText("Aucun pays visé", { timeout: 15_000 });
+    await expect(page.getByText("Le créateur attend ses mots-clés.")).toBeVisible();
+    await page.getByRole("button", { name: "Donner un pays" }).click();
+    await page.getByRole("dialog", { name: /^Pays visé par/ }).getByRole("option", { name: /^France/ }).click();
+    await expect(page.getByText(`Liste France · ${fr.length}`)).toBeVisible({ timeout: 10_000 });
+    await expect.poll(async () => (await mien(adminId)).warmupKeywords).toEqual(fr);
+    expect((await mien(adminId)).targetCountrySource).toBe("admin");
+
+    // 5. Fiche du compte américain : son pays « choisi par le créateur », sa
+    //    liste en lecture, puis personnalisée — elle REMPLACE la liste.
+    await page.goto(adminPath(`/comptes/${usId}`));
+    await expect(page.getByTestId("compte-country-badge")).toContainText("choisi par le créateur", {
+      timeout: 15_000,
+    });
+    await expect(page.getByText(`Liste États-Unis · ${us.length}`)).toBeVisible();
     await page.getByRole("button", { name: "Personnaliser pour ce compte" }).click();
-    await page.getByRole("button", { name: `Retirer ${kw2}` }).click();
+    await page.getByRole("button", { name: `Retirer ${us[1]}` }).click();
     const champCompte = page.getByRole("textbox", { name: "Ajouter un mot-clé" });
     await champCompte.fill(kwCompte);
     await champCompte.press("Enter");
-    await expect(page.getByText("Propres à ce compte · 2")).toBeVisible();
+    await expect(page.getByText("Propres à ce compte · 3")).toBeVisible();
     await page.getByRole("button", { name: "Enregistrer le protocole" }).click();
     await expect(page.getByText("Protocole enregistré")).toBeVisible({ timeout: 10_000 });
+    expect((await mien(usId)).warmupKeywords).toEqual([us[0], us[2], kwCompte]);
+    const reglage = await admin.query(api.projects.getWarmupKeywordLists, {});
+    expect(reglage.comptesPropres.map((c) => c._id)).toContain(usId);
 
-    // Ils REMPLACENT la liste du projet : kw2 n'est plus vu, kwCompte l'est.
-    expect(await vus()).toEqual([kw1, kwCompte]);
-    // Et le réglage du projet nomme ce compte parmi ceux qui gardent les leurs.
-    const reglage = await admin.query(api.projects.getWarmupKeywords, {});
-    expect(reglage.comptesPropres.map((c) => c._id)).toContain(compteId);
-
-    // 4. Retour à la liste du projet.
-    await page.getByRole("button", { name: "Revenir à la liste du projet" }).click();
+    // 6. Retour à la liste de son pays.
+    await page.getByRole("button", { name: "Revenir à la liste États-Unis" }).click();
     await page.getByRole("button", { name: "Enregistrer le protocole" }).click();
-    await expect(page.getByText("Liste du projet · 2")).toBeVisible({ timeout: 10_000 });
-    await expect.poll(vus, { timeout: 10_000 }).toEqual([kw1, kw2]);
+    await expect(page.getByText(`Liste États-Unis · ${us.length}`)).toBeVisible({ timeout: 10_000 });
+    await expect.poll(async () => (await mien(usId)).warmupKeywords, { timeout: 10_000 }).toEqual(us);
+  });
+
+  test("le panneau signale les comptes en chauffe sans mots-clés, et donne un pays sur place", async ({ page }) => {
+    test.setTimeout(120_000);
+    const ts = Date.now();
+    const fr = [`kwfr-${ts}`];
+    await admin.mutation(api.projects.setWarmupKeywordLists, { listes: [{ country: "FR", keywords: fr }] });
+    const C = await createCreatorSession(url, {
+      name: `[E2E_TEST] Alerte ${ts}`,
+      email: `e2e-creator-alerte-${ts}@repackit.test`,
+      password: "creator-alerte-12345",
+    });
+    const handleSans = `@e2e_alerte_sans${ts}`;
+    const handleMx = `@e2e_alerte_mx${ts}`;
+    const sansId = await C.client.mutation(api.comptes.declareCompte, {
+      projectId: C.projectId,
+      plateforme: "TikTok",
+      handle: handleSans,
+    });
+    await C.client.mutation(api.comptes.declareCompte, {
+      projectId: C.projectId,
+      plateforme: "TikTok",
+      handle: handleMx,
+      targetCountry: "MX",
+    });
+    const reglage = await admin.query(api.projects.getWarmupKeywordLists, {});
+    const attente = new Map(reglage.enAttente.map((c) => [c.handle, c]));
+    expect(attente.get(handleSans)?.country).toBeNull();
+    expect(attente.get(handleMx)).toMatchObject({ country: "MX", countrySource: "creator" });
+
+    await page.goto(adminPath("/comptes"));
+    await page.getByRole("button", { name: /durées de warmup/i }).click();
+    const alerte = page.getByTestId("warmup-sans-pays");
+    // Les deux cas à la fois : sans pays, et pays sans liste.
+    await expect(alerte).toContainText("n'ont aucun mot-clé", { timeout: 15_000 });
+    await alerte
+      .getByRole("listitem")
+      .filter({ hasText: handleSans })
+      .getByRole("button", { name: "Donner un pays" })
+      .click();
+    await page.getByRole("dialog", { name: `Pays visé par ${handleSans}` }).getByRole("option", { name: /^France/ }).click();
+    await expect(page.getByText(`Pays enregistré pour ${handleSans}`)).toBeVisible({ timeout: 10_000 });
+    await expect(alerte.getByRole("listitem").filter({ hasText: handleSans })).toHaveCount(0);
+    expect(
+      (await C.client.query(api.comptes.listMyComptes, { projectId: C.projectId })).find((c) => c._id === sansId)!
+        .warmupKeywords,
+    ).toEqual(fr);
+    // Le compte mexicain reste signalé, avec de quoi écrire la liste du Mexique.
+    await expect(
+      alerte.getByRole("listitem").filter({ hasText: handleMx }).getByRole("button", { name: "Écrire la liste" }),
+    ).toBeVisible();
+  });
+
+  test("portail : déclarer avec un pays, puis choisir le pays d'un compte qui n'en a pas", async ({ browser }) => {
+    test.setTimeout(150_000);
+    const ts = Date.now();
+    const fr = [`kwportfr-${ts}`];
+    const us = [`kwportus-${ts}`];
+    await admin.mutation(api.projects.setWarmupKeywordLists, {
+      listes: [
+        { country: "FR", keywords: fr },
+        { country: "US", keywords: us },
+      ],
+    });
+    const email = `e2e-creator-pays-${ts}@repackit.test`;
+    const password = "creator-pays-12345";
+    const C = await createCreatorSession(url, { name: `[E2E_TEST] Pays ${ts}`, email, password });
+    // Un compte déclaré SANS pays (comme avant ce changement, ou depuis l'accueil).
+    const handleSans = `@e2epayssans${ts}`;
+    await C.client.mutation(api.comptes.declareCompte, {
+      projectId: C.projectId,
+      plateforme: "Instagram",
+      handle: handleSans,
+    });
+
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+    try {
+      await page.goto("/login");
+      await page.getByLabel(/e-?mail/i).fill(email);
+      await page.getByLabel(/mot de passe/i).fill(password);
+      await page.getByRole("button", { name: /se connecter/i }).click();
+      await page.waitForURL("**/app", { timeout: 30_000 });
+      await page.goto("/app/comptes");
+
+      // Sa carte l'invite à choisir le pays ; une fois choisi, la liste arrive.
+      const besoin = page.getByTestId("warmup-keywords-need-country");
+      await expect(besoin).toContainText("Choisis le pays de ton audience pour recevoir tes mots-clés.", {
+        timeout: 15_000,
+      });
+      await besoin.getByRole("button", { name: "Choisir le pays" }).click();
+      await page.getByPlaceholder("Chercher un pays").fill("Fra");
+      await page.getByTestId("audience-country-FR").click();
+      await expect(page.getByRole("button", { name: `Copier « ${fr[0]} »` })).toBeVisible({ timeout: 10_000 });
+      await expect(besoin).toHaveCount(0);
+
+      // Nouveau compte : pré-rempli avec la France de son autre compte ; il
+      // choisit les États-Unis, dont la carte montre aussitôt la liste.
+      await page.getByRole("button", { name: /déclarer un compte/i }).first().click();
+      const dialog = page.getByRole("dialog", { name: "Déclarer un compte" });
+      await dialog.getByLabel("Handle *", { exact: true }).fill(`@e2epaysus${ts}`);
+      await expect(dialog.getByTestId("declare-country")).toContainText("France");
+      await dialog.getByTestId("declare-country").click();
+      await page.getByPlaceholder("Chercher un pays").fill("Éta");
+      await page.getByTestId("audience-country-US").click();
+      await expect(dialog.getByTestId("declare-country")).toContainText("États-Unis");
+      await dialog.getByRole("button", { name: "Déclarer", exact: true }).click();
+      await expect(dialog).toBeHidden({ timeout: 8000 });
+      await expect(page.getByRole("button", { name: `Copier « ${us[0]} »` })).toBeVisible({ timeout: 10_000 });
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test("portail : un premier compte ne se déclare pas sans pays", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const ts = Date.now();
+    const email = `e2e-creator-premier-${ts}@repackit.test`;
+    const password = "creator-premier-12345";
+    await createCreatorSession(url, { name: `[E2E_TEST] Premier ${ts}`, email, password });
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+    try {
+      await page.goto("/login");
+      await page.getByLabel(/e-?mail/i).fill(email);
+      await page.getByLabel(/mot de passe/i).fill(password);
+      await page.getByRole("button", { name: /se connecter/i }).click();
+      await page.waitForURL("**/app", { timeout: 30_000 });
+      await page.goto("/app/comptes");
+      await page.getByRole("button", { name: /déclarer un compte/i }).first().click();
+      const dialog = page.getByRole("dialog", { name: "Déclarer un compte" });
+      await dialog.getByLabel("Handle *", { exact: true }).fill(`@e2epremier${ts}`);
+      // Jamais deviné : vide, et obligatoire.
+      await expect(dialog.getByTestId("declare-country")).toContainText("Choisis un pays");
+      await dialog.getByRole("button", { name: "Déclarer", exact: true }).click();
+      await expect(dialog.getByText("Choisis le pays de ton audience.")).toBeVisible();
+      await expect(dialog).toBeVisible();
+    } finally {
+      await ctx.close();
+    }
   });
 });
