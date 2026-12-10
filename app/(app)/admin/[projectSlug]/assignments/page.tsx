@@ -66,9 +66,9 @@ import { AssignmentOverlayDialog } from "@/components/admin/AssignmentOverlayDia
 import { AssignmentInstructionsDialog } from "@/components/admin/AssignmentInstructionsDialog";
 import { AssignmentPostDateDialog } from "@/components/admin/AssignmentPostDateDialog";
 import {
-  AssignmentsCalendar,
+  CalendrierPublication,
   type CalendarStatusFilter,
-} from "@/components/admin/AssignmentsCalendar";
+} from "./_components/CalendrierPublication";
 import { AssignmentAttachments } from "@/components/admin/AssignmentAttachments";
 import { AssignmentDetailSheet } from "@/components/admin/AssignmentDetailSheet";
 import {
@@ -516,7 +516,7 @@ function AssignmentsPageInner() {
       if (kindFilter === "extra" && a.initiative !== "creator") return false;
       if (kindFilter === "missions" && a.initiative === "creator") return false;
       // Statut de PRODUCTION : filtre la LISTE. En vue calendrier, c'est le statut
-      // CALENDRIER (calStatusFilter, appliqué dans AssignmentsCalendar) qui filtre.
+      // CALENDRIER (calStatusFilter, appliqué dans CalendrierPublication) qui filtre.
       if (
         viewMode === "list" &&
         statusFilter !== "all" &&
@@ -838,7 +838,7 @@ function AssignmentsPageInner() {
       {assignments === undefined ? (
         <Skeleton className="h-64 w-full rounded-[28px]" />
       ) : viewMode === "calendar" ? (
-        <AssignmentsCalendar
+        <CalendrierPublication
           rows={rows}
           now={nowMs}
           onOpen={(id) => setDetailId(id)}

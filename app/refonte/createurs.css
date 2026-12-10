@@ -198,4 +198,339 @@
     .jv .jv-createurs-sel .lnk{margin-left:0}
     .jv .jv-createurs-hero{min-height:0}
   }
+
+  /* ═══ Page COMPTES — maquette des retouches du 10/12 ═══════════════════════
+     Photos de profil, pilules d'état en couleur, tuiles qui filtrent, en-têtes
+     de groupe avec photo. Les classes viennent de la maquette (retouches.css :
+     `.kps`/`.kp`, `.pl`, `.pdp`/`.pb`, `.acc`, `.vw`, `.gh2`, `.rec`, `.emp`,
+     `.srow`/`.qq`, `.flt`), portées sur les jetons `--jv-*` et BORNÉES à la
+     racine `.jv-comptes` de l'écran : elles n'existent pas dans
+     app/admin-jarvia.css, et ne débordent donc sur aucun autre écran. */
+  .jv .jv-comptes{--jv-cpt-info:#0369A1;--jv-cpt-info-bg:rgba(14,165,233,.12)}
+  .dark .jv .jv-comptes{--jv-cpt-info:#7CC4FF;--jv-cpt-info-bg:rgba(124,196,255,.14)}
+
+  /* Contrôles de la page (même traitement que le reste du groupe). */
+  .jv .jv-comptes .ol svg,.jv .jv-comptes .wp svg{width:16px;height:16px;flex:none}
+  .jv .jv-comptes :is(.wp,.ol,.ib,.kp,.lnk){transition:opacity .15s,background-color .15s,color .15s,box-shadow .15s}
+  .jv .jv-comptes .ol:not(:disabled):hover{color:var(--jv-tx)}
+  .jv .jv-comptes .wp:not(:disabled):hover{opacity:.88}
+  .jv .jv-comptes .ib:hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-comptes .ib svg{width:16px;height:16px}
+  .jv .jv-comptes .ib[aria-expanded="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:none}
+  /* File « Comptes à valider » (boutons Valider / Refuser, lien du compte). */
+  .jv .jv-comptes .sp{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:opacity .15s,background-color .15s}
+  .jv .jv-comptes .sp svg{width:16px;height:16px;flex:none}
+  .jv .jv-comptes .sp.go:not(:disabled):hover{opacity:.88}
+  .jv .jv-comptes .sp:not(.go):not(:disabled):hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-comptes :is(.ol,.wp,.sp,.ib):disabled{opacity:.5;cursor:default}
+  .jv .jv-comptes .lnk:hover{opacity:.7}
+  .jv .jv-comptes .txm a.n{color:var(--jv-tx)}
+  .jv .jv-comptes .txm a.n:hover{text-decoration:underline;text-underline-offset:3px}
+  .jv .jv-comptes .lst>.tx+.tx{border-top:1px solid var(--jv-line)}
+
+  /* ─── Photo de profil (repli : initiale) + pastille de plateforme ─── */
+  .jv .jv-comptes .pdp{position:relative;flex:none;display:block;width:40px;height:40px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px var(--jv-av-ring)}
+  .jv .jv-comptes .pdp img{display:block;width:100%;height:100%;object-fit:cover}
+  .jv .jv-comptes .pdp.s32{width:32px;height:32px}
+  .jv .jv-comptes .pdp.s44{width:44px;height:44px}
+  .jv .jv-comptes .pdp.ini{display:grid;place-items:center;color:#FFFFFF;font-weight:600;font-size:14px;line-height:1;background:#4E5D7A;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -10px 18px rgba(0,0,0,.2),0 0 0 1px var(--jv-av-ring)}
+  .jv .jv-comptes .pdp.ini.s32{font-size:13px}
+  .jv .jv-comptes .pdp.ini.s44{font-size:15px}
+  .jv .jv-comptes .pdp.ini.t0{background:#8A5A78}
+  .jv .jv-comptes .pdp.ini.t1{background:#4E5D7A}
+  .jv .jv-comptes .pdp.ini.t2{background:#5B4A8C}
+  .jv .jv-comptes .pdp.ini.t3{background:#3F6B5E}
+  .jv .jv-comptes .pdp.ini.t4{background:#8A6A3E}
+  .jv .jv-comptes .pdp.ini.t5{background:#93475F}
+  .jv .jv-comptes .pdp.ini.t6{background:#3E5F8A}
+  .jv .jv-comptes .pdp.ini.t7{background:#6B5444}
+  .jv .jv-comptes .pdp.ini.neutre{background:var(--jv-ctl);color:var(--jv-tx2);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-comptes .pdp.ini svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .jv .jv-comptes .pdpw{position:relative;flex:none;display:inline-block}
+  .jv .jv-comptes .pb{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#0A0A0B;color:#FFFFFF;box-shadow:0 0 0 2px var(--jv-card-solid)}
+  .jv .jv-comptes .pb svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  /* Drapeau dans une ligne de texte : le `.fl` de la maquette, à 16 × 11. */
+  .jv .jv-comptes .fl.drp{width:16px;height:11px;border-radius:2px}
+  .jv .jv-comptes .drp-e{font-size:12px;line-height:1}
+
+  /* ─── Tuiles de comptage : elles FILTRENT la liste ─── */
+  .jv .jv-comptes .kps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .jv .jv-comptes .kp{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:16px 18px;border-radius:22px;background:var(--jv-card);border:1px solid var(--jv-card-bd);box-shadow:var(--jv-card-sh);text-align:left}
+  .jv .jv-comptes .kp:not(.on):hover{box-shadow:var(--jv-card-sh),inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-comptes .kp:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .jv .jv-comptes .kp .kh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--jv-tx2);white-space:nowrap}
+  .jv .jv-comptes .kp .kh i{display:block;width:9px;height:9px;border-radius:50%}
+  .jv .jv-comptes .kp .kv{font-size:32px;line-height:1;font-weight:600;letter-spacing:-0.035em}
+  .jv .jv-comptes .kp .ks{max-width:100%;font-size:13px;color:var(--jv-tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-comptes .kp.on{box-shadow:var(--jv-card-sh),inset 0 0 0 2px var(--jv-tx)}
+  .jv .jv-comptes .kp.c-ok .kh i{background:var(--jv-pos)}
+  .jv .jv-comptes .kp.c-ok .kv{color:var(--jv-pos)}
+  .jv .jv-comptes .kp.c-w .kh i{background:var(--jv-warn)}
+  .jv .jv-comptes .kp.c-w .kv{color:var(--jv-warn)}
+  .jv .jv-comptes .kp.c-r .kh i{background:var(--jv-neg)}
+  .jv .jv-comptes .kp.c-r .kv{color:var(--jv-neg)}
+  .jv .jv-comptes .kp.c-n .kh i{background:var(--jv-tx3)}
+
+  /* ─── Pilules d'état ─── */
+  .jv .jv-comptes .pl{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .jv .jv-comptes .pl>i{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+  .jv .jv-comptes .pl>svg{flex:none;width:13px;height:13px;stroke-width:2.3}
+  .jv .jv-comptes .pl.ok{background:var(--jv-pos-bg);color:var(--jv-pos)}
+  .jv .jv-comptes .pl.w{background:var(--jv-warn-bg);color:var(--jv-warn)}
+  .jv .jv-comptes .pl.r{background:var(--jv-neg-bg);color:var(--jv-neg)}
+  .jv .jv-comptes .pl.n{background:var(--jv-ctl);color:var(--jv-tx2);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-comptes .pl.v{background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv .jv-comptes .pl.i{background:var(--jv-cpt-info-bg);color:var(--jv-cpt-info)}
+  .jv .jv-comptes .wpg{display:inline-block;flex:none;width:34px;height:5px;border-radius:999px;background:rgba(251,191,92,.22);overflow:hidden}
+  .jv .jv-comptes .wpg b{display:block;height:100%;border-radius:999px;background:currentColor}
+  .jv .jv-comptes .rps{display:flex;align-items:center;gap:6px}
+
+  /* ─── Recherche, regroupement, filtres en pilules ─── */
+  .jv .jv-comptes .srow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .jv .jv-comptes .qq{display:flex;align-items:center;gap:10px;height:44px;flex:1 1 320px;max-width:420px;min-width:0;padding:0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3);font-size:14.5px;cursor:text}
+  .jv .jv-comptes .qq svg{width:16px;height:16px;flex:none}
+  .jv .jv-comptes .qq input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;color:var(--jv-tx)}
+  .jv .jv-comptes .qq input::placeholder{color:var(--jv-tx3);opacity:1}
+  .jv .jv-comptes .qq input::-webkit-search-cancel-button{display:none}
+  .jv .jv-comptes .qq:focus-within{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-comptes .flt{display:flex;flex-wrap:wrap;gap:8px}
+
+  /* ─── Table ─── */
+  /* `.tb.big` de la maquette : PAS la classe `.big` (le grand chiffre), dont
+     l'interlettrage serré déborderait sur toute la table. */
+  /* …mais son interlignage de 1, qu'elle hérite : le bloc handle + sous-titre
+     fait 32 px de haut, pas 43, et l'en-tête de colonne 24. */
+  .jv .jv-comptes .jv-comptes-tb{line-height:1}
+  .jv .jv-comptes .jv-comptes-tb thead th>.so{vertical-align:top}
+  .jv .jv-comptes .jv-comptes-tb tbody td{padding:11px 10px}
+  .jv .jv-comptes .jv-comptes-tb .acc .t{max-width:175px}
+  .jv .jv-comptes .tb tbody tr.grp:hover{background:none}
+  .jv .jv-comptes .tb tbody tr.grp td{padding:0}
+  .jv .jv-comptes .tb tbody tr.arch>td{opacity:.45}
+  .jv .jv-comptes .acc{display:flex;align-items:center;gap:14px;min-width:0}
+  .jv .jv-comptes .acc .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .jv .jv-comptes .acc .h{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;font-size:15.5px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap}
+  .jv .jv-comptes .acc .h>span{overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-comptes .acc .h svg{flex:none;width:13px;height:13px;color:var(--jv-tx3);opacity:0;transition:opacity .15s}
+  .jv .jv-comptes .acc a.h:hover>span{text-decoration:underline;text-underline-offset:3px}
+  .jv .jv-comptes .acc a.h:is(:hover,:focus-visible) svg{opacity:1}
+  .jv .jv-comptes .acc .s{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;font-size:13px;color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-comptes .acc .s>span{display:inline-flex;align-items:center;gap:7px}
+  .jv .jv-comptes .acc .s>.cr{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-comptes .vw{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+  .jv .jv-comptes .vw>b{font-weight:600}
+  .jv .jv-comptes .vw .vb{flex:none;width:72px;height:6px;border-radius:999px;background:var(--jv-pg-track);overflow:hidden}
+  .jv .jv-comptes .vw .vb b{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6748B5 0%,#9D7FE8 70%,#C9B8F2 100%)}
+  .jv .jv-comptes .gh2{display:flex;align-items:center;gap:12px;padding:29px 20px 23px;font-size:14px;color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-comptes .gh2 b{font-size:17px;font-weight:600;letter-spacing:-0.015em;color:var(--jv-tx)}
+  .jv .jv-comptes .gh2 .m{margin-left:auto;display:inline-flex;align-items:center;gap:10px;color:var(--jv-tx2)}
+  .jv .jv-comptes .gh2 .pg{display:inline-block;width:96px;height:6px}
+  .jv .jv-comptes .rec{font-size:14.5px;font-weight:500;white-space:nowrap}
+  .jv .jv-comptes .rec.g{color:var(--jv-pos)}
+  .jv .jv-comptes .rec.a{color:var(--jv-warn)}
+  .jv .jv-comptes .rec.r{color:var(--jv-neg)}
+  .jv .jv-comptes .rec.n{color:var(--jv-tx3);font-weight:400}
+
+  /* ─── Chauffes à traiter ─── */
+  .jv .jv-comptes .jv-comptes-ch{flex:1 1 380px}
+  .jv .jv-comptes .jv-comptes-ch .n:hover{text-decoration:underline;text-underline-offset:3px}
+  .jv .jv-comptes .streak i.ok{background:var(--jv-tx2)}
+
+  /* ─── États vides ─── */
+  .jv .jv-comptes .emp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:220px;text-align:center;color:var(--jv-tx2);font-size:15px}
+  .jv .jv-comptes .emp .ei{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv .jv-comptes .emp .ei svg{width:18px;height:18px}
+  .jv .jv-comptes .emp b{font-size:18px;font-weight:600;letter-spacing:-0.015em;color:var(--jv-tx)}
+
+  /* ─── Sous 768 px : la ligne devient une carte ─── */
+  .jv .jv-comptes-cc{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-comptes-cc.arch>*{opacity:.5}
+  .jv .jv-comptes-cc .hd{display:flex;align-items:center;gap:10px;min-width:0}
+  .jv .jv-comptes-cc .hd>.acc{flex:1}
+  .jv .jv-comptes-cc .mt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .jv .jv-comptes-cc .ft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--jv-line);font-size:14px;color:var(--jv-tx2)}
+  .jv .jv-comptes-cc .ft b{font-weight:600;color:var(--jv-tx)}
+  .jv .jv-comptes-sec{display:flex;flex-direction:column;gap:10px}
+  .jv .jv-comptes-sec+.jv-comptes-sec{margin-top:14px}
+  .jv .jv-comptes-sec>.gh2{padding:6px 2px 2px;flex-wrap:wrap;white-space:normal}
+
+  @media (max-width:760px){
+    .jv .jv-comptes .kps{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .jv .jv-comptes .kps>.kp:last-child{grid-column:1 / -1}
+    .jv .jv-comptes .qq{flex-basis:100%;max-width:none}
+    .jv .jv-comptes .gh2 .pg{width:56px}
+  }
+}
+
+/* ═══ Liste CRÉATEURS — maquette des retouches du 10/12 ══════════════════════
+   « Un peu plus de hiérarchie, un peu plus de couleurs » : répartition de
+   l'équipe par statut, podium du cycle, anneau de statut autour des visages,
+   pilules de statut, « Dernier post » teinté par l'ancienneté, lignes sorties
+   du parc grisées. Les mesures sont celles de la maquette (retouches.css :
+   `.stb`/`.stl`, `.pod`/`.pd`, `.srow`/`.qq`, `.dd`, `.flt`/`.fp`, `.who2`,
+   `.rg-*`, `.pl`, `.hl`, `.rec`, `.gh2`, `.cb`, `.dimr`, `.mny`, `.emp`),
+   portées sur les jetons `--jv-*` sous des noms préfixés `jv-createurs-` :
+   rien ici n'agit hors de l'écran Créateurs. */
+@layer components {
+  /* Le bleu « onboarding » de la maquette n'est pas un jeton commun. */
+  .jv .jv-createurs{--jv-createurs-info:#0369A1;--jv-createurs-info-bg:rgba(14,165,233,.12)}
+  .dark .jv .jv-createurs{--jv-createurs-info:#7CC4FF;--jv-createurs-info-bg:rgba(124,196,255,.14)}
+
+  /* ─── Rangée de tête ─── */
+  .jv .jv-createurs-equipe{flex:5 1 420px}
+  .jv .jv-createurs-tete{flex:7 1 560px}
+  .jv .jv-createurs-classement{flex:1 1 100%}
+  .jv .jv-createurs-ddb{cursor:pointer}
+  .jv .jv-createurs-ddb:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-createurs-ddb[aria-expanded="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:none}
+
+  /* L'équipe en un coup d'œil : barre de répartition + légende chiffrée. */
+  .jv .jv-createurs-barre{display:flex;gap:4px;height:14px}
+  .jv .jv-createurs-barre i{display:block;min-width:6px;height:100%;border-radius:999px}
+  .jv .jv-createurs-barre .a{background:var(--jv-pos)}
+  .jv .jv-createurs-barre .o{background:var(--jv-createurs-info)}
+  .jv .jv-createurs-barre .iv{background:var(--jv-warn)}
+  .jv .jv-createurs-barre .p{background:var(--jv-tx3)}
+  .jv .jv-createurs-barre .c{background:var(--jv-neg)}
+  .jv .jv-createurs-leg{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0;padding:0;list-style:none}
+  .jv .jv-createurs-leg li{display:inline-flex;align-items:baseline;gap:8px;font-size:14px;color:var(--jv-tx2);white-space:nowrap}
+  .jv .jv-createurs-leg li i{display:block;align-self:center;width:9px;height:9px;border-radius:50%}
+  .jv .jv-createurs-leg li b{font-size:20px;font-weight:600;letter-spacing:-0.02em;color:var(--jv-tx)}
+
+  /* Tête du cycle : trois marches, la première plus large et teintée. */
+  .jv .jv-createurs-podium{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px;margin:0;padding:0;list-style:none}
+  .jv .jv-createurs-marche{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;padding:18px;border-radius:22px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv .jv-createurs-marche.first{background:var(--jv-v-bg);border-color:rgba(157,127,232,.35)}
+  .jv .jv-createurs-visage{position:relative;flex:none;display:inline-block}
+  .jv .jv-createurs-visage .av{width:56px;height:56px;font-size:20px}
+  .jv .jv-createurs-rang{position:absolute;left:-5px;top:-5px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--jv-card-solid);color:var(--jv-tx);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-createurs-marche.first .jv-createurs-rang{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:none}
+  .jv .jv-createurs-marche .t{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%}
+  .jv .jv-createurs-marche .t b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-createurs-marche .t span{font-size:13px;color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-createurs-marche .g{font-size:26px;line-height:1;font-weight:600;letter-spacing:-0.03em;white-space:nowrap}
+  .jv .jv-createurs-marche.first .g{font-size:30px}
+
+  /* ─── Outils de la liste ─── */
+  .jv .jv-createurs-outils{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .jv .jv-createurs-outils>.ca{flex-wrap:wrap}
+  .jv .jv-createurs-champ{display:flex;align-items:center;gap:10px;height:44px;flex:1 1 320px;max-width:420px;min-width:0;padding:0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3);font-size:14.5px;cursor:text}
+  .jv .jv-createurs-champ input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;color:var(--jv-tx)}
+  .jv .jv-createurs-champ input::placeholder{color:var(--jv-tx3);opacity:1}
+  .jv .jv-createurs-champ input::-webkit-search-cancel-button{display:none}
+  .jv .jv-createurs-champ:focus-within{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  /* `.dd` à `<select>` natif : le select, transparent, couvre la pilule. */
+  .jv .jv-createurs-menu{position:relative;cursor:pointer;transition:box-shadow .15s}
+  .jv .jv-createurs-menu select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;opacity:0;font:inherit;cursor:pointer;appearance:none}
+  .jv .jv-createurs-menu:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-createurs-menu:has(select:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+  /* Contrôle segmenté liste / grille, état porté par aria-pressed. */
+  .jv .jv-createurs-vues button{display:grid;place-items:center}
+  .jv .jv-createurs-vues button:not([aria-pressed="true"]):hover{color:var(--jv-tx)}
+  .jv .jv-createurs-vues button[aria-pressed="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+
+  /* Filtres en pilules (`.fp`) : la racine de FilterMultiSelect (libellé +
+     déclencheur) couchée en une seule pilule. `!important` là où ses classes
+     utilitaires passeraient devant cette couche ; le déclencheur, lui, est
+     réglé par sa prop `width`. Son `::after` couvre la pilule : un clic sur le
+     libellé ouvre aussi le menu. */
+  .jv .jv-createurs-filtres{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .jv .jv-createurs-filtres>.ca{flex-wrap:wrap}
+  .jv .jv-createurs-filtre>div{position:relative;flex-direction:row !important;align-items:center;gap:0 !important;height:40px;padding-left:16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);transition:box-shadow .15s}
+  .jv .jv-createurs-filtre>div:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
+  .jv .jv-createurs-filtre>div>label{padding-left:0 !important;font-size:14px !important;font-weight:400 !important;line-height:1.4 !important;letter-spacing:0 !important;text-transform:none !important;color:var(--jv-tx3) !important;white-space:nowrap}
+  .jv .jv-createurs-filtre>div>button::after{content:"";position:absolute;inset:0;border-radius:999px}
+  .jv .jv-createurs-filtre>div>button svg{width:14px !important;height:14px !important;opacity:1 !important;color:var(--jv-tx3)}
+  .jv .jv-createurs-desel{padding:0 6px;font-size:14px;color:var(--jv-tx2)}
+
+  /* ─── Tableau ─── */
+  /* La maquette pose `.big` sur ce tableau (`.tb.big`) : il en hérite un
+     interligne de 1 — d'où ses lignes de 62 px — et une approche de -0.045em,
+     rendue dans la police de repli du navigateur. En Switzer, plus large,
+     -0.045em écrase les espaces (« ilya3j ») : -0.02em garde le texte serré
+     de la maquette et des mots lisibles. Reporté ici sans la classe. */
+  .jv .jv-createurs-annu .tb{line-height:1;letter-spacing:-0.02em}
+  .jv .jv-createurs-annu .tb tbody :is(th,td){padding:11px 10px}
+  .jv .jv-createurs-annu .tb .jv-createurs-c0{width:38px}
+  /* La colonne Créateur absorbe ce qui manque : avec les e-mails réels (trente
+     caractères et plus), le tableau débordait de la carte à 1440 px. Elle prend
+     23 % de la largeur (la place que lui laissent les autres colonnes, qui ne
+     se tronquent pas) et coupe nom et e-mail d'une ellipse au-delà. */
+  .jv .jv-createurs-annu .tb td.jv-createurs-cid{width:26%;max-width:0}
+  .jv .tb tbody tr.jv-createurs-lgrp:hover{background:none}
+  .jv .jv-createurs-groupe{display:flex;align-items:center;gap:12px;padding:18px 10px 12px;font-size:14px;color:var(--jv-tx3);white-space:nowrap}
+  .jv .jv-createurs-groupe b{font-size:17px;font-weight:600;letter-spacing:-0.015em;color:var(--jv-tx)}
+  .jv .jv-createurs-groupe b.w{color:var(--jv-warn)}
+  .jv .jv-createurs-groupe .m{margin-left:auto;display:inline-flex;align-items:center;gap:10px;color:var(--jv-tx2)}
+  .jv .jv-createurs-sec>.jv-createurs-groupe{padding:6px 4px 0;flex-wrap:wrap}
+  .jv .tb tr.jv-createurs-eteinte>*,.jv .jv-createurs-cc.jv-createurs-eteinte>*{opacity:.55}
+  .jv .tb .jv-createurs-mny{font-weight:600}
+  /* Case à cocher (`.cb`) : 18 px, coins de 6 px, coche à l'encre. */
+  .jv .jv-createurs-case{appearance:none;-webkit-appearance:none;display:block;flex:none;width:18px;height:18px;margin:0;border-radius:6px;background:transparent center/12px 12px no-repeat;box-shadow:inset 0 0 0 1.5px var(--jv-ol-bd);cursor:pointer;transition:background-color .12s,box-shadow .12s}
+  .jv .jv-createurs-case:hover{box-shadow:inset 0 0 0 1.5px var(--jv-tx3)}
+  .jv .jv-createurs-case:checked{background-color:var(--jv-sel-bg);box-shadow:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+  .dark .jv .jv-createurs-case:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A0A0B' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+  .jv .jv-createurs-case:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  /* Créateur : visage cerclé, nom (+ étiquette), e-mail. */
+  .jv .jv-createurs-ident{display:flex;align-items:center;gap:14px;min-width:0}
+  .jv .jv-createurs-ident .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .jv .jv-createurs-ident .t b{display:flex;align-items:center;gap:8px;min-width:0;font-size:15.5px;font-weight:600;white-space:nowrap}
+  .jv .jv-createurs-ident .t b a{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-createurs-ident .t b .tg{flex:none}
+  .jv .jv-createurs-ident .t b a:hover{text-decoration:underline;text-underline-offset:3px}
+  .jv .jv-createurs-ident .t>span{max-width:240px;font-size:13px;color:var(--jv-tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Anneau de la couleur du statut (`.rg-*`), posé sur le rond `.av`. */
+  .jv .av.jv-createurs-anneau{--jv-createurs-rg:var(--jv-tx3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -10px 18px rgba(0,0,0,.2),0 0 0 2px var(--jv-card-solid),0 0 0 4px var(--jv-createurs-rg)}
+  .jv .av.jv-createurs-anneau.ok{--jv-createurs-rg:var(--jv-pos)}
+  .jv .av.jv-createurs-anneau.w{--jv-createurs-rg:var(--jv-warn)}
+  .jv .av.jv-createurs-anneau.r{--jv-createurs-rg:var(--jv-neg)}
+  .jv .av.jv-createurs-anneau.i{--jv-createurs-rg:var(--jv-createurs-info)}
+  /* Pilule de statut (`.pl`). */
+  .jv .jv-createurs-statut{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .jv .jv-createurs-statut>i{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+  .jv .jv-createurs-statut.ok{background:var(--jv-pos-bg);color:var(--jv-pos)}
+  .jv .jv-createurs-statut.w{background:var(--jv-warn-bg);color:var(--jv-warn)}
+  .jv .jv-createurs-statut.r{background:var(--jv-neg-bg);color:var(--jv-neg)}
+  .jv .jv-createurs-statut.n{background:var(--jv-ctl);color:var(--jv-tx2);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jv-createurs-statut.i{background:var(--jv-createurs-info-bg);color:var(--jv-createurs-info)}
+  /* Heure locale (`.hl`) : pastille ambre = fuseau à confirmer. */
+  .jv .jv-createurs-heure{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;white-space:nowrap}
+  .jv .jv-createurs-heure>i{display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--jv-warn)}
+  .jv .jv-createurs-heure>i.off{background:transparent}
+  .jv .jv-createurs-heure em{font-style:normal;color:var(--jv-tx3)}
+  /* Ancienneté du dernier post (`.rec`). */
+  .jv .jv-createurs-anc{font-size:14.5px;font-weight:500;white-space:nowrap}
+  .jv .jv-createurs-anc.g{color:var(--jv-pos)}
+  .jv .jv-createurs-anc.a{color:var(--jv-warn)}
+  .jv .jv-createurs-anc.r{color:var(--jv-neg)}
+  .jv .jv-createurs-anc.n{color:var(--jv-tx3);font-weight:400}
+  /* Sur la carte (vue grille), `.g` est aussi la classe des gains, en 20 px. */
+  .jv .jv-createurs-cc .jv-createurs-anc.g{font-size:14.5px;font-weight:500;letter-spacing:normal}
+  /* Menu « … » : les points épais de la maquette, à 18 px. */
+  .jv .jv-createurs-annu .ib.sm svg.i{width:18px;height:18px}
+
+  /* ─── États vides (`.emp`) ─── */
+  .jv .jv-createurs-vide{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:220px;text-align:center;color:var(--jv-tx2);font-size:15px}
+  .jv .jv-createurs-vide .ei{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv .jv-createurs-vide b{font-size:18px;font-weight:600;letter-spacing:-0.015em;color:var(--jv-tx)}
+
+  @media (max-width:760px){
+    .jv .jv-createurs-podium{grid-template-columns:minmax(0,1fr)}
+    .jv .jv-createurs-marche{flex-direction:row;align-items:center}
+    .jv .jv-createurs-marche .t{flex:1}
+    .jv .jv-createurs-marche .g,.jv .jv-createurs-marche.first .g{font-size:22px}
+    .jv .jv-createurs-champ{flex-basis:100%;max-width:none}
+    .jv .jv-createurs-outils>.ca,.jv .jv-createurs-filtres>.ca{margin-left:0}
+  }
+}
+
+/* Les deux boutons d'en-tête du warmup (Guide, Durées) sont des `Button` de
+   components/ui, partagés avec le portail : leurs classes sont des UTILITAIRES,
+   qu'une règle de `@layer components` ne peut pas battre. Le `.ol` de la
+   maquette (40 px, contour fin, texte gris) leur est donc rendu ici, dans la
+   couche `utilities`, borné à l'en-tête de l'écran Comptes. */
+@layer utilities {
+  .jv .jv-comptes .top .tr>[data-slot="sheet-trigger"]{height:40px;gap:10px;padding:0 14px 0 18px;border:0;border-radius:999px;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-ol-bd);color:var(--jv-tx2);font-size:14.5px;font-weight:500}
+  .jv .jv-comptes .top .tr>[data-slot="sheet-trigger"]:hover{background:var(--jv-card-solid);color:var(--jv-tx)}
+  .jv .jv-comptes .top .tr>[data-slot="sheet-trigger"] svg{width:16px;height:16px;margin:0}
 }

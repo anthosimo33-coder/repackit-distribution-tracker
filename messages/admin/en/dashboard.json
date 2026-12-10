@@ -144,7 +144,7 @@
     "runsPubliesMeilleurVuesAucun": "{runs} runs published, best {count} views — none is landing ({campaignName})",
     "desactiver": "Turn off",
     "alarmesCompte": "Account alarms",
-    "postsConsecutifsSousLesSeuils": "{streak} posts in a row below thresholds — stop promos, proven warm-up for 5-7 days",
+    "postsConsecutifsSousLesSeuils": "{streak} posts in a row below thresholds",
     "abonnes": "+{count} followers",
     "recruesATrancher": "Recruits to decide",
     "recruePropositionGarder": "Suggested: keep — {vues} views on {plateforme} ({compte}, {jour}) · {videos, plural, one {# video posted} other {# videos posted}} of the {total}-video trial",
@@ -160,11 +160,11 @@
     "annulationImpossible": "Could not undo",
     "recrues": "Recruits",
     "hooks": "Hook decisions",
-    "postsConsecutifsSousLesSeuilsCourt": "Consecutive posts below the thresholds",
     "deSuite": "{count} in a row",
     "voirLesN": "See all {count}",
     "voirMoins": "See less",
-    "rienDansCeGroupe": "Nothing to settle here."
+    "rienDansCeGroupe": "Nothing to settle here.",
+    "consigneAlarmes": "Posts in a row below thresholds: stop promos, proven warm-up for 5 to 7 days."
   },
   "ApifySyncButton": {
     "synchroniserTiktokInsta": "Sync TikTok/Insta/Snap/FB",

@@ -144,7 +144,7 @@
     "runsPubliesMeilleurVuesAucun": "{runs} runs publiés, meilleur {count} vues — aucun ne prend ({campaignName})",
     "desactiver": "Désactiver",
     "alarmesCompte": "Alarmes compte",
-    "postsConsecutifsSousLesSeuils": "{streak} posts consécutifs sous les seuils — stop promos, warmup prouvé pendant 5-7 jours",
+    "postsConsecutifsSousLesSeuils": "{streak} posts consécutifs sous les seuils",
     "abonnes": "+{count} abonnés",
     "recruesATrancher": "Recrues à trancher",
     "recruePropositionGarder": "Proposé : garder — {vues} vues sur {plateforme} ({compte}, le {jour}) · {videos, plural, one {# vidéo publiée} other {# vidéos publiées}} sur les {total} du test",
@@ -160,11 +160,11 @@
     "annulationImpossible": "Annulation impossible",
     "recrues": "Recrues",
     "hooks": "Hooks",
-    "postsConsecutifsSousLesSeuilsCourt": "Posts consécutifs sous les seuils",
     "deSuite": "{count} de suite",
     "voirLesN": "Voir les {count}",
     "voirMoins": "Voir moins",
-    "rienDansCeGroupe": "Rien à trancher ici."
+    "rienDansCeGroupe": "Rien à trancher ici.",
+    "consigneAlarmes": "Posts consécutifs sous les seuils : stop promos, warmup prouvé pendant 5 à 7 jours."
   },
   "ApifySyncButton": {
     "synchroniserTiktokInsta": "Synchroniser TikTok/Insta/Snap/FB",

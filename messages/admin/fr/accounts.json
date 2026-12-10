@@ -7,7 +7,6 @@
     "mesureDedoublee": "Mesure dédoublée",
     "tousCreateurs": "Tous créateurs",
     "interne": "Interne",
-    "aucunComptePourCeFiltre": "Aucun compte pour ce filtre.",
     "plateforme": "Plateforme",
     "etat": "État",
     "createur": "Créateur",
@@ -22,34 +21,40 @@
     "filtrerParStatut": "Filtrer par statut",
     "tous": "Tous",
     "grouperLesComptes": "Grouper les comptes",
-    "parCreateur": "Par créateur",
     "handle": "Handle",
     "vues": "Vues",
     "posts": "Posts",
     "dernierPost": "Dernier post",
-    "archive": "{archived} {archived, plural, one {archivé} other {archivés}}",
     "vuesCumulees": "{value} vues cumulées",
-    "sansPublication": "{count} sans publication",
     "collision": "— sur {plateforme}, {handles} {count, plural, one {existe en double} other {ne diffèrent que par la casse ou la ponctuation}}. Leurs vues sont les mêmes des deux côtés : ce total est compté deux fois. À réunir en un seul compte.",
     "et": " et ",
     "chargement": "Chargement…",
-    "actifs": "{count} {count, plural, one {actif} other {actifs}}",
-    "enWarmup": "{count} warmup",
-    "enShadowban": "{count} shadowban",
     "filtrerParPays": "Filtrer par pays ciblé",
     "tousPays": "Tous pays",
     "sansPays": "Sans pays",
-    "pays": "Pays"
+    "pays": "Pays",
+    "nbComptes": "{count} {count, plural, one {compte} other {comptes}}",
+    "compte": "Compte",
+    "reperes": "Repères",
+    "videTitre": "Aucun compte pour ce filtre",
+    "videTexte": "Essaie un autre handle, ou retire un filtre.",
+    "reinitialiser": "Réinitialiser les filtres",
+    "comptesParEtat": "Comptes par état"
   },
   "LigneCompte": {
-    "jamaisPublie": "jamais publié",
     "interne": "Interne",
     "paysCible": "Pays ciblé",
     "dernierCheck": "Dernier check {last}",
     "aucunCheckPose": "Aucun check posé",
     "compteActifQuiNA": "Compte actif qui n'a encore aucune publication",
     "gestionnaire": "Gestionnaire",
-    "ouvrirSur": "Ouvrir le compte sur {plateforme}"
+    "ouvrirSur": "Ouvrir le compte sur {plateforme}",
+    "jamaisPublieTag": "Jamais publié",
+    "gereePar": "Géré par {nom}",
+    "enSouffrance": "En souffrance",
+    "aujourdhui": "aujourd’hui",
+    "hier": "hier",
+    "ilYA": "il y a {n} j"
   },
   "EnteteGroupe": {
     "compte": "{effectif} {effectif, plural, one {compte} other {comptes}}",
@@ -58,9 +63,21 @@
     "partDesVuesDuProjet": "{pct} % des vues du projet",
     "pctPart": "{pct} %"
   },
+  "TuilesEtat": {
+    "warmup": "En warmup",
+    "dontSansPublication": "dont {count} sans publication",
+    "tousOntPublie": "tous ont déjà publié",
+    "enSouffrance": "{count} en souffrance",
+    "aucuneEnSouffrance": "aucune en souffrance",
+    "aRemettreEnChauffe": "à remettre en chauffe",
+    "aucunSignale": "aucun signalé",
+    "grises": "grisés dans la liste",
+    "repartition": "{plateformes} {plateformes, plural, one {plateforme} other {plateformes}} · {pays} pays"
+  },
   "EmptyState": {
-    "aucunCompteAjouteTonPremier": "Aucun compte. Ajoute ton premier compte TikTok ou Instagram.",
-    "ajouterUnCompte": "Ajouter un compte"
+    "ajouterUnCompte": "Ajouter un compte",
+    "titre": "Aucun compte pour l’instant",
+    "texte": "Ajoute le premier compte du projet."
   },
   "ComptesAValiderSection": {
     "comptesAValider": "Comptes à valider",

@@ -146,12 +146,38 @@
   .jv-missions-mc .a{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
   .jv-missions-mmore{display:flex;justify-content:center;padding:12px 0 6px;border-top:1px solid var(--jv-line)}
 
-  /* ── Calendrier de publication ── */
+  /* ── Calendrier de publication (vue « Calendrier » d'Assignments) ──
+     Retouche du 10/12, maquette validée : le jour courant cerclé et en pilule
+     pleine (le noir/blanc pur lui est réservé), un post PUBLIÉ = case verte en
+     entier (écart de jour en étiquette), prévu aujourd'hui = ambre, manqué =
+     rouge, prévu = neutre en pointillés. Composant :
+     app/(app)/admin/[projectSlug]/assignments/_components/CalendrierPublication.tsx */
+
+  /* Jetons des teintes — valeurs de la maquette (retouches.css), blanc puis noir. */
+  .jv{
+    --jv-missions-ok-box:#DCFCE7;--jv-missions-ok-bd:#6EE7A0;--jv-missions-ok-tx:#14532D;--jv-missions-ok-ic:#15803D;
+    --jv-missions-due-box:#FEF3C7;--jv-missions-due-bd:#F8C84A;--jv-missions-due-tx:#6B3A06;--jv-missions-due-ic:#B45309;
+    --jv-missions-ko-box:#FEE2E2;--jv-missions-ko-bd:#F9A0A0;--jv-missions-ko-tx:#7F1D1D;--jv-missions-ko-ic:#C81E1E;
+    --jv-missions-plan-box:#FFFFFF;--jv-missions-plan-bd:rgba(10,10,11,.24);
+    --jv-missions-late-tg:#B45309;--jv-missions-late-tgx:#FFFFFF;--jv-missions-early-tg:#6440B8;--jv-missions-early-tgx:#FFFFFF;
+    --jv-missions-past-bg:rgba(10,10,11,.02);
+    --jv-missions-today-bd:#0A0A0B;--jv-missions-today-glow:0 0 0 5px rgba(10,10,11,.06),0 22px 44px -20px rgba(24,16,48,.4);
+  }
+  html.jv-admin.dark .jv{
+    --jv-missions-ok-box:rgba(34,197,94,.20);--jv-missions-ok-bd:rgba(74,222,128,.58);--jv-missions-ok-tx:#EAFBF0;--jv-missions-ok-ic:#4ADE80;
+    --jv-missions-due-box:rgba(251,191,92,.17);--jv-missions-due-bd:rgba(251,191,92,.62);--jv-missions-due-tx:#FFF4DE;--jv-missions-due-ic:#FBC064;
+    --jv-missions-ko-box:rgba(255,99,99,.17);--jv-missions-ko-bd:rgba(255,128,128,.6);--jv-missions-ko-tx:#FFEAEA;--jv-missions-ko-ic:#FF8080;
+    --jv-missions-plan-box:rgba(255,255,255,.03);--jv-missions-plan-bd:rgba(255,255,255,.26);
+    --jv-missions-late-tg:#FBC064;--jv-missions-late-tgx:#2E1C00;--jv-missions-early-tg:#C9B8F2;--jv-missions-early-tgx:#1E1240;
+    --jv-missions-past-bg:rgba(255,255,255,.015);
+    --jv-missions-today-bd:#FFFFFF;--jv-missions-today-glow:0 0 0 5px rgba(255,255,255,.07),0 22px 44px -18px rgba(234,242,245,.4);
+  }
+
   /* Textes de la carte mesh : toujours sur fond sombre, même blanc translucide que `.mh p`. */
-  .jv-missions-mlab{margin-top:4px;font-size:15px;font-weight:500;color:rgba(255,255,255,.8)}
   .jv-missions-mnone{font-size:17px;font-weight:500;color:rgba(255,255,255,.9)}
   .jv .mchip.jv-missions-alert{background:rgba(255,99,99,.26);color:#FFE1E1;box-shadow:inset 0 0 0 1px rgba(255,140,140,.35)}
-  .jv-missions-tsub{font-size:13px;line-height:1.35;color:var(--jv-tx3)}
+  /* Répartition des hors date, à la suite de « N / M posts passés ». */
+  .jv-missions-kd::before{content:"·";margin:0 8px;color:var(--jv-tx3)}
   .jv-missions-note{font-size:13.5px;line-height:1.45;color:var(--jv-tx3)}
   .jv-missions-calm{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 18px;border-radius:20px;background:var(--jv-card);border:1px solid var(--jv-card-bd);font-size:15.5px;font-weight:500;color:var(--jv-tx2)}
   .jv-missions-calm .ic{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
@@ -159,75 +185,93 @@
   .jv .ban .bic.jv-missions-bic svg{width:15px;height:15px;stroke-width:2.2}
   .jv .ban p b{font-weight:700}
 
-  .jv-missions-legend{gap:6px 16px;font-size:13.5px}
-  .jv-missions-legend svg{width:14px;height:14px;color:var(--jv-tx3)}
-  .jv-missions-legend .sep{width:1px;height:14px;background:var(--jv-line)}
-  .jv .jv-missions-legend i{width:9px;height:9px}
-
+  /* Pastilles du statut calendrier STRICT (fiche de détail, calendar-status-meta). */
   .jv-missions-k-on_time{background:var(--jv-pos)}
   .jv-missions-k-early{background:var(--jv-v-tx)}
   .jv-missions-k-late{background:var(--jv-warn)}
   .jv-missions-k-missed{background:var(--jv-neg)}
   .jv-missions-k-scheduled{background:var(--jv-tx3)}
 
-  .jv-missions-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-  .jv-missions-wd{padding:0 4px 2px;text-align:center;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3)}
-  .jv-missions-day{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:112px;padding:7px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
-  .jv-missions-day.out{background:transparent;border-color:var(--jv-line)}
-  .jv-missions-day.today{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
-  .jv-missions-dn{align-self:flex-end;min-width:26px;height:24px;padding:0 8px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:500;color:var(--jv-tx2)}
-  .jv-missions-day.out .jv-missions-dn{color:var(--jv-tx3)}
-  .jv-missions-day.today .jv-missions-dn,.jv-missions-dm.today .jv-missions-dn{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
-  .jv-missions-posts{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--jv-line) transparent}
+  /* Échantillon de teinte (légende, tuiles du taux) et étiquette d'écart. */
+  .jv-missions-sw{display:inline-block;flex:none;width:24px;height:16px;border-radius:6px;border:1px solid transparent}
+  .jv-missions-sw.ok{background:var(--jv-missions-ok-box);border-color:var(--jv-missions-ok-bd)}
+  .jv-missions-sw.due{background:var(--jv-missions-due-box);border-color:var(--jv-missions-due-bd)}
+  .jv-missions-sw.ko{background:var(--jv-missions-ko-box);border-color:var(--jv-missions-ko-bd)}
+  .jv-missions-sw.plan{background:var(--jv-missions-plan-box);border:1px dashed var(--jv-missions-plan-bd)}
+  .jv-missions-dt{flex:none;display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap}
+  .jv-missions-dt.late{background:var(--jv-missions-late-tg);color:var(--jv-missions-late-tgx)}
+  .jv-missions-dt.early{background:var(--jv-missions-early-tg);color:var(--jv-missions-early-tgx)}
 
-  /* Vignette d'un post : sous-bloc arrondi, teinté seulement quand le statut a
-     un SENS (en avance, en retard, manqué) ; prévu = filet, à l'heure = neutre. */
-  .jv-missions-pc{position:relative;min-width:0}
-  .jv-missions-pc>button{width:100%;display:flex;flex-direction:column;gap:2px;padding:5px 7px;border-radius:11px;text-align:left;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);font-size:12px;line-height:1.3;color:var(--jv-tx);transition:box-shadow .15s}
-  .jv-missions-pc>button:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
-  .jv-missions-pc.pub>button{padding-right:22px}
-  .jv-missions-pc .l1{display:flex;align-items:center;gap:5px;min-width:0;font-weight:500}
-  .jv-missions-pc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .jv-missions-pc .dot{width:7px;height:7px;flex:none;border-radius:50%}
-  .jv-missions-pc .ic{width:13px;height:13px;flex:none;stroke-width:2.2}
-  .jv-missions-pc .h{flex:none;font-weight:600;color:var(--jv-tx2)}
-  .jv-missions-pc .own{width:11px;height:11px;flex:none;color:var(--jv-tx3)}
-  .jv-missions-pc .mi{padding-left:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--jv-tx2)}
-  .jv-missions-pc .acc{display:flex;flex-wrap:wrap;gap:0 7px;padding-left:12px;font-size:11.5px;color:var(--jv-tx3)}
-  .jv-missions-pc .acc span{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%}
-  .jv-missions-pc .acc b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .jv-missions-pc .ext{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;color:var(--jv-tx3)}
-  .jv-missions-pc .ext:hover{background:var(--jv-row-hov);color:var(--jv-tx)}
-  .jv-missions-pc .ext svg{width:12px;height:12px}
-  .jv-missions-pc.s-on_time .ic{color:var(--jv-pos)}
-  .jv-missions-pc.s-early>button{background:var(--jv-v-bg);box-shadow:none}
-  .jv-missions-pc.s-early .ic{color:var(--jv-v-tx)}
-  .jv-missions-pc.s-late>button{background:var(--jv-warn-bg);box-shadow:none}
-  .jv-missions-pc.s-late .ic{color:var(--jv-warn)}
-  .jv-missions-pc.s-missed>button{background:var(--jv-neg-bg);box-shadow:none}
-  .jv-missions-pc.s-missed .ic{color:var(--jv-neg)}
-  .jv-missions-pc.s-scheduled>button{background:transparent;box-shadow:inset 0 0 0 1px var(--jv-line)}
-  .jv-missions-pc.s-scheduled .ic{color:var(--jv-tx3)}
-  .jv-missions-pc.s-early>button:hover,.jv-missions-pc.s-late>button:hover,.jv-missions-pc.s-missed>button:hover,.jv-missions-pc.s-scheduled>button:hover{box-shadow:inset 0 0 0 1px var(--jv-ol-bd)}
-  /* Version large (panneau du jour). */
-  .jv-missions-pc.w>button{gap:4px;min-height:48px;padding:10px 14px;border-radius:16px;font-size:13.5px}
-  .jv-missions-pc.w.pub>button{padding-right:46px}
-  .jv-missions-pc.w .ic{width:15px;height:15px}
-  .jv-missions-pc.w .own{width:14px;height:14px}
-  .jv-missions-pc.w .acc{font-size:12.5px;gap:0 10px}
-  .jv-missions-pc.w .ext{top:50%;right:6px;width:36px;height:36px;margin-top:-18px;border-radius:50%}
-  .jv-missions-pc.w .ext svg{width:16px;height:16px}
+  /* Légende, en tête de la grille. */
+  .jv-missions-lgx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13.5px;color:var(--jv-tx2)}
+  .jv-missions-lgx>span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .jv-missions-lgx .sep{width:1px;height:16px;background:var(--jv-line)}
+  .jv .jv-missions-lgx svg.i{width:14px;height:14px;color:var(--jv-tx3)}
 
-  /* Grille dense (téléphone) : numéro + pastilles de statut. */
-  .jv-missions-cal.dense{gap:5px}
-  .jv-missions-dm{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;min-height:58px;padding:5px 2px 6px;border-radius:14px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
-  .jv-missions-dm.out{background:transparent;border-color:var(--jv-line)}
-  .jv-missions-dm.out .jv-missions-dn{color:var(--jv-tx3)}
-  .jv-missions-dm:disabled{cursor:default}
-  .jv-missions-dm .jv-missions-dn{align-self:center;min-width:24px;height:22px;padding:0 6px;font-size:12.5px}
-  .jv-missions-dm .dots{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px}
-  .jv-missions-dm .dots i{width:6px;height:6px;border-radius:50%}
-  .jv-missions-dm .dots em{font-style:normal;font-size:10px;font-weight:600;line-height:1;color:var(--jv-tx3)}
+  /* Grille du mois. */
+  .jv-missions-grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .jv-missions-wdx{height:32px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3);border-radius:999px}
+  .jv-missions-wdx.now{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600;box-shadow:var(--jv-sel-sh)}
+  .jv-missions-jour{display:flex;flex-direction:column;gap:5px;min-width:0;min-height:130px;padding:7px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv-missions-jour.past{background:var(--jv-missions-past-bg)}
+  .jv-missions-jour.out{background:transparent;border-color:var(--jv-line)}
+  .jv-missions-num{align-self:flex-end;min-width:26px;height:24px;padding:0 8px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:500;color:var(--jv-tx2)}
+  .jv-missions-jour.past .jv-missions-num,.jv-missions-jour.out .jv-missions-num{color:var(--jv-tx3)}
+  /* Le jour COURANT : cerclé 2 px (blanc en noir, noir en blanc), lueur, pilule pleine. */
+  .jv-missions-jour.today{position:relative;border:2px solid var(--jv-missions-today-bd);padding:6px;background:var(--jv-card-solid);box-shadow:var(--jv-missions-today-glow);scroll-margin-top:calc(var(--assignments-sticky-top,0px) + 16px)}
+  .jv-missions-tdh{display:flex;align-items:center;justify-content:space-between;gap:8px;height:30px;padding:0 4px 0 12px;border-radius:999px;background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-size:12.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+  .jv-missions-tdh b{min-width:24px;height:22px;padding:0 7px;border-radius:999px;display:grid;place-items:center;background:var(--jv-sel-tx);color:var(--jv-sel-bg);font-size:12.5px;font-weight:700}
+  .jv-missions-posts2{display:flex;flex-direction:column;gap:5px;min-width:0;max-height:1400px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--jv-line) transparent}
+
+  /* La case d'un post : un seul bouton, teinté EN ENTIER selon ce que l'œil doit lire. */
+  .jv-missions-post{--jv-missions-bd:var(--jv-line);display:flex;flex-direction:column;gap:3px;flex:none;width:100%;min-width:0;padding:6px 8px 7px;border-radius:11px;border:1px solid transparent;font:inherit;font-size:12px;line-height:1.3;text-align:left;cursor:pointer;transition:box-shadow .15s}
+  .jv-missions-post:hover{box-shadow:inset 0 0 0 1px var(--jv-missions-bd)}
+  .jv-missions-post:focus-visible{outline:2px solid var(--jv-sel-bg);outline-offset:2px}
+  .jv-missions-post .l1{display:flex;align-items:center;gap:5px;min-width:0;font-weight:600}
+  .jv-missions-post .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv-missions-post .h{flex:none;font-weight:600;opacity:.75}
+  .jv .jv-missions-post svg.ic{width:13px;height:13px;flex:none;stroke-width:2.3}
+  .jv .jv-missions-post svg.own{width:11px;height:11px;flex:none;opacity:.7}
+  .jv-missions-post .l2{display:flex;align-items:center;gap:5px;min-width:0;font-size:11.5px}
+  .jv-missions-post .l2 b{min-width:0;font-weight:400;opacity:.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jv .jv-missions-post .l2 svg.ic,.jv-missions-post .l2 .jv-missions-dt{margin-left:auto}
+  .jv .jv-missions-post .fl{flex:none;width:15px;height:10px;margin:0 .5px;border-radius:2px}
+  .jv-missions-post .emo{flex:none;width:16px;font-size:11px;line-height:1;text-align:center}
+  .jv-missions-post .mi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.82}
+  /* Photo du créateur (16 px) — initiale sur sa teinte quand il n'en a pas. */
+  .jv-missions-pdp{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px var(--jv-av-ring);color:#FFFFFF;font-size:9px;font-weight:600;line-height:1}
+  .jv-missions-post.ok{--jv-missions-bd:var(--jv-missions-ok-bd);background:var(--jv-missions-ok-box);border-color:var(--jv-missions-ok-bd);color:var(--jv-missions-ok-tx)}
+  .jv .jv-missions-post.ok svg.ic{color:var(--jv-missions-ok-ic)}
+  .jv-missions-post.due{--jv-missions-bd:var(--jv-missions-due-bd);background:var(--jv-missions-due-box);border-color:var(--jv-missions-due-bd);color:var(--jv-missions-due-tx)}
+  .jv .jv-missions-post.due svg.ic{color:var(--jv-missions-due-ic)}
+  .jv-missions-post.ko{--jv-missions-bd:var(--jv-missions-ko-bd);background:var(--jv-missions-ko-box);border-color:var(--jv-missions-ko-bd);color:var(--jv-missions-ko-tx)}
+  .jv .jv-missions-post.ko svg.ic{color:var(--jv-missions-ko-ic)}
+  .jv-missions-post.plan{--jv-missions-bd:var(--jv-missions-plan-bd);background:var(--jv-missions-plan-box);border:1px dashed var(--jv-missions-plan-bd);color:var(--jv-tx)}
+  .jv .jv-missions-post.plan svg.ic{color:var(--jv-tx3)}
+  /* Version large (panneau du jour, téléphone) : cible tactile ≥ 44 px. */
+  .jv-missions-post.w{gap:4px;min-height:48px;padding:10px 14px;border-radius:16px;font-size:13.5px}
+  .jv-missions-post.w .l2{font-size:12.5px}
+  .jv .jv-missions-post.w svg.ic{width:15px;height:15px}
+  .jv .jv-missions-post.w svg.own{width:14px;height:14px}
+  .jv-missions-post.w .jv-missions-pdp{width:20px;height:20px;font-size:10px}
+
+  /* Grille dense (téléphone) : numéro + une pastille par post, couleur de sa case. */
+  .jv-missions-grille.dense{gap:5px}
+  .jv-missions-jdm{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;min-height:58px;padding:5px 2px 6px;border-radius:14px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd)}
+  .jv-missions-jdm.past{background:var(--jv-missions-past-bg)}
+  .jv-missions-jdm.out{background:transparent;border-color:var(--jv-line)}
+  .jv-missions-jdm.today{border:2px solid var(--jv-missions-today-bd);padding:4px 1px 5px;background:var(--jv-card-solid);box-shadow:var(--jv-missions-today-glow)}
+  .jv-missions-jdm:disabled{cursor:default}
+  .jv-missions-jdm .jv-missions-num{align-self:center;min-width:24px;height:22px;padding:0 6px;font-size:12.5px}
+  .jv-missions-jdm.past .jv-missions-num,.jv-missions-jdm.out .jv-missions-num{color:var(--jv-tx3)}
+  .jv-missions-jdm.today .jv-missions-num{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600}
+  .jv-missions-jdm .dots{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px}
+  .jv-missions-jdm .dots i{width:7px;height:7px;border-radius:50%}
+  .jv-missions-jdm .dots i.ok{background:var(--jv-missions-ok-ic)}
+  .jv-missions-jdm .dots i.due{background:var(--jv-missions-due-ic)}
+  .jv-missions-jdm .dots i.ko{background:var(--jv-missions-ko-ic)}
+  .jv-missions-jdm .dots i.plan{box-shadow:inset 0 0 0 1.5px var(--jv-tx3)}
+  .jv-missions-jdm .dots em{font-style:normal;font-size:10px;font-weight:600;line-height:1;color:var(--jv-tx3)}
 
   /* ── Panneaux et fenêtres (racine `.jv` dans les portails) ── */
   .jv.jv-missions-dlg [data-slot="dialog-title"],.jv.jv-missions-dlg [data-slot="alert-dialog-title"],.jv.jv-missions-dlg [data-slot="sheet-title"]{font-size:22px;font-weight:500;line-height:1.2;letter-spacing:-0.02em;color:var(--jv-tx)}
