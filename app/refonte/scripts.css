@@ -216,4 +216,93 @@
   .jv .jv-scripts-warn.v{background:var(--jv-v-bg);color:var(--jv-v-tx)}
   .jv .jv-scripts-warn>svg{width:16px;height:16px;flex:none;margin-top:2px}
   .jv .jv-scripts-warn a{text-decoration:underline;text-underline-offset:2px;font-weight:500}
+
+  /* ─── /scripts : classées par PAYS (maquette Scripts-{tous,pays,vide,recherche,creation}) ───
+     Pastilles de pays sous l'en-tête (choix unique), étage du tunnel et recherche
+     dans la carte des actives, un groupe par pays sous « Tous les pays ». */
+  .jv .jv-sc-fl{flex:none;display:inline-grid;place-items:center;width:24px;height:16px;font-size:21px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+  .jv .jv-sc-fl.nofl{width:22px;height:15px;border:1.5px dashed var(--jv-tx3);border-radius:4px;box-sizing:border-box}
+  .jv .jv-sc-fl.big{width:56px;height:40px;font-size:50px}
+  .jv .jv-sc-fl.big.nofl{width:48px;height:32px;border-radius:8px}
+
+  .jv .jv-sc-pays{display:flex;flex-wrap:wrap;gap:5px;padding:4px 6px 2px}
+  .jv .jv-sc-p{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 15px 0 13px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx);font-size:14.5px;font-weight:500;white-space:nowrap;transition:background-color .15s,color .15s}
+  .jv .jv-sc-p.all{padding-left:17px}
+  .jv .jv-sc-p b{font-size:14px;font-weight:600;color:var(--jv-tx3);font-variant-numeric:tabular-nums}
+  .jv .jv-sc-p.z{color:var(--jv-tx3)}
+  .jv .jv-sc-p.z .jv-sc-fl{opacity:.55}
+  .jv .jv-sc-p:not(.on):hover{background:color-mix(in oklab,var(--jv-ctl) 86%,var(--jv-tx))}
+  .jv .jv-sc-p.on{background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh);font-weight:600}
+  .jv .jv-sc-p.on b{color:var(--jv-sel-tx);opacity:.62}
+  .jv .jv-sc-p:focus-visible,.jv .jv-sc-only:focus-visible,.jv .jv-sc-mini:focus-visible,.jv .jv-sc-btn:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+
+  .jv .jv-sc-card{gap:20px}
+  .jv .jv-sc-card .cti .jv-sc-fl{width:28px;height:18px;font-size:25px}
+  .jv .jv-sc-card .cti .jv-sc-fl.nofl{width:26px;height:18px}
+  .jv .jv-sc-card .cti>svg,.jv .jv-sc-arch .cti>svg{width:20px;height:20px;color:var(--jv-tx3)}
+  .jv .jv-sc-tools{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .jv .jv-sc-seg button{height:34px;padding:0 15px;font-size:13.5px;white-space:nowrap}
+  .jv .jv-sc-q{display:flex;align-items:center;gap:10px;height:44px;width:270px;padding:0 6px 0 16px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3);cursor:text;transition:box-shadow .15s}
+  .jv .jv-sc-q>svg{width:16px;height:16px;flex:none}
+  .jv .jv-sc-q input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;color:var(--jv-tx)}
+  .jv .jv-sc-q input::placeholder{color:var(--jv-tx3)}
+  .jv .jv-sc-q.on,.jv .jv-sc-q:focus-within{box-shadow:inset 0 0 0 1.5px var(--jv-tx)}
+  .jv .jv-sc-q.on input{font-weight:500}
+  .jv .jv-sc-q .x{margin-left:auto;width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jv-card-solid);color:var(--jv-tx2);cursor:pointer}
+  .jv .jv-sc-q .x:hover{color:var(--jv-tx)}
+  .jv .jv-sc-q .x svg{width:14px;height:14px}
+
+  /* « Tous les pays » : un groupe par pays */
+  .jv .jv-sc-grp{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .jv .jv-sc-grp+.jv-sc-grp{margin-top:8px}
+  .jv .jv-sc-gh{display:flex;align-items:center;gap:11px;white-space:nowrap;min-width:0}
+  .jv .jv-sc-gh>b{font-size:17px;font-weight:600;letter-spacing:-0.015em}
+  .jv .jv-sc-gh .gp{margin-top:0}
+  .jv .jv-sc-rule{flex:1;height:1px;background:var(--jv-line);margin:0 6px;min-width:12px}
+  .jv .jv-sc-only{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 12px;border-radius:999px;color:var(--jv-tx2);font-size:14px;font-weight:500;cursor:pointer;transition:color .15s}
+  .jv .jv-sc-only:hover{color:var(--jv-tx)}
+  .jv .jv-sc-only svg{width:15px;height:15px}
+
+  /* cartes : la grille de la maquette, 4 colonnes à 1440 */
+  .jv .jv-sc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media (max-width:1280px){.jv .jv-sc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:900px){.jv .jv-sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){.jv .jv-sc-grid{grid-template-columns:minmax(0,1fr)}}
+  .jv .jv-sc-c{min-height:108px;gap:14px;padding:16px 12px 12px 18px}
+  .jv .jv-sc-c .jv-scripts-cf{justify-content:flex-start;gap:9px}
+  .jv .jv-sc-c .jv-scripts-cf>:last-child{margin-left:auto}
+  .jv .jv-sc-c .jv-scripts-cn .jv-sc-fl{display:inline-grid;width:22px;height:14px;font-size:19px;margin-right:8px;vertical-align:-1px}
+  .jv .jv-sc-c .jv-scripts-cn mark{background:var(--jv-warn-bg);color:inherit;border-radius:5px;padding:1px 3px;box-shadow:inset 0 -1.5px 0 var(--jv-warn)}
+  .jv .jv-sc-tg{height:24px;padding:0 9px;border-radius:7px;display:inline-flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+  .jv .jv-sc-tg.tofu{background:var(--jv-v-bg);color:var(--jv-v-tx)}
+  .jv .jv-sc-tg.bofu{background:rgba(14,165,233,.12);color:#0369A1}
+  .dark .jv .jv-sc-tg.bofu{background:rgba(124,196,255,.14);color:#7CC4FF}
+
+  .jv .jv-sc-btn{margin-left:auto;height:40px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-ol-bd);color:var(--jv-tx2);font-size:14.5px;font-weight:500;white-space:nowrap;cursor:pointer;transition:color .15s}
+  .jv .jv-sc-btn:hover{color:var(--jv-tx)}
+  .jv .jv-sc-btn svg{width:16px;height:16px}
+  .jv .jv-sc-arch{padding-top:20px;padding-bottom:20px}
+  .jv .jv-sc-none{margin:0;padding:8px 2px;font-size:15px;color:var(--jv-tx2)}
+
+  /* pays sans script actif */
+  .jv .jv-sc-emp{display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 20px 30px;text-align:center}
+  .jv .jv-sc-emp h3{margin:6px 0 0;font-size:21px;font-weight:600;letter-spacing:-0.02em;color:var(--jv-tx)}
+  .jv .jv-sc-emp p{margin:0;max-width:460px;font-size:15px;line-height:1.5;color:var(--jv-tx2)}
+  .jv .jv-sc-emp .jv-scripts-hb{margin-top:8px}
+
+  /* recherche : les résultats des autres pays, sans quitter le filtre */
+  .jv .jv-sc-else{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px 12px 12px 18px;border-radius:18px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:14.5px;color:var(--jv-tx2)}
+  .jv .jv-sc-else>svg{width:16px;height:16px;flex:none;color:var(--jv-tx3)}
+  .jv .jv-sc-else>span b{color:var(--jv-tx);font-weight:600}
+  .jv .jv-sc-mini{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 12px;border-radius:999px;background:var(--jv-card-solid);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx);font-weight:500;white-space:nowrap}
+  .jv .jv-sc-mini .jv-sc-fl{width:20px;height:13px;font-size:17px}
+  .jv .jv-sc-mini .jv-sc-fl.nofl{width:18px;height:13px}
+  .jv .jv-sc-mini b{min-width:24px;height:24px;padding:0 7px;border-radius:999px;display:grid;place-items:center;background:var(--jv-ctl);font-size:12.5px;font-weight:600}
+  .jv .jv-sc-else .jv-sc-btn{height:40px}
+
+  /* fenêtre de création / modification : champs Nom et Pays de 46 px (maquette
+     Scripts-creation). `!important` : les utilitaires du champ et du bouton
+     (couche utilities) passent sinon devant cette couche. */
+  .jv.jv-sc-dlg #campaign-name,.jv.jv-sc-dlg .jv-sc-pays-f [role="combobox"]{height:46px!important;border-radius:14px!important;font-size:15px!important;padding:0 14px!important}
+  .jv.jv-sc-dlg .jv-sc-pays-f [role="combobox"] .truncate{display:inline-flex;align-items:center;gap:10px}
 }

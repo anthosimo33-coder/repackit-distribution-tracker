@@ -285,6 +285,7 @@ import type * as scenarioTournageRegles from "../scenarioTournageRegles.js";
 import type * as scenarios from "../scenarios.js";
 import type * as scrapeCreatorsViews from "../scrapeCreatorsViews.js";
 import type * as scriptAnalytics from "../scriptAnalytics.js";
+import type * as scriptCampaignCountry from "../scriptCampaignCountry.js";
 import type * as scriptConversation from "../scriptConversation.js";
 import type * as scriptDecision from "../scriptDecision.js";
 import type * as scriptNotif from "../scriptNotif.js";
@@ -628,6 +629,7 @@ declare const fullApi: ApiFromModules<{
   scenarios: typeof scenarios;
   scrapeCreatorsViews: typeof scrapeCreatorsViews;
   scriptAnalytics: typeof scriptAnalytics;
+  scriptCampaignCountry: typeof scriptCampaignCountry;
   scriptConversation: typeof scriptConversation;
   scriptDecision: typeof scriptDecision;
   scriptNotif: typeof scriptNotif;

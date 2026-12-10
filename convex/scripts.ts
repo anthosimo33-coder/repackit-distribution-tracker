@@ -56,6 +56,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { ERR, err } from "./errorCodes";
 import { MAX_AUTRES_EXEMPLES, normaliserAutresExemples } from "./hookLibre";
 import { plateformeValidator } from "./platforms";
+import { countryValidator } from "./countries";
 import {
   drawableNotifs,
   isNotifEnabled,
@@ -1148,14 +1149,20 @@ export async function replaySourceCore(
 // ─── Mutations — campagnes ───────────────────────────────────────────────────
 
 export const createCampaign = permissionMutation("scripts.manage")({
-  args: { name: v.string(), demoBlock: v.optional(v.string()) },
+  args: {
+    name: v.string(),
+    demoBlock: v.optional(v.string()),
+    // Pays de la campagne (cf schema scriptCampaigns.country). Absent = déduit
+    // du drapeau du nom, s'il y en a un.
+    country: v.optional(countryValidator),
+  },
   handler: (ctx, args) => createCampaignCore(ctx, args),
 });
 
 /** Cœur de la création d'une campagne — l'écran Scripts et l'outil MCP `creer_campagne`. */
 export async function createCampaignCore(
   ctx: ProjectMutationCtx,
-  args: { name: string; demoBlock?: string },
+  args: { name: string; demoBlock?: string; country?: Doc<"scriptCampaigns">["country"] },
 ): Promise<Id<"scriptCampaigns">> {
   const name = args.name.trim();
   if (name.length === 0) {
@@ -1166,6 +1173,7 @@ export async function createCampaignCore(
     projectId: ctx.projectId,
     name,
     demoBlock: args.demoBlock ?? "",
+    ...(args.country !== undefined ? { country: args.country } : {}),
     status: "active",
     createdAt: now,
     updatedAt: now,
@@ -1179,6 +1187,9 @@ const updateCampaignArgs = {
   status: v.optional(v.union(v.literal("active"), v.literal("archived"))),
   // Brique NOTIF allumée / éteinte pour la campagne (cf convex/scriptNotif).
   notifEnabled: v.optional(v.boolean()),
+  // Pays de la campagne ; `null` = « sans pays » choisi exprès (le drapeau du
+  // nom n'est alors plus lu). Absent = inchangé.
+  country: v.optional(v.union(countryValidator, v.null())),
 };
 
 export const updateCampaign = permissionMutation("scripts.manage")({
@@ -1204,6 +1215,7 @@ export async function updateCampaignCore(
   if (args.demoBlock !== undefined) patch.demoBlock = args.demoBlock;
   if (args.status !== undefined) patch.status = args.status;
   if (args.notifEnabled !== undefined) patch.notifEnabled = args.notifEnabled;
+  if (args.country !== undefined) patch.country = args.country;
   await ctx.db.patch(args.id, patch);
 }
 
