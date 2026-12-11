@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format-rate";
 import { formatDateFr } from "@/convex/dateFr";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * FORFAITS DES TALENTS — le second chemin de lecture de l'écran Paiements.
@@ -68,6 +69,7 @@ function TalentRecap({
   recap: Recap;
   currency: string | null | undefined;
 }) {
+  const loc = useIntlLocale();
   const payer = useProjectMutation(api.payments.markTalentMonthPaid);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -81,7 +83,7 @@ function TalentRecap({
       toast.success(
         res.alreadyPaid
           ? "Ce mois était déjà payé."
-          : `Forfait marqué payé — ${formatMoney(res.amount, currency)}.`,
+          : `Forfait marqué payé — ${formatMoney(res.amount, currency, loc)}.`,
       );
     } catch (e) {
       toast.error(convexErrorMessage(e, "Échec du marquage"));
@@ -106,7 +108,7 @@ function TalentRecap({
               {dus.length > 0 && (
                 <>
                   {" — "}
-                  <strong className="tabular-nums">{formatMoney(recap.totalDue, currency)}</strong>
+                  <strong className="tabular-nums">{formatMoney(recap.totalDue, currency, loc)}</strong>
                   {recap.daysCovered !== null && <> pour {recap.daysCovered} jours couverts</>}
                 </>
               )}
@@ -136,7 +138,7 @@ function TalentRecap({
                   {m.rushCount} rush{m.rushCount > 1 ? "es" : ""}
                 </td>
                 <td className="nu tabular-nums">
-                  <b>{formatMoney(m.amount, currency)}</b>
+                  <b>{formatMoney(m.amount, currency, loc)}</b>
                 </td>
                 <td className="nu">
                   {m.status === "paid" ? (

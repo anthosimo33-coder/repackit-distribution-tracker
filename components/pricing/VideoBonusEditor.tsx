@@ -19,6 +19,7 @@ import {
   validVideoBonusTiers,
   videoBonusExamplePoints,
 } from "@/lib/pricing-shape";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * BONUS PAR VIDÉO — saisie d'une grille « seuil de vues → montant » et de la
@@ -76,8 +77,9 @@ export function VideoBonusEditor({
   payCurrency: string | null | undefined;
   money: (n: number) => string;
 }) {
+  const loc = useIntlLocale();
   const t = useTranslations("admin.money.VideoBonusEditor");
-  const sym = currencySymbol(payCurrency);
+  const sym = currencySymbol(payCurrency, loc);
   function updateTier(i: number, patch: Partial<VideoBonusForm["tiers"][number]>) {
     setForm({
       ...form,
@@ -172,18 +174,19 @@ function detailOf(
   grid: VideoBonusGrid,
   money: (n: number) => string,
   t: ReturnType<typeof useTranslations<"admin.money.VideoBonusEditor">>,
+  loc: string,
 ): string {
   const ev = evaluateVideoBonus(views, grid);
   if (ev.crossed.length === 0) return t("noneReached");
   if (grid.cumulative) {
     return ev.crossed.length === 1
-      ? t("thresholdOne", { threshold: formatSeuil(ev.crossed[0].seuilVues) })
+      ? t("thresholdOne", { threshold: formatSeuil(ev.crossed[0].seuilVues, loc) })
       : ev.crossed.map((x) => money(x.montant)).join(" + ");
   }
   const top = ev.crossed[ev.crossed.length - 1];
   return ev.crossed.length === 1
-    ? t("thresholdOne", { threshold: formatSeuil(top.seuilVues) })
-    : t("thresholdOnly", { threshold: formatSeuil(top.seuilVues) });
+    ? t("thresholdOne", { threshold: formatSeuil(top.seuilVues, loc) })
+    : t("thresholdOnly", { threshold: formatSeuil(top.seuilVues, loc) });
 }
 
 /**
@@ -199,6 +202,7 @@ export function VideoBonusExample({
   grid: VideoBonusGrid;
   money: (n: number) => string;
 }) {
+  const loc = useIntlLocale();
   const t = useTranslations("admin.money.VideoBonusEditor");
   const [custom, setCustom] = useState("");
   const valid: VideoBonusGrid = {
@@ -222,9 +226,9 @@ export function VideoBonusExample({
       <p className="text-[14.5px] leading-relaxed">
         {/* Texte simple : les catalogues n'admettent pas de balises riches. */}
         {t(b ? "pivotMulti" : "pivotSingle", {
-          views: formatSeuil(pivot),
+          views: formatSeuil(pivot, loc),
           amount: money(pivotAmount),
-          detail: detailOf(pivot, valid, money, t),
+          detail: detailOf(pivot, valid, money, t, loc),
           rule: valid.cumulative ? t("ruleCumulative") : t("ruleNotCumulative"),
         })}
       </p>
@@ -244,12 +248,12 @@ export function VideoBonusExample({
           <tbody>
             {points.map((v) => (
               <tr key={v}>
-                <td className="text-[var(--jv-tx2)]">{formatSeuil(v)}</td>
+                <td className="text-[var(--jv-tx2)]">{formatSeuil(v, loc)}</td>
                 <td className="nu font-semibold">
                   {money(evaluateVideoBonus(v, valid).amount)}
                 </td>
                 <td className="hidden text-[var(--jv-tx2)] sm:table-cell">
-                  {detailOf(v, valid, money, t)}
+                  {detailOf(v, valid, money, t, loc)}
                 </td>
               </tr>
             ))}
@@ -273,7 +277,7 @@ export function VideoBonusExample({
           <span className="text-[15px]" data-testid="video-bonus-test-result">
             → <b className="font-semibold tabular-nums">{money(evaluateVideoBonus(customViews, valid).amount)}</b>{" "}
             <span className="text-[13.5px] text-[var(--jv-tx2)]">
-              ({detailOf(customViews, valid, money, t)})
+              ({detailOf(customViews, valid, money, t, loc)})
             </span>
           </span>
         )}

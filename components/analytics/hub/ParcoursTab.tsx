@@ -47,6 +47,7 @@ import type { WindowedAnalyticsState } from "./useWindowedAnalytics";
 import type { ProductAnalyticsData, ReliabilityData,
   BillingCountriesData,
 } from "./types";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Onglet PARCOURS (B1) — le tunnel de CONVERSION corrigé (chemin de monétisation)
@@ -75,6 +76,7 @@ export function ParcoursTab({
   windowed: WindowedAnalyticsState;
   now: number;
 }) {
+  const loc = useIntlLocale();
   const [recentOnly, setRecentOnly] = useState(false);
 
   // Les quatre agrégats que la période peut changer. Les autres (pays facturés,
@@ -252,11 +254,11 @@ export function ParcoursTab({
                       <td className="jv-analytics-wrap">{REACH_LABELS[s.key] ?? s.key}</td>
                       <td className="nu font-semibold">
                         <span className="inline-flex items-center justify-end gap-1.5">
-                          {dash(reach)}
+                          {dash(reach, loc)}
                           {gap ? (
                             <>
                               <span className="dim2 font-normal">
-                                (vs {formatNumber(seq)} au tunnel)
+                                (vs {formatNumber(seq, loc)} au tunnel)
                               </span>
                               <InfoDot label="Écart avec le tunnel" side="left">
                                 {EXPLAIN.ecartPaye}
@@ -298,21 +300,21 @@ export function ParcoursTab({
               <tbody>
                 <tr>
                   <td>Détournés vers le gratuit</td>
-                  <td className="nu">{formatNumber(loss.divertedFree)}</td>
+                  <td className="nu">{formatNumber(loss.divertedFree, loc)}</td>
                 </tr>
                 <tr>
                   <td>Échec de paiement resté sans suite</td>
-                  <td className="nu">{formatNumber(loss.failedPayment)}</td>
+                  <td className="nu">{formatNumber(loss.failedPayment, loc)}</td>
                 </tr>
                 <tr>
                   <td>Disparition sans aucune tentative</td>
-                  <td className="nu">{formatNumber(loss.disappeared)}</td>
+                  <td className="nu">{formatNumber(loss.disappeared, loc)}</td>
                 </tr>
               </tbody>
               <tfoot>
                 <tr>
                   <td>Total (n&apos;ont pas payé)</td>
-                  <td className="nu">{formatNumber(loss.total)}</td>
+                  <td className="nu">{formatNumber(loss.total, loc)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -334,7 +336,7 @@ export function ParcoursTab({
           />
           {coverage !== null && coverage < 100 ? (
             <HubNotice tone="w">
-              Cette comparaison porte sur <strong>{formatNumber(coverage)} %</strong>{" "}
+              Cette comparaison porte sur <strong>{pct(coverage, loc)}</strong>{" "}
               des checkouts : <code>is_webview</code>{" "}est absent sur le reste, rangé
               en « inconnu » (jamais « natif » par défaut).
             </HubNotice>
@@ -353,9 +355,9 @@ export function ParcoursTab({
                 {devices.map((d) => (
                   <tr key={d.key}>
                     <td>{d.label}</td>
-                    <td className="nu">{formatNumber(d.n)}</td>
-                    <td className="nu">{formatNumber(d.converted)}</td>
-                    <td className="nu font-semibold">{pct(d.rate)}</td>
+                    <td className="nu">{formatNumber(d.n, loc)}</td>
+                    <td className="nu">{formatNumber(d.converted, loc)}</td>
+                    <td className="nu font-semibold">{pct(d.rate, loc)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -409,11 +411,11 @@ export function ParcoursTab({
             <>
               <div className="kl">
                 <span className={cn("big m", whopGap.gap > 0 ? "neg" : "pos")}>
-                  {formatNumber(Math.max(0, whopGap.gap))}
+                  {formatNumber(Math.max(0, whopGap.gap), loc)}
                 </span>
                 <span className="mut text-[14px]">
-                  client(s) Whop ({formatNumber(whopGap.whop)} personnes) sans
-                  abonnement applicatif ({formatNumber(whopGap.app)} personnes)
+                  client(s) Whop ({formatNumber(whopGap.whop, loc)} personnes) sans
+                  abonnement applicatif ({formatNumber(whopGap.app, loc)} personnes)
                 </span>
               </div>
               <p className="jv-analytics-foot">
@@ -532,10 +534,10 @@ export function ParcoursTab({
                           ) : null}
                         </span>
                       </td>
-                      <td className="nu font-semibold">{formatNumber(r.persons)}</td>
-                      <td className="nu">{formatNumber(r.usernameEntered)}</td>
-                      <td className="nu">{formatNumber(r.targetAdded)}</td>
-                      <td className="nu">{formatNumber(r.firstAlert)}</td>
+                      <td className="nu font-semibold">{formatNumber(r.persons, loc)}</td>
+                      <td className="nu">{formatNumber(r.usernameEntered, loc)}</td>
+                      <td className="nu">{formatNumber(r.targetAdded, loc)}</td>
+                      <td className="nu">{formatNumber(r.firstAlert, loc)}</td>
                     </tr>
                   );
                 })
@@ -607,6 +609,7 @@ function SegmentFunnelCard({
    */
   sansVentes?: boolean;
 }) {
+  const loc = useIntlLocale();
   const { rows, unknownShare, unknownVisitors } = buildSegmentRows(payload);
   // Les events SERVEUR sont exclus du découpage par pays : ils portent l'IP du
   // datacenter, pas celle du visiteur. Nécessaire — avant filtre, l'Indonésie
@@ -639,10 +642,10 @@ function SegmentFunnelCard({
           {unknownShare !== null && unknownShare > 0 ? (
             <p className="text-[14px] leading-relaxed text-[var(--jv-tx2)]">
               <strong className="font-semibold text-[var(--jv-tx)] tabular-nums">
-                {pctFromFraction(unknownShare)}
+                {pctFromFraction(unknownShare, loc)}
               </strong>{" "}
               des visiteurs ne sont pas attribués (
-              {formatNumber(unknownVisitors)} en « inconnu ») — ce
+              {formatNumber(unknownVisitors, loc)} en « inconnu ») — ce
               classement ne décrit que le reste.
             </p>
           ) : null}
@@ -675,14 +678,14 @@ function SegmentFunnelCard({
                   {nommes.map((r) => (
                     <tr key={r.key}>
                       <td className="font-medium">{libelle ? libelle(r.key) : r.key}</td>
-                      <td className="nu">{formatNumber(r.visit)}</td>
-                      <td className="nu">{formatNumber(r.signup)}</td>
-                      <td className="nu">{formatNumber(r.checkout)}</td>
+                      <td className="nu">{formatNumber(r.visit, loc)}</td>
+                      <td className="nu">{formatNumber(r.signup, loc)}</td>
+                      <td className="nu">{formatNumber(r.checkout, loc)}</td>
                       {sansVentes ? null : (
                         <>
-                          <td className="nu font-semibold">{formatNumber(r.subs)}</td>
+                          <td className="nu font-semibold">{formatNumber(r.subs, loc)}</td>
                           <td className="nu dim2">
-                            {r.rate === null ? "—" : pctFromFraction(r.rate)}
+                            {r.rate === null ? "—" : pctFromFraction(r.rate, loc)}
                           </td>
                         </>
                       )}
@@ -698,11 +701,11 @@ function SegmentFunnelCard({
               Pas de colonne « clients » ici, volontairement. Ce pays vient de
               l&apos;adresse IP, or l&apos;event de souscription part
               {ventesCouverture !== null
-                ? ` à ${pctFromFraction(1 - ventesCouverture)} `
+                ? ` à ${pctFromFraction(1 - ventesCouverture, loc)} `
                 : " majoritairement "}
               du serveur, dont l&apos;adresse est celle du datacenter :
               {ventesCouverture !== null
-                ? ` seuls ${pctFromFraction(ventesCouverture)} des clients y seraient visibles.`
+                ? ` seuls ${pctFromFraction(ventesCouverture, loc)} des clients y seraient visibles.`
                 : " la colonne ne couvrirait qu'une fraction des clients."}{" "}
               Les ventes se lisent dans « Ventes par pays de facturation », qui
               les couvre presque toutes — et les deux tableaux ne se comparent
@@ -723,7 +726,7 @@ function SegmentFunnelCard({
               {partielles
                 .map(
                   (c) =>
-                    `${STEP_LABELS[c.event] ?? c.event} ${pctFromFraction(c.share)}`,
+                    `${STEP_LABELS[c.event] ?? c.event} ${pctFromFraction(c.share, loc)}`,
                 )
                 .join(" · ")}{" "}
               — le reste part du serveur et est exclu du découpage.
@@ -747,6 +750,7 @@ function SegmentFunnelCard({
  * elle qui qualifie tout ce qui suit.
  */
 function BillingCountriesCard({ billing }: { billing: BillingCountriesData | undefined }) {
+  const loc = useIntlLocale();
   if (billing === undefined || billing.rows.length === 0) {
     return (
       <HubCard>
@@ -769,13 +773,13 @@ function BillingCountriesCard({ billing }: { billing: BillingCountriesData | und
       {couverture !== null ? (
         <p className="text-[14px] leading-relaxed text-[var(--jv-tx2)]">
           <strong className="font-semibold text-[var(--jv-tx)] tabular-nums">
-            {pctFromFraction(couverture)}
+            {pctFromFraction(couverture, loc)}
           </strong>{" "}
           des clients ont un pays de facturation (
-          {formatNumber(billing.clientsWithCountry)} sur{" "}
-          {formatNumber(billing.clients)}) ·{" "}
-          {formatNumber(billing.withCountry)} paiements sur{" "}
-          {formatNumber(billing.payments)}.
+          {formatNumber(billing.clientsWithCountry, loc)} sur{" "}
+          {formatNumber(billing.clients, loc)}) ·{" "}
+          {formatNumber(billing.withCountry, loc)} paiements sur{" "}
+          {formatNumber(billing.payments, loc)}.
         </p>
       ) : null}
       {/* Montants ramenés à la devise du revenu au taux du projet : le dire. */}
@@ -800,13 +804,13 @@ function BillingCountriesCard({ billing }: { billing: BillingCountriesData | und
             {billing.rows.map((r) => (
               <tr key={r.country ?? "(sans pays)"}>
                 <td className="font-medium">{isoCountryLabel(r.country)}</td>
-                <td className="nu">{formatNumber(r.clients)}</td>
-                <td className="nu">{formatNumber(r.renewals)}</td>
+                <td className="nu">{formatNumber(r.clients, loc)}</td>
+                <td className="nu">{formatNumber(r.renewals, loc)}</td>
                 <td className={cn("nu", r.failures === 0 && "dim2")}>
-                  {formatNumber(r.failures)}
+                  {formatNumber(r.failures, loc)}
                 </td>
                 <td className="nu font-semibold">
-                  {r.net === null ? "—" : formatMoney(r.net, billing.currency ?? undefined)}
+                  {r.net === null ? "—" : formatMoney(r.net, billing.currency ?? undefined, loc)}
                 </td>
               </tr>
             ))}

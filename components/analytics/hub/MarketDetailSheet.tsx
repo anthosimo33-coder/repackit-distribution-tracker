@@ -15,10 +15,11 @@ import { countryFlag } from "@/lib/countries";
 import { convertedValue, toDisplayAmount, type CurrencyContext } from "@/lib/currency-display";
 import type { MarketDerived } from "@/lib/market-aggregate";
 import { classeDrapeau } from "./marketVerdictUi";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
-/** Un ratio en français — « 1,71 », comme les montants de la même carte. */
-const ratioFr = (n: number, d = 2) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+/** Un ratio — « 1,71 » (« 1.71 » en anglais), comme les montants de la même carte. */
+const ratio = (n: number, loc: string, d = 2) =>
+  n.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d });
 
 /**
  * LE DÉTAIL D'UN MARCHÉ — tout ce que les onze colonnes ne peuvent pas tenir.
@@ -45,8 +46,9 @@ export function MarketDetailSheet({
   devise: string | null;
   onClose: () => void;
 }) {
-  const argent = (n: number) => formatMoney(n, devise ?? undefined);
-  const cout = (n: number) => convertedValue(toDisplayAmount(n, ctx));
+  const loc = useIntlLocale();
+  const argent = (n: number) => formatMoney(n, devise ?? undefined, loc);
+  const cout = (n: number) => convertedValue(toDisplayAmount(n, ctx), loc);
 
   return (
     <Sheet open={marche !== null} onOpenChange={(o) => !o && onClose()}>
@@ -91,7 +93,7 @@ export function MarketDetailSheet({
                 items={[
                   ["Revenu net", argent(marche.revenueNet)],
                   ["Coût créateurs", marche.cost === 0 ? "aucun" : cout(marche.cost)],
-                  ["Retour", marche.retour === null ? "—" : ratioFr(marche.retour)],
+                  ["Retour", marche.retour === null ? "—" : ratio(marche.retour, loc)],
                   [
                     "Remboursé",
                     marche.payback.state === "gratuit"
@@ -109,7 +111,7 @@ export function MarketDetailSheet({
             <Section titre="Ses clients">
               <Paires
                 items={[
-                  ["Clients acquis", formatNumber(marche.clients)],
+                  ["Clients acquis", formatNumber(marche.clients, loc)],
                   [
                     "Coût par client",
                     marche.cac === null
@@ -119,7 +121,7 @@ export function MarketDetailSheet({
                         : argent(marche.cac),
                   ],
                   ["Panier moyen", marche.basket === null ? "—" : argent(marche.basket)],
-                  ["Cycles par client", marche.cycles === null ? "—" : ratioFr(marche.cycles, 1)],
+                  ["Cycles par client", marche.cycles === null ? "—" : ratio(marche.cycles, loc, 1)],
                   ...marche.value
                     .filter((v) => v.day === 30 || v.day === 90)
                     .map(
@@ -150,7 +152,7 @@ export function MarketDetailSheet({
                       />
                     </div>
                     <span className="text-[14px] font-semibold tabular-nums">
-                      {s.rate === null ? "—" : pctFromFraction(s.rate)}
+                      {s.rate === null ? "—" : pctFromFraction(s.rate, loc)}
                     </span>
                     <span className="text-[12px] text-[var(--jv-tx3)]">J+{s.day}</span>
                   </div>
@@ -181,7 +183,7 @@ export function MarketDetailSheet({
                         <i style={{ width: `${(p.share * 100).toFixed(0)}%` }} />
                       </span>
                       <span className="text-right tabular-nums text-[var(--jv-tx2)]">
-                        {pctFromFraction(p.share)}
+                        {pctFromFraction(p.share, loc)}
                       </span>
                     </div>
                   ))}
@@ -192,14 +194,14 @@ export function MarketDetailSheet({
             <Section titre="Ce qu'on y met" dernier>
               <Paires
                 items={[
-                  ["Créateurs qui le visent", marche.creators === 0 ? "aucune" : formatNumber(marche.creators)],
-                  ["Vidéos publiées", formatNumber(marche.videos)],
-                  ["Visiteurs", formatNumber(marche.visitors)],
+                  ["Créateurs qui le visent", marche.creators === 0 ? "aucune" : formatNumber(marche.creators, loc)],
+                  ["Vidéos publiées", formatNumber(marche.videos, loc)],
+                  ["Visiteurs", formatNumber(marche.visitors, loc)],
                   [
                     "Conversion",
                     marche.conversion === null
                       ? "trop peu"
-                      : pctFromFraction(marche.conversion),
+                      : pctFromFraction(marche.conversion, loc),
                   ],
                 ]}
               />

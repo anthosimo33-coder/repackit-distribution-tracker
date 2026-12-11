@@ -57,6 +57,7 @@ import { EXPLAIN } from "./explanations";
 import { AlertTriangleIcon, CheckCircle2Icon, ReceiptTextIcon } from "lucide-react";
 import type { WindowedAnalyticsState } from "./useWindowedAnalytics";
 import type { AttributionData, ProductAnalyticsData, RevenueData } from "./types";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 type FlipperReport = NonNullable<ProductAnalyticsData["abArms"]["flipperAttribution"]>;
 type PlanFamilies = NonNullable<ProductAnalyticsData["abArms"]["planFamilies"]>;
@@ -119,6 +120,7 @@ function ProjectionCell({
   day: number;
   currency: string | undefined;
 }) {
+  const loc = useIntlLocale();
   const pt = projection?.points.find((p) => p.day === day);
   if (!projection || !pt) return <span className="dim2">—</span>;
   if (pt.perAssigned === null) {
@@ -131,17 +133,17 @@ function ProjectionCell({
     return (
       <span className="dim2 cursor-help" title={why}>
         {"— "}
-        <span className="text-[11.5px]">{`n=${formatNumber(pt.n)}`}</span>
+        <span className="text-[11.5px]">{`n=${formatNumber(pt.n, loc)}`}</span>
       </span>
     );
   }
   return (
     <span
       className="cursor-help"
-      title={`Conversion du bras ${pctFromFraction(projection.conversion)} × ${formatMoney(pt.netPerSubscription ?? 0, currency)} nets par abonnement de l'offre (${projection.families.join(", ")}) à J${day}, sur ${formatNumber(pt.n)} abonnement(s) ayant vécu leur jour ${day}.`}
+      title={`Conversion du bras ${pctFromFraction(projection.conversion, loc)} × ${formatMoney(pt.netPerSubscription ?? 0, currency, loc)} nets par abonnement de l'offre (${projection.families.join(", ")}) à J${day}, sur ${formatNumber(pt.n, loc)} abonnement(s) ayant vécu leur jour ${day}.`}
     >
-      {formatMoney(pt.perAssigned, currency)}
-      <span className="ml-1 text-[11.5px] text-[var(--jv-tx3)]">{`n=${formatNumber(pt.n)}`}</span>
+      {formatMoney(pt.perAssigned, currency, loc)}
+      <span className="ml-1 text-[11.5px] text-[var(--jv-tx3)]">{`n=${formatNumber(pt.n, loc)}`}</span>
     </span>
   );
 }
@@ -159,6 +161,7 @@ function ProjectionNote({
   currency: string | undefined;
   labelOf: (variant: string) => string;
 }) {
+  const loc = useIntlLocale();
   if (projections.length === 0) return null;
   const ratios: { d: number; ratio: number }[] = [];
   if (projections.length === 2) {
@@ -184,7 +187,7 @@ function ProjectionNote({
           {p.points
             .map(
               (pt) =>
-                `J${pt.day} ${pt.netPerSubscription === null ? "—" : formatMoney(pt.netPerSubscription, currency)} (n = ${formatNumber(pt.n)})`,
+                `J${pt.day} ${pt.netPerSubscription === null ? "—" : formatMoney(pt.netPerSubscription, currency, loc)} (n = ${formatNumber(pt.n, loc)})`,
             )
             .join(" · ")}
         </p>
@@ -192,7 +195,7 @@ function ProjectionNote({
       {ratios.length > 0 ? (
         <p>
           {`Rapport ${labelOf(projections[1].variant)} ÷ ${labelOf(projections[0].variant)} : ${ratios
-            .map((r) => `${formatNumber(Math.round(r.ratio * 100) / 100)} à J${r.d}`)
+            .map((r) => `${formatNumber(Math.round(r.ratio * 100) / 100, loc)} à J${r.d}`)
             .join(" · ")}.`}
         </p>
       ) : null}
@@ -217,11 +220,12 @@ function FlipperNote({
   excludedMultiDevice: number;
   planFamilies: PlanFamilies;
 }) {
+  const loc = useIntlLocale();
   const reattributed = report.viaCheckout + report.viaPaywall;
   if (reattributed === 0 && excluded === 0) return null;
   // Phrases composées en chaînes : un espace après une balise ou une
   // expression JSX peut être mangé au rendu (vu ici même, « 44nouveau(x) »).
-  const n = formatNumber;
+  const n = (v: number) => formatNumber(v, loc);
   return (
     <p className="jv-analytics-foot">
       <strong>{`${n(reattributed + excluded)} personne(s) ont changé de bras`}</strong>
@@ -282,6 +286,7 @@ export function OffresTab({
   //
   // Pendant un recalcul on garde les chiffres précédents, grisés : un écran vide
   // se lit comme « aucune donnée ».
+  const loc = useIntlLocale();
   const analyticsW = useMemo(
     () =>
       windowed.data
@@ -578,11 +583,11 @@ export function OffresTab({
                 </span>
                 <span className="tv">
                   <span className={disputes.length > 0 ? "neg" : undefined}>
-                    {formatNumber(disputes.length)}
+                    {formatNumber(disputes.length, loc)}
                   </span>
                   {disputedTotal > 0 ? (
                     <span className="text-[15px] font-medium text-[var(--jv-tx2)]">
-                      · {formatMoney(disputedTotal, currency)} à risque
+                      · {formatMoney(disputedTotal, currency, loc)} à risque
                     </span>
                   ) : null}
                 </span>
@@ -593,10 +598,10 @@ export function OffresTab({
                   Remboursements
                 </span>
                 <span className="tv">
-                  {formatNumber(refundCount)}
+                  {formatNumber(refundCount, loc)}
                   {refunded > 0 ? (
                     <span className="text-[15px] font-medium text-[var(--jv-tx2)]">
-                      · −{formatMoney(refunded, currency)}
+                      · −{formatMoney(refunded, currency, loc)}
                     </span>
                   ) : null}
                 </span>
@@ -620,7 +625,7 @@ export function OffresTab({
                       return (
                         <tr key={d.whopId}>
                           <td className="font-medium">{d.memberName ?? "client Whop"}</td>
-                          <td className="nu">{formatMoney(d.amount, d.currency ?? currency)}</td>
+                          <td className="nu">{formatMoney(d.amount, d.currency ?? currency, loc)}</td>
                           <td className="nu">
                             <span
                               className={
@@ -677,11 +682,11 @@ export function OffresTab({
                       <td className="font-medium">
                         {PAYWALL_TYPE_LABELS[v.variant] ?? v.variant}
                       </td>
-                      <td className="nu">{formatNumber(v.exposed)}</td>
-                      <td className="nu">{formatNumber(v.checkouts)}</td>
-                      <td className="nu">{formatNumber(v.paid)}</td>
-                      <td className="nu">{pct(v.completion)}</td>
-                      <td className="nu font-semibold">{dash(v.targetsPerClient)}</td>
+                      <td className="nu">{formatNumber(v.exposed, loc)}</td>
+                      <td className="nu">{formatNumber(v.checkouts, loc)}</td>
+                      <td className="nu">{formatNumber(v.paid, loc)}</td>
+                      <td className="nu">{pct(v.completion, loc)}</td>
+                      <td className="nu font-semibold">{dash(v.targetsPerClient, loc)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -715,9 +720,9 @@ export function OffresTab({
           <div className="flex flex-col gap-4">
             {!abConcluant ? (
               <HubNotice tone="w">
-                <strong>Non concluant.</strong> {formatNumber(abMinExposed)} personne(s)
+                <strong>Non concluant.</strong> {formatNumber(abMinExposed, loc)} personne(s)
                 exposée(s) sur le plus petit bras, seuil {AB_THRESHOLD}. Il manque{" "}
-                <strong>{formatNumber(abRemaining)}</strong> personne(s) à recruter, en
+                <strong>{formatNumber(abRemaining, loc)}</strong> personne(s) à recruter, en
                 cumulant les deux bras, pour que la comparaison ait un sens. Les
                 chiffres ci-dessous sont affichés pour suivre le recrutement, pas pour
                 décider.
@@ -748,26 +753,26 @@ export function OffresTab({
                   {arms.map((a) => (
                     <tr key={a.variant}>
                       <td className="font-medium">{AB_ARM_LABELS[a.variant] ?? a.variant}</td>
-                      <td className="nu">{formatNumber(a.exposed)}</td>
-                      <td className="nu">{formatNumber(a.paywallViewers)}</td>
-                      <td className="nu">{formatNumber(a.checkouts)}</td>
+                      <td className="nu">{formatNumber(a.exposed, loc)}</td>
+                      <td className="nu">{formatNumber(a.paywallViewers, loc)}</td>
+                      <td className="nu">{formatNumber(a.checkouts, loc)}</td>
                       {/* Nouveaux clients SEULEMENT. subscription_completed est
                           réémis à chaque cycle : un renouvellement compté ici
                           gonflerait le bras d'une conversion qui n'en est pas une. */}
                       <td className="nu">
-                        {formatNumber(a.paid)}
+                        {formatNumber(a.paid, loc)}
                         {a.renewals > 0 ? (
                           <span
                             className="ml-1.5 cursor-help text-[13px] font-medium text-[var(--jv-tx3)]"
                             title={`${a.renewals} renouvellement(s) d'abonnés ANTÉRIEURS au test dans ce bras, exclus des nouveaux clients : leur abonnement n'a pas été décidé par ce paywall. Ils restent comptés dans les assignés.`}
                           >
-                            +{formatNumber(a.renewals)} renouv.
+                            +{formatNumber(a.renewals, loc)} renouv.
                           </span>
                         ) : null}
                       </td>
-                      <td className="nu">{pct(a.completion)}</td>
+                      <td className="nu">{pct(a.completion, loc)}</td>
                       <td className="nu">
-                        {dash(a.targetsPerClient)}
+                        {dash(a.targetsPerClient, loc)}
                         {a.targetsPerClient === null && a.paid > 0 ? (
                           <span
                             className="ml-1.5 cursor-help text-[13px] text-[var(--jv-tx3)]"
@@ -798,11 +803,11 @@ export function OffresTab({
                             <>
                               {perAssigned === null
                                 ? "—"
-                                : formatMoney(perAssigned, abCurrency)}
+                                : formatMoney(perAssigned, abCurrency, loc)}
                               {r.atRiskMemberships > 0 ? (
                                 <span
                                   className="ml-1 cursor-help font-medium text-[var(--jv-warn)]"
-                                  title={`${r.memberships} abonnement(s) rattaché(s) à ce bras, dont ${r.atRiskMemberships} dont l'argent est EN LITIGE : ${r.atRiskAmount === null ? "montant non additionnable (devises sans taux)" : formatMoney(r.atRiskAmount, abCurrency)} contestés, exclus du net tant que l'issue est inconnue. Un net à 0,00 € ici signale un litige, PAS une absence de conversion.`}
+                                  title={`${r.memberships} abonnement(s) rattaché(s) à ce bras, dont ${r.atRiskMemberships} dont l'argent est EN LITIGE : ${r.atRiskAmount === null ? "montant non additionnable (devises sans taux)" : formatMoney(r.atRiskAmount, abCurrency, loc)} contestés, exclus du net tant que l'issue est inconnue. Un net à 0,00 € ici signale un litige, PAS une absence de conversion.`}
                                 >
                                   ⚠
                                 </span>
@@ -835,7 +840,7 @@ export function OffresTab({
                 tableau « Détail par jour ». */}
             {armAlerts.length > 0 ? (
               <HubNotice tone="r">
-                <strong>Contrôle du tableau : {formatNumber(armAlerts.length)} écart(s).</strong>{" "}
+                <strong>Contrôle du tableau : {formatNumber(armAlerts.length, loc)} écart(s).</strong>{" "}
                 {armAlerts.map((c) => `${c.label} — ${c.detail}`).join(" · ")}. Un taux
                 dont le numérateur sort de son dénominateur, ou qui ne vaut pas le
                 ratio des colonnes affichées, ne se lit pas : corriger avant de
@@ -877,7 +882,7 @@ export function OffresTab({
             ) : abExcluded > 0 ? (
               <p className="jv-analytics-foot">
                 <strong>
-                  {formatNumber(abExcluded)} personne(s) écartée(s) du tableau
+                  {formatNumber(abExcluded, loc)} personne(s) écartée(s) du tableau
                 </strong>{" "}
                 {" : deux valeurs d'"}
                 <code>experiment_variant</code>
@@ -887,15 +892,15 @@ export function OffresTab({
             {abRev && (abRev.reattributedFlippers ?? 0) > 0 ? (
               <p className="jv-analytics-foot">
                 <strong>
-                  {`${formatNumber(abRev.reattributedFlippers)} abonnement(s) de personnes ayant changé de bras rattaché(s) au revenu`}
+                  {`${formatNumber(abRev.reattributedFlippers, loc)} abonnement(s) de personnes ayant changé de bras rattaché(s) au revenu`}
                 </strong>
                 {` (${
                   abRev.reattributedFlippersNet === null
                     ? "montant non additionnable"
-                    : formatMoney(abRev.reattributedFlippersNet, abCurrency)
+                    : formatMoney(abRev.reattributedFlippersNet, abCurrency, loc)
                 }) par la même règle que les colonnes, au niveau de la personne : son argent suit le bras où elle est comptée${
                   (abRev.reattributedAgainstMetadata ?? 0) > 0
-                    ? `, y compris ${formatNumber(abRev.reattributedAgainstMetadata)} dont l'abonnement Whop portait l'étiquette de l'autre bras`
+                    ? `, y compris ${formatNumber(abRev.reattributedAgainstMetadata, loc)} dont l'abonnement Whop portait l'étiquette de l'autre bras`
                     : ""
                 }.`}
               </p>
@@ -903,13 +908,13 @@ export function OffresTab({
             {abRev && abRev.excludedFlippers > 0 ? (
               <p className="jv-analytics-foot">
                 <strong>
-                  {formatNumber(abRev.excludedFlippers)} abonnement(s) écarté(s) du
+                  {formatNumber(abRev.excludedFlippers, loc)} abonnement(s) écarté(s) du
                   revenu par bras
                 </strong>{" "}
                 (
                 {abRev.excludedFlippersNet === null
                   ? "montant non additionnable"
-                  : formatMoney(abRev.excludedFlippersNet, abCurrency)}
+                  : formatMoney(abRev.excludedFlippersNet, abCurrency, loc)}
                 )
                 {" : leur personne a changé de bras sans qu'on sache quelle offre elle a subie, et le tableau la retire de ses colonnes — numérateur et dénominateur portent sur la même population."}
               </p>
@@ -956,7 +961,7 @@ export function OffresTab({
             {abRev && abRev.divergences.length > 0 ? (
               <HubNotice tone="r">
                 <strong>
-                  {formatNumber(abRev.divergences.length)} rattachement(s)
+                  {formatNumber(abRev.divergences.length, loc)} rattachement(s)
                   divergent(s)
                 </strong>{" "}
                 : la metadata Whop et PostHog ne disent pas le même bras (
@@ -977,7 +982,7 @@ export function OffresTab({
             ) : null}
             {abRev && abRev.unattached > 0 ? (
               <p className="jv-analytics-foot">
-                {formatNumber(abRev.unattached)} abonnement(s) de la fenêtre du test
+                {formatNumber(abRev.unattached, loc)} abonnement(s) de la fenêtre du test
                 ne sont rattachés à aucun bras, ni par metadata ni par{" "}
                 <code>distinctId</code> : leur revenu n&apos;est compté dans aucune
                 ligne.
@@ -1037,13 +1042,13 @@ export function OffresTab({
                       <td className="text-[14px] text-[var(--jv-tx2)]" style={NOWRAP}>
                         {offerWindowLabel(o.firstMs, o.lastMs)}
                       </td>
-                      <td className="nu">{formatNumber(o.paywallViewers)}</td>
-                      <td className="nu">{formatNumber(o.checkouts)}</td>
-                      <td className="nu">{formatNumber(o.paid)}</td>
-                      <td className="nu">{pct(o.conversionPct)}</td>
+                      <td className="nu">{formatNumber(o.paywallViewers, loc)}</td>
+                      <td className="nu">{formatNumber(o.checkouts, loc)}</td>
+                      <td className="nu">{formatNumber(o.paid, loc)}</td>
+                      <td className="nu">{pct(o.conversionPct, loc)}</td>
                       <td className="nu font-semibold">
                         {dash(o.firstCycleRevenuePer1000, (n) =>
-                          formatMoney(n, o.currency),
+                          formatMoney(n, o.currency, loc),
                         )}
                       </td>
                     </tr>
@@ -1061,7 +1066,7 @@ export function OffresTab({
             </p>
             {offerExcluded > 0 ? (
               <p className="jv-analytics-foot">
-                <strong>{formatNumber(offerExcluded)} personne(s) écartée(s)</strong>{" "}
+                <strong>{formatNumber(offerExcluded, loc)} personne(s) écartée(s)</strong>{" "}
                 de ce tableau : elles ont vu DEUX offres (elles traversaient un
                 changement de prix) ou changé de bras. Une comparaison ne tient
                 que si chaque personne a subi UN traitement. Elles sont comptées
@@ -1121,11 +1126,11 @@ export function OffresTab({
                               <span className="font-normal text-[var(--jv-tx3)]"> · {r.interval}</span>
                             ) : null}
                           </td>
-                          <td className="nu">{dash(r.price, (n) => formatMoney(n, r.currency))}</td>
-                          <td className="nu">{formatNumber(r.clients)}</td>
-                          <td className="nu">{pct(r.sharePct)}</td>
+                          <td className="nu">{dash(r.price, (n) => formatMoney(n, r.currency, loc))}</td>
+                          <td className="nu">{formatNumber(r.clients, loc)}</td>
+                          <td className="nu">{pct(r.sharePct, loc)}</td>
                           <td className="nu">
-                            {dash(r.firstCycleRevenue, (n) => formatMoney(n, r.currency))}
+                            {dash(r.firstCycleRevenue, (n) => formatMoney(n, r.currency, loc))}
                           </td>
                         </tr>
                       ))}
@@ -1135,11 +1140,11 @@ export function OffresTab({
                         </td>
                         <td className="text-[14px] text-[var(--jv-tx2)]">
                           {arm.armMultiPlan > 0
-                            ? `dont ${formatNumber(arm.armMultiPlan)} client(s) sur plusieurs plans`
+                            ? `dont ${formatNumber(arm.armMultiPlan, loc)} client(s) sur plusieurs plans`
                             : "un seul plan par client"}
                         </td>
                         <td />
-                        <td className="nu font-semibold">{formatNumber(arm.armClients)}</td>
+                        <td className="nu font-semibold">{formatNumber(arm.armClients, loc)}</td>
                         <td />
                         <td className="nu font-semibold">
                           {/* Les sous-totaux PAR DEVISE d'abord : ils ne
@@ -1148,14 +1153,14 @@ export function OffresTab({
                           <div className="flex flex-col gap-0.5">
                             {arm.revenueByCurrency.map((b) => (
                               <div key={b.currency}>
-                                {formatMoney(b.amount, b.currency)}
+                                {formatMoney(b.amount, b.currency, loc)}
                               </div>
                             ))}
                             {arm.converted ? (
                               <div className="text-[13px] font-normal text-[var(--jv-tx3)]">
                                 {arm.firstCycleRevenue === null
                                   ? "total non converti"
-                                  : `≈ ${formatMoney(arm.firstCycleRevenue, arm.currency)} au total`}
+                                  : `≈ ${formatMoney(arm.firstCycleRevenue, arm.currency, loc)} au total`}
                               </div>
                             ) : null}
                           </div>
@@ -1179,7 +1184,7 @@ export function OffresTab({
                   .filter((a) => a.clientsWithoutPrice > 0)
                   .map(
                     (a) =>
-                      `${AB_ARM_LABELS[a.variant] ?? a.variant} : ${formatNumber(a.clientsWithoutPrice)}`,
+                      `${AB_ARM_LABELS[a.variant] ?? a.variant} : ${formatNumber(a.clientsWithoutPrice, loc)}`,
                   )
                   .join(" · ")}{" "}
                 client(s) <strong>écarté(s) du total</strong> — leur plan
@@ -1280,9 +1285,9 @@ export function OffresTab({
                     {EXPECTED_PAYWALL_IDS.filter((p) => p.forced).map((p) => (
                       <tr key={p.id}>
                         <td className="font-medium">{p.label}</td>
-                        <td className="nu dim2">{dash(null)}</td>
-                        <td className="nu dim2">{dash(null)}</td>
-                        <td className="nu dim2">{dash(null)}</td>
+                        <td className="nu dim2">{dash(null, loc)}</td>
+                        <td className="nu dim2">{dash(null, loc)}</td>
+                        <td className="nu dim2">{dash(null, loc)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1307,9 +1312,9 @@ export function OffresTab({
                     {EXPECTED_PAYWALL_IDS.filter((p) => !p.forced).map((p) => (
                       <tr key={p.id}>
                         <td className="font-medium">{p.label}</td>
-                        <td className="nu dim2">{dash(null)}</td>
-                        <td className="nu dim2">{dash(null)}</td>
-                        <td className="nu dim2">{dash(null)}</td>
+                        <td className="nu dim2">{dash(null, loc)}</td>
+                        <td className="nu dim2">{dash(null, loc)}</td>
+                        <td className="nu dim2">{dash(null, loc)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1337,9 +1342,9 @@ export function OffresTab({
                 {paywallConv.map((r) => (
                   <tr key={r.key}>
                     <td className="font-medium">{r.label}</td>
-                    <td className="nu">{formatNumber(r.n)}</td>
-                    <td className="nu">{formatNumber(r.converted)}</td>
-                    <td className="nu font-semibold">{pct(r.rate)}</td>
+                    <td className="nu">{formatNumber(r.n, loc)}</td>
+                    <td className="nu">{formatNumber(r.converted, loc)}</td>
+                    <td className="nu font-semibold">{pct(r.rate, loc)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1387,14 +1392,14 @@ export function OffresTab({
                               {p.name ??
                                 (p.price === null
                                   ? "Offre"
-                                  : formatMoney(p.price, p.currency ?? undefined))}
+                                  : formatMoney(p.price, p.currency ?? undefined, loc))}
                               {p.active ? null : (
                                 <span className="tg jv-analytics-n">historique</span>
                               )}
                             </span>
                             <span className="text-[12.5px] text-[var(--jv-tx3)]">
                               {p.name && p.price !== null
-                                ? `${formatMoney(p.price, p.currency ?? undefined)}${
+                                ? `${formatMoney(p.price, p.currency ?? undefined, loc)}${
                                     p.interval ? ` / ${p.interval}` : ""
                                   } · ${p.planId}`
                                 : p.planId}
@@ -1407,19 +1412,19 @@ export function OffresTab({
                           </td>
                         ) : (
                           <>
-                            <td className="nu">{formatNumber(p.members)}</td>
+                            <td className="nu">{formatNumber(p.members, loc)}</td>
                             {/* Nets dans la devise du REVENU (convertis côté
                                 serveur) — p.currency n'est que celle du prix. */}
                             <td className="nu">
-                              {dash(p.netPerPayment, (n) => formatMoney(n, currency))}
+                              {dash(p.netPerPayment, (n) => formatMoney(n, currency, loc))}
                             </td>
                             <td className="nu">
                               {p.feeRate === null
                                 ? "—"
-                                : `${formatNumber(Math.round(p.feeRate * 1000) / 10)} %`}
+                                : pct(Math.round(p.feeRate * 1000) / 10, loc)}
                             </td>
                             <td className="nu font-semibold">
-                              {dash(p.netPerMemberMonth, (n) => formatMoney(n, currency))}
+                              {dash(p.netPerMemberMonth, (n) => formatMoney(n, currency, loc))}
                             </td>
                           </>
                         )}
@@ -1432,19 +1437,19 @@ export function OffresTab({
               <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-[var(--jv-line)] pt-4 text-[14.5px] tabular-nums">
                 <span className="text-[var(--jv-tx2)]">
                   <strong className="font-semibold text-[var(--jv-tx)]">Hebdomadaire</strong>{" "}
-                  <span>{formatNumber(byInterval.semaine.clients)}</span> clients ·{" "}
+                  <span>{formatNumber(byInterval.semaine.clients, loc)}</span> clients ·{" "}
                   <span className="font-semibold text-[var(--jv-tx)]">
                     {dash(byInterval.semaine.net, (n) =>
-                      formatMoney(Math.round(n * 100) / 100, currency),
+                      formatMoney(Math.round(n * 100) / 100, currency, loc),
                     )}
                   </span>
                 </span>
                 <span className="text-[var(--jv-tx3)]">
                   <strong className="font-semibold">Mensuel</strong>{" "}
-                  <span>{formatNumber(byInterval.mois.clients)}</span> client(s) ·{" "}
+                  <span>{formatNumber(byInterval.mois.clients, loc)}</span> client(s) ·{" "}
                   <span>
                     {dash(byInterval.mois.net, (n) =>
-                      formatMoney(Math.round(n * 100) / 100, currency),
+                      formatMoney(Math.round(n * 100) / 100, currency, loc),
                     )}
                   </span>
                 </span>
@@ -1467,15 +1472,15 @@ export function OffresTab({
           />
           <div className="kl">
             <span className="tl">Inscriptions</span>
-            <span className="big m">{formatNumber(free.signups)}</span>
+            <span className="big m">{formatNumber(free.signups, loc)}</span>
           </div>
           <div className="tiles c2">
             <div className="tile">
               <span className="tl jv-analytics-wrap">En ont fait usage</span>
               <span className="tv">
-                {formatNumber(free.used)}
+                {formatNumber(free.used, loc)}
                 <span className="tg jv-analytics-n">
-                  {pct(ratePct(free.used, free.signups))}
+                  {pct(ratePct(free.used, free.signups), loc)}
                 </span>
               </span>
               <div className="jv-analytics-hbar">
@@ -1489,7 +1494,7 @@ export function OffresTab({
             <div className="tile">
               <span className="tl jv-analytics-wrap">Sont passés au payant</span>
               <span className={cn("tv", free.convertedPaid === 0 && "neg")}>
-                {formatNumber(free.convertedPaid)}
+                {formatNumber(free.convertedPaid, loc)}
               </span>
               <div className="jv-analytics-hbar">
                 <i
@@ -1547,7 +1552,7 @@ export function OffresTab({
                       className={r.kind === "light" ? "jv-analytics-off-hl" : undefined}
                     >
                       <td className="font-medium">{SCAN_KIND_LABELS[r.kind] ?? r.kind}</td>
-                      <td className="nu">{formatNumber(r.runs)}</td>
+                      <td className="nu">{formatNumber(r.runs, loc)}</td>
                       <td className="nu">{r.withCost > 0 ? usd(r.sumCostUsd, 2) : "—"}</td>
                       <td className="nu font-semibold">{usd(r.avgCostUsd, 4)}</td>
                     </tr>

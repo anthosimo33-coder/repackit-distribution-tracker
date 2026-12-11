@@ -6,11 +6,12 @@
  * helper de formatage enfoui dans un .tsx n'est pas testable — or c'est
  * exactement ce qu'il fallait tester ici.
  */
-import { formatNumber } from "./format";
+import { formatNumber, percentSuffix } from "./format";
+import { FORMAT_LOCALE_DEFAULT } from "./format-rate";
 
 /**
  * Pourcentage (1 décimale) tolérant au null. ⚠️ ATTEND DES POINTS DE %, pas un
- * ratio : `pct(54.2)` rend « 54,2 % ». Passer un ratio brut affiche la valeur
+ * ratio : `pct(54.2, "fr-FR")` rend « 54,2 % », `pct(54.2, "en-US")` « 54.2% ». Passer un ratio brut affiche la valeur
  * CENT FOIS TROP PETITE, sans erreur ni signe extérieur.
  *
  * Ce n'est pas théorique. Six champs de `lib/whop-revenue` sont des RATIOS —
@@ -22,8 +23,13 @@ import { formatNumber } from "./format";
  * Pour un ratio, utiliser `pctFromFraction`. La règle est tenue par
  * lib/pct-units.test.ts, qui interdit de passer ces champs à `pct` en direct.
  */
-export function pct(value: number | null | undefined): string {
-  return value === null || value === undefined ? "—" : `${formatNumber(value)} %`;
+export function pct(
+  value: number | null | undefined,
+  locale: string = FORMAT_LOCALE_DEFAULT,
+): string {
+  return value === null || value === undefined
+    ? "—"
+    : `${formatNumber(value, locale)}${percentSuffix(locale)}`;
 }
 
 /**
@@ -34,8 +40,11 @@ export function pct(value: number | null | undefined): string {
  * n'a de sens que sur un ratio), les points servent à l'AFFICHAGE. La
  * conversion se fait donc au bord, ici, et le nom de la fonction dit son entrée.
  */
-export function pctFromFraction(value: number | null | undefined): string {
+export function pctFromFraction(
+  value: number | null | undefined,
+  locale: string = FORMAT_LOCALE_DEFAULT,
+): string {
   return value === null || value === undefined
     ? "—"
-    : `${formatNumber(Math.round(value * 1000) / 10)} %`;
+    : `${formatNumber(Math.round(value * 1000) / 10, locale)}${percentSuffix(locale)}`;
 }

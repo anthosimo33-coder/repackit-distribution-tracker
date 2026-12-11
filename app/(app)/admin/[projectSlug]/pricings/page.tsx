@@ -89,6 +89,7 @@ import { FxRatesButton } from "@/components/pricing/FxRatesPanel";
 import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PermissionGate } from "@/components/project/PermissionGate";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 type Pricing = FunctionReturnType<typeof api.pricing.listPricings>[number];
 type Template = FunctionReturnType<
@@ -220,14 +221,15 @@ function PricingsPageContenu() {
   // des modèles de bonus (qui n'en ont pas). Chaque barème, lui, s'affiche dans
   // SA devise (`p.currency`, résolue serveur) : un barème en euros ne se lit
   // jamais en dollars (cf convex/payCurrency).
+  const loc = useIntlLocale();
   const payCurrency = useProject().project.payCurrency;
   const t = useTranslations("admin.money.PricingsPage");
   const money = useMemo(
-    () => (n: number) => formatMoney(n, payCurrency),
-    [payCurrency],
+    () => (n: number) => formatMoney(n, payCurrency, loc),
+    [payCurrency, loc],
   );
   const moneyIn = (currency: string | null | undefined) => (n: number) =>
-    formatMoney(n, currency ?? payCurrency);
+    formatMoney(n, currency ?? payCurrency, loc);
 
   const pricings = useProjectQuery(api.pricing.listPricings, {
     includeArchived: true,
@@ -650,14 +652,14 @@ function PricingsPageContenu() {
               conditions: { seuilVuesFixe: number; minVuesParVideo: number },
             ) => {
               const enDevise = moneyIn(currency);
-              const fr = (v: number) => new Intl.NumberFormat("fr-FR").format(v);
+              const nombre = (v: number) => new Intl.NumberFormat(loc).format(v);
               return (
                 `${enDevise(m)} / ${n} vidéos · CPM ${enDevise(c)}` +
                 (conditions.seuilVuesFixe > 0
-                  ? ` · fixe conditionné à ${fr(conditions.seuilVuesFixe)} vues`
+                  ? ` · fixe conditionné à ${nombre(conditions.seuilVuesFixe)} vues`
                   : "") +
                 (conditions.minVuesParVideo > 0
-                  ? ` · min. ${fr(conditions.minVuesParVideo)} vues / vidéo`
+                  ? ` · min. ${nombre(conditions.minVuesParVideo)} vues / vidéo`
                   : " · sans minimum par vidéo")
               );
             };
@@ -781,6 +783,7 @@ function PricingRow({
   onArchive: () => void;
   onDelete: () => void;
 }) {
+  const loc = useIntlLocale();
   const kind = pricingKind(p);
   const tiers = tiersOf(p);
   const perVideo = fixedPerVideo(p);
@@ -816,9 +819,9 @@ function PricingRow({
           {p.seuilVuesFixe > 0 && (
             <span
               className="tg a jv-reglages-tgs"
-              title={`Le fixe n'est dû que si les vidéos du mois cumulent au moins ${new Intl.NumberFormat("fr-FR").format(p.seuilVuesFixe)} vues.`}
+              title={`Le fixe n'est dû que si les vidéos du mois cumulent au moins ${new Intl.NumberFormat(loc).format(p.seuilVuesFixe)} vues.`}
             >
-              conditionné · {formatSeuil(p.seuilVuesFixe)} vues
+              conditionné · {formatSeuil(p.seuilVuesFixe, loc)} vues
             </span>
           )}
           {/* MINIMUM PAR VIDÉO — même famille que la condition du mois : il
@@ -826,9 +829,9 @@ function PricingRow({
           {p.minVuesParVideo > 0 && (
             <span
               className="tg a jv-reglages-tgs"
-              title={`Une vidéo sous ${new Intl.NumberFormat("fr-FR").format(p.minVuesParVideo)} vues ne touche pas son fixe.`}
+              title={`Une vidéo sous ${new Intl.NumberFormat(loc).format(p.minVuesParVideo)} vues ne touche pas son fixe.`}
             >
-              min. {formatSeuil(p.minVuesParVideo)} vues / vidéo
+              min. {formatSeuil(p.minVuesParVideo, loc)} vues / vidéo
             </span>
           )}
           <span>{p.nbVideosCible} vidéos</span>
@@ -979,6 +982,7 @@ function LadderCell({
   /** Le barème porte un bonus par vidéo : « Aucun palier » n'y serait que du bruit. */
   quietWhenEmpty?: boolean;
 }) {
+  const loc = useIntlLocale();
   const summary = ladderSummary(tiers, money);
   if (summary.count === 0) {
     if (quietWhenEmpty) return null;
@@ -1008,7 +1012,7 @@ function LadderCell({
                 style={{ height: `${Math.round(h * 20)}px` }}
                 title={
                   palier
-                    ? `${formatSeuil(palier.seuilVues)} vues → ${
+                    ? `${formatSeuil(palier.seuilVues, loc)} vues → ${
                         palier.rewardType === "cash"
                           ? money(palier.montant ?? 0)
                           : (palier.libelle ?? "")
@@ -1696,12 +1700,13 @@ function PricingEditorDialog({
   busy: boolean;
   onSubmit: (e: React.FormEvent) => void;
 }) {
+  const loc = useIntlLocale();
   const createTpl = useProjectMutation(api.pricing.createBonusTemplate);
   const [viewsIdx, setViewsIdx] = useState(4);
   // DEVISE DU BARÈME ÉDITÉ — celle du formulaire, pas celle du projet : tous
   // les libellés, l'aperçu et les paliers se lisent dedans.
   const currency = form.currency || payCurrency;
-  const moneyBareme = (n: number) => formatMoney(n, currency);
+  const moneyBareme = (n: number) => formatMoney(n, currency, loc);
   const devisesProposees = [
     ...new Set<string>([
       ...PAY_CURRENCY_CHOICES,
@@ -1776,7 +1781,7 @@ function PricingEditorDialog({
                 disabled={deviseFigee}
                 items={devisesProposees.map((c) => ({
                   value: c,
-                  label: `${c.toUpperCase()} (${currencySymbol(c)})`,
+                  label: `${c.toUpperCase()} (${currencySymbol(c, loc)})`,
                 }))}
               >
                 <SelectTrigger
@@ -1789,7 +1794,7 @@ function PricingEditorDialog({
                 <SelectContent align="start">
                   {devisesProposees.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {c.toUpperCase()} ({currencySymbol(c)})
+                      {c.toUpperCase()} ({currencySymbol(c, loc)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1823,7 +1828,7 @@ function PricingEditorDialog({
           <div className="jv-reglages-g3">
             <div className="jv-reglages-field">
               <Label htmlFor="montantFixe">
-                Montant fixe ({currencySymbol(currency)})
+                Montant fixe ({currencySymbol(currency, loc)})
               </Label>
               <Input
                 id="montantFixe"
@@ -1854,7 +1859,7 @@ function PricingEditorDialog({
             </div>
             <div className="jv-reglages-field">
               <Label htmlFor="tauxCPM">
-                CPM ({currencySymbol(currency)}/1000 vues)
+                CPM ({currencySymbol(currency, loc)}/1000 vues)
               </Label>
               <Input
                 id="tauxCPM"
@@ -1955,7 +1960,7 @@ function PricingEditorDialog({
               <p className="jv-reglages-hint">
                 Aucun palier. Reprends l&apos;échelle d&apos;un modèle ou
                 d&apos;un autre barème, ou ajoute des paliers cash (
-                {currencySymbol(currency)}) ou nature (iPhone…).
+                {currencySymbol(currency, loc)}) ou nature (iPhone…).
               </p>
             ) : (
               <>
@@ -2055,8 +2060,8 @@ function PricingEditorDialog({
             </div>
             {videoBonus.tiers.length === 0 ? (
               <p className="jv-reglages-hint">
-                Aucun bonus par vidéo. Ex. 50 000 vues → 10 {currencySymbol(currency)},
-                100 000 → 20 {currencySymbol(currency)}.
+                Aucun bonus par vidéo. Ex. 50 000 vues → 10 {currencySymbol(currency, loc)},
+                100 000 → 20 {currencySymbol(currency, loc)}.
               </p>
             ) : (
               <>
@@ -2251,6 +2256,7 @@ function MinVuesParVideoField({
   setForm: React.Dispatch<React.SetStateAction<typeof EMPTY>>;
   money: (n: number) => string;
 }) {
+  const loc = useIntlLocale();
   const min = Math.round(Number(form.minVuesParVideo));
   const valide = form.minVuesActif && Number.isFinite(min) && min > 0;
   const nbVideos = Math.max(1, Number(form.nbVideosCible) || 0);
@@ -2262,7 +2268,7 @@ function MinVuesParVideoField({
     minVuesParVideo: valide ? min : 0,
   };
   const fixe = missionFixedPrice(snapshot);
-  const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
+  const fmt = (n: number) => new Intl.NumberFormat(loc).format(n);
   return (
     <div className="jv-reglages-sub flex flex-col gap-3 py-3">
       <div className="flex items-center justify-between gap-3">
@@ -2342,6 +2348,7 @@ function PayoutPreview({
   viewsIdx: number;
   setViewsIdx: (i: number) => void;
 }) {
+  const loc = useIntlLocale();
   const views = VIEW_STEPS[viewsIdx] ?? VIEW_STEPS[0];
   const nbVideos = Math.max(1, Number(form.nbVideosCible) || 0);
   const snapshot = {
@@ -2367,7 +2374,7 @@ function PayoutPreview({
       <p className="jv-reglages-cap">Ce que touche un créateur</p>
       <p className="big tabular-nums">{money(cycle + bonus.cashCrossedTotal)}</p>
       <p className="jv-reglages-hint">
-        {nbVideos} vidéo{nbVideos > 1 ? "s" : ""} à {formatSeuil(views)} vues ={" "}
+        {nbVideos} vidéo{nbVideos > 1 ? "s" : ""} à {formatSeuil(views, loc)} vues ={" "}
         {money(perVideo.fixed * nbVideos)} de fixe + {money(perVideo.cpm * nbVideos)}{" "}
         de CPM
         {vbPerVideo > 0 && (
@@ -2377,7 +2384,7 @@ function PayoutPreview({
           <>
             {" "}
             + {money(bonus.cashCrossedTotal)} de paliers ({bonus.crossed.length}{" "}
-            franchi{bonus.crossed.length > 1 ? "s" : ""} à {formatSeuil(cumul)}{" "}
+            franchi{bonus.crossed.length > 1 ? "s" : ""} à {formatSeuil(cumul, loc)}{" "}
             vues cumulées
             {bonus.natureCrossed.length > 0 &&
               `, dont ${bonus.natureCrossed.map((t) => t.libelle).join(", ")}`}
@@ -2396,7 +2403,7 @@ function PayoutPreview({
       />
       <div className="jv-reglages-ticks">
         {VIEW_STEPS.map((v) => (
-          <span key={v}>{formatSeuil(v)}</span>
+          <span key={v}>{formatSeuil(v, loc)}</span>
         ))}
       </div>
     </div>
@@ -2413,6 +2420,7 @@ function TierEditor({
   setTiers: React.Dispatch<React.SetStateAction<TierForm[]>>;
   payCurrency: string | null | undefined;
 }) {
+  const loc = useIntlLocale();
   function updateTier(i: number, patch: Partial<TierForm>) {
     setTiers((ts) => ts.map((t, j) => (j === i ? { ...t, ...patch } : t)));
   }
@@ -2439,7 +2447,7 @@ function TierEditor({
                 v && updateTier(i, { rewardType: v as "cash" | "nature" })
               }
               items={[
-                { value: "cash", label: `Cash ${currencySymbol(payCurrency)}` },
+                { value: "cash", label: `Cash ${currencySymbol(payCurrency, loc)}` },
                 { value: "nature", label: "Nature" },
               ]}
             >
@@ -2448,7 +2456,7 @@ function TierEditor({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="cash">
-                  Cash {currencySymbol(payCurrency)}
+                  Cash {currencySymbol(payCurrency, loc)}
                 </SelectItem>
                 <SelectItem value="nature">Nature</SelectItem>
               </SelectContent>
@@ -2458,7 +2466,7 @@ function TierEditor({
             {t.rewardType === "cash" ? (
               <>
                 <Label className="text-[12px]">
-                  Montant ({currencySymbol(payCurrency)})
+                  Montant ({currencySymbol(payCurrency, loc)})
                 </Label>
                 <Input
                   type="number"
@@ -2490,7 +2498,7 @@ function TierEditor({
           {t.rewardType === "nature" && (
             <div className="min-w-[8rem] flex-1">
               <Label className="text-[12px]">
-                Coût réel ({currencySymbol(payCurrency)})
+                Coût réel ({currencySymbol(payCurrency, loc)})
               </Label>
               <Input
                 type="number"

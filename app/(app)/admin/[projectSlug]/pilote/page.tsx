@@ -34,6 +34,7 @@ import { useConvexError } from "@/lib/use-convex-error";
 import { formatNumber } from "@/lib/format";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { choixNouveau, PILOTE, type Etage } from "@/convex/pilotePlan";
+import { pct } from "@/lib/percent";
 
 type Plan = FunctionReturnType<typeof api.pilote.proposer>;
 type PlanCreatrice = Plan["createatrices"][number];
@@ -59,6 +60,7 @@ const demainParis = () =>
  * convex/pilotePlan.
  */
 export default function PilotePage() {
+  const loc = useIntlLocale();
   const tr = useTranslations("admin.assignments.PilotePage");
   const { has, chargement } = usePermissions();
   const peut = has("assignments.manage");
@@ -163,7 +165,7 @@ export default function PilotePage() {
             aide={tr("explorationAide")}
             valeurs={EXPLORATIONS}
             valeur={exploration}
-            libelle={(x) => `${Math.round(x * 100)} %`}
+            libelle={(x) => pct(Math.round(x * 100), loc)}
             onChange={(x) => {
               setExploration(x);
               remettreAZero();

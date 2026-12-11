@@ -21,6 +21,7 @@ import {
 import { getFolderColor } from "@/lib/folder-colors";
 import { cn } from "@/lib/utils";
 import { formatNumber, formatPercent } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 type Publication = Doc<"publications">;
 
@@ -162,6 +163,7 @@ function SimpleDimensionTable({
   renderKey: (key: string) => React.ReactNode;
   emptyLabel: string;
 }) {
+  const loc = useIntlLocale();
   return (
     <section className="card" style={{ flex: "1 1 440px" }}>
       <div className="ch">
@@ -187,11 +189,11 @@ function SimpleDimensionTable({
                 <tr key={r.key}>
                   <td>{renderKey(r.key)}</td>
                   <td className="nu">{r.count}</td>
-                  <td className="nu">{formatNumber(r.totalVues)}</td>
-                  <td className="nu">{formatNumber(r.totalLikes)}</td>
-                  <td className="nu">{formatNumber(r.totalSubsGained)}</td>
+                  <td className="nu">{formatNumber(r.totalVues, loc)}</td>
+                  <td className="nu">{formatNumber(r.totalLikes, loc)}</td>
+                  <td className="nu">{formatNumber(r.totalSubsGained, loc)}</td>
                   <td className="nu font-semibold">
-                    {formatPercent(r.avgRatioSubsViews, 2)}
+                    {formatPercent(r.avgRatioSubsViews, 2, loc)}
                   </td>
                 </tr>
               ))}

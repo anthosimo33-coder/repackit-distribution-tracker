@@ -13,6 +13,7 @@ import { formatNumber } from "@/lib/format";
 import { assembleRevenueAndCosts, profitabilityReport } from "@/lib/profitability";
 import { cn } from "@/lib/utils";
 import { AlertTriangleIcon, InfoIcon, LockIcon, TrendingUpIcon } from "lucide-react";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * "2026-07" → "juil. 2026" (fr-FR). La clé vient du serveur, déjà découpée en mois
@@ -31,13 +32,13 @@ function formatMonth(period: string): string {
 }
 
 /** RPM = revenu net / 1000 vues → devise du REVENU (€). */
-function formatRpm(rpm: number | null, currency: string | null): string {
-  return rpm === null ? "—" : formatMoney(rpm, currency);
+function formatRpm(rpm: number | null, currency: string | null, loc: string): string {
+  return rpm === null ? "—" : formatMoney(rpm, currency, loc);
 }
 
 /** Marge dans la devise du revenu ; « — » si non calculable (devises non reliées). */
-function formatMargin(margin: number | null, currency: string | null): string {
-  return margin === null ? "—" : formatMoney(margin, currency);
+function formatMargin(margin: number | null, currency: string | null, loc: string): string {
+  return margin === null ? "—" : formatMoney(margin, currency, loc);
 }
 
 /**
@@ -82,6 +83,7 @@ function Metric({
  * tout le reste de la page se calculait très bien.
  */
 export function ProfitabilityCard() {
+  const loc = useIntlLocale();
   const revenueQ = useProjectQuerySafe(api.profitability.getProfitabilityRevenue, {});
   // Deux lots : chacun relit les publications et les assignations du projet
   // (~0,1 s fixe), un troisième ne gagnait presque plus rien (mesuré sur la
@@ -164,7 +166,7 @@ export function ProfitabilityCard() {
             total.margin === null ? "mut3" : marginPositive ? "jv-argent-pos" : "neg",
           )}
         >
-          {formatMargin(total.margin, revenueCurrency)}
+          {formatMargin(total.margin, revenueCurrency, loc)}
         </div>
         <div className="mut3 text-[13.5px]">
           {total.margin === null
@@ -176,17 +178,17 @@ export function ProfitabilityCard() {
       <div className="tiles jv-argent-tiles4">
         <Metric
           label="Revenu Whop"
-          value={formatMoney(total.revenueNet, revenueCurrency)}
+          value={formatMoney(total.revenueNet, revenueCurrency, loc)}
           hint="net — après frais Whop"
         />
         <Metric
           label="Coût créateurs"
-          value={formatMoney(total.creatorCost, payCurrency)}
+          value={formatMoney(total.creatorCost, payCurrency, loc)}
           hint="fixe + CPM + bonus"
         />
         <Metric
           label={includeUnpaid ? "RPM dilué" : "RPM business"}
-          value={formatRpm(total.rpm, revenueCurrency)}
+          value={formatRpm(total.rpm, revenueCurrency, loc)}
           hint={
             includeUnpaid
               ? "/ 1000 vues (non facturées incluses)"
@@ -195,7 +197,7 @@ export function ProfitabilityCard() {
         />
         <Metric
           label="Vues"
-          value={formatNumber(total.views)}
+          value={formatNumber(total.views, loc)}
           hint={includeUnpaid ? "toutes les vues suivies" : "facturées seulement"}
         />
       </div>
@@ -280,10 +282,10 @@ export function ProfitabilityCard() {
                         </span>
                       </td>
                       <td className="nu tabular-nums">
-                        {formatMoney(row.revenueNet, revenueCurrency)}
+                        {formatMoney(row.revenueNet, revenueCurrency, loc)}
                       </td>
                       <td className="nu tabular-nums mut">
-                        {formatMoney(row.creatorCost, payCurrency)}
+                        {formatMoney(row.creatorCost, payCurrency, loc)}
                       </td>
                       <td
                         className={cn(
@@ -291,13 +293,13 @@ export function ProfitabilityCard() {
                           row.margin === null ? "dim2" : row.margin >= 0 ? "jv-argent-pos" : "neg",
                         )}
                       >
-                        {formatMargin(row.margin, revenueCurrency)}
+                        {formatMargin(row.margin, revenueCurrency, loc)}
                       </td>
                       <td className="nu tabular-nums mut">
-                        {formatNumber(row.views)}
+                        {formatNumber(row.views, loc)}
                       </td>
                       <td className="nu tabular-nums">
-                        {formatRpm(row.rpm, revenueCurrency)}
+                        {formatRpm(row.rpm, revenueCurrency, loc)}
                       </td>
                     </tr>
                   );

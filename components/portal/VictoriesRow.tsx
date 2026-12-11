@@ -16,6 +16,8 @@ import {
 } from "@/lib/progression";
 import { useLabel } from "@/lib/use-label";
 import { cn } from "@/lib/utils";
+import { percentSuffix } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * « TES VICTOIRES » — des badges dans Gains, là où elle regarde ce qu'elle gagne.
@@ -74,11 +76,17 @@ export function VictoriesRow({ victories }: { victories: ProgressionVictory[] })
 
 function Badge({ v }: { v: ProgressionVictory }) {
   const tLabel = useLabel();
+  const loc = useIntlLocale();
   const label = tLabel(v.labelKey, v.labelParams);
   const family = victoryFamily(v);
-  // Ce qu'on lit dans l'anneau : des chiffres, aucune langue.
+  // Ce qu'on lit dans l'anneau : des chiffres, aucun mot — mais le « % » suit
+  // la langue (« 45 % » en français, « 45% » en anglais).
   const inside =
-    family === "posts" ? v.hint : family === "views" ? `${Math.floor(v.progress * 100)} %` : null;
+    family === "posts"
+      ? v.hint
+      : family === "views"
+        ? `${Math.floor(v.progress * 100)}${percentSuffix(loc)}`
+        : null;
   const R = 25;
   const C = 2 * Math.PI * R;
   return (

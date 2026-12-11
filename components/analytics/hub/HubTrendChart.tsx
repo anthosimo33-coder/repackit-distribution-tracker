@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import { parisShortDate } from "@/lib/analytics-hub";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Courbe LISIBLE du hub (remplace la sparkline muette). Une sparkline ne servait
@@ -31,7 +32,7 @@ const PAD = 12; // marge verticale (%) — la courbe ne touche pas les bords.
 
 export function HubTrendChart({
   points,
-  formatValue = formatNumber,
+  formatValue,
   height = 132,
   maxTicks = 4,
   ariaLabel,
@@ -45,6 +46,7 @@ export function HubTrendChart({
   ariaLabel?: string;
   className?: string;
 }) {
+  const loc = useIntlLocale();
   const [active, setActive] = useState<number | null>(null);
   const gradientId = useId();
 
@@ -182,7 +184,7 @@ export function HubTrendChart({
             <span className="r">
               <em>{parisShortDate(act.p.ts)}</em>
             </span>
-            <b className="text-[14px]">{formatValue(act.p.value)}</b>
+            <b className="text-[14px]">{(formatValue ?? ((n: number) => formatNumber(n, loc)))(act.p.value)}</b>
           </div>
         ) : null}
       </div>

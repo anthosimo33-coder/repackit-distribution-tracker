@@ -21,6 +21,8 @@ import { MIN_SAMPLE_SIZE, daysUntil } from "@/lib/analytics-hub";
 import type { SyncCause, SyncStatus } from "@/convex/posthogSyncStatus";
 import { useLocale, useTranslations } from "next-intl";
 import { HubTrendChart, type TrendPoint } from "./HubTrendChart";
+import { useIntlLocale } from "@/lib/use-intl-locale";
+import { pct } from "@/lib/percent";
 
 /**
  * Classes d'un tableau du hub sur téléphone : sous sm, les cellules de TEXTE
@@ -47,12 +49,20 @@ export const HUB_TABLE_MOBILE =
  *    effectif nul). Un zéro inventé se lit comme une mesure.
  */
 
-/** Valeur inconnue → tiret cadratin. Ne JAMAIS afficher 0 à la place. */
+/**
+ * Valeur inconnue → tiret cadratin. Ne JAMAIS afficher 0 à la place.
+ *
+ * `format` est OBLIGATOIRE : la langue de l'écran (`useIntlLocale()`), qui rend
+ * un nombre groupé, ou un formateur déjà lié à elle
+ * (`(n) => formatViews(n, loc)`). Le défaut `formatNumber` qu'il avait rendait
+ * « 1 165 » sur l'admin en anglais.
+ */
 export function dash(
   value: number | null | undefined,
-  format: (n: number) => string = formatNumber,
+  format: string | ((n: number) => string),
 ): string {
-  return value === null || value === undefined ? "—" : format(value);
+  if (value === null || value === undefined) return "—";
+  return typeof format === "string" ? formatNumber(value, format) : format(value);
 }
 
 /**
@@ -372,10 +382,11 @@ export function SampleBadge({
   conclusive: boolean;
   className?: string;
 }) {
+  const loc = useIntlLocale();
   if (conclusive) {
     return (
       <span className={cn("text-[13px] text-[var(--jv-tx3)]", className)}>
-        n = {formatNumber(n)}
+        n = {formatNumber(n, loc)}
       </span>
     );
   }
@@ -385,7 +396,7 @@ export function SampleBadge({
       title={`Effectif insuffisant (n < ${MIN_SAMPLE_SIZE}) : la différence observée n'est pas distinguable du bruit.`}
     >
       <AlertTriangleIcon />
-      n = {formatNumber(n)} · non concluant
+      n = {formatNumber(n, loc)} · non concluant
     </span>
   );
 }
@@ -779,6 +790,7 @@ export function DeltaBadge({
    */
   pill?: boolean | "sm";
 }) {
+  const loc = useIntlLocale();
   if (delta === null) return null;
   if (delta.direction === "flat") {
     return pill ? (
@@ -790,7 +802,7 @@ export function DeltaBadge({
   const up = delta.direction === "up";
   const bon = invert ? !up : up;
   const texte =
-    delta.pct === null ? formatNumber(delta.abs) : `${formatNumber(delta.pct)} %`;
+    delta.pct === null ? formatNumber(delta.abs, loc) : pct(delta.pct, loc);
   if (pill) {
     return (
       <span className={cn("up", pill === "sm" && "sm", !bon && "jv-analytics-dn")}>

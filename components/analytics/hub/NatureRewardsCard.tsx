@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, percentSuffix } from "@/lib/format";
 import { formatViews } from "@/lib/format-rate";
 import {
   toDisplayAmount,
@@ -12,6 +12,7 @@ import { natureClosestPct } from "@/lib/analytics-hub";
 import { HubCard, HubCardHeader, HubNotice } from "./HubPrimitives";
 import { EXPLAIN } from "./explanations";
 import type { NatureRewardsData } from "./types";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * RÉCOMPENSES EN NATURE — iPhone, MacBook, voiture : elles n'ont aucun montant en
@@ -62,6 +63,7 @@ export function NatureRewardsCard({
   fxCtx: CurrencyContext;
 }) {
   // Aucune récompense en nature dans aucune grille → rien à montrer.
+  const loc = useIntlLocale();
   if (data === undefined || !data.hasNatureTiers) return null;
 
   const dueTotal = toDisplayAmount(data.dueTotal, fxCtx);
@@ -82,7 +84,7 @@ export function NatureRewardsCard({
           value={
             data.dueTotal === 0 && data.dueMissingCost > 0
               ? "—"
-              : convertedValue(dueTotal)
+              : convertedValue(dueTotal, loc)
           }
           hint="paliers franchis, objets à livrer · compté dans le coût complet du moteur"
           valueClass={data.dueTotal > 0 ? "neg" : undefined}
@@ -92,7 +94,7 @@ export function NatureRewardsCard({
           value={
             data.engagedTotal === 0 && data.engagedMissingCost > 0
               ? "—"
-              : convertedValue(engagedTotal)
+              : convertedValue(engagedTotal, loc)
           }
           hint="promesses en cours · ce n'est PAS une dépense, aucun coût ne le compte"
           valueClass="text-[var(--jv-tx2)]"
@@ -110,7 +112,7 @@ export function NatureRewardsCard({
       ) : missing > 0 ? (
         <HubNotice tone="w">
           <strong>
-            {formatNumber(missing)} récompense{missing > 1 ? "s" : ""} sans coût réel
+            {formatNumber(missing, loc)} récompense{missing > 1 ? "s" : ""} sans coût réel
           </strong>{" "}
           — elle{missing > 1 ? "s" : ""} n&apos;entre{missing > 1 ? "nt" : ""} dans
           aucun total ci-dessus. À compléter dans <em>Barèmes</em>, sur le palier
@@ -135,7 +137,7 @@ export function NatureRewardsCard({
               const pct = natureClosestPct(r.closestCumul, r.seuilVues);
               return (
                 <tr key={`${r.seuilVues}|${r.libelle ?? ""}`}>
-                  <td className="text-[var(--jv-tx2)]">{formatViews(r.seuilVues)} vues</td>
+                  <td className="text-[var(--jv-tx2)]">{formatViews(r.seuilVues, loc)} vues</td>
                   <td className="font-medium">{r.libelle ?? "récompense"}</td>
                   <td className="nu">
                     {r.coutReel === null ? (
@@ -146,26 +148,26 @@ export function NatureRewardsCard({
                         —
                       </span>
                     ) : (
-                      convertedValue(toDisplayAmount(r.coutReel, fxCtx))
+                      convertedValue(toDisplayAmount(r.coutReel, fxCtx), loc)
                     )}
                   </td>
                   <td className="nu">
                     {r.dueCount > 0 ? (
-                      <span className="neg font-medium">{formatNumber(r.dueCount)}</span>
+                      <span className="neg font-medium">{formatNumber(r.dueCount, loc)}</span>
                     ) : (
                       <span className="dim2">0</span>
                     )}
                   </td>
-                  <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.engagedCount)}</td>
+                  <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.engagedCount, loc)}</td>
                   <td className="text-[var(--jv-tx2)]">
                     {r.closestCreatorName === null || r.closestCumul === null ? (
                       <span className="dim2">—</span>
                     ) : (
                       <span className="inline-flex items-center gap-2">
                         {r.closestCreatorName}{" "}
-                        <span className="dim2">{formatViews(r.closestCumul)}</span>{" "}
+                        <span className="dim2">{formatViews(r.closestCumul, loc)}</span>{" "}
                         {pct !== null ? (
-                          <span className="tg v">{formatNumber(pct)} %</span>
+                          <span className="tg v">{`${formatNumber(pct, loc)}${percentSuffix(loc)}`}</span>
                         ) : null}
                       </span>
                     )}

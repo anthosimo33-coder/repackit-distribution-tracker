@@ -57,6 +57,25 @@ describe("pct vs pctFromFraction", () => {
  * conventions coexistent, c'est le seul filet qui attrape le mélange — et il
  * documente au passage quel champ est dans quelle unité.
  */
+describe("pct et pctFromFraction suivent la langue de l'écran", () => {
+  it("en anglais : point décimal, séparateur de milliers, « % » collé", () => {
+    expect(pct(54.2, "en-US")).toBe("54.2%");
+    expect(pct(1165, "en-US")).toBe("1,165%");
+    expect(pctFromFraction(0.5417, "en-US")).toBe("54.2%");
+  });
+
+  it("en français : identique à avant (« 54,2 % », espace ordinaire)", () => {
+    expect(pct(54.2, "fr-FR")).toBe("54,2 %");
+    expect(pct(54.2)).toBe("54,2 %");
+    expect(pctFromFraction(0.5417)).toBe(pctFromFraction(0.5417, "fr-FR"));
+  });
+
+  it("le tiret reste un tiret dans toutes les langues", () => {
+    expect(pct(null, "en-US")).toBe("—");
+    expect(pctFromFraction(undefined, "en-US")).toBe("—");
+  });
+});
+
 describe("garde-fou : aucun ratio passé à pct()", () => {
   /** Champs de `lib/whop-revenue` et `lib/segment-funnel` portés en RATIO. */
   const RATIOS = [

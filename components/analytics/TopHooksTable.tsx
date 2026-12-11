@@ -12,6 +12,7 @@ import { formatNumber, formatPercent } from "@/lib/format";
 import { FORMAT_CONFIGS, type FormatKey } from "@/lib/format-config";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { isPublished } from "@/lib/publication-status";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 type Publication = Doc<"publications">;
 
@@ -83,6 +84,7 @@ function CarouselTable({
   rows: ReturnType<typeof getTopHooks>;
   onRowClick: (carouselId: string) => void;
 }) {
+  const loc = useIntlLocale();
   return (
     <table className="tb">
       <thead>
@@ -119,10 +121,10 @@ function CarouselTable({
               <PlatformBadge plateforme={h.plateforme} />
             </td>
             <td className="nu">
-              {formatNumber(h.vues)}
+              {formatNumber(h.vues, loc)}
             </td>
             <td className="nu font-semibold">
-              {formatPercent(h.saveRate)}
+              {formatPercent(h.saveRate, undefined, loc)}
             </td>
             <td className="hidden sm:table-cell">
               <VerdictBadge verdict={h.verdict} />
@@ -141,6 +143,7 @@ function ShortTable({
   rows: ReturnType<typeof getTopHooksShorts>;
   onRowClick: (carouselId: string) => void;
 }) {
+  const loc = useIntlLocale();
   return (
     <table className="tb">
       <thead>
@@ -177,13 +180,13 @@ function ShortTable({
               <PlatformBadge plateforme={h.plateforme} />
             </td>
             <td className="nu">
-              {formatNumber(h.vues)}
+              {formatNumber(h.vues, loc)}
             </td>
             <td className="nu hidden sm:table-cell">
-              {formatNumber(h.likes)}
+              {formatNumber(h.likes, loc)}
             </td>
             <td className="nu font-semibold">
-              {formatNumber(h.subsGained)}
+              {formatNumber(h.subsGained, loc)}
             </td>
           </tr>
         ))}
@@ -204,6 +207,7 @@ function ScreenRecorderTable({
   // ScreenRecorder a une colonne Titre (pas dans rows simplifié — on doit
   // remonter la pub originale via carouselId+plateforme pour récupérer le
   // titre). Map locale au mount.
+  const loc = useIntlLocale();
   const titreByKey = new Map<string, string>();
   for (const p of fullPubs) {
     if (p.titre) titreByKey.set(`${p.carouselId}-${p.plateforme}`, p.titre);
@@ -253,13 +257,13 @@ function ScreenRecorderTable({
                 <PlatformBadge plateforme={h.plateforme} />
               </td>
               <td className="nu">
-                {formatNumber(h.vues)}
+                {formatNumber(h.vues, loc)}
               </td>
               <td className="nu hidden sm:table-cell">
-                {formatNumber(h.likes)}
+                {formatNumber(h.likes, loc)}
               </td>
               <td className="nu font-semibold">
-                {formatNumber(h.subsGained)}
+                {formatNumber(h.subsGained, loc)}
               </td>
             </tr>
           );

@@ -9,6 +9,7 @@ import {
   valeurA,
 } from "@/lib/market-plot";
 import type { MarketDerived } from "@/lib/market-aggregate";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * CE QU'UN CLIENT COÛTE, CE QU'IL RAPPORTE — le graphe qui porte l'arbitrage.
@@ -40,6 +41,7 @@ export function MarketQuadrant({
   selection: string | null;
   onSelect: (key: string) => void;
 }) {
+  const loc = useIntlLocale();
   const places = marchesPlacables(marches);
   const echelle = quadrantScale(places);
   const maxClients = places.reduce((m, x) => Math.max(m, x.clients), 0);
@@ -52,7 +54,7 @@ export function MarketQuadrant({
   const px = (f: number) => f * W;
   // `y` monte dans l'échelle, descend dans le SVG.
   const py = (f: number) => H - f * H;
-  const argent = (n: number) => formatMoney(n, devise ?? undefined);
+  const argent = (n: number) => formatMoney(n, devise ?? undefined, loc);
 
   if (places.length === 0) {
     return (

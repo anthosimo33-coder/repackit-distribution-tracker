@@ -4,7 +4,7 @@ import { useId, useMemo, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangleIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, percentSuffix } from "@/lib/format";
 import { formatMoney } from "@/lib/format-rate";
 import { computeDelta, type Delta } from "@/lib/analytics-hub";
 import { shiftDay, type AnalyticsWindow } from "@/lib/analytics-window";
@@ -142,7 +142,7 @@ export function VuesGagneesCard({
       <span className="cti">{t("titre")}</span>
       {data ? (
         <span className="kr">
-          <span className="hv">{formatNumber(data.total)}</span>
+          <span className="hv">{formatNumber(data.total, loc)}</span>
           {/* i18n-exempt: taille de la pilule, pas du texte */}
           <DeltaBadge delta={delta} pill="sm" />
         </span>
@@ -160,7 +160,7 @@ export function VuesGagneesCard({
       {data?.tronquee ? (
         <div className="ca">
           <span className="tg jv-analytics-n">
-            {t("tronquee", { n: formatNumber(joursDe(data.du, data.au).length) })}
+            {t("tronquee", { n: formatNumber(joursDe(data.du, data.au).length, loc) })}
           </span>
         </div>
       ) : null}
@@ -252,13 +252,13 @@ export function VuesGagneesCard({
         aria-label={t("aria", {
           du: jourMois(data.du, loc),
           au: jourMois(data.au, loc),
-          total: formatNumber(data.total),
+          total: formatNumber(data.total, loc),
         })}
       >
         <div className="yax" aria-hidden="true">
           {graduations.map((v) => (
             <span key={v} style={{ bottom: `${(v / top) * 100}%` }}>
-              {formatNumber(v)}
+              {formatNumber(v, loc)}
             </span>
           ))}
         </div>
@@ -284,7 +284,7 @@ export function VuesGagneesCard({
             </div>
           ))}
           <div className="avg" style={{ bottom: `${((moyenne / top) * 100).toFixed(1)}%` }}>
-            <span>{t("moyenne", { n: formatNumber(Math.round(moyenne)) })}</span>
+            <span>{t("moyenne", { n: formatNumber(Math.round(moyenne), loc) })}</span>
           </div>
           <span
             className="mk"
@@ -297,12 +297,12 @@ export function VuesGagneesCard({
             <b>{barres[sel].titre}</b>
             <span className="r">
               <i className="k-sel" />
-              {t("tipVues", { n: formatNumber(barres[sel].vues) })}
+              {t("tipVues", { n: formatNumber(barres[sel].vues, loc) })}
             </span>
             {barres[sel].est > 0 ? (
               <span className="r">
                 <i className="k-h" />
-                {t("tipEstimees", { n: formatNumber(barres[sel].est) })}
+                {t("tipEstimees", { n: formatNumber(barres[sel].est, loc) })}
               </span>
             ) : null}
           </div>
@@ -430,16 +430,16 @@ export function RevenuNetCard({
       </div>
       <div className="kl">
         <span className="kr">
-          <span className="big m">{net === null ? "—" : formatMoney(net, currency)}</span>
+          <span className="big m">{net === null ? "—" : formatMoney(net, currency, loc)}</span>
           <DeltaBadge delta={delta} pill />
         </span>
         {ecart !== null ? (
           <span className="mut">
             <span className={ecart >= 0 ? "pos" : "neg"}>
               {ecart >= 0 ? "+" : "−"}
-              {formatMoney(Math.abs(ecart), currency)}
+              {formatMoney(Math.abs(ecart), currency, loc)}
             </span>{" "}
-            {t("ecart", { n: formatNumber(jours) })}
+            {t("ecart", { n: formatNumber(jours, loc) })}
           </span>
         ) : null}
       </div>
@@ -447,24 +447,24 @@ export function RevenuNetCard({
         <div className="subs">
           <div className="sc">
             <span className="t">{t("premiers")}</span>
-            <span className="v">{formatMoney(courant.nouveaux, currency)}</span>
+            <span className="v">{formatMoney(courant.nouveaux, currency, loc)}</span>
             <span className="x">{sousTitre}</span>
             {matrice(
               "nouveaux",
               "a",
               "pa",
-              t("ariaPremiers", { de: mois[0].nom, a: courant.nom, unite: formatMoney(unite, currency) }),
+              t("ariaPremiers", { de: mois[0].nom, a: courant.nom, unite: formatMoney(unite, currency, loc) }),
             )}
           </div>
           <div className="sc">
             <span className="t">{t("renouvellements")}</span>
-            <span className="v">{formatMoney(courant.renouvellements, currency)}</span>
+            <span className="v">{formatMoney(courant.renouvellements, currency, loc)}</span>
             <span className="x">{sousTitre}</span>
             {matrice(
               "renouvellements",
               "b",
               "pb",
-              t("ariaRenouvellements", { de: mois[0].nom, a: courant.nom, unite: formatMoney(unite, currency) }),
+              t("ariaRenouvellements", { de: mois[0].nom, a: courant.nom, unite: formatMoney(unite, currency, loc) }),
             )}
           </div>
         </div>
@@ -641,7 +641,7 @@ export function VuesParPaysCard({
     }
   });
   const pourcent = (x: number) =>
-    `${x.toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: x < 10 ? 1 : 0 })} %`;
+    `${x.toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: x < 10 ? 1 : 0 })}${percentSuffix(loc)}`;
   const etiquettes = lignes
     .slice(0, 2)
     .map((l) => ({ l, a: l.code ? ancre(l.code) : null }))
@@ -693,7 +693,7 @@ export function VuesParPaysCard({
               <div key={l.cle} className="cr">
                 <Drapeau code={l.code} />
                 <span className="jv-analytics-crl">{l.libelle}</span>
-                <b>{formatNumber(l.vues)}</b>
+                <b>{formatNumber(l.vues, loc)}</b>
               </div>
             ))
           )}
@@ -745,8 +745,8 @@ export function RecitRevenuCard({
       dernier.jour === shiftDay(aujourdhui, -1)
         ? t("hier")
         : t("leJour", { date: jourMois(dernier.jour, loc) });
-    const net = formatMoney(dernier.net, currency);
-    const nb = formatNumber(avant.length);
+    const net = formatMoney(dernier.net, currency, loc);
+    const nb = formatNumber(avant.length, loc);
     phrase =
       ratio === null
         ? t("seul", { jour, net })
@@ -758,7 +758,7 @@ export function RecitRevenuCard({
               ratio: ratio.toLocaleString(loc, { maximumFractionDigits: 1 }),
             })
           : ratio <= 0.95
-            ? t("moins", { jour, net, n: nb, pct: formatNumber(Math.round((1 - ratio) * 100)) })
+            ? t("moins", { jour, net, n: nb, pct: formatNumber(Math.round((1 - ratio) * 100), loc) })
             : t("egal", { jour, net, n: nb });
   }
 
@@ -840,7 +840,7 @@ export function RecitRevenuCard({
             <b>{capitale(jourLong(dernier.jour, loc))}</b>
             <span className="r">
               <i className="k-hi" />
-              {t("tip", { net: formatMoney(dernier.net, currency) })}
+              {t("tip", { net: formatMoney(dernier.net, currency, loc) })}
             </span>
           </div>
         </div>
@@ -864,6 +864,7 @@ export function EfficacitePromoCard({
   conversions: Conversions | undefined;
   onAcquisition: () => void;
 }) {
+  const loc = useIntlLocale();
   const t = useTranslations("admin.analytics.Refonte.efficacite");
   const [tri, setTri] = useState<{ cle: Cle; desc: boolean }>({ cle: "promo", desc: true });
 
@@ -945,7 +946,7 @@ export function EfficacitePromoCard({
         {t("ventes", {
           ref: r.ref,
           n: ventes,
-          montant: formatMoney(r.revenue ?? 0, r.currency ?? undefined),
+          montant: formatMoney(r.revenue ?? 0, r.currency ?? undefined, loc),
         })}
       </span>
     );
@@ -984,10 +985,10 @@ export function EfficacitePromoCard({
                     {c.creatorName}
                   </span>
                 </td>
-                <td className="nu">{formatNumber(c.videos)}</td>
-                <td className="nu">{dash(c.medianViews)}</td>
-                <td className={cn("nu", c.hitCount === 0 && "dim2")}>{formatNumber(c.hitCount)}</td>
-                <td className="nu">{formatNumber(c.promoViews)}</td>
+                <td className="nu">{formatNumber(c.videos, loc)}</td>
+                <td className="nu">{dash(c.medianViews, loc)}</td>
+                <td className={cn("nu", c.hitCount === 0 && "dim2")}>{formatNumber(c.hitCount, loc)}</td>
+                <td className="nu">{formatNumber(c.promoViews, loc)}</td>
                 <td>{lien(c.creatorId)}</td>
               </tr>
             ))}

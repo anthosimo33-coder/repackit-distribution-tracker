@@ -1,4 +1,4 @@
-import { formatMoney } from "./format-rate";
+import { FORMAT_LOCALE_DEFAULT, formatMoney } from "./format-rate";
 import { currencySymbol, type DisplayAmount } from "./currency";
 
 // Contexte et conversion : dans convex/currencyRate.ts, partagés avec les outils MCP.
@@ -38,9 +38,12 @@ import { formatNumber } from "./format";
  */
 
 /** Le montant, dans la devise d'affichage. « — » si absent. */
-export function convertedValue(d: DisplayAmount | null): string {
+export function convertedValue(
+  d: DisplayAmount | null,
+  locale: string = FORMAT_LOCALE_DEFAULT,
+): string {
   if (d === null) return "—";
-  return formatMoney(d.value, d.currency);
+  return formatMoney(d.value, d.currency, locale);
 }
 
 /**
@@ -49,10 +52,13 @@ export function convertedValue(d: DisplayAmount | null): string {
  * projet » quand elle était impossible. Chaîne vide si paie et revenu sont déjà
  * dans la même devise (il n'y a rien à signaler).
  */
-export function conversionNote(d: DisplayAmount | null): string {
+export function conversionNote(
+  d: DisplayAmount | null,
+  locale: string = FORMAT_LOCALE_DEFAULT,
+): string {
   if (d === null) return "";
   if (d.converted) {
-    return `${formatMoney(d.sourceValue, d.sourceCurrency)} converti`;
+    return `${formatMoney(d.sourceValue, d.sourceCurrency, locale)} converti`;
   }
   if (d.rate === null) {
     return "non converti — aucun taux de change réglé sur le projet";
@@ -64,9 +70,12 @@ export function conversionNote(d: DisplayAmount | null): string {
  * Le taux du projet, en toutes lettres — à écrire UNE fois par écran, sous les
  * montants convertis. Chaîne vide quand il n'y a rien à dire.
  */
-export function rateNote(ctx: CurrencyContext): string {
-  const symPay = currencySymbol(ctx.payCurrency);
-  const symRevenue = currencySymbol(ctx.revenueCurrency);
+export function rateNote(
+  ctx: CurrencyContext,
+  locale: string = FORMAT_LOCALE_DEFAULT,
+): string {
+  const symPay = currencySymbol(ctx.payCurrency, locale);
+  const symRevenue = currencySymbol(ctx.revenueCurrency, locale);
   const probe = payAmountInRevenueCurrency(
     1,
     ctx.payCurrency,
@@ -78,5 +87,5 @@ export function rateNote(ctx: CurrencyContext): string {
   }
   if (probe.rate === 1) return "revenu et paie dans la même devise, aucune conversion";
   if (symPay === "" || symRevenue === "") return "";
-  return `taux du projet : 1 ${symPay} = ${formatNumber(probe.rate)} ${symRevenue}`;
+  return `taux du projet : 1 ${symPay} = ${formatNumber(probe.rate, locale)} ${symRevenue}`;
 }

@@ -42,6 +42,7 @@ import { EXPLAIN } from "./explanations";
 import { UsersIcon } from "lucide-react";
 import { MixedCurrencyNotice } from "@/components/MixedCurrencyNotice";
 import type { ChurnData, AttributionData } from "./types";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Onglet RÉTENTION (churn). Deux états séparés : RÉSILIÉ (annulé, accès encore
@@ -88,8 +89,8 @@ const CANCEL_REASON_LABELS: Record<string, string> = {
 };
 
 /** Part d'un total, « — » quand le total est nul (jamais « 0 % » sur rien). */
-function share(n: number, total: number): string {
-  return total > 0 ? pctFromFraction(n / total) : "—";
+function share(n: number, total: number, loc: string): string {
+  return total > 0 ? pctFromFraction(n / total, loc) : "—";
 }
 
 /**
@@ -110,6 +111,7 @@ function CancelReasonsCard({
   window: AnalyticsWindow | null;
   dataRange: DataRange | null;
 }) {
+  const loc = useIntlLocale();
   const s = useMemo(
     () => (data ? summarizeCancelReasons(data.flow, data.server, window) : null),
     [data, window],
@@ -147,7 +149,7 @@ function CancelReasonsCard({
     );
   }
   const pauseDetail = s.offers.pauseMonths
-    .map((p) => `${p.months} mois : ${formatNumber(p.persons)}`)
+    .map((p) => `${p.months} mois : ${formatNumber(p.persons, loc)}`)
     .join(" · ");
   return (
     <HubCard>
@@ -155,27 +157,27 @@ function CancelReasonsCard({
       <div className="tiles c4">
         <KpiTile
           label="Passées par le questionnaire"
-          value={dash(s.persons)}
+          value={dash(s.persons, loc)}
           delta={null}
-          hint={`${formatNumber(s.answered)} ont donné un motif`}
+          hint={`${formatNumber(s.answered, loc)} ont donné un motif`}
         />
         <KpiTile
           label="Retenues par une contre-offre"
-          value={dash(s.outcomes.retained)}
+          value={dash(s.outcomes.retained, loc)}
           delta={null}
-          hint={`${share(s.outcomes.retained, s.persons)} des personnes du parcours`}
+          hint={`${share(s.outcomes.retained, s.persons, loc)} des personnes du parcours`}
         />
         <KpiTile
           label="Pauses acceptées"
-          value={dash(s.offers.acceptedPause)}
+          value={dash(s.offers.acceptedPause, loc)}
           delta={null}
           hint={pauseDetail || "aucune pause posée"}
         />
         <KpiTile
           label="Résiliations sans questionnaire"
-          value={s.server.canceled === 0 ? "—" : `≤ ${formatNumber(s.server.withoutFlow)}`}
+          value={s.server.canceled === 0 ? "—" : `≤ ${formatNumber(s.server.withoutFlow, loc)}`}
           delta={null}
-          hint={`sur ${formatNumber(s.server.canceled)} vues par le serveur (${share(s.server.withoutFlow, s.server.canceled)}, borne haute)`}
+          hint={`sur ${formatNumber(s.server.canceled, loc)} vues par le serveur (${share(s.server.withoutFlow, s.server.canceled, loc)}, borne haute)`}
         />
       </div>
       <div className="flex flex-col gap-6">
@@ -204,17 +206,17 @@ function CancelReasonsCard({
                       <td className={answer ? undefined : "italic text-[var(--jv-tx2)]"}>
                         {CANCEL_REASON_LABELS[r.reason] ?? r.reason}
                       </td>
-                      <td className="nu font-semibold">{formatNumber(r.persons)}</td>
-                      <td className="nu">{answer ? share(r.persons, s.answered) : "—"}</td>
-                      <td className="nu">{formatNumber(r.canceled)}</td>
+                      <td className="nu font-semibold">{formatNumber(r.persons, loc)}</td>
+                      <td className="nu">{answer ? share(r.persons, s.answered, loc) : "—"}</td>
+                      <td className="nu">{formatNumber(r.canceled, loc)}</td>
                       <td className="nu">
                         {r.retained > 0 ? (
-                          <span className="pos font-medium">{formatNumber(r.retained)}</span>
+                          <span className="pos font-medium">{formatNumber(r.retained, loc)}</span>
                         ) : (
                           <span className="dim2">0</span>
                         )}
                       </td>
-                      <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.abandoned)}</td>
+                      <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.abandoned, loc)}</td>
                     </tr>
                   );
                 })}
@@ -234,13 +236,13 @@ function CancelReasonsCard({
             <tbody>
               <tr>
                 <td>Mettre en pause</td>
-                <td className="nu">{formatNumber(s.offers.selectedPause)}</td>
-                <td className="nu font-semibold">{formatNumber(s.offers.acceptedPause)}</td>
+                <td className="nu">{formatNumber(s.offers.selectedPause, loc)}</td>
+                <td className="nu font-semibold">{formatNumber(s.offers.acceptedPause, loc)}</td>
               </tr>
               <tr>
                 <td>Changer de cible</td>
-                <td className="nu">{formatNumber(s.offers.selectedSwap)}</td>
-                <td className="nu font-semibold">{formatNumber(s.offers.acceptedSwap)}</td>
+                <td className="nu">{formatNumber(s.offers.selectedSwap, loc)}</td>
+                <td className="nu font-semibold">{formatNumber(s.offers.acceptedSwap, loc)}</td>
               </tr>
             </tbody>
           </table>
@@ -249,7 +251,7 @@ function CancelReasonsCard({
       {s.server.pausedBefore > 0 ? (
         <HubNotice tone="w">
           <strong>
-            {formatNumber(s.server.pausedBefore)} résiliation(s) enregistrée(s)
+            {formatNumber(s.server.pausedBefore, loc)} résiliation(s) enregistrée(s)
             par le serveur suivent une pause acceptée.
           </strong>{" "}
           Mesuré le 27/10 : presque toutes les pauses en ont une, souvent
@@ -325,6 +327,7 @@ export function RetentionTab({
   dataRange: DataRange | null;
   now: number;
 }) {
+  const loc = useIntlLocale();
   const result = useMemo(
     () =>
       computeChurn(churn.memberships, {
@@ -366,17 +369,17 @@ export function RetentionTab({
     : !concluant
       ? "non concluant"
       : renewals.projectedPerClientResolved !== null
-        ? formatMoney(renewals.projectedPerClientResolved, churn.currency)
+        ? formatMoney(renewals.projectedPerClientResolved, churn.currency, loc)
         : renewals.projectedPerClientWorstCase !== null
-          ? `≥ ${formatMoney(renewals.projectedPerClientWorstCase, churn.currency)}`
+          ? `≥ ${formatMoney(renewals.projectedPerClientWorstCase, churn.currency, loc)}`
           : "—";
   const projectedHint = !renewals
     ? ""
     : !concluant
-      ? `${formatNumber(renewals.resolvedDueCount)} échéance(s) tranchée(s), seuil ${MIN_RESOLVED_DUE}`
+      ? `${formatNumber(renewals.resolvedDueCount, loc)} échéance(s) tranchée(s), seuil ${MIN_RESOLVED_DUE}`
       : renewals.projectedPerClientResolved !== null
-        ? `taux ${pctFromFraction(renewals.renewalRateResolved)} · ${formatNumber(renewals.resolvedDueCount)} échéances observées`
-        : `taux ${pctFromFraction(renewals.renewalRateResolved)} — 1/(1−t) diverge, borne basse affichée`;
+        ? `taux ${pctFromFraction(renewals.renewalRateResolved, loc)} · ${formatNumber(renewals.resolvedDueCount, loc)} échéances observées`
+        : `taux ${pctFromFraction(renewals.renewalRateResolved, loc)} — 1/(1−t) diverge, borne basse affichée`;
 
   // Coût d'acquisition : MÊME dénominateur que le revenu par client (les clients
   // payants Whop), et converti dans la devise du revenu — le comparer brut
@@ -472,7 +475,7 @@ export function RetentionTab({
             Cohorte du {formatDayShort(churn.cohortFrom)} au{" "}
             {formatDayShort(churn.cohortTo ?? churn.cohortFrom)}
           </strong>{" "}
-          : {formatNumber(churn.memberships.length)} abonnement(s) dont le{" "}
+          : {formatNumber(churn.memberships.length, loc)} abonnement(s) dont le{" "}
           <strong>premier encaissement</strong> tombe dans cette période, suivis{" "}
           <strong>jusqu&apos;à aujourd&apos;hui</strong>{" "}— renouvellements
           postérieurs compris. Les abonnements qui n&apos;ont JAMAIS encaissé
@@ -488,7 +491,7 @@ export function RetentionTab({
         <HubNotice tone="w">
           <strong>Échantillon insuffisant pour les taux de renouvellement.</strong>{" "}
           Les premiers renouvellements hebdomadaires tombent vers le 2 août :{" "}
-          <strong>{formatNumber(result.reachedTerm)}</strong> abonnement(s) sont
+          <strong>{formatNumber(result.reachedTerm, loc)}</strong> abonnement(s) sont
           réellement arrivés à échéance, sous le seuil de {SAMPLE_THRESHOLD}. Le taux
           de renouvellement et la projection restent non interprétables tant qu&apos;on
           n&apos;a pas assez d&apos;abonnements arrivés au bout d&apos;une période.
@@ -505,22 +508,22 @@ export function RetentionTab({
             </span>
           </div>
           <div className="kl">
-            <span className="big m">{pct(result.cancelRate)}</span>
+            <span className="big m">{pct(result.cancelRate, loc)}</span>
             <span className="mut">
-              {`${formatNumber(result.resiliations)} / ${formatNumber(result.clients)} clients`}
+              {`${formatNumber(result.resiliations, loc)} / ${formatNumber(result.clients, loc)} clients`}
             </span>
           </div>
           <div className="tiles c2">
             <KpiTile
               label="Résiliations"
-              value={dash(result.resiliations)}
+              value={dash(result.resiliations, loc)}
               delta={null}
               hint="annulés, accès encore valide"
               info={EXPLAIN.churnResilieExpire}
             />
             <KpiTile
               label="Expirations"
-              value={dash(result.expirations)}
+              value={dash(result.expirations, loc)}
               delta={null}
               hint="accès perdu · vrai churn"
               info={EXPLAIN.churnResilieExpire}
@@ -538,14 +541,14 @@ export function RetentionTab({
               <span className="big m">
                 {renewals.revenueToDatePerClient === null
                   ? "—"
-                  : formatMoney(renewals.revenueToDatePerClient, churn.currency)}
+                  : formatMoney(renewals.revenueToDatePerClient, churn.currency, loc)}
               </span>
               <span className="mut">
                 {renewals.securedCurrencies.length > 1
                   ? `devises mélangées (${renewals.securedCurrencies.join(", ")}) — aucun ratio calculable`
-                  : `${formatMoney(renewals.netTotal, churn.currency)} encaissés / ${formatNumber(renewals.securedMembers)} clients au net sécurisé${
+                  : `${formatMoney(renewals.netTotal, churn.currency, loc)} encaissés / ${formatNumber(renewals.securedMembers, loc)} clients au net sécurisé${
                       renewals.atRiskOnlyMembers > 0
-                        ? ` · ${formatNumber(renewals.atRiskOnlyMembers)} client(s) hors ratio (argent en litige)`
+                        ? ` · ${formatNumber(renewals.atRiskOnlyMembers, loc)} client(s) hors ratio (argent en litige)`
                         : ""
                     }`}
               </span>
@@ -559,19 +562,19 @@ export function RetentionTab({
               />
               <KpiTile
                 label="Revenu de renouvellement"
-                value={formatMoney(renewals.renewalNet, churn.currency)}
+                value={formatMoney(renewals.renewalNet, churn.currency, loc)}
                 delta={null}
                 hint={
                   renewals.renewalShare === null
                     ? "aucun revenu classé"
-                    : `${pctFromFraction(renewals.renewalShare)} du revenu classé · ${formatNumber(renewals.renewalCount)} paiements`
+                    : `${pctFromFraction(renewals.renewalShare, loc)} du revenu classé · ${formatNumber(renewals.renewalCount, loc)} paiements`
                 }
               />
               <KpiTile
                 label="Maturité des cohortes"
-                value={renewals.matureShare === null ? "—" : pctFromFraction(renewals.matureShare)}
+                value={renewals.matureShare === null ? "—" : pctFromFraction(renewals.matureShare, loc)}
                 delta={null}
-                hint={`${formatNumber(renewals.due.notYetDue)} client(s) encore dans leur 1re période`}
+                hint={`${formatNumber(renewals.due.notYetDue, loc)} client(s) encore dans leur 1re période`}
               />
             </div>
           </HubCard>
@@ -584,8 +587,8 @@ export function RetentionTab({
           {!cohortsMature ? (
             <HubNotice tone="w">
               <strong>Cohortes encore vertes.</strong>{" "}
-              {formatNumber(renewals.due.notYetDue)} client(s) sur{" "}
-              {formatNumber(renewals.payingMembers)}{" "}n&apos;ont pas encore atteint une
+              {formatNumber(renewals.due.notYetDue, loc)} client(s) sur{" "}
+              {formatNumber(renewals.payingMembers, loc)}{" "}n&apos;ont pas encore atteint une
               seule échéance. Tant que c&apos;est le cas, ni le taux de renouvellement
               ni la projection ni le ratio face au coût d&apos;acquisition ne sont
               interprétables — c&apos;est mesurer une espérance de vie sur une
@@ -606,26 +609,26 @@ export function RetentionTab({
                   value={
                     renewals.renewalRateResolved === null
                       ? "—"
-                      : pctFromFraction(renewals.renewalRateResolved)
+                      : pctFromFraction(renewals.renewalRateResolved, loc)
                   }
                   delta={null}
-                  hint={`${formatNumber(renewals.due.renewed)} renouvelées / ${formatNumber(renewals.resolvedDueCount)} tranchées`}
+                  hint={`${formatNumber(renewals.due.renewed, loc)} renouvelées / ${formatNumber(renewals.resolvedDueCount, loc)} tranchées`}
                 />
                 <KpiTile
                   label="Borne basse"
                   value={
                     renewals.renewalRateWorstCase === null
                       ? "—"
-                      : pctFromFraction(renewals.renewalRateWorstCase)
+                      : pctFromFraction(renewals.renewalRateWorstCase, loc)
                   }
                   delta={null}
-                  hint={`si les ${formatNumber(renewals.due.pending)} en attente échouaient toutes`}
+                  hint={`si les ${formatNumber(renewals.due.pending, loc)} en attente échouaient toutes`}
                 />
                 <KpiTile
                   label="En attente de relance"
-                  value={dash(renewals.due.pending)}
+                  value={dash(renewals.due.pending, loc)}
                   delta={null}
-                  hint={`${formatMoney(renewals.pendingRenewalAmount, churn.currency)} bruts en suspens`}
+                  hint={`${formatMoney(renewals.pendingRenewalAmount, churn.currency, loc)} bruts en suspens`}
                 />
               </div>
               <div className="tw">
@@ -640,26 +643,26 @@ export function RetentionTab({
                   <tbody>
                     <tr>
                       <td>Renouvelée</td>
-                      <td className="nu">{formatNumber(renewals.due.renewed)}</td>
+                      <td className="nu">{formatNumber(renewals.due.renewed, loc)}</td>
                       <td className="text-[var(--jv-tx2)]">oui — au numérateur</td>
                     </tr>
                     <tr>
                       <td className="jv-analytics-wrap">Échouée (accès expiré, sans relance)</td>
-                      <td className="nu">{formatNumber(renewals.due.failed)}</td>
+                      <td className="nu">{formatNumber(renewals.due.failed, loc)}</td>
                       <td className="text-[var(--jv-tx2)]">oui — au dénominateur</td>
                     </tr>
                     <tr className="text-[var(--jv-warn)]">
                       <td className="jv-analytics-wrap font-medium">
                         En attente (past_due, Whop relance)
                       </td>
-                      <td className="nu font-medium">{formatNumber(renewals.due.pending)}</td>
+                      <td className="nu font-medium">{formatNumber(renewals.due.pending, loc)}</td>
                       <td className="jv-analytics-wrap font-medium">
                         NON — issue inconnue, uniquement dans la borne basse
                       </td>
                     </tr>
                     <tr>
                       <td>Pas encore due</td>
-                      <td className="nu">{formatNumber(renewals.due.notYetDue)}</td>
+                      <td className="nu">{formatNumber(renewals.due.notYetDue, loc)}</td>
                       <td className="text-[var(--jv-tx2)]">non — n&apos;a rien décidé</td>
                     </tr>
                   </tbody>
@@ -695,9 +698,9 @@ export function RetentionTab({
                       <tr>
                         <td className="jv-analytics-wrap">
                           Coût d&apos;acquisition
-                          <span className="dim2"> ({conversionNote(acqCost)})</span>
+                          <span className="dim2"> ({conversionNote(acqCost, loc)})</span>
                         </td>
-                        <td className="nu">{formatMoney(acqCostRevCur, churn.currency)}</td>
+                        <td className="nu">{formatMoney(acqCostRevCur, churn.currency, loc)}</td>
                         <td className="nu dim2">1,00</td>
                       </tr>
                       <tr>
@@ -705,7 +708,7 @@ export function RetentionTab({
                         <td className="nu">
                           {renewals.revenueToDatePerClient === null
                             ? "—"
-                            : formatMoney(renewals.revenueToDatePerClient, churn.currency)}
+                            : formatMoney(renewals.revenueToDatePerClient, churn.currency, loc)}
                         </td>
                         <td
                           className={cn(
@@ -723,7 +726,7 @@ export function RetentionTab({
                             ? "—"
                             : formatMoney(
                                 renewals.projectedPerClientWorstCase,
-                                churn.currency,
+                                churn.currency, loc,
                               )}
                         </td>
                         <td
@@ -777,11 +780,11 @@ export function RetentionTab({
                     {renewals.byPlanOutcome.map((o) => (
                       <tr key={o.planId}>
                         <td>{planLabel(o.planId)}</td>
-                        <td className="nu">{formatNumber(o.renewed)}</td>
+                        <td className="nu">{formatNumber(o.renewed, loc)}</td>
                         <td className="nu">
                           {o.pending > 0 ? (
                             <span className="font-medium text-[var(--jv-warn)]">
-                              {formatNumber(o.pending)}
+                              {formatNumber(o.pending, loc)}
                             </span>
                           ) : (
                             <span className="dim2">0</span>
@@ -789,23 +792,23 @@ export function RetentionTab({
                         </td>
                         <td className="nu">
                           {o.failed > 0 ? (
-                            <span className="neg font-medium">{formatNumber(o.failed)}</span>
+                            <span className="neg font-medium">{formatNumber(o.failed, loc)}</span>
                           ) : (
                             <span className="dim2">0</span>
                           )}
                         </td>
                         <td className="nu">
-                          {o.rateResolved === null ? "—" : pctFromFraction(o.rateResolved)}
+                          {o.rateResolved === null ? "—" : pctFromFraction(o.rateResolved, loc)}
                         </td>
                         <td className="nu font-semibold">
-                          {o.rateWorstCase === null ? "—" : pctFromFraction(o.rateWorstCase)}
+                          {o.rateWorstCase === null ? "—" : pctFromFraction(o.rateWorstCase, loc)}
                         </td>
                         <td className="jv-analytics-wrap min-w-[280px] text-[var(--jv-tx2)]">
                           {o.topFailureCause ?? <span className="dim2">—</span>}
                           {o.pendingAmount > 0 ? (
                             <span className="dim2">
                               {" "}
-                              · {formatMoney(o.pendingAmount, churn.currency)} en suspens
+                              · {formatMoney(o.pendingAmount, churn.currency, loc)} en suspens
                             </span>
                           ) : null}
                         </td>
@@ -823,7 +826,7 @@ export function RetentionTab({
                 {renewals.failureCauses.map((f) => (
                   <p key={f.cause} className="text-[14px] text-[var(--jv-tx2)]">
                     <strong className="font-semibold text-[var(--jv-tx)]">
-                      {formatNumber(f.count)}×
+                      {formatNumber(f.count, loc)}×
                     </strong>{" "}
                     {f.cause}
                   </p>
@@ -859,30 +862,30 @@ export function RetentionTab({
                       return (
                         <tr key={c.week}>
                           <td className="tabular-nums">{c.week}</td>
-                          <td className="nu">{formatNumber(c.clients)}</td>
+                          <td className="nu">{formatNumber(c.clients, loc)}</td>
                           <td className="nu">
-                            {formatNumber(c.cycles)}
+                            {formatNumber(c.cycles, loc)}
                             {c.cyclesWithoutNet > 0 ? (
                               <span className="text-[var(--jv-warn)]">
                                 {" "}
-                                (dont {formatNumber(c.cyclesWithoutNet)} à 0 €)
+                                (dont {formatNumber(c.cyclesWithoutNet, loc)} à 0 €)
                               </span>
                             ) : null}
                           </td>
-                          <td className="nu">{formatMoney(c.net, churn.currency)}</td>
+                          <td className="nu">{formatMoney(c.net, churn.currency, loc)}</td>
                           <td className={cn("nu", mince ? "dim2" : "font-semibold")}>
                             <span className="inline-flex items-center justify-end gap-3">
                               <Barre
                                 part={maxParClient > 0 ? c.netPerClient / maxParClient : 0}
                                 dim={mince}
                               />
-                              {formatMoney(c.netPerClient, churn.currency)}
+                              {formatMoney(c.netPerClient, churn.currency, loc)}
                             </span>
                           </td>
                           <td>
                             {mince ? (
                               <span className="text-[var(--jv-tx2)]">
-                                non interprétable ({formatNumber(c.clients)} client
+                                non interprétable ({formatNumber(c.clients, loc)} client
                                 {c.clients > 1 ? "s" : ""})
                               </span>
                             ) : (
@@ -914,10 +917,10 @@ export function RetentionTab({
             {renewals.unknownPayments > 0 ? (
               <HubNotice tone="w">
                 <strong>
-                  {formatNumber(renewals.unknownPayments)}{" "}paiement(s) d&apos;origine
+                  {formatNumber(renewals.unknownPayments, loc)}{" "}paiement(s) d&apos;origine
                   inconnue
                 </strong>{" "}
-                ({formatMoney(renewals.unknownNet, churn.currency)}) : importés avant
+                ({formatMoney(renewals.unknownNet, churn.currency, loc)}) : importés avant
                 la capture de <code>billing_reason</code>. Ils ne sont comptés ni en
                 acquisition ni en rétention — la part de renouvellement porte
                 uniquement sur le revenu classé.
@@ -951,8 +954,8 @@ export function RetentionTab({
                             <span className="dim2">—</span>
                           ) : (
                             <>
-                              {formatMoney(d.newNet, churn.currency)}{" "}
-                              <span className="dim2">({formatNumber(d.newCount)})</span>
+                              {formatMoney(d.newNet, churn.currency, loc)}{" "}
+                              <span className="dim2">({formatNumber(d.newCount, loc)})</span>
                             </>
                           )}
                         </td>
@@ -961,15 +964,15 @@ export function RetentionTab({
                             <span className="dim2 font-normal">—</span>
                           ) : (
                             <>
-                              {formatMoney(d.renewalNet, churn.currency)}{" "}
+                              {formatMoney(d.renewalNet, churn.currency, loc)}{" "}
                               <span className="dim2 font-normal">
-                                ({formatNumber(d.renewalCount)})
+                                ({formatNumber(d.renewalCount, loc)})
                               </span>
                             </>
                           )}
                         </td>
                         <td className="nu text-[var(--jv-tx2)]">
-                          {formatMoney(d.cumulativeRenewalNet, churn.currency)}
+                          {formatMoney(d.cumulativeRenewalNet, churn.currency, loc)}
                         </td>
                       </tr>
                     ))}
@@ -1002,10 +1005,10 @@ export function RetentionTab({
                       {renewals.byPlan.map((r) => (
                         <tr key={r.planId}>
                           <td>{planLabel(r.planId)}</td>
-                          <td className="nu">{formatNumber(r.renewalCount)}</td>
-                          <td className="nu">{formatNumber(r.members)}</td>
+                          <td className="nu">{formatNumber(r.renewalCount, loc)}</td>
+                          <td className="nu">{formatNumber(r.members, loc)}</td>
                           <td className="nu font-semibold">
-                            {formatMoney(r.renewalNet, churn.currency)}
+                            {formatMoney(r.renewalNet, churn.currency, loc)}
                           </td>
                         </tr>
                       ))}
@@ -1035,11 +1038,11 @@ export function RetentionTab({
                       <tbody>
                         {renewals.cycleDistribution.map((c) => (
                           <tr key={c.cycles}>
-                            <td className="tabular-nums">{formatNumber(c.cycles)}</td>
+                            <td className="tabular-nums">{formatNumber(c.cycles, loc)}</td>
                             <td className="nu">
                               <span className="inline-flex items-center justify-end gap-3">
                                 <Barre part={maxCycles > 0 ? c.members / maxCycles : 0} />
-                                {formatNumber(c.members)}
+                                {formatNumber(c.members, loc)}
                               </span>
                             </td>
                           </tr>
@@ -1048,7 +1051,7 @@ export function RetentionTab({
                     </table>
                   </div>
                   <p className="jv-analytics-foot mt-auto">
-                    {formatNumber(renewals.due.notYetDue)}{" "}abonnement(s) sont encore
+                    {formatNumber(renewals.due.notYetDue, loc)}{" "}abonnement(s) sont encore
                     dans leur première période : ils n&apos;ont pas encore décidé, et
                     sont exclus du taux (les compter en échec l&apos;écraserait).
                     Cette moyenne de cycles est DESCRIPTIVE — elle ne sert pas à
@@ -1076,16 +1079,16 @@ export function RetentionTab({
                 result.upcomingExpirations.length > 0 && "text-[var(--jv-warn)]",
               )}
             >
-              {formatNumber(result.upcomingExpirations.length)}
+              {formatNumber(result.upcomingExpirations.length, loc)}
             </span>
             <span className="mut text-[15px]">
               perte(s) d&apos;accès à venir · clients payants{" "}
               <strong className="font-semibold text-[var(--jv-tx)]">
-                {formatNumber(result.clients)}
+                {formatNumber(result.clients, loc)}
               </strong>{" "}
               →{" "}
               <strong className="font-semibold text-[var(--jv-warn)]">
-                {formatNumber(result.projectedClients)}
+                {formatNumber(result.projectedClients, loc)}
               </strong>
             </span>
           </span>
@@ -1164,22 +1167,22 @@ export function RetentionTab({
           <div className="tiles">
             <div className="tile">
               <span className="tl jv-analytics-wrap">Arrivés à échéance</span>
-              <span className="tv">{formatNumber(result.reachedTerm)}</span>
+              <span className="tv">{formatNumber(result.reachedTerm, loc)}</span>
             </div>
             <div className="tile">
               <span className="tl jv-analytics-wrap">Renouvelés</span>
-              <span className="tv">{formatNumber(result.renewed)}</span>
+              <span className="tv">{formatNumber(result.renewed, loc)}</span>
             </div>
             <div className="tile">
               <span className="tl jv-analytics-wrap">Taux de renouvellement</span>
               <span className="tv">
-                {result.sampleSufficient ? pct(result.renewalRate) : "—"}
+                {result.sampleSufficient ? pct(result.renewalRate, loc) : "—"}
               </span>
             </div>
           </div>
           {!result.sampleSufficient ? (
             <p className="jv-analytics-foot text-[var(--jv-warn)]">
-              Échantillon insuffisant ({formatNumber(result.reachedTerm)} sous{" "}
+              Échantillon insuffisant ({formatNumber(result.reachedTerm, loc)} sous{" "}
               {SAMPLE_THRESHOLD}) : taux non interprétable.
             </p>
           ) : null}
@@ -1280,9 +1283,9 @@ export function RetentionTab({
                 {result.byPlan.map((p) => (
                   <tr key={p.planId}>
                     <td className="font-medium">{planLabel(p.planId)}</td>
-                    <td className="nu">{formatNumber(p.clients)}</td>
-                    <td className="nu">{formatNumber(p.resiliations)}</td>
-                    <td className="nu">{formatNumber(p.expirations)}</td>
+                    <td className="nu">{formatNumber(p.clients, loc)}</td>
+                    <td className="nu">{formatNumber(p.resiliations, loc)}</td>
+                    <td className="nu">{formatNumber(p.expirations, loc)}</td>
                   </tr>
                 ))}
               </tbody>

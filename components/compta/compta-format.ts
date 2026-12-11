@@ -78,7 +78,16 @@ export function useComptaFormat() {
       if (Math.abs(h) < 48) return rtf.format(h, "hour");
       return rtf.format(Math.round(h / 24), "day");
     };
-    return { locale, money: (n: number, c: string | null) => formatMoney(n, c, locale), signed, delta, whole, int, rate, pct, month, monthName, monthShort, dayShort, day, dayMonth, ago };
+    /**
+     * Montant à PRÉ-REMPLIR dans un champ de saisie : deux décimales, sans
+     * séparateur de milliers (« 1234,50 », « 1234.50 » en anglais). Le champ
+     * relit les deux séparateurs (`parseAmount`).
+     */
+    const input = (n: number) => {
+      const s = n.toFixed(2);
+      return locale.startsWith("en") ? s : s.replace(".", ",");
+    };
+    return { locale, money: (n: number, c: string | null) => formatMoney(n, c, locale), signed, delta, whole, int, rate, pct, input, month, monthName, monthShort, dayShort, day, dayMonth, ago };
   }, [locale]);
 }
 

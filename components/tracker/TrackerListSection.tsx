@@ -108,6 +108,7 @@ import {
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import type { Plateforme } from "@/convex/platforms";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 const ALL = "all";
 const PENDING = "Pending";
@@ -293,6 +294,7 @@ export function TrackerListSection({
 }: {
   mediaType: MediaType;
 }) {
+  const loc = useIntlLocale();
   const router = useRouter();
   const projectPath = useProjectPath();
   const searchParams = useSearchParams();
@@ -703,12 +705,12 @@ export function TrackerListSection({
             stats.draftCount > 0 ? `+${stats.draftCount} à venir` : undefined
           }
         />
-        <StatCard label="Vues totales" value={formatNumber(stats.vuesTotal)} />
+        <StatCard label="Vues totales" value={formatNumber(stats.vuesTotal, loc)} />
         {mediaType === "carousel" ? (
           <>
             <StatCard
               label="Save rate moyen"
-              value={formatPercent(stats.avgSaveRate)}
+              value={formatPercent(stats.avgSaveRate, undefined, loc)}
             />
             <StatCard
               label="Winners"
@@ -1108,6 +1110,7 @@ function PublicationsSection({
   disabledSortKeys: ReadonlySet<SortKey>;
   idColumnLabel: string;
 }) {
+  const loc = useIntlLocale();
   const isMobile = useIsMobile();
   return (
     <section className="space-y-2">
@@ -1379,7 +1382,7 @@ function PublicationsSection({
                       className="text-right tabular-nums text-xs"
                       title={snapTitle}
                     >
-                      {formatNumber(dm.vues)}
+                      {formatNumber(dm.vues, loc)}
                       {dm.snapshotUsed && !dm.matchExact && (
                         <span className="ml-0.5 text-slate-400">≈</span>
                       )}
@@ -1387,7 +1390,7 @@ function PublicationsSection({
                   )}
                   {visibleColumns.has("saves") && (
                     <TableCell className="text-right tabular-nums text-xs">
-                      {isShort ? NA_CELL : formatNumber(dm.saves)}
+                      {isShort ? NA_CELL : formatNumber(dm.saves, loc)}
                     </TableCell>
                   )}
                   {visibleColumns.has("saveRate") && (
@@ -1397,7 +1400,7 @@ function PublicationsSection({
                         saveRate === null && "italic text-slate-400",
                       )}
                     >
-                      {isShort ? NA_CELL : formatPercent(saveRate)}
+                      {isShort ? NA_CELL : formatPercent(saveRate, undefined, loc)}
                     </TableCell>
                   )}
                   {visibleColumns.has("verdict") && (
@@ -1407,12 +1410,12 @@ function PublicationsSection({
                   )}
                   {visibleColumns.has("likes") && (
                     <TableCell className="text-right tabular-nums text-xs">
-                      {isCarousel ? NA_CELL : formatNumber(dm.likes)}
+                      {isCarousel ? NA_CELL : formatNumber(dm.likes, loc)}
                     </TableCell>
                   )}
                   {visibleColumns.has("subsGained") && (
                     <TableCell className="text-right tabular-nums text-xs">
-                      {isCarousel ? NA_CELL : formatNumber(dm.subsGained)}
+                      {isCarousel ? NA_CELL : formatNumber(dm.subsGained, loc)}
                     </TableCell>
                   )}
                   {visibleColumns.has("actions") && (
@@ -1545,6 +1548,7 @@ function PublicationCard({
   visibleColumns: ReadonlySet<ColumnKey>;
   idColumnLabel: string;
 } & PublicationHandlers) {
+  const loc = useIntlLocale();
   const dm = metricsOf(p);
   const saveRate = calculateSaveRate(dm.saves, dm.vues);
   const verdict = isPublished(p) ? calculateVerdict(saveRate) : null;
@@ -1557,15 +1561,15 @@ function PublicationCard({
   const texte = visibleColumns.has("titre") ? p.titre : p.hookText;
   const mesures: { label: string; value: string }[] = [];
   if (visibleColumns.has("vues"))
-    mesures.push({ label: "vues", value: formatNumber(dm.vues) + (dm.snapshotUsed && !dm.matchExact ? " ≈" : "") });
+    mesures.push({ label: "vues", value: formatNumber(dm.vues, loc) + (dm.snapshotUsed && !dm.matchExact ? " ≈" : "") });
   if (visibleColumns.has("saves") && !isShort)
-    mesures.push({ label: "saves", value: formatNumber(dm.saves) });
+    mesures.push({ label: "saves", value: formatNumber(dm.saves, loc) });
   if (visibleColumns.has("saveRate") && !isShort)
-    mesures.push({ label: "save rate", value: formatPercent(saveRate) });
+    mesures.push({ label: "save rate", value: formatPercent(saveRate, undefined, loc) });
   if (visibleColumns.has("likes") && !isCarousel)
-    mesures.push({ label: "likes", value: formatNumber(dm.likes) });
+    mesures.push({ label: "likes", value: formatNumber(dm.likes, loc) });
   if (visibleColumns.has("subsGained") && !isCarousel)
-    mesures.push({ label: "subs", value: formatNumber(dm.subsGained) });
+    mesures.push({ label: "subs", value: formatNumber(dm.subsGained, loc) });
 
   return (
     <li className="flex gap-3 px-3 py-3">
