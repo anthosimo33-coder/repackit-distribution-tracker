@@ -2048,6 +2048,52 @@
           "title": "0 abonné",
           "body": "Lorena a démarré sur un compte neuf le 11 octobre. Un mois plus tard, 1 080 €."
         }
+      },
+      "videos": {
+        "listen": "Écouter",
+        "pause": "Pause",
+        "resume": "Reprendre",
+        "replay": "Revoir",
+        "close": "Fermer",
+        "subtitles": "Sous-titres",
+        "sound": "Son",
+        "watch": "Écouter le témoignage de {name}",
+        "listenTo": "Écouter {name}",
+        "dialog": "Témoignage de {name}",
+        "received": "Virement reçu · {date}",
+        "kelly": {
+          "title": "A quitté son ancien travail",
+          "quote": "« Au début, je connaissais absolument rien à l’UGC. Aujourd’hui, grâce à eux, j’ai pu quitter mon ancien travail et vivre pleinement de cette activité. »",
+          "cues": {
+            "1": "Franchement, je suis trop contente d’avoir commencé à travailler avec l’équipe Jarvia.",
+            "2": "Ça fait maintenant plus de 6 mois qu’on travaille ensemble,",
+            "3": "ça se passe super bien.",
+            "4": "Au début, je connaissais absolument",
+            "5": "rien à l’UGC, ils m’ont vraiment guidée et accompagnée,",
+            "6": "du début jusqu’à la fin.",
+            "7": "Et aujourd’hui, grâce à eux, j’ai pu quitter mon ancien travail",
+            "8": "et vivre pleinement de cette activité.",
+            "9": "Donc moi, je les recommande à 100 %."
+          }
+        },
+        "juliette": {
+          "title": "{amount} son deuxième mois",
+          "quote": "« Ils sont super réactifs, super à l’écoute. Les scripts, c’est toujours super bien fait. Franchement, ils sont hyper pros. »",
+          "cues": {
+            "1": "Hello, moi c’est Juliette.",
+            "2": "Je travaille avec le groupe Jarvia depuis septembre",
+            "3": "et franchement, ils sont au top.",
+            "4": "Je fais beaucoup d’UGC,",
+            "5": "mais que ce soit Kevin ou Anthony,",
+            "6": "ils sont super réactifs, super à l’écoute.",
+            "7": "Les scripts, il n’y a aucun problème,",
+            "8": "c’est toujours super bien fait.",
+            "9": "Franchement, ils sont hyper pros.",
+            "10": "Si vous avez le moindre problème,",
+            "11": "il ne faut jamais hésiter à les contacter.",
+            "12": "Franchement, bah, j’ai rien à dire."
+          }
+        }
       }
     },
     "how": {

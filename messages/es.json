@@ -2048,6 +2048,52 @@
           "title": "0 seguidores",
           "body": "Lorena empezó con una cuenta nueva el 11 de octubre. Un mes después, 1080 €."
         }
+      },
+      "videos": {
+        "listen": "Escuchar",
+        "pause": "Pausa",
+        "resume": "Seguir",
+        "replay": "Ver de nuevo",
+        "close": "Cerrar",
+        "subtitles": "Subtítulos",
+        "sound": "Sonido",
+        "watch": "Escuchar a {name}",
+        "listenTo": "Escuchar a {name}",
+        "dialog": "Testimonio de {name}",
+        "received": "Pago recibido · {date}",
+        "kelly": {
+          "title": "Dejó su antiguo trabajo",
+          "quote": "«Al principio, no sabía absolutamente nada de UGC. Hoy, gracias a ellos, pude dejar mi antiguo trabajo y vivir por completo de esta actividad.»",
+          "cues": {
+            "1": "La verdad, estoy feliz de haber empezado a trabajar con el equipo de Jarvia.",
+            "2": "Ya llevamos más de 6 meses trabajando juntos,",
+            "3": "y va súper bien.",
+            "4": "Al principio, no sabía absolutamente",
+            "5": "nada de UGC. Me guiaron y me acompañaron de verdad,",
+            "6": "de principio a fin.",
+            "7": "Y hoy, gracias a ellos, pude dejar mi antiguo trabajo",
+            "8": "y vivir por completo de esta actividad.",
+            "9": "Así que yo los recomiendo al 100 %."
+          }
+        },
+        "juliette": {
+          "title": "{amount} en su segundo mes",
+          "quote": "«Responden súper rápido, te escuchan de verdad. Los guiones siempre están súper bien hechos. La verdad, son súper profesionales.»",
+          "cues": {
+            "1": "Hola, soy Juliette.",
+            "2": "Trabajo con Jarvia desde septiembre",
+            "3": "y la verdad, son lo máximo.",
+            "4": "Hago mucho UGC,",
+            "5": "pero ya sea Kevin o Anthony,",
+            "6": "responden súper rápido, te escuchan de verdad.",
+            "7": "Los guiones, ningún problema,",
+            "8": "siempre están súper bien hechos.",
+            "9": "La verdad, son súper profesionales.",
+            "10": "Si tienes el más mínimo problema,",
+            "11": "no dudes nunca en contactarlos.",
+            "12": "La verdad, no tengo ninguna queja."
+          }
+        }
       }
     },
     "how": {

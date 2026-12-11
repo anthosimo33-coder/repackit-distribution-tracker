@@ -2048,6 +2048,52 @@
           "title": "0 followers",
           "body": "Lorena started on a brand-new account on October 11. A month later: €1,080."
         }
+      },
+      "videos": {
+        "listen": "Watch",
+        "pause": "Pause",
+        "resume": "Resume",
+        "replay": "Replay",
+        "close": "Close",
+        "subtitles": "Subtitles",
+        "sound": "Sound",
+        "watch": "Watch {name}’s video",
+        "listenTo": "Watch {name}",
+        "dialog": "{name}’s video",
+        "received": "Payout received · {date}",
+        "kelly": {
+          "title": "Quit her old job",
+          "quote": "“At first, I knew absolutely nothing about UGC. Today, thanks to them, I was able to quit my old job and make a full living from this.”",
+          "cues": {
+            "1": "Honestly, I’m so glad I started working with the Jarvia team.",
+            "2": "We’ve been working together for over 6 months now,",
+            "3": "and it’s going really well.",
+            "4": "At first, I knew absolutely",
+            "5": "nothing about UGC. They really guided me and had my back,",
+            "6": "from start to finish.",
+            "7": "And today, thanks to them, I was able to quit my old job",
+            "8": "and make a full living from this.",
+            "9": "So yeah, I recommend them 100%."
+          }
+        },
+        "juliette": {
+          "title": "{amount} in her second month",
+          "quote": "“They’re super responsive, they really listen. The scripts are always really well done. Honestly, they’re super professional.”",
+          "cues": {
+            "1": "Hi, I’m Juliette.",
+            "2": "I’ve been working with Jarvia since September",
+            "3": "and honestly, they’re the best.",
+            "4": "I do a lot of UGC,",
+            "5": "but whether it’s Kevin or Anthony,",
+            "6": "they’re super responsive, they really listen.",
+            "7": "The scripts? No problem at all,",
+            "8": "they’re always really well done.",
+            "9": "Honestly, they’re super professional.",
+            "10": "If you ever have the slightest problem,",
+            "11": "never hesitate to reach out to them.",
+            "12": "Honestly, I’ve got nothing bad to say."
+          }
+        }
       }
     },
     "how": {
