@@ -528,12 +528,44 @@ export const removeMember = superadminMutation({
     if (probleme === "portal") {
       const espace = KIND_LABELS[kindForRole(portalRoleOf(m))!].singular;
       throw new ConvexError(
-        `Il a aussi un espace « ${espace} » sur ce projet : la fiche resterait, avec son ` +
+        `Il n'a qu'un espace « ${espace} » sur ce projet : la fiche resterait, avec son ` +
           "historique et sa paie, sans personne pour y entrer. Archive sa fiche depuis " +
-          "l'écran Créateurs (et retire-lui ici le rôle manager s'il le porte).",
+          "l'écran Créateurs.",
       );
     }
     if (probleme !== null) throw new ConvexError(REMOVAL_PROBLEM_FR[probleme]);
+
+    // MANAGER + ESPACE CRÉATEUR (11/12) : on lui retire l'ÉQUIPE seule — rôle
+    // d'équipe, droits cochés, périmètre, taux CPM (aucun en vigueur : refusé
+    // plus haut) — et sa ligne garde son espace, sa fiche, son historique et sa
+    // paie. Supprimer la ligne l'aurait rejeté de son propre espace.
+    if (portalRoleOf(m) !== null) {
+      const garde = MEMBERSHIP_ROLES.filter((r) => roles.has(r) && isPortalRole(r));
+      await ctx.db.patch(membershipId, {
+        roles: garde,
+        role: undefined,
+        permissions: undefined,
+        creatorScope: undefined,
+        managerCpms: undefined,
+      });
+      const traced = await traceDiff(
+        ctx,
+        projectId,
+        m.userId,
+        [
+          ...[...roles].filter((r) => !isPortalRole(r)).map(roleTrace),
+          ...(m.permissions ?? []),
+          ...(roles.has("manager") || m.creatorScope !== undefined
+            ? scopeTrace(m.creatorScope)
+            : []),
+          ...cpmTrace(m.managerCpms),
+        ],
+        [],
+        "écran",
+        ctx.userId,
+      );
+      return { email: user?.email ?? null, traced: traced.length, espaceGarde: true };
+    }
 
     await ctx.db.delete(membershipId);
     const traced = await traceDiff(
@@ -556,7 +588,7 @@ export const removeMember = superadminMutation({
       "écran",
       ctx.userId,
     );
-    return { email: user?.email ?? null, traced: traced.length };
+    return { email: user?.email ?? null, traced: traced.length, espaceGarde: false };
   },
 });
 

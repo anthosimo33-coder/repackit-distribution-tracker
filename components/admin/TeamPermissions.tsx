@@ -533,9 +533,18 @@ function Retrogradation({
   );
 }
 
-/** Le geste « Retirer du projet » le concerne-t-il ? (cf `RetraitDuProjet`) */
+/** A-t-il un espace créateur sur ce projet ? */
+function aUnEspace(membre: Membre): boolean {
+  return membre.roles.some((r) => ROLES_DE_PORTAIL.includes(r));
+}
+
+/**
+ * Le geste de retrait le concerne-t-il ? (cf `RetraitDuProjet`) Qui n'a qu'un
+ * espace créateur s'archive depuis Créateurs ; manager + espace se retire de
+ * l'ÉQUIPE seule (décision du 11/12), son espace reste.
+ */
 function peutPartir(membre: Membre): boolean {
-  return !membre.isSuperadmin && !membre.roles.some((r) => ROLES_DE_PORTAIL.includes(r));
+  return !membre.isSuperadmin && (!aUnEspace(membre) || membre.roles.includes("manager"));
 }
 
 /**
@@ -563,8 +572,9 @@ function retraitBloque(membre: Membre, dernierAdmin: boolean): string | null {
  * délibéré, c'est la saisie, pas la couleur du bouton.
  *
  * Proposé seulement à qui peut partir : ni à un superadmin (son accès ne vient
- * pas du projet), ni à qui porte un espace créateur (on archive sa fiche, depuis
- * l'écran Créateurs). Les refus connus d'avance — dernier administrateur,
+ * pas du projet), ni à qui n'a qu'un espace créateur (on archive sa fiche, depuis
+ * l'écran Créateurs). Manager + espace créateur : le geste devient « Retirer le
+ * rôle manager » — il quitte l'équipe, son espace reste (11/12). Les refus connus d'avance — dernier administrateur,
  * manager encore payé au CPM — sont DITS dans la fenêtre, à la place du champ.
  */
 function RetraitDuProjet({
@@ -576,6 +586,9 @@ function RetraitDuProjet({
 }) {
   const { project } = useProject();
   const retirer = useProjectMutation(api.team.removeMember);
+  // Manager + espace créateur : on lui retire le rôle manager, pas le projet.
+  const espace = aUnEspace(membre);
+  const geste = espace ? "Retirer le rôle manager" : "Retirer du projet";
   const [ouvert, setOuvert] = useState(false);
   const [saisie, setSaisie] = useState("");
   const [busy, setBusy] = useState(false);
@@ -584,11 +597,15 @@ function RetraitDuProjet({
     setBusy(true);
     try {
       await retirer({ membershipId: membre.membershipId });
-      toast.success(`${membre.email} n'est plus membre de ${project.name}`);
+      toast.success(
+        espace
+          ? `${membre.email} n'est plus manager de ${project.name} ; son espace créateur reste`
+          : `${membre.email} n'est plus membre de ${project.name}`,
+      );
       setOuvert(false);
       setSaisie("");
     } catch (e) {
-      toast.error(convexErrorMessage(e, "Échec du retrait du projet"));
+      toast.error(convexErrorMessage(e, espace ? "Échec du retrait du rôle manager" : "Échec du retrait du projet"));
     } finally {
       setBusy(false);
     }
@@ -600,11 +617,11 @@ function RetraitDuProjet({
         type="button"
         className="sp jv-reglages-i neg"
         // Le libellé visible, ET la personne : une page en porte un par membre.
-        aria-label={`Retirer du projet : ${membre.email}`}
+        aria-label={`${geste} : ${membre.email}`}
         onClick={() => setOuvert(true)}
       >
         <UserXIcon aria-hidden />
-        Retirer du projet
+        {geste}
       </button>
       <AlertDialog
         open={ouvert}
@@ -616,8 +633,18 @@ function RetraitDuProjet({
         <AlertDialogContent className={ALERTE}>
           <AlertDialogHeader className={ALERTE_TETE}>
             <AlertDialogTitle className={ALERTE_TITRE}>
-              Retirer {membre.email} de {project.name} ?
+              {espace
+                ? `Retirer le rôle manager de ${membre.email} ?`
+                : `Retirer ${membre.email} de ${project.name} ?`}
             </AlertDialogTitle>
+            {espace ? (
+              <AlertDialogDescription className={ALERTE_DESC}>
+                Il quitte l&apos;équipe de {project.name} : rôle manager, droits
+                cochés, périmètre. <strong>Son espace créateur reste</strong>,
+                avec sa fiche, ses publications et sa paie. Le retrait est
+                inscrit au journal des droits.
+              </AlertDialogDescription>
+            ) : (
             <AlertDialogDescription className={ALERTE_DESC}>
               Sa ligne sur ce projet disparaît : rôle, droits cochés, périmètre.
               Il perd l&apos;accès à {project.name} dès la prochaine page
@@ -625,6 +652,7 @@ function RetraitDuProjet({
               changent pas. Le retrait est inscrit au journal des droits. Aucun
               écran ne sait encore faire revenir un membre d&apos;équipe.
             </AlertDialogDescription>
+            )}
           </AlertDialogHeader>
           {bloque !== null ? (
             <div className="jv-reglages-note">
@@ -658,7 +686,7 @@ function RetraitDuProjet({
                 onClick={() => void go()}
               >
                 {busy && <Loader2Icon className="size-3.5 animate-spin" />}
-                Retirer du projet
+                {geste}
               </Button>
             )}
           </AlertDialogFooter>

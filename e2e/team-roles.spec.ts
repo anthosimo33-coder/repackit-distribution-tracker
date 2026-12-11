@@ -599,7 +599,7 @@ test.describe("Retirer du projet — le geste et ce qu'il laisse", () => {
     expect(journal.filter((l) => l.at >= ts && !l.granted).every((l) => l.actor === E2E_EMAIL)).toBe(true);
   });
 
-  test("ce qui ne se retire pas d'ici : soi-même, un superadmin, un espace créateur", async () => {
+  test("ce qui ne se retire pas d'ici : soi-même, un superadmin, un espace créateur seul", async () => {
     test.setTimeout(180_000);
     const ts = Date.now();
 
@@ -636,15 +636,25 @@ test.describe("Retirer du projet — le geste et ce qu'il laisse", () => {
       });
     }
 
-    // (a) UN ESPACE CRÉATEUR, même porté avec le rôle manager.
-    const cm = await compteReel("retrait-creatrice-manager", ts);
-    await poser(cm.email, "creator", { extraRoles: ["manager"], permissions: ["creators.read"] });
+    // (a) UN ESPACE CRÉATEUR SEUL : on archive sa fiche, on ne le retire pas d'ici.
+    const cs = await compteReel("retrait-creatrice-seule", ts);
+    await poser(cs.email, "creator");
     await expect(
       admin.mutation(api.team.removeMember, {
-        membershipId: (await membre(cm.email)).membershipId,
+        membershipId: (await membre(cs.email)).membershipId,
       }),
     ).rejects.toThrow(/Archive sa fiche/);
-    expect((await membre(cm.email)).roles).toEqual(["manager", "creator"]);
+    expect((await membre(cs.email)).roles).toEqual(["creator"]);
+
+    // (a') MANAGER + ESPACE CRÉATEUR (décision du 11/12) : le retrait lui ôte
+    // l'ÉQUIPE seule — rôle manager et droits — et sa ligne garde son espace.
+    const cm = await compteReel("retrait-creatrice-manager", ts);
+    await poser(cm.email, "creator", { extraRoles: ["manager"], permissions: ["creators.read"] });
+    const res = await admin.mutation(api.team.removeMember, {
+      membershipId: (await membre(cm.email)).membershipId,
+    });
+    expect(res.espaceGarde).toBe(true);
+    expect((await membre(cm.email)).roles).toEqual(["creator"]);
   });
 
   test("le dernier administrateur reste — jusqu'à ce qu'un autre arrive", async () => {

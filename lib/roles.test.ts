@@ -491,16 +491,28 @@ describe("memberRemovalProblem — qui ne se retire pas du projet", () => {
     ).toBe("superadmin");
   });
 
-  it("REFUSE tout membre qui porte un espace créateur, même manager", () => {
+  it("REFUSE qui n'a QU'UN espace créateur ; manager + espace se retire de l'équipe", () => {
     for (const p of PORTAL_ROLES) {
       expect(memberRemovalProblem({ ...base, membership: { roles: [p] } }), p).toBe("portal");
+      // Décision du 11/12 : le rôle manager s'enlève, l'espace reste
+      // (cf team.removeMember, qui garde alors la ligne et son portail).
       expect(
         memberRemovalProblem({ ...base, membership: { roles: ["manager", p] } }),
         `manager+${p}`,
-      ).toBe("portal");
+      ).toBeNull();
     }
     // Ligne d'avant la bascule : le scalaire seul doit suffire à refuser.
     expect(memberRemovalProblem({ ...base, membership: { role: "creator" } })).toBe("portal");
+  });
+
+  it("manager + espace encore payé au CPM : refusé comme tout manager payé", () => {
+    expect(
+      memberRemovalProblem({
+        ...base,
+        membership: { roles: ["manager", "creator"] },
+        paidCreators: 1,
+      }),
+    ).toBe("paid_by_cpm");
   });
 
   it("REFUSE le dernier administrateur — et lui seulement", () => {

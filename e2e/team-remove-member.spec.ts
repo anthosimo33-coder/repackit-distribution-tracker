@@ -86,3 +86,56 @@ test("retirer un admin exige son e-mail recopié, et ne retire que lui", async (
     )?.effectifs,
   ).toEqual(["admin"]);
 });
+
+/**
+ * MANAGER + ESPACE CRÉATEUR (décision du 11/12) — une ancienne créatrice restée
+ * manager ne s'enlevait d'aucune façon de Rôles et droits : le bouton était
+ * caché à cause de son espace. Le geste lui retire désormais l'ÉQUIPE seule ;
+ * son espace, sa fiche et sa paie restent.
+ */
+test("manager + espace créateur : « Retirer le rôle manager » garde son espace", async ({ page }) => {
+  test.setTimeout(120_000);
+  const ts = Date.now();
+  const projectId = await admin.getProjectId();
+  const email = `e2e-retrait-ui-createur-manager-${ts}@repackit.test`;
+  await admin.mutation(api.projects.e2eEnsureMemberUser, {
+    secret: E2E_SECRET,
+    email,
+    projectId,
+    role: "creator",
+  });
+  await admin.mutation(api.permissionProbe.e2eSetMembershipRole, {
+    secret: E2E_SECRET,
+    email,
+    projectId,
+    role: "creator",
+    extraRoles: ["manager"],
+    permissions: ["creators.read"],
+  });
+
+  await page.goto(adminPath("/equipe"));
+  const bouton = page.getByRole("button", { name: `Retirer le rôle manager : ${email}` });
+  await expect(bouton).toBeVisible({ timeout: 30_000 });
+  // Pas le geste qui supprimerait la ligne entière.
+  await expect(page.getByRole("button", { name: `Retirer du projet : ${email}` })).toHaveCount(0);
+
+  await bouton.click();
+  const dialogue = page.getByRole("alertdialog");
+  await expect(dialogue).toContainText(`Retirer le rôle manager de ${email}`);
+  await expect(dialogue).toContainText("Son espace créateur reste");
+  const confirmer = dialogue.getByRole("button", { name: "Retirer le rôle manager" });
+  await expect(confirmer).toBeDisabled();
+  await dialogue.getByLabel("Recopie son e-mail pour confirmer").fill(email);
+  await expect(confirmer).toBeEnabled();
+  await confirmer.click();
+
+  await expect(page.getByText(`${email} n'est plus manager de`)).toBeVisible({ timeout: 15_000 });
+  // En base : la ligne EXISTE toujours, avec son seul espace créateur.
+  const ligne = await admin.mutation(api.permissionProbe.e2eReadMembership, {
+    secret: E2E_SECRET,
+    email,
+    projectId,
+  });
+  expect(ligne?.effectifs).toEqual(["creator"]);
+  await expect(bouton).toHaveCount(0);
+});
