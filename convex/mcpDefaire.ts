@@ -89,6 +89,7 @@ import {
   ventilateTransferCore,
 } from "./compta";
 import { representativePostedAt } from "./calendarStatus";
+import { canAddTarget, isTargetAccountLocked } from "./targetAccountSwap";
 import { ecrireCombo, supprimerTexteDuCombo } from "./assignmentScriptText";
 import { restaurerBaremesCore } from "./pricingReassign";
 import { setFxRateCore } from "./fxRates";
@@ -161,6 +162,7 @@ export const OUTILS_DEFAISABLES: ReadonlySet<string> = new Set([
   "replanifier_mission",
   "consigne_mission",
   "changer_compte_cible",
+  "ajouter_plateforme",
   "annuler_mission",
   "reecrire_mission",
   "lier_assets",
@@ -525,6 +527,23 @@ async function annuler(
       await setAssignmentTargetAccountCore(ctx, { id: m._id, platform: a.platform as Plateforme, accountId: a.avant });
       const ancien = await ctx.db.get(a.avant);
       return `Compte d'origine remis${ancien ? ` (${ancien.handle})` : ""}.`;
+    }
+    case "plateformeAjoutee": {
+      const m = await ctx.db.get(a.assignmentId);
+      if (!m || m.status === "cancelled") throw refus("Cette mission n'existe plus, ou a été abandonnée.");
+      // Sortie : la cible porte un post, ses vues et sa paie — elle reste.
+      if (!canAddTarget(m.status)) throw refus(`Cette mission est sortie depuis : son post ${a.platform} reste.`);
+      const targets = m.targets ?? [];
+      const cible = targets.find((t) => t.platform === a.platform);
+      if (!cible || cible.accountId !== a.accountId) {
+        throw refus(`La cible ${a.platform} de cette mission a changé depuis : rien n'a été écrasé.`);
+      }
+      if (isTargetAccountLocked(m.status, cible)) throw refus(`Le post ${a.platform} est déjà publié : il reste.`);
+      const restantes = targets.filter((t) => t !== cible);
+      if (restantes.length === 0) throw refus("C'est la seule cible de cette mission : elle reste.");
+      await ctx.db.patch(m._id, { targets: restantes });
+      const compte = await ctx.db.get(a.accountId);
+      return `${a.platform} retiré de la mission${compte ? ` (${compte.handle})` : ""}.`;
     }
     case "campagneCreee": {
       if (!(await ctx.db.get(a.campaignId))) throw refus("Cette campagne a déjà été supprimée.");

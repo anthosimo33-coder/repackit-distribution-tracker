@@ -77,6 +77,17 @@ export const annulationValidator = v.union(
     avant: v.id("comptes"),
     apres: v.id("comptes"),
   }),
+  /**
+   * ajouter_plateforme : la cible ajoutée (sa plateforme et son compte). Défaire
+   * la retire — tant que la mission n'est pas sortie et que la cible n'a pas
+   * changé de compte.
+   */
+  v.object({
+    type: v.literal("plateformeAjoutee"),
+    assignmentId: v.id("assignments"),
+    platform: v.string(),
+    accountId: v.id("comptes"),
+  }),
   /** replanifier_mission : jour, plage et/ou échéance de production, avant et après. */
   v.object({
     type: v.literal("planning"),
