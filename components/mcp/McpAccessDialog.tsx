@@ -472,6 +472,7 @@ type OutilEcriture =
   | "ajouter_flux_cta"
   | "creer_campagne"
   | "changer_compte_cible"
+  | "ajouter_plateforme"
   | "relancer"
   // Outils du Radar, parti le 20/11/2026 : plus rien ne les appelle, mais le
   // journal (30 jours) garde leurs lignes écrites avant, qu'il faut savoir nommer.

@@ -9,8 +9,9 @@
  *    la modale) ;
  *  - `rejouer_script` : le combo d'un post désigné par son LIEN, chez d'autres
  *    créatrices (« Rejouer ce script ») ;
- *  - `replanifier_mission`, `consigne_mission`, `annuler_mission` : les éditions
- *    du panneau de détail d'une mission.
+ *  - `replanifier_mission`, `consigne_mission`, `annuler_mission`,
+ *    `changer_compte_cible`, `ajouter_plateforme` : les éditions du panneau de
+ *    détail d'une mission.
  *
  * Une mission se désigne comme l'outil `planning` la montre : créatrice + jour
  * prévu, et au besoin le compte, la campagne ou un morceau du script.
@@ -67,6 +68,7 @@ import {
   cancelAssignmentCore,
   nudgeAssignmentCore,
   setAssignmentTargetAccountCore,
+  addAssignmentTargetCore,
   DELETABLE_STATUSES,
   appendModelVideoServer,
   effectiveAssetFolderIds,
@@ -80,6 +82,7 @@ import {
   setAssignmentPostWindowCore,
 } from "./assignments";
 import { plannedDayKey, representativePostedAt } from "./calendarStatus";
+import { canAddTarget } from "./targetAccountSwap";
 import { hasSubmittedVideo } from "./assignmentVideo";
 import { etatScriptMission } from "./videoReviewSkip";
 import { parisDayOf, parisDayStart } from "./managerCpm";
@@ -275,6 +278,26 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
         projet: ARG_PROJET,
         ...ARGS_DESIGNATION,
         nouveau_compte: { type: "string", description: "Handle du compte à viser désormais (un compte du même créateur)." },
+      },
+      required: ["createatrice", "jour", "nouveau_compte"],
+      additionalProperties: false,
+    },
+    annotations: ECRIT,
+  },
+  {
+    name: "ajouter_plateforme",
+    title: "Ajouter une plateforme à une mission",
+    description:
+      "MODIFIE les missions : AJOUTE un compte du créateur sur une plateforme que la mission ne vise pas encore (ex. son Instagram à une mission TikTok seule), comme « Ajouter un compte » du panneau de détail. Le compte doit être DISPONIBLE. Script, date, barème et statut ne bougent pas, aucun email ne part. Ensuite, le créateur confirme la publication avec le lien de CHAQUE post, et un post fautif sur l'une des plateformes prive la mission de paie. Refusé une fois la vidéo publiée. Désignation comme dans `planning` ; une mission qui vise déjà cette plateforme est écartée : deux missions le même jour se complètent par deux appels identiques.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projet: ARG_PROJET,
+        ...ARGS_DESIGNATION,
+        nouveau_compte: {
+          type: "string",
+          description: "Handle du compte à AJOUTER : un compte du même créateur, sur une plateforme que la mission ne vise pas encore.",
+        },
       },
       required: ["createatrice", "jour", "nouveau_compte"],
       additionalProperties: false,
@@ -1017,6 +1040,66 @@ export const ecrireCompteCible = mcpWriteMutation("assignments.manage", "mission
   },
 });
 
+/**
+ * `ajouter_plateforme` : le compte à ajouter se lit parmi ceux du créateur sur
+ * une plateforme que la mission ne vise pas encore — un même handle sur TikTok
+ * et Instagram n'est donc pas ambigu. Une mission qui vise déjà
+ * toutes les plateformes de ce handle est écartée de la désignation : deux
+ * missions le même jour se complètent par deux appels identiques.
+ */
+export const ecrireAjoutPlateforme = mcpWriteMutation("assignments.manage", "missions")({
+  args: { ...designationValidator, nouveauCompte: v.string() },
+  handler: async (ctx, a) => {
+    const creatrices = filterByCreatorScope(
+      await ctx.db
+        .query("creators")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+      (c) => c._id,
+      await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
+    );
+    const creatrice = designerOuRefuser(creatrices, (c) => c.name, a.createatrice, "créateurs");
+    const comptes = await ctx.db
+      .query("comptes")
+      .withIndex("by_project_creator", (q) => q.eq("projectId", ctx.projectId).eq("creatorId", creatrice._id))
+      .collect();
+    const demande = plierTexte(a.nouveauCompte).replace(/^@/, "");
+    const plateformesDemandees = new Set(
+      comptes.filter((c) => plierTexte(c.handle).replace(/^@/, "").includes(demande)).map((c) => c.plateforme),
+    );
+    if (plateformesDemandees.size === 0) {
+      // Le refus de la désignation, qui cite ses comptes.
+      designerOuRefuser(comptes, (c) => c.handle, a.nouveauCompte, `comptes de ${creatrice.name}`);
+    }
+    const m = await trouverMission(ctx, a, (x) => {
+      // Les refus du cœur, dits avant lui : une vidéo sortie ne prend plus de cible.
+      const sortie = pasPubliee(x) ?? (canAddTarget(x.status) ? null : (STATUTS[x.status] ?? x.status));
+      if (sortie !== null) return sortie;
+      const visees = new Set((x.targets ?? []).map((t) => t.platform));
+      return [...plateformesDemandees].every((p) => visees.has(p)) ? `vise déjà ${[...plateformesDemandees].join(" et ")}` : null;
+    });
+    const photos = await photographier(ctx, "assignments", [m.a._id]);
+    const visees = new Set((m.a.targets ?? []).map((t) => t.platform));
+    const nouveau = designerOuRefuser(
+      comptes.filter((c) => !visees.has(c.plateforme)),
+      (c) => c.handle,
+      a.nouveauCompte,
+      `comptes de ${creatrice.name} sur une plateforme que la mission ne vise pas`,
+    );
+    const { platform } = await addAssignmentTargetCore(ctx, { id: m.a._id, accountId: nouveau._id });
+    const summary = `${m.libelle} : + ${nouveau.handle} (${platform})`;
+    await journaliser(ctx, {
+      tool: "ajouter_plateforme",
+      summary,
+      section: "planning",
+      path: "assignments",
+      annulation: { type: "plateformeAjoutee", assignmentId: m.a._id, platform, accountId: nouveau._id },
+      etats: await etatsApres(ctx, photos),
+    });
+    return { summary };
+  },
+});
+
 export const ecrireRelance = mcpWriteMutation("assignments.manage", "missions")({
   args: designationValidator,
   handler: async (ctx, a) => {
@@ -1523,6 +1606,8 @@ const OU_DEFAIRE: Record<string, string> = {
   videos_exemples_mission:
     "`defaire` remet les vidéos à reproduire d'avant (tant qu'elles n'ont pas changé depuis), ou Assignments › la mission › bouton clap.",
   changer_compte_cible: "`defaire`, ou Assignments › la mission › Compte.",
+  ajouter_plateforme:
+    "`defaire` retire la plateforme ajoutée, tant que la vidéo n'est pas publiée. À l'écran, une cible ajoutée ne se retire pas.",
   relancer: "Une relance ne se reprend pas : l'email est parti.",
   piloter_missions:
     "`defaire` supprime les missions pas encore commencées, créateur par créateur ; sinon Assignments › la mission › « Abandonner ». L'email au créateur est parti.",
@@ -1917,6 +2002,10 @@ async function appelerEcritureMissions(
     const nouveauCompte = texteArg(args, "nouveau_compte");
     if (nouveauCompte === "") throw new ToolError("« nouveau_compte » : le handle du compte à viser.");
     r = await ecrire(() => ctx.runMutation(internal.mcpWritesMissions.ecrireCompteCible, { ...cible, ...d, nouveauCompte }));
+  } else if (name === "ajouter_plateforme") {
+    const nouveauCompte = texteArg(args, "nouveau_compte");
+    if (nouveauCompte === "") throw new ToolError("« nouveau_compte » : le handle du compte à ajouter.");
+    r = await ecrire(() => ctx.runMutation(internal.mcpWritesMissions.ecrireAjoutPlateforme, { ...cible, ...d, nouveauCompte }));
   } else if (name === "relancer") {
     r = await ecrire(() => ctx.runMutation(internal.mcpWritesMissions.ecrireRelance, { ...cible, ...d }));
   } else if (name === "annuler_mission") {

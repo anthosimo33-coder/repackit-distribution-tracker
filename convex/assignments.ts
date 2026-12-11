@@ -904,25 +904,31 @@ export const addAssignmentTarget = permissionMutation("assignments.manage")({
     id: v.id("assignments"),
     accountId: v.id("comptes"),
   },
-  handler: async (ctx, { id, accountId }) => {
-    const a = await ctx.db.get(id);
-    if (!a || a.projectId !== ctx.projectId) {
-      throw err(ERR.ASSIGNMENT_NOT_FOUND, "Assignment introuvable.");
-    }
-    await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, a.creatorId);
-    if (!canAddTarget(a.status)) {
-      throw err(
-        ERR.TARGET_ADD_LOCKED,
-        "Cette assignation est publiée ou abandonnée : on ne peut plus lui ajouter de compte.",
-      );
-    }
-    const { platform } = await assertTargetAddable(ctx, a, accountId);
-    await ctx.db.patch(id, {
-      targets: [...(a.targets ?? []), { platform, accountId }],
-    });
-    return { platform };
-  },
+  handler: (ctx, args) => addAssignmentTargetCore(ctx, args),
 });
+
+/** Cœur de l'ajout d'une cible — le panneau de détail et l'outil MCP `ajouter_plateforme`. */
+export async function addAssignmentTargetCore(
+  ctx: ProjectMutationCtx,
+  { id, accountId }: { id: Id<"assignments">; accountId: Id<"comptes"> },
+) {
+  const a = await ctx.db.get(id);
+  if (!a || a.projectId !== ctx.projectId) {
+    throw err(ERR.ASSIGNMENT_NOT_FOUND, "Assignment introuvable.");
+  }
+  await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, a.creatorId);
+  if (!canAddTarget(a.status)) {
+    throw err(
+      ERR.TARGET_ADD_LOCKED,
+      "Cette assignation est publiée ou abandonnée : on ne peut plus lui ajouter de compte.",
+    );
+  }
+  const { platform } = await assertTargetAddable(ctx, a, accountId);
+  await ctx.db.patch(id, {
+    targets: [...(a.targets ?? []), { platform, accountId }],
+  });
+  return { platform };
+}
 
 /**
  * Le compte peut-il devenir une cible de plus de `a` ? Les gardes 2 à 5 de
