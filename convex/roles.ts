@@ -388,9 +388,13 @@ export type MemberRemovalProblem =
  *   - "self"        : on ne se retire pas soi-même d'un clic ;
  *   - "superadmin"  : son accès ne vient pas du projet, retirer la ligne ne lui
  *     enlèverait rien et l'écran le croirait parti ;
- *   - "portal"      : un espace créateur se retire en ARCHIVANT la fiche (même
- *     doctrine que `team.removeRole`) — sinon la fiche, son historique et sa paie
- *     resteraient sans personne pour y entrer ;
+ *   - "portal"      : quelqu'un qui n'a QU'UN espace créateur se retire en
+ *     ARCHIVANT la fiche (même doctrine que `team.removeRole`) — sinon la fiche,
+ *     son historique et sa paie resteraient sans personne pour y entrer. S'il
+ *     porte AUSSI un rôle d'équipe (manager + créateur), ce n'est pas un refus :
+ *     `team.removeMember` lui retire alors l'équipe seule et garde son espace
+ *     (décision du 11/12 : une ancienne créatrice restée manager ne s'enlevait
+ *     d'aucune façon de Rôles et droits) ;
  *   - "last_admin"  : `otherAdmins` compte les administrateurs RÉELS restants,
  *     superadmins exclus (leur accès ne vient pas du projet) ;
  *   - "paid_by_cpm" : un manager encore payé au CPM (`paidCreators` = taux en
@@ -406,8 +410,9 @@ export function memberRemovalProblem(input: {
 }): MemberRemovalProblem | null {
   if (input.isSelf) return "self";
   if (input.isSuperadmin) return "superadmin";
-  if (portalRoleOf(input.membership) !== null) return "portal";
   const roles = rolesOf(input.membership);
+  const equipe = TEAM_ROLES.some((r) => roles.has(r));
+  if (portalRoleOf(input.membership) !== null && !equipe) return "portal";
   if (roles.has("admin") && input.otherAdmins <= 0) return "last_admin";
   if (roles.has("manager") && input.paidCreators > 0) return "paid_by_cpm";
   return null;
