@@ -200,6 +200,8 @@ import type * as missionThreadModel from "../missionThreadModel.js";
 import type * as missionVideoBonus from "../missionVideoBonus.js";
 import type * as modelVideoEmbeds from "../modelVideoEmbeds.js";
 import type * as moneyFormat from "../moneyFormat.js";
+import type * as nightlyRunLog from "../nightlyRunLog.js";
+import type * as nightlyRunRules from "../nightlyRunRules.js";
 import type * as nightlyViewsSync from "../nightlyViewsSync.js";
 import type * as notificationEvents from "../notificationEvents.js";
 import type * as notificationMessage from "../notificationMessage.js";
@@ -544,6 +546,8 @@ declare const fullApi: ApiFromModules<{
   missionVideoBonus: typeof missionVideoBonus;
   modelVideoEmbeds: typeof modelVideoEmbeds;
   moneyFormat: typeof moneyFormat;
+  nightlyRunLog: typeof nightlyRunLog;
+  nightlyRunRules: typeof nightlyRunRules;
   nightlyViewsSync: typeof nightlyViewsSync;
   notificationEvents: typeof notificationEvents;
   notificationMessage: typeof notificationMessage;

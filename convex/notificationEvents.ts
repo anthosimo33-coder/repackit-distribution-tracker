@@ -165,7 +165,7 @@ export const NOTIFICATION_EVENTS: readonly NotificationEventDef[] = [
     key: "sync_failures",
     kind: "immediate",
     label: "Relevé de vues en panne",
-    hint: "Envoyé quand PLUS DE LA MOITIÉ des comptes du projet échouent sur le relevé nocturne — token expiré, plateforme qui bloque. Un run normal, même avec quelques vidéos indisponibles, reste silencieux.",
+    hint: "Envoyé quand PLUS DE LA MOITIÉ des comptes du projet échouent sur le relevé nocturne — token expiré, plateforme qui bloque —, ou quand le relevé s'arrête avant la fin. Un run normal, même avec quelques vidéos indisponibles, reste silencieux.",
   },
 ] as const;
 

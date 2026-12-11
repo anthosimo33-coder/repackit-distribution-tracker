@@ -44,6 +44,7 @@ import {
   type FacebookPostStat,
 } from "./facebookApify";
 import { parisHour } from "./calendarStatus";
+import { comptesDesCibles } from "./nightlyRunRules";
 import { ownerIsPubHandle } from "./postOwner";
 import { needsLinkResolution, unmatchableUrlReason } from "./postUrlShape";
 import { deliver, resolveNotifyContext } from "./notifications";
@@ -196,6 +197,33 @@ const LOT_PLATFORMS: { plateforme: LotPlateforme; source: LotSource }[] = [
   { plateforme: "Snapchat", source: "snapchat" },
   { plateforme: "Facebook", source: "facebook" },
 ];
+
+/**
+ * Écriture du JOURNAL de run (convex/nightlyRunLog.ts), encapsulée : un journal
+ * en échec coûte une ligne de log, jamais un relevé. Rend `undefined` en échec.
+ */
+async function journaliser<T>(quoi: string, ecrire: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await ecrire();
+  } catch (e) {
+    console.error(`[nightly-views] journal du run (${quoi}) en échec :`, e);
+    return undefined;
+  }
+}
+
+/** Plan de lots tel que le journal le garde : plateforme, nombre de posts, comptes. */
+function planDuJournal(
+  lots: readonly { plateforme: LotPlateforme; targets: readonly LotTarget[] }[],
+) {
+  return lots.map((l) => ({
+    plateforme: l.plateforme,
+    cibles: l.targets.length,
+    comptes: comptesDesCibles(l.targets).map((c) => ({
+      projectId: c.projectId as Id<"projects">,
+      compte: c.compte,
+    })),
+  }));
+}
 
 /**
  * Clé de post pour le lot, ou `null` si l'URL n'en porte aucune. Snapchat : un
@@ -361,6 +389,15 @@ export const runNightlySync = internalAction({
       }
     }
 
+    // JOURNAL du run : ouvert AVANT les profils et la chaîne, pour qu'une nuit
+    // qui s'arrête n'importe où laisse au moins son plan (cf nightlyRunRules).
+    const runId = await journaliser("ouverture", () =>
+      ctx.runMutation(internal.nightlyRunLog.ouvrirRun, {
+        startedAt: now,
+        lots: planDuJournal(lots),
+      }),
+    );
+
     // ── 3. Profils des plateformes à appel DÉDIÉ ─────────────────────────────
     // TikTok est déjà servi par les items vidéo (aucun appel de plus) ;
     // Instagram, YouTube et Snapchat ne le sont pas. Fait ici, hors de la chaîne
@@ -378,6 +415,7 @@ export const runNightlySync = internalAction({
       await ctx.runAction(internal.nightlyViewsSync.finishNightlyRun, {
         tally: tallyYouTube,
         startedAt: now,
+        runId,
       });
       return { started: true, reason: "youtube-only", lots: 0, youtubeComptes: tallyYouTube.length };
     }
@@ -388,6 +426,7 @@ export const runNightlySync = internalAction({
       startedAt: now,
       lotIndex: 0,
       lotTotal: lots.length,
+      runId,
     });
     return { started: true, lots: lots.length, youtubeComptes: tallyYouTube.length };
   },
@@ -517,15 +556,32 @@ export const syncApifyLot = internalAction({
         trippedReason: v.union(v.string(), v.null()),
       }),
     ),
+    /**
+     * Journal du run (convex/nightlyRunLog.ts). OPTIONNEL, et doit le rester :
+     * une chaîne en vol au moment d'un déploiement porte les arguments d'avant,
+     * et un argument requis de plus la ferait échouer à la validation.
+     */
+    runId: v.optional(v.id("nightlyRuns")),
   },
   handler: async (ctx, args): Promise<null> => {
     const [lot, ...reste] = args.lots;
+    const runId = args.runId;
     if (lot === undefined) {
       await ctx.runAction(internal.nightlyViewsSync.finishNightlyRun, {
         tally: args.tally,
         startedAt: args.startedAt,
+        runId,
       });
       return null;
+    }
+    if (runId !== undefined) {
+      await journaliser("début de lot", () =>
+        ctx.runMutation(internal.nightlyRunLog.debutLot, {
+          runId,
+          index: args.lotIndex,
+          at: Date.now(),
+        }),
+      );
     }
 
     const scKey = releveScKey();
@@ -533,6 +589,8 @@ export const syncApifyLot = internalAction({
     let rescueBudget = args.rescueBudget ?? TIKTOK_RESCUE_BUDGET;
     let snapBreaker: BreakerState = args.snapBreaker ?? BREAKER_CLOSED;
     let releves: Set<string>;
+    // Pourquoi des posts du lot n'ont pas été relevés, pour le journal.
+    let motif: string | undefined;
 
     try {
       if (lot.plateforme === "TikTok") {
@@ -540,19 +598,22 @@ export const syncApifyLot = internalAction({
         releves = r.releves;
         breaker = r.breaker;
         rescueBudget = r.rescueBudget;
+        motif = r.breaker.trippedReason ?? undefined;
       } else if (lot.plateforme === "Snapchat") {
         const r = await syncSnapchatLot(ctx, lot.targets, snapBreaker, args);
         releves = r.releves;
         snapBreaker = r.breaker;
+        motif = r.breaker.trippedReason ?? undefined;
       } else if (lot.plateforme === "Facebook") {
-        releves = await syncFacebookLot(ctx, lot.targets, scKey, args);
+        ({ releves, motif } = await syncFacebookLot(ctx, lot.targets, scKey, args));
       } else {
-        releves = await syncInstagramLot(ctx, lot, scKey, args);
+        ({ releves, motif } = await syncInstagramLot(ctx, lot, scKey, args));
       }
     } catch (e) {
       // L'imprévu (mutation en échec, réseau) : le lot compte en échec pour ce
       // qui n'a pas été écrit, et la chaîne continue.
       releves = new Set();
+      motif = `lot en échec : ${String(e).slice(0, 300)}`;
       console.error(
         `[nightly-views] lot ${args.lotIndex + 1}/${args.lotTotal} ${lot.plateforme} en échec :`,
         e,
@@ -575,10 +636,22 @@ export const syncApifyLot = internalAction({
     }
 
     const tally = mergeTallies(args.tally, tallyFor(lot.targets, releves));
+    if (runId !== undefined) {
+      await journaliser("fin de lot", () =>
+        ctx.runMutation(internal.nightlyRunLog.finLot, {
+          runId,
+          index: args.lotIndex,
+          at: Date.now(),
+          releves: releves.size,
+          ...(motif !== undefined ? { motif } : {}),
+        }),
+      );
+    }
     if (reste.length === 0) {
       await ctx.runAction(internal.nightlyViewsSync.finishNightlyRun, {
         tally,
         startedAt: args.startedAt,
+        runId,
       });
       return null;
     }
@@ -595,6 +668,7 @@ export const syncApifyLot = internalAction({
         breaker,
         rescueBudget,
         snapBreaker,
+        runId,
       },
     );
     return null;
@@ -695,10 +769,11 @@ async function syncFacebookLot(
   targets: readonly LotTarget[],
   scKey: string | undefined,
   label: LotLabel,
-): Promise<Set<string>> {
+): Promise<{ releves: Set<string>; motif: string | undefined }> {
   const debut = Date.now();
   const capturedAt = Date.now();
   const releves = new Set<string>();
+  let nonRendus = 0;
 
   let stats: Record<string, FacebookPostStat> = {};
   let motif =
@@ -714,6 +789,7 @@ async function syncFacebookLot(
   for (const t of targets) {
     const stat = stats[t.key];
     if (stat === undefined) {
+      nonRendus += 1;
       await ctx.runMutation(internal.apifySync.recordCollectFailure, {
         publicationId: t.publicationId,
         at: capturedAt,
@@ -739,7 +815,7 @@ async function syncFacebookLot(
     `[nightly-views] lot ${label.lotIndex + 1}/${label.lotTotal} Facebook — ` +
       `${releves.size}/${targets.length} relevé(s), ${Date.now() - debut} ms.`,
   );
-  return releves;
+  return { releves, motif: nonRendus > 0 ? `${nonRendus} non rendu(s) : ${motif}` : undefined };
 }
 
 /**
@@ -753,10 +829,11 @@ async function syncInstagramLot(
   lot: { plateforme: LotPlateforme; source: LotSource; targets: LotTarget[] },
   scKey: string | undefined,
   label: LotLabel,
-): Promise<Set<string>> {
+): Promise<{ releves: Set<string>; motif: string | undefined }> {
   const debut = Date.now();
   const releves = new Set<string>();
   const capturedAt = Date.now();
+  let nonRendus = 0;
 
   let stats: Record<string, ApifyPostStat> = {};
   let motif = "ScrapeCreators n'a pas rendu le post (privé, supprimé, ou photo sans vues)";
@@ -783,6 +860,7 @@ async function syncInstagramLot(
   for (const t of ordered) {
     const stat = stats[t.key];
     if (stat === undefined) {
+      nonRendus += 1;
       await ctx.runMutation(internal.apifySync.recordCollectFailure, {
         publicationId: t.publicationId,
         at: capturedAt,
@@ -813,7 +891,7 @@ async function syncInstagramLot(
       (etrangers > 0 ? `, ${etrangers} lien(s) d'un autre compte non relevé(s)` : "") +
       `, ${Date.now() - debut} ms.`,
   );
-  return releves;
+  return { releves, motif: nonRendus > 0 ? `${nonRendus} non rendu(s) : ${motif}` : undefined };
 }
 
 /**
@@ -828,14 +906,28 @@ export const finishNightlyRun = internalAction({
   args: {
     tally: v.array(tallyValidator),
     startedAt: v.number(),
+    /** Journal du run — optionnel, comme dans `syncApifyLot`. */
+    runId: v.optional(v.id("nightlyRuns")),
   },
-  handler: async (ctx, { tally, startedAt }): Promise<null> => {
+  handler: async (ctx, { tally, startedAt, runId }): Promise<null> => {
     const dureeMin = Math.round((Date.now() - startedAt) / 60_000);
     const enEchec = failedComptes(tally);
     console.info(
       `[nightly-views] run terminé en ~${dureeMin} min — ${tally.length} compte(s) tenté(s), ` +
         `${enEchec.length} sans aucun relevé.`,
     );
+    // Fermé D'ABORD : la chaîne est allée au bout, même si le quadrant ou les
+    // défis ci-dessous échouent ensuite — la veille ne doit pas crier à l'arrêt.
+    if (runId !== undefined) {
+      await journaliser("fin de run", () =>
+        ctx.runMutation(internal.nightlyRunLog.fermerRun, {
+          runId,
+          at: Date.now(),
+          comptesTentes: tally.length,
+          comptesSansReleve: enEchec.length,
+        }),
+      );
+    }
 
     // QUADRANT « Vues × Intent » — recalculé ICI et nulle part ailleurs : les
     // vues et les saves qu'il lit viennent d'être écrites, un classement calculé
