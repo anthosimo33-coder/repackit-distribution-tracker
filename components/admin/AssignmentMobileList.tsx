@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
+import { CreatorAvatarDe } from "@/components/creators/VisageAv";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -186,7 +186,7 @@ export function AssignmentMobileList({
               // de qui on lit les livrables est ce qu'on perd en premier.
               className={cn("jv-missions-mgh", !isOpen && "rounded-[24px]")}
             >
-              <CreatorAvatar jv name={g.creatorName} avatarUrl={null} />
+              <CreatorAvatarDe jv creatorId={g.creatorId} name={g.creatorName} />
               <span className="n">{g.creatorName}</span>
               {late > 0 && (
                 <span className="tg r">{tr("enRetard", { late: late })}</span>

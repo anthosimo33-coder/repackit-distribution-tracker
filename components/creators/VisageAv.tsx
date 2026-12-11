@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { usePermissions } from "@/components/project/use-permissions";
 import { cn } from "@/lib/utils";
+import { CreatorAvatar } from "./CreatorAvatar";
 
 /** Nom comparable : accents, casse et espaces ne séparent pas deux écritures d'un même nom. */
 function cleDeNom(nom: string): string {
@@ -34,6 +35,36 @@ export function useVisage(nom: string): string | null {
     return m;
   }, [visages]);
   return parNom.get(cleDeNom(nom)) ?? null;
+}
+
+/**
+ * Créatrice CONNUE (son id, pas seulement son nom) → sa photo. Même lecture
+ * partagée que `useVisage`, sans l'ambiguïté des homonymes.
+ */
+export function useVisageDe(creatorId: string): string | null {
+  const droits = usePermissions();
+  const visages = useProjectQuery(
+    api.creators.listVisages,
+    droits.chargement || !droits.has("creators.read") ? "skip" : {},
+  );
+  return useMemo(
+    () => visages?.find((v) => v.creatorId === creatorId)?.avatarUrl ?? null,
+    [visages, creatorId],
+  );
+}
+
+/**
+ * `CreatorAvatar` pour un écran dont les lignes ne portent pas la photo (fiche
+ * mission, liste Assignments sur téléphone) : la photo vient de `useVisageDe`,
+ * les initiales restent le repli. Avant le 11/12, ces deux endroits passaient
+ * `avatarUrl={null}` en dur — d'où « JC » au lieu du visage de la créatrice.
+ */
+export function CreatorAvatarDe({
+  creatorId,
+  ...props
+}: { creatorId: string } & Omit<ComponentProps<typeof CreatorAvatar>, "avatarUrl">) {
+  const avatarUrl = useVisageDe(creatorId);
+  return <CreatorAvatar {...props} avatarUrl={avatarUrl} />;
 }
 
 /**

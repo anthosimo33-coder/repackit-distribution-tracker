@@ -13,6 +13,8 @@ import {
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { minuitParis } from "./helpers/paris-day";
+import { createCreatorSession } from "./helpers/creator-client";
 import { config } from "dotenv";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -225,5 +227,66 @@ test.describe("Photo de profil d'une créatrice", () => {
       page.getByRole("heading", { name: new RegExp(`Avec Photo ${ts}`) }),
     ).toBeVisible();
     await expect(page.locator('[data-avatar="photo"] img')).toBeVisible();
+  });
+
+  test("la fiche d'une mission montre la photo de la créatrice, pas ses initiales", async ({
+    page,
+  }) => {
+    // Vu en prod le 11/12 : « JC » dans l'en-tête de la fiche mission alors que
+    // la créatrice a une photo (la fiche passait `avatarUrl={null}` en dur).
+    test.setTimeout(120_000);
+    const ts = Date.now();
+    const nom = `[E2E_TEST] Fiche Photo ${ts}`;
+    // Créatrice INSCRITE (une invitée n'est pas assignable).
+    const { creatorId } = await createCreatorSession(url!, {
+      name: nom,
+      email: `e2e-avatar-fiche-${ts}@repackit.test`,
+      password: "creator-avatar-fiche-12345",
+    });
+    const compte = await admin.mutation(api.comptes.e2eSeedAvailableCompte, {
+      secret: E2E_SECRET,
+      creatorId,
+      plateforme: "TikTok",
+      handle: `@e2e_avatar_fiche_${ts}`,
+    });
+    await admin.mutation(api.compteAvatar.e2eAttachAvatar, {
+      secret: E2E_SECRET,
+      compteId: compte,
+      storageId: await putBlob(IMAGE),
+      sourceUrl: "https://p16-sign-va.tiktokcdn.com/fiche.jpeg?x-expires=1",
+    });
+    const campaignId = await admin.mutation(api.scripts.createCampaign, {
+      name: `[E2E_TEST] FichePhoto ${ts}`,
+    });
+    for (const kind of ["hook", "flux", "cta"] as const) {
+      await admin.mutation(api.scripts.createBrick, { campaignId, kind, label: kind, content: `${kind} ${ts}` });
+    }
+    const { pricingId } = await admin.mutation(api.pricing.createPricing, {
+      name: `[E2E_TEST] PricingFichePhoto ${ts}`,
+      montantFixe: 100,
+      nbVideosCible: 10,
+      tauxCPM: 2,
+    });
+    await admin.mutation(api.scripts.assignScriptCampaign, {
+      campaignId,
+      creatorId,
+      targets: [{ platform: "TikTok", accountId: compte }],
+      videosPerCreator: 1,
+      dueDate: ts + 7 * 86_400_000,
+      pricingId,
+      postDates: [minuitParis()],
+    });
+
+    await page.goto(adminPath("/assignments"));
+    await expect(page.getByText(/\d+ \/ \d+ livrable/)).toBeVisible();
+    await page.locator("button").filter({ hasText: "Tous créateurs" }).click();
+    await page.locator('[role="option"]').filter({ hasText: nom }).click();
+    await page.keyboard.press("Escape");
+    await page.getByTitle(new RegExp(nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).first().click();
+
+    const sheet = page.getByTestId("assignment-detail-sheet");
+    await expect(sheet.getByRole("heading", { name: nom })).toBeVisible();
+    await expect(sheet.locator('[data-avatar="photo"] img')).toBeVisible();
+    await expect(sheet.locator('[data-avatar="initiales"]')).toHaveCount(0);
   });
 });
