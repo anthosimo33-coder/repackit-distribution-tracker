@@ -96,7 +96,7 @@ import { AssignmentConversationPicker } from "@/components/admin/AssignmentConve
 import { AssignmentInstructionsDialog } from "@/components/admin/AssignmentInstructionsDialog";
 import { ImposedComboBadge } from "@/components/admin/ImposedComboBadge";
 import { MissionStatus } from "@/components/admin/AssignmentMobileList";
-import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
+import { CreatorAvatarDe } from "@/components/creators/VisageAv";
 import { dayStartMs } from "@/components/admin/AssignmentPlanningCalendar";
 import { format as formatDay } from "date-fns";
 import { parisDayOf } from "@/convex/managerCpm";
@@ -309,10 +309,10 @@ export function AssignmentDetailSheet({
       >
         <SheetHeader className="gap-4 border-b border-[var(--jv-line)] px-6 pt-6 pb-5">
           <div className="flex min-w-0 items-center gap-3.5 pr-9">
-            <CreatorAvatar
+            <CreatorAvatarDe
               jv
+              creatorId={row.creatorId}
               name={row.creatorName}
-              avatarUrl={null}
               className="size-12"
               textClassName="text-base"
             />
