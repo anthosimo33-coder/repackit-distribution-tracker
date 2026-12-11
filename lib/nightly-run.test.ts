@@ -14,6 +14,7 @@ import {
   comptesNonReleves,
   heureParis,
   lotDArret,
+  releveDeNuitEnCours,
   type RunJournal,
 } from "../convex/nightlyRunRules";
 import { buildSyncInterruptedMessage } from "../convex/notificationMessage";
@@ -79,6 +80,33 @@ describe("chaineArretee — la veille ne crie qu'une fois, et jamais sur une cha
     expect(
       chaineArretee({ ...muette, interruptedAt: DEPART + 100 * MIN }, DEPART + 24 * 60 * MIN),
     ).toBe(false);
+  });
+});
+
+describe("releveDeNuitEnCours — le relevé rapide attend la fin du nocturne", () => {
+  // 5 décembre 2026, 0 h 26 Paris : le dernier lot Instagram démarre.
+  const vivant = run({ lastProgressAt: DEPART + 56 * MIN });
+
+  it("le 5/12 à 0 h 35, la partie Instagram tournait : le rapide se tait", () => {
+    expect(releveDeNuitEnCours(vivant, DEPART + 65 * MIN)).toBe(true);
+  });
+
+  it("signe de vie il y a 25 min pile : encore en cours", () => {
+    expect(releveDeNuitEnCours(vivant, DEPART + 56 * MIN + NIGHTLY_STALL_MS)).toBe(true);
+  });
+
+  it("muet depuis plus de 25 min : chaîne morte, le rapide reprend", () => {
+    expect(releveDeNuitEnCours(vivant, DEPART + 56 * MIN + NIGHTLY_STALL_MS + 1)).toBe(false);
+  });
+
+  it("allé au bout, ou constaté arrêté : le rapide reprend aussitôt", () => {
+    const now = DEPART + 60 * MIN;
+    expect(releveDeNuitEnCours({ ...vivant, finishedAt: now - MIN }, now)).toBe(false);
+    expect(releveDeNuitEnCours({ ...vivant, interruptedAt: now - MIN }, now)).toBe(false);
+  });
+
+  it("aucun run au journal (base neuve) : rien n'empêche le rapide", () => {
+    expect(releveDeNuitEnCours(null, DEPART)).toBe(false);
   });
 });
 

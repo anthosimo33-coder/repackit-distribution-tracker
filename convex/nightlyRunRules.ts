@@ -83,6 +83,24 @@ export function chaineArretee(run: RunJournal, now: number): boolean {
   return now - run.lastProgressAt > NIGHTLY_STALL_MS;
 }
 
+/**
+ * Le relevé de nuit est-il EN TRAIN de tourner ? Vrai pour un run ni terminé ni
+ * constaté arrêté, qui a donné signe de vie depuis moins de `NIGHTLY_STALL_MS`.
+ * Le relevé rapide s'efface tant que c'est vrai : les deux appellent les mêmes
+ * pages TikTok et le même ScrapeCreators (le 5/12, le rapide relevait à 0 h 35
+ * en pleine partie Instagram du nocturne). Une chaîne morte cesse de compter
+ * au bout de 25 min — elle ne fait jamais taire le relevé rapide pour de bon.
+ */
+export function releveDeNuitEnCours(
+  run: Pick<RunJournal, "finishedAt" | "interruptedAt" | "lastProgressAt"> | null,
+  now: number,
+): boolean {
+  if (run === null) return false;
+  if (run.finishedAt !== undefined) return false;
+  if (run.interruptedAt !== undefined) return false;
+  return now - run.lastProgressAt <= NIGHTLY_STALL_MS;
+}
+
 /** Le lot où la chaîne s'est arrêtée : le premier lot sans fin. */
 export function lotDArret(run: RunJournal): { index: number; lot: LotJournal } | null {
   const index = run.lots.findIndex((l) => l.fin === undefined);

@@ -74,9 +74,12 @@ export const EARLY_TIKTOK_SUSPEND_MS = 6 * HOUR_MS;
  * Fenêtre de silence autour du relevé nocturne (23 h 30 Paris), en minutes
  * depuis minuit PARIS. Le nocturne lit les pages TikTok une à une, jamais en
  * parallèle : deux relevés qui frappent TikTok en même temps depuis la même IP
- * défont ce rythme. De 23 h 25 à 0 h 25 — la chaîne actuelle dure une dizaine
- * de minutes. Le post est relevé au passage suivant, et le relevé de 23 h 30
- * compte comme un relevé (cf `lastReadingAt`).
+ * défont ce rythme. De 23 h 25 à 0 h 25 en dur ; au-delà, le relevé rapide lit
+ * le journal du nocturne et attend sa fin (cf `releveDeNuitEnCours`,
+ * convex/nightlyRunRules.ts) — la chaîne dure plus d'une heure en décembre
+ * 2026 (TikTok jusqu'à ~0 h 25, puis Instagram, Snapchat, Facebook). Le post
+ * est relevé au passage suivant, et le relevé de 23 h 30 compte comme un
+ * relevé (cf `lastReadingAt`).
  */
 export const NIGHTLY_QUIET_START_MIN = 23 * 60 + 25;
 export const NIGHTLY_QUIET_END_MIN = 25;
