@@ -38,7 +38,8 @@ import {
  * appeler les plateformes et écrire.
  *
  * Cron toutes les 30 min (cf `convex/crons.ts`). Chaque passage :
- *   1. se tait pendant la fenêtre du relevé nocturne (23 h 25 – 0 h 25 Paris) ;
+ *   1. se tait pendant la fenêtre du relevé nocturne (23 h 25 – 0 h 25 Paris),
+ *      puis tant que son journal le montre en train de tourner (`nightlyRuns`) ;
  *   2. choisit les vidéos dues (moins de 36 h, dernier relevé ≥ 2 h) ;
  *   3. TikTok : page publique, une à la fois, 1,5 à 3 s entre deux pages,
  *      coupe-circuit à 5 pages illisibles d'affilée — et alors TikTok est
@@ -286,7 +287,11 @@ const runValidator = v.object({
   startedAt: v.number(),
   finishedAt: v.number(),
   skipped: v.optional(
-    v.union(v.literal("nightly-quiet"), v.literal("paris-clock-unavailable")),
+    v.union(
+      v.literal("nightly-quiet"),
+      v.literal("nightly-running"),
+      v.literal("paris-clock-unavailable"),
+    ),
   ),
   candidates: v.number(),
   tiktok: v.object({
@@ -499,7 +504,7 @@ const EMPTY_INSTAGRAM = { targets: 0, read: 0, missing: 0, runs: 0, deferred: 0 
 async function logSkipped(
   ctx: ActionCtx,
   startedAt: number,
-  skipped: "nightly-quiet" | "paris-clock-unavailable",
+  skipped: "nightly-quiet" | "nightly-running" | "paris-clock-unavailable",
 ): Promise<void> {
   await ctx.runMutation(internal.earlyReadings.recordEarlyRun, {
     run: {
@@ -529,6 +534,22 @@ export const runEarlyReadings = internalAction({
     }
     if (isNightlyQuietWindow(minutes)) {
       await logSkipped(ctx, startedAt, "nightly-quiet");
+      return null;
+    }
+    // Passé 0 h 25, le nocturne peut tourner encore une heure (Instagram,
+    // Snapchat, Facebook après TikTok) : c'est son journal qui dit s'il est
+    // fini, pas l'horloge. Journal illisible ⇒ on relève quand même — la
+    // fenêtre fixe ci-dessus couvre déjà le départ, le plus chargé.
+    let nocturneEnCours = false;
+    try {
+      nocturneEnCours = await ctx.runQuery(internal.nightlyRunLog.releveDeNuitTourne, {
+        now: startedAt,
+      });
+    } catch (e) {
+      console.error("[early-readings] journal du relevé de nuit illisible :", e);
+    }
+    if (nocturneEnCours) {
+      await logSkipped(ctx, startedAt, "nightly-running");
       return null;
     }
 

@@ -1101,7 +1101,11 @@ export default defineSchema({
     finishedAt: v.number(),
     /** Passage sauté entièrement, et pourquoi. */
     skipped: v.optional(
-      v.union(v.literal("nightly-quiet"), v.literal("paris-clock-unavailable")),
+      v.union(
+        v.literal("nightly-quiet"),
+        v.literal("nightly-running"),
+        v.literal("paris-clock-unavailable"),
+      ),
     ),
     candidates: v.number(),
     tiktok: v.object({

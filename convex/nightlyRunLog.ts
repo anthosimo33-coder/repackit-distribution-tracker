@@ -8,7 +8,7 @@
  * coûte une ligne de log, jamais un relevé.
  */
 
-import { internalAction, internalMutation } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
@@ -19,12 +19,25 @@ import {
   chaineArretee,
   comptesNonReleves,
   lotDArret,
+  releveDeNuitEnCours,
 } from "./nightlyRunRules";
 
 const lotPlanValidator = v.object({
   plateforme: v.string(),
   cibles: v.number(),
   comptes: v.array(v.object({ projectId: v.id("projects"), compte: v.string() })),
+});
+
+/**
+ * Le relevé de nuit tourne-t-il en ce moment ? Lu par le relevé rapide, qui
+ * s'efface tant que c'est vrai (cf `releveDeNuitEnCours`). Un seul document lu.
+ */
+export const releveDeNuitTourne = internalQuery({
+  args: { now: v.number() },
+  handler: async (ctx, { now }): Promise<boolean> => {
+    const run = await ctx.db.query("nightlyRuns").withIndex("by_startedAt").order("desc").first();
+    return releveDeNuitEnCours(run, now);
+  },
 });
 
 /** Ouvre le journal d'un run (plan des lots) et purge les runs de plus de 90 jours. */
