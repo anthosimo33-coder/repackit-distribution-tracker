@@ -1129,6 +1129,37 @@ export default defineSchema({
     }),
   }).index("by_startedAt", ["startedAt"]),
 
+  // Journal du RELEVÉ DE NUIT — un document par run (23 h 30 Paris), écrit au
+  // démarrage, au début et à la fin de chaque lot, puis à la fin du run. Sert à
+  // dire, après coup, OÙ une chaîne s'est arrêtée et pourquoi des posts n'ont
+  // pas été relevés : la chaîne ne garde son état que dans les arguments de ses
+  // lots, et les journaux Convex ne remontent qu'à une heure environ. Lu par la
+  // veille `nightlyRunLog.veillerReleveDeNuit`. Sans projectId : un run couvre
+  // tous les projets. Purgé au-delà de 90 jours. Cf convex/nightlyRunRules.ts.
+  nightlyRuns: defineTable({
+    startedAt: v.number(),
+    /** Plan : un élément par lot, dans l'ordre de la chaîne. */
+    lots: v.array(
+      v.object({
+        plateforme: v.string(),
+        cibles: v.number(),
+        comptes: v.array(v.object({ projectId: v.id("projects"), compte: v.string() })),
+        debut: v.optional(v.number()),
+        fin: v.optional(v.number()),
+        releves: v.optional(v.number()),
+        motif: v.optional(v.string()),
+      }),
+    ),
+    /** Dernier signe de vie de la chaîne : démarrage, début ou fin d'un lot. */
+    lastProgressAt: v.number(),
+    finishedAt: v.optional(v.number()),
+    /** Bilan de fin (YouTube compris) : comptes tentés, et ceux sans aucun relevé. */
+    comptesTentes: v.optional(v.number()),
+    comptesSansReleve: v.optional(v.number()),
+    /** Posé par la veille quand la chaîne s'est arrêtée sans finir. */
+    interruptedAt: v.optional(v.number()),
+  }).index("by_startedAt", ["startedAt"]),
+
   // ─── Relevés de PROFIL d'un compte (abonnés & co.) ────────────────────────
   // Historisé — c'est tout l'objet : un compteur d'abonnés seul ne dit rien, le
   // DELTA dit si le compte monte. Une ligne par compte et par relevé nocturne.

@@ -26,6 +26,7 @@ import { escapeTelegram } from "./notifyApi";
 // Fuseau ÉPINGLÉ sur Paris (cf convex/dateFr.ts) : une date de post rendue en
 // UTC afficherait la veille pour 28 % des publications — défaut #52.
 import { formatDayMonthFr } from "./dateFr";
+import { heureParis } from "./nightlyRunRules";
 
 /** Longueur max d'une liste à puces avant repli « et N autres ». */
 const LIST_CAP = 8;
@@ -915,6 +916,44 @@ export function buildSyncFailureMessage(params: {
     ...(reste > 0 ? [`…et ${reste} ${plural(reste, "autre")}.`] : []),
     "",
     "Pistes : jeton Apify expiré ou quota épuisé, plateforme qui bloque, comptes passés privés.",
+    "",
+    link("Ouvrir le dashboard", dashboardUrl(appBaseUrl, projectSlug)),
+  ].join("\n");
+}
+
+/**
+ * La chaîne du relevé de nuit s'est ARRÊTÉE avant la fin — constaté par la
+ * veille (cf convex/nightlyRunRules.ts), pas par la fin de run, qu'une chaîne
+ * arrêtée n'atteint jamais. Par projet : seulement SES comptes, comme l'alerte
+ * de panne (une panne racontée à tous les projets serait une fuite entre
+ * clients).
+ */
+export function buildSyncInterruptedMessage(params: {
+  /** Lot où la chaîne s'est arrêtée (0-indexé), `null` si inconnu. */
+  lotIndex: number | null;
+  lotTotal: number;
+  plateforme: string | null;
+  /** Dernier signe de vie de la chaîne. */
+  arretA: number;
+  comptes: readonly string[];
+  appBaseUrl: string;
+  projectSlug: string;
+}): string {
+  const { lotIndex, lotTotal, plateforme, arretA, comptes, appBaseUrl, projectSlug } = params;
+  const ou =
+    lotIndex === null
+      ? ""
+      : `, au lot ${lotIndex + 1} sur ${lotTotal}${plateforme ? ` (${escapeTelegram(plateforme)})` : ""}`;
+  return [
+    "🚨 <b>Relevé de vues interrompu</b>",
+    "",
+    `Le relevé de cette nuit s'est arrêté à ${heureParis(arretA)}${ou}, sans aller au bout.`,
+    "",
+    `<b>${comptes.length}</b> ${plural(comptes.length, "compte")} de ce projet ` +
+      `${comptes.length > 1 ? "n'ont" : "n'a"} pas été ${plural(comptes.length, "relevé")}, ou en partie seulement :`,
+    bulletList([...comptes]),
+    "",
+    "Leurs vues seront rattrapées au relevé suivant, mais réparties sur les jours manqués (« estimé » dans le Tracker).",
     "",
     link("Ouvrir le dashboard", dashboardUrl(appBaseUrl, projectSlug)),
   ].join("\n");

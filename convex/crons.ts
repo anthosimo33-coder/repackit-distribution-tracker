@@ -38,6 +38,18 @@ crons.hourly(
   {},
 );
 
+// VEILLE DU RELEVÉ DE NUIT — toutes les 15 min. Une chaîne de lots arrêtée en
+// route n'atteint jamais sa fin de run, donc jamais l'alerte « relevé en
+// panne » : c'est cette veille qui la constate, sur le journal `nightlyRuns`
+// (une alerte par run, cf convex/nightlyRunRules.ts). Hors de la nuit, une
+// lecture du dernier run et rien d'autre.
+crons.interval(
+  "nightly-views-watchdog",
+  { minutes: 15 },
+  internal.nightlyRunLog.veillerReleveDeNuit,
+  {},
+);
+
 // RELEVÉ RAPIDE — toutes les 30 min, aux minutes 5 et 35 UTC (donc Paris).
 // Relève toutes les 2 h les posts TikTok/Instagram de moins de 36 h, pour que
 // l'alerte « ce post décolle » ait de quoi s'évaluer : le relevé nocturne seul
