@@ -2048,6 +2048,52 @@
           "title": "0 seguidores",
           "body": "Lorena começou com uma conta nova em 11 de outubro. Um mês depois, € 1.080."
         }
+      },
+      "videos": {
+        "listen": "Ouvir",
+        "pause": "Pausar",
+        "resume": "Continuar",
+        "replay": "Ver de novo",
+        "close": "Fechar",
+        "subtitles": "Legendas",
+        "sound": "Som",
+        "watch": "Ouvir a {name}",
+        "listenTo": "Ouvir a {name}",
+        "dialog": "Depoimento de {name}",
+        "received": "Pagamento recebido · {date}",
+        "kelly": {
+          "title": "Largou o antigo emprego",
+          "quote": "“No começo, eu não sabia absolutamente nada de UGC. Hoje, graças a eles, consegui largar meu antigo emprego e viver totalmente dessa atividade.”",
+          "cues": {
+            "1": "Sinceramente, estou muito feliz de ter começado a trabalhar com a equipe da Jarvia.",
+            "2": "Já faz mais de 6 meses que a gente trabalha junto,",
+            "3": "e está sendo ótimo.",
+            "4": "No começo, eu não sabia absolutamente",
+            "5": "nada de UGC. Eles me guiaram e me acompanharam de verdade,",
+            "6": "do começo ao fim.",
+            "7": "E hoje, graças a eles, consegui largar meu antigo emprego",
+            "8": "e viver totalmente dessa atividade.",
+            "9": "Então, eu recomendo eles 100%."
+          }
+        },
+        "juliette": {
+          "title": "{amount} no segundo mês",
+          "quote": "“Eles respondem super rápido, escutam de verdade. Os roteiros são sempre muito bem feitos. Sinceramente, eles são super profissionais.”",
+          "cues": {
+            "1": "Oi, eu sou a Juliette.",
+            "2": "Trabalho com a Jarvia desde setembro",
+            "3": "e sinceramente, eles são demais.",
+            "4": "Eu faço muito UGC,",
+            "5": "mas seja o Kevin ou o Anthony,",
+            "6": "eles respondem super rápido, escutam de verdade.",
+            "7": "Os roteiros, zero problema,",
+            "8": "são sempre muito bem feitos.",
+            "9": "Sinceramente, eles são super profissionais.",
+            "10": "Se você tiver qualquer problema,",
+            "11": "nunca hesite em falar com eles.",
+            "12": "Sinceramente, não tenho nada a reclamar."
+          }
+        }
       }
     },
     "how": {

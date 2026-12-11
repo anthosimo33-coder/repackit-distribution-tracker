@@ -77,6 +77,61 @@ test.describe("Accueil — public sans session, routage par rôle connecté", ()
     await context.close();
   });
 
+  test("témoignages vidéo : la liste ouvre le lecteur, dans la langue de la page", async ({
+    browser,
+  }) => {
+    // Deux entrées vers le même lecteur : la carte du mur et la ligne de la
+    // liste des montants. Le test ne dépend PAS de la lecture (le Chromium de
+    // Playwright ne lit pas le H.264) : il vérifie ce que le visiteur voit
+    // autour de la vidéo, et que le lecteur se ferme et rend le focus.
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    await page.goto("/");
+    const ledger = page.getByRole("listitem").getByRole("button", { name: "Écouter le témoignage de Kelly" });
+    // Seules Kelly et Juliette ont une vidéo : la ligne de Lorena reste une ligne.
+    await expect(page.getByRole("listitem").getByRole("button", { name: /Lorena/ })).toHaveCount(0);
+    // Le mur a sa propre carte, hors de la copie qui boucle le défilement.
+    await expect(page.getByRole("button", { name: "Écouter le témoignage de Juliette" })).toHaveCount(2);
+
+    await ledger.click();
+    const player = page.getByRole("dialog", { name: "Témoignage de Kelly" });
+    await expect(player).toBeVisible();
+    await expect(player.getByText("j’ai pu quitter mon ancien travail")).toBeVisible();
+    await expect(player.getByText("Virement reçu · 6 octobre 2026")).toBeVisible();
+    await expect(player.getByRole("button", { name: "Sous-titres" })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(player).toBeHidden();
+    await expect(ledger).toBeFocused();
+    await context.close();
+
+    // Page en portugais : le lecteur parle portugais, sous-titres compris.
+    const pt = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      viewport: { width: 1440, height: 900 },
+      locale: "pt-BR",
+      extraHTTPHeaders: { "Accept-Language": "pt-BR,pt;q=0.9" },
+    });
+    const ptPage = await pt.newPage();
+    await ptPage.goto("/");
+    await ptPage.getByRole("listitem").getByRole("button", { name: "Ouvir a Juliette" }).click();
+    const ptPlayer = ptPage.getByRole("dialog", { name: "Depoimento de Juliette" });
+    await expect(ptPlayer).toBeVisible();
+    await expect(ptPlayer.getByText("Pagamento recebido · 5 de novembro de 2026")).toBeVisible();
+    // Arrêté au début (lu ou non par ce navigateur), le lecteur montre la 1re phrase.
+    await ptPlayer.locator("video").evaluate((video: HTMLVideoElement) => {
+      video.pause();
+      video.currentTime = 0;
+      video.dispatchEvent(new Event("pause"));
+      video.dispatchEvent(new Event("timeupdate"));
+    });
+    await expect(ptPlayer.getByText("Oi, eu sou a Juliette.")).toBeVisible();
+    await expect(ptPlayer.getByText("Hello, moi c’est Juliette.")).toHaveCount(0);
+    await pt.close();
+  });
+
   test("mobile : les six cartes sont dans un rail qui se glisse", async ({ browser }) => {
     const context = await browser.newContext({
       storageState: { cookies: [], origins: [] },
