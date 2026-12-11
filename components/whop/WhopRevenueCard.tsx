@@ -19,6 +19,7 @@ import {
   RefreshCwIcon,
   WalletIcon,
 } from "lucide-react";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * "2026-07" → "juillet 2026" (fr-FR). La clé vient du serveur, déjà découpée en
@@ -43,6 +44,7 @@ function formatMonth(period: string): string {
  * Rendue UNIQUEMENT si le projet a un mapping Whop (getWhopRevenue.configured).
  */
 export function WhopRevenueCard() {
+  const loc = useIntlLocale();
   const data = useProjectQuery(api.whopSync.getWhopRevenue, {});
   const requestSync = useProjectMutation(api.whopSync.requestWhopSync);
   const [syncing, setSyncing] = useState(false);
@@ -118,7 +120,7 @@ export function WhopRevenueCard() {
 
       <div className="jv-argent-whop">
         <div className="kl">
-          <span className="big m tabular-nums">{formatMoney(net, currency)}</span>
+          <span className="big m tabular-nums">{formatMoney(net, currency, loc)}</span>
           <span className="mut inline-flex items-center gap-1.5">
             <InfoIcon className="size-4 shrink-0" />
             {tax > 0 ? "Net — après TVA et frais Whop" : "Net — après frais Whop"}
@@ -128,22 +130,22 @@ export function WhopRevenueCard() {
         <div className="tiles">
           <div className="tile">
             <span className="tl">Brut</span>
-            <span className="tv tabular-nums">{formatMoney(gross, currency)}</span>
+            <span className="tv tabular-nums">{formatMoney(gross, currency, loc)}</span>
           </div>
           {tax > 0 && (
             <div className="tile">
               <span className="tl">TVA</span>
-              <span className="tv tabular-nums">−{formatMoney(tax, currency)}</span>
+              <span className="tv tabular-nums">−{formatMoney(tax, currency, loc)}</span>
             </div>
           )}
           <div className="tile">
             <span className="tl">Frais Whop</span>
-            <span className="tv tabular-nums">−{formatMoney(fees, currency)}</span>
+            <span className="tv tabular-nums">−{formatMoney(fees, currency, loc)}</span>
           </div>
           {refunded > 0 && (
             <div className="tile">
               <span className="tl">Remboursements</span>
-              <span className="tv tabular-nums">−{formatMoney(refunded, currency)}</span>
+              <span className="tv tabular-nums">−{formatMoney(refunded, currency, loc)}</span>
             </div>
           )}
         </div>
@@ -176,10 +178,10 @@ export function WhopRevenueCard() {
                     <tr key={m.period}>
                       <td>{formatMonth(m.period)}</td>
                       <td className="nu tabular-nums">
-                        <b>{formatMoney(m.summary.net, m.summary.currency)}</b>
+                        <b>{formatMoney(m.summary.net, m.summary.currency, loc)}</b>
                         <span className="mut3">
                           {" "}
-                          net · brut {formatMoney(m.summary.gross, m.summary.currency)}
+                          net · brut {formatMoney(m.summary.gross, m.summary.currency, loc)}
                         </span>
                       </td>
                     </tr>

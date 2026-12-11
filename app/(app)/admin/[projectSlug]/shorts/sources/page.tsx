@@ -11,6 +11,7 @@ import { ShortSourcesTable } from "@/components/shorts/sources/ShortSourcesTable
 import { ShortSourcesSkeleton } from "@/components/shorts/sources/ShortSourcesSkeleton";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { formatNumber } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Bibliothèque sources (/shorts/sources) — matrice sourceId × plateforme.
@@ -30,6 +31,7 @@ const FILTERS: { key: CoverageFilter; label: string }[] = [
 ];
 
 export default function ShortSourcesPage() {
+  const loc = useIntlLocale();
   const projectPath = useProjectPath();
   const sources = useProjectQuery(api.publications.listSources, {});
   const [search, setSearch] = useState("");
@@ -99,11 +101,11 @@ export default function ShortSourcesPage() {
           <p className="gp ml-auto self-end !mt-0 pb-3">
             {sources === undefined
               ? "Chargement…"
-              : `${formatNumber(filtered.length)} source${
+              : `${formatNumber(filtered.length, loc)} source${
                   filtered.length > 1 ? "s" : ""
                 }${
                   filtered.length !== sources.length
-                    ? ` sur ${formatNumber(sources.length)}`
+                    ? ` sur ${formatNumber(sources.length, loc)}`
                     : ""
                 }`}
           </p>

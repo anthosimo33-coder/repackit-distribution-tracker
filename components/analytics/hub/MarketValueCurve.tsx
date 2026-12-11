@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format-rate";
 import { curveScale, marchesTraces } from "@/lib/market-plot";
 import type { MarketDerived } from "@/lib/market-aggregate";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Teintes de série — lisibles côte à côte, et distinctes en niveaux de gris.
@@ -38,9 +39,10 @@ export function MarketValueCurve({
   selection: string | null;
   onSelect: (key: string) => void;
 }) {
+  const loc = useIntlLocale();
   const traces = marchesTraces(marches);
   const echelle = curveScale(traces);
-  const argent = (n: number) => formatMoney(n, devise ?? undefined);
+  const argent = (n: number) => formatMoney(n, devise ?? undefined, loc);
 
   if (traces.length === 0) {
     return (

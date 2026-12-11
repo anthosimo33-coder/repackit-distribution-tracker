@@ -3,6 +3,7 @@
 import { formatMoney } from "@/lib/format-rate";
 import type { DecidedMarket } from "./MarketDecisionBoard";
 import { VERDICT_UI } from "./marketVerdictUi";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * CE QUE COÛTENT 1 000 VUES, CE QU'ELLES VALENT.
@@ -26,6 +27,7 @@ export function MarketRpmPlot({
   devise: string | null;
   onSelect: (key: string) => void;
 }) {
+  const loc = useIntlLocale();
   const points = marches.filter(
     (m) => m.key !== "" && m.costPer1000 !== null && m.rpmAcquisition !== null,
   );
@@ -49,7 +51,7 @@ export function MarketRpmPlot({
   const maxClients = Math.max(1, ...points.map((m) => m.clients));
   const rayon = (m: DecidedMarket) => 5 + Math.sqrt(m.clients / maxClients) * 14;
   const euros = (n: number) =>
-    formatMoney(n, devise ?? undefined).replace(/,00(?=\s)/, "");
+    formatMoney(n, devise ?? undefined, loc).replace(/,00(?=\s)/, "");
   const absents = marches.filter((m) => m.key !== "").length - points.length;
 
   // ÉTIQUETTES SANS CHEVAUCHEMENT. Les marchés faibles s'entassent près de

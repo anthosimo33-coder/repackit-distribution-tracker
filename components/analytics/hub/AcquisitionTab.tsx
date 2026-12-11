@@ -18,6 +18,7 @@ import type {
   NatureRewardsData,
   ViewCountersData,
 } from "./types";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Onglet ACQUISITION — les trois compteurs de vues (jamais additionnés),
@@ -43,6 +44,7 @@ export function AcquisitionTab({
   /** Devise du REVENU — celle dans laquelle tout le hub s'affiche. */
   revenueCurrency: string | null | undefined;
 }) {
+  const loc = useIntlLocale();
   const fxCtx: CurrencyContext = {
     payCurrency: attribution.payCurrency,
     revenueCurrency,
@@ -95,7 +97,7 @@ export function AcquisitionTab({
                         </>
                       ) : null}
                     </td>
-                    <td className={cn("nu", c.fort && "font-semibold")}>{formatViews(c.value)}</td>
+                    <td className={cn("nu", c.fort && "font-semibold")}>{formatViews(c.value, loc)}</td>
                     <td className="jv-analytics-wrap text-[14px] text-[var(--jv-tx3)]">{c.usage}</td>
                   </tr>
                 ))}
@@ -143,11 +145,11 @@ export function AcquisitionTab({
                       </span>
                     </td>
                     <td className="nu">{c.videos}</td>
-                    <td className="nu">{dash(c.medianViews, formatViews)}</td>
+                    <td className="nu">{dash(c.medianViews, (n) => formatViews(n, loc))}</td>
                     <td className={cn("nu font-medium", c.hitCount === 0 && "dim2")}>
                       {c.hitCount}/{c.videos}
                     </td>
-                    <td className="nu">{formatViews(c.promoViews)}</td>
+                    <td className="nu">{formatViews(c.promoViews, loc)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -196,15 +198,15 @@ export function AcquisitionTab({
                             {d.attribution.creatorName}
                           </span>
                         </td>
-                        <td className="nu">{formatViews(d.promoViews)}</td>
-                        <td className="nu">{dash(d.attribution.visitors)}</td>
-                        <td className="nu">{dash(d.attribution.signups)}</td>
-                        <td className="nu font-semibold">{dash(d.attribution.clients)}</td>
+                        <td className="nu">{formatViews(d.promoViews, loc)}</td>
+                        <td className="nu">{dash(d.attribution.visitors, loc)}</td>
+                        <td className="nu">{dash(d.attribution.signups, loc)}</td>
+                        <td className="nu font-semibold">{dash(d.attribution.clients, loc)}</td>
                       </>
                     ) : (
                       <>
                         <td className="dim2">{d.creators.length} créateurs</td>
-                        <td className="nu dim2">{formatViews(d.promoViews)}</td>
+                        <td className="nu dim2">{formatViews(d.promoViews, loc)}</td>
                         <td colSpan={3} className="nu dim2">
                           non attribuable
                         </td>

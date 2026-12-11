@@ -32,7 +32,7 @@ import type {
   PublicSharePayload,
   ShareBlock,
 } from "@/convex/publicShare";
-import { formatNumber, formatPercent } from "@/lib/format";
+import { formatNumber, formatPercent, percentSuffix } from "@/lib/format";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { cn } from "@/lib/utils";
 
@@ -558,7 +558,7 @@ function CreatorPie({ rows, accent }: { rows: { label: string; value: number }[]
         ))}
         {/* i18n-exempt: attribut SVG d'alignement, pas du texte */}
         <text x="60" y="58" textAnchor="middle" className="fill-slate-900 text-[15px] font-semibold">
-          {center === null ? compactNumber(total, loc) : `${center.percent} %`}
+          {center === null ? compactNumber(total, loc) : `${center.percent}${percentSuffix(loc)}`}
         </text>
         {/* i18n-exempt: attribut SVG d'alignement, pas du texte */}
         <text x="60" y="73" textAnchor="middle" className="fill-slate-500 text-[9px]">

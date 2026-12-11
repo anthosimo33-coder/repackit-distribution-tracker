@@ -14,6 +14,7 @@ import {
   useReportSendFailure,
   useUploadErrorText,
 } from "@/components/portal/use-report-send-failure";
+import { percentSuffix } from "@/lib/format";
 
 type Sending = {
   file: File;
@@ -195,7 +196,7 @@ export function SendVideo({
             <div className="space-y-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-[44px] font-extrabold tracking-tight tabular-nums text-slate-900">
-                  {pct} %
+                  {`${pct}${percentSuffix(loc)}`}
                 </span>
                 <span className="text-[15px] font-medium tabular-nums text-slate-600">
                   {t("send.progress", { sent: mb(sending.loaded), total: mb(sending.file.size) })}

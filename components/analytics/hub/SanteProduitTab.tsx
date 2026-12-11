@@ -27,6 +27,7 @@ import {
 import { EXPLAIN } from "./explanations";
 import type { ProductAnalyticsData } from "./types";
 import type { WindowedAnalyticsState } from "./useWindowedAnalytics";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Onglet SANTÉ PRODUIT (B2) — fiabilité des scans (avec le DÉTAIL PAR RAISON, plus
@@ -49,6 +50,7 @@ export function SanteProduitTab({
 }) {
   // Pendant un recalcul, les chiffres précédents restent affichés, grisés (même
   // règle que Parcours) : un écran vidé se lit comme « aucune donnée ».
+  const loc = useIntlLocale();
   const analytics = useMemo(
     () =>
       windowed.data ? { ...cron, ...windowed.data.sante } : cron,
@@ -151,7 +153,7 @@ export function SanteProduitTab({
                   <strong>Échantillon insuffisant.</strong>{" "}
                 </>
               ) : null}
-              Le taux porte sur <strong>{formatNumber(fsp.searched)}</strong>{" "}
+              Le taux porte sur <strong>{formatNumber(fsp.searched, loc)}</strong>{" "}
               payant(s) qui ont cherché
               {/* La phrase disait « sous le seuil » à 488 payants : le seuil
                   n'était lu que pour la couleur, jamais pour le texte. */}
@@ -161,7 +163,7 @@ export function SanteProduitTab({
               {fsp.paidExcluded > 0 && fsp.instrStartLabel ? (
                 <>
                   {" "}
-                  <strong>{formatNumber(fsp.paidExcluded)}</strong>{" "}payant(s) sont
+                  <strong>{formatNumber(fsp.paidExcluded, loc)}</strong>{" "}payant(s) sont
                   exclus du calcul : ils ont payé avant que la recherche soit
                   instrumentée ({fsp.instrStartLabel}), donc leur absence de
                   recherche n&apos;est pas mesurable et ne veut pas dire
@@ -173,16 +175,16 @@ export function SanteProduitTab({
             <div className="tiles c4">
               <div className="tile">
                 <span className="tl jv-analytics-wrap">Payés (période mesurable)</span>
-                <span className="tv">{formatNumber(fsp.paid)}</span>
+                <span className="tv">{formatNumber(fsp.paid, loc)}</span>
                 {fsp.paidExcluded > 0 ? (
                   <span className="jv-analytics-hint">
-                    +{formatNumber(fsp.paidExcluded)} avant instrumentation
+                    +{formatNumber(fsp.paidExcluded, loc)} avant instrumentation
                   </span>
                 ) : null}
               </div>
               <div className="tile">
                 <span className="tl jv-analytics-wrap">Ont cherché après</span>
-                <span className="tv">{formatNumber(fsp.searched)}</span>
+                <span className="tv">{formatNumber(fsp.searched, loc)}</span>
               </div>
               <div
                 className={cn(
@@ -192,10 +194,10 @@ export function SanteProduitTab({
               >
                 <span className="tl jv-analytics-wrap">Résultat exploitable</span>
                 <span className={cn("tv", exploitableBas ? "neg" : "pos")}>
-                  {pct(fsp.exploitableRate)}
+                  {pct(fsp.exploitableRate, loc)}
                 </span>
                 <span className="jv-analytics-hint">
-                  {formatNumber(fsp.found)} sur {formatNumber(fsp.searched)} trouvés
+                  {formatNumber(fsp.found, loc)} sur {formatNumber(fsp.searched, loc)} trouvés
                 </span>
                 <SampleBadge
                   n={fsp.searched}
@@ -235,7 +237,7 @@ export function SanteProduitTab({
                           {RESULT_LABELS[r.result] ?? r.result}
                           {r.result === "found" ? " (exploitable)" : null}
                         </td>
-                        <td className="nu">{formatNumber(r.persons)}</td>
+                        <td className="nu">{formatNumber(r.persons, loc)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -248,7 +250,7 @@ export function SanteProduitTab({
               pas mesurable ici : <code>subscription_cancelled</code>{" "}ne se rattache{" "}
               {fsp.cancelJoinable > 0 ? (
                 <>
-                  qu&apos;à <strong>{formatNumber(fsp.cancelJoinable)}</strong>{" "}de ces
+                  qu&apos;à <strong>{formatNumber(fsp.cancelJoinable, loc)}</strong>{" "}de ces
                   payants mesurables
                 </>
               ) : (
@@ -293,9 +295,9 @@ export function SanteProduitTab({
                           ) : null}
                         </span>
                       </td>
-                      <td className="nu">{formatNumber(s.runs)}</td>
+                      <td className="nu">{formatNumber(s.runs, loc)}</td>
                       <td className={cn("nu", (s.rate ?? 0) > 15 && "neg")}>
-                        {pct(s.rate)}
+                        {pct(s.rate, loc)}
                       </td>
                     </tr>
                     {s.results.map((r) => (
@@ -308,9 +310,9 @@ export function SanteProduitTab({
                         >
                           {SCAN_RESULT_LABELS[r.result] ?? r.result}
                         </td>
-                        <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.runs)}</td>
+                        <td className="nu text-[var(--jv-tx2)]">{formatNumber(r.runs, loc)}</td>
                         <td className="nu dim2">
-                          {pct(s.runs > 0 ? Math.round((r.runs / s.runs) * 1000) / 10 : null)}
+                          {pct(s.runs > 0 ? Math.round((r.runs / s.runs) * 1000) / 10 : null, loc)}
                         </td>
                       </tr>
                     ))}
@@ -347,7 +349,7 @@ export function SanteProduitTab({
                 {search.rows.map((r) => (
                   <tr key={r.result}>
                     <td>{RESULT_LABELS[r.result] ?? r.result}</td>
-                    <td className="nu">{formatNumber(r.persons)}</td>
+                    <td className="nu">{formatNumber(r.persons, loc)}</td>
                   </tr>
                 ))}
                 {!search.measured &&
@@ -359,7 +361,7 @@ export function SanteProduitTab({
                       <span className="dim2 font-normal">(déduit)</span>
                     </td>
                     <td className="nu font-semibold text-[var(--jv-warn)]">
-                      {formatNumber(search.deducedPaywalled)}
+                      {formatNumber(search.deducedPaywalled, loc)}
                     </td>
                   </tr>
                 ) : null}
@@ -443,7 +445,7 @@ export function SanteProduitTab({
                 {analytics.friction.rows.map((r) => (
                   <tr key={r.page}>
                     <td className="tabular-nums">{r.page}</td>
-                    <td className="nu">{formatNumber(r.persons)}</td>
+                    <td className="nu">{formatNumber(r.persons, loc)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -469,7 +471,7 @@ export function SanteProduitTab({
                   {stepRows.map((r) => (
                     <tr key={r.step}>
                       <td>{r.step}</td>
-                      <td className="nu">{formatNumber(r.persons)}</td>
+                      <td className="nu">{formatNumber(r.persons, loc)}</td>
                     </tr>
                   ))}
                 </tbody>

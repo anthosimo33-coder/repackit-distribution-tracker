@@ -86,16 +86,21 @@ export function classeDrapeau(code: string | null | undefined): string | null {
   return DRAPEAUX_DESSINES.has(cc) ? `fl f-${cc.toLowerCase()}` : null;
 }
 
-/** « 412 k », « 9,5 k », « 830 » — des vues lisibles d'un coup d'œil. */
-export function compactViews(n: number): string {
-  if (n < 1000) return n.toLocaleString("fr-FR");
-  return `${(n / 1000).toLocaleString("fr-FR", {
+/**
+ * « 412 k », « 9,5 k », « 830 » — des vues lisibles d'un coup d'œil, dans la
+ * langue de l'écran : « 412k », « 9.5k » en anglais (sans espace, comme
+ * `formatViews`).
+ */
+export function compactViews(n: number, loc: string): string {
+  if (n < 1000) return n.toLocaleString(loc);
+  const k = (n / 1000).toLocaleString(loc, {
     maximumFractionDigits: n >= 100_000 ? 0 : 1,
-  })} k`;
+  });
+  return loc.startsWith("en") ? `${k}k` : `${k} k`;
 }
 
-/** « ×3,52 » — un retour, en français. */
-export function returnLabel(n: number | null): string {
+/** « ×3,52 » (« ×3.52 » en anglais) — un retour. */
+export function returnLabel(n: number | null, loc: string): string {
   if (n === null) return "—";
-  return `×${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}`;
+  return `×${n.toLocaleString(loc, { maximumFractionDigits: 2 })}`;
 }

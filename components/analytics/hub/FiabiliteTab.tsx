@@ -15,6 +15,7 @@ import { coherenceInputsFrom } from "@/lib/coherence-inputs";
 import { HubCard, HubCardHeader, KpiTile, dash } from "./HubPrimitives";
 import { EXPLAIN } from "./explanations";
 import type { ReliabilityData } from "./types";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Onglet FIABILITÉ (C1) — état de l'instrumentation, contrôles de cohérence, ce
@@ -54,6 +55,7 @@ export function FiabiliteTab({
   reliability: ReliabilityData;
   now: number;
 }) {
+  const loc = useIntlLocale();
   const checks = useMemo(() => {
     const c = reliability.coherence;
     return buildCoherenceChecks(coherenceInputsFrom(c));
@@ -82,7 +84,7 @@ export function FiabiliteTab({
               {reliability.instrumentation.events.map((e) => (
                 <tr key={e.name}>
                   <td className="font-mono text-[13.5px] text-[var(--jv-tx2)]">{e.name}</td>
-                  <td className="nu">{e.persons === 0 ? "—" : formatNumber(e.persons)}</td>
+                  <td className="nu">{e.persons === 0 ? "—" : formatNumber(e.persons, loc)}</td>
                   <td className="nu text-[var(--jv-tx2)]">
                     {e.firstSeenMs === null ? "—" : formatDate(e.firstSeenMs)}
                   </td>
@@ -124,7 +126,7 @@ export function FiabiliteTab({
                     )}
                     title={`${p.present} events (sur ${p.onEvent})`}
                   >
-                    {p.key} · {p.present > 0 ? `émise (${formatNumber(p.present)})` : "absente"}
+                    {p.key} · {p.present > 0 ? `émise (${formatNumber(p.present, loc)})` : "absente"}
                   </span>
                 ))}
               </div>
@@ -132,10 +134,10 @@ export function FiabiliteTab({
           ) : null}
           <KpiTile
             label="Comptes internes exclus"
-            value={dash(reliability.internalExcluded.persons)}
+            value={dash(reliability.internalExcluded.persons, loc)}
             delta={null}
-            hint={`sur ${formatNumber(reliability.internalExcluded.totalPersons)} personnes PostHog · ${dash(
-              reliability.whopInternalExcluded,
+            hint={`sur ${formatNumber(reliability.internalExcluded.totalPersons, loc)} personnes PostHog · ${dash(
+              reliability.whopInternalExcluded, loc,
             )} abonnement(s) Whop (compte de test de l'admin)`}
             info={EXPLAIN.comptesInternes}
           />
@@ -242,9 +244,9 @@ export function FiabiliteTab({
                               : "pos"
                           }
                         >
-                          {formatNumber(reliability.publicationCoverage.unplanned)}
+                          {formatNumber(reliability.publicationCoverage.unplanned, loc)}
                         </strong>{" "}
-                        sur {formatNumber(reliability.publicationCoverage.total)} —
+                        sur {formatNumber(reliability.publicationCoverage.total, loc)} —
                         hors du taux à l&apos;heure, des deux côtés de la fraction
                       </>
                     )}
@@ -315,19 +317,19 @@ export function FiabiliteTab({
             <div className="kr">
               <span className="mut">
                 <b className="hv text-[var(--jv-tx)]">
-                  {formatNumber(reliability.membershipDuplicates.memberships)}
+                  {formatNumber(reliability.membershipDuplicates.memberships, loc)}
                 </b>{" "}
                 abonnements
               </span>
               <span className="mut">
                 pour{" "}
                 <b className="hv text-[var(--jv-tx)]">
-                  {formatNumber(reliability.membershipDuplicates.users)}
+                  {formatNumber(reliability.membershipDuplicates.users, loc)}
                 </b>{" "}
                 personnes
               </span>
               <span className={cn("tg", doublons > 0 ? "a" : "g")}>
-                {doublons > 0 ? `${formatNumber(doublons)} avec plusieurs` : "une par personne"}
+                {doublons > 0 ? `${formatNumber(doublons, loc)} avec plusieurs` : "une par personne"}
               </span>
             </div>
             {doublons > 0 ? (
@@ -346,7 +348,7 @@ export function FiabiliteTab({
                         <td className="font-mono text-[13px] text-[var(--jv-tx2)]">
                           {d.whopUserId}
                         </td>
-                        <td className="nu font-semibold">{formatNumber(d.count)}</td>
+                        <td className="nu font-semibold">{formatNumber(d.count, loc)}</td>
                         <td className="jv-analytics-wrap font-mono text-[12px] text-[var(--jv-tx3)]">
                           {d.membershipIds.join(", ")}
                         </td>

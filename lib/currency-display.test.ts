@@ -55,3 +55,24 @@ describe("ConvertedAmount — ce qui s'affiche", () => {
     expect(rateNote(SANS_TAUX)).toContain("aucun taux de change réglé");
   });
 });
+
+/**
+ * L'admin passé en anglais : le MONTANT change de mise en forme, la devise et
+ * le taux ne bougent pas. Sans langue, le rendu reste celui d'avant (français).
+ */
+describe("ConvertedAmount — la mise en forme suit la langue de l'écran", () => {
+  it("en anglais : « €9.13 », « $10.62 converti », « 1 $ = 0.86 € »", () => {
+    const d = toDisplayAmount(10.62, SNYTCH);
+    expect(convertedValue(d, "en-US")).toBe("€9.13");
+    expect(conversionNote(d, "en-US")).toBe("$10.62 converti");
+    expect(rateNote(SNYTCH, "en-US")).toContain("1 $ = 0.86 €");
+  });
+
+  it("sans langue, ou en français : identique à avant, au caractère près", () => {
+    const d = toDisplayAmount(10.62, SNYTCH);
+    expect(convertedValue(d)).toBe(convertedValue(d, "fr-FR"));
+    expect(conversionNote(d)).toBe(conversionNote(d, "fr-FR"));
+    expect(rateNote(SNYTCH)).toBe(rateNote(SNYTCH, "fr-FR"));
+    expect(norm(rateNote(SNYTCH, "fr-FR"))).toContain("1 $ = 0,86 €");
+  });
+});

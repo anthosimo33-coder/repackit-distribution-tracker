@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format-rate";
-import { pctFromFraction } from "@/lib/percent";
+import { pct, pctFromFraction } from "@/lib/percent";
 import { DECISION } from "@/lib/market-decision";
 import {
   toDisplayAmount,
@@ -14,6 +14,7 @@ import { ColLabel, Fleche } from "./HubPrimitives";
 import { EXPLAIN } from "./explanations";
 import type { DecidedMarket } from "./MarketDecisionBoard";
 import { VERDICT_UI, compactViews, returnLabel } from "./marketVerdictUi";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * LE TABLEAU DE DÉCISION — une ligne par marché, dix colonnes qui servent à
@@ -38,8 +39,9 @@ export function MarketRoiTable({
   onToggle: (key: string) => void;
   onDetail: (key: string) => void;
 }) {
+  const loc = useIntlLocale();
   const argent = (n: number | null) =>
-    n === null ? "—" : formatMoney(n, devise ?? undefined);
+    n === null ? "—" : formatMoney(n, devise ?? undefined, loc);
 
   return (
     <div className="tw">
@@ -107,7 +109,7 @@ export function MarketRoiTable({
                   </td>
                   <td className="nu">{m.creators > 0 ? m.creators : "—"}</td>
                   <td className="nu">
-                    {m.promoViews > 0 ? compactViews(m.promoViews) : "—"}
+                    {m.promoViews > 0 ? compactViews(m.promoViews, loc) : "—"}
                   </td>
                   <td className="nu">{argent(m.costPer1000)}</td>
                   <td className="nu font-semibold">
@@ -123,10 +125,10 @@ export function MarketRoiTable({
                   </td>
                   <td className="nu">{argent(m.rpmCollected)}</td>
                   <td className={cn("nu font-semibold", ui.text)}>
-                    {returnLabel(m.acquisitionReturn)}
+                    {returnLabel(m.acquisitionReturn, loc)}
                   </td>
                   <td className="nu">
-                    {m.clients > 0 ? m.clients.toLocaleString("fr-FR") : "—"}
+                    {m.clients > 0 ? m.clients.toLocaleString(loc) : "—"}
                     <Variation value={m.deltaClients} />
                   </td>
                   <td className="nu text-[13px]">
@@ -136,11 +138,11 @@ export function MarketRoiTable({
                       <span className="inline-grid grid-cols-[auto_auto] gap-x-2 text-left">
                         <span className="text-[var(--jv-tx3)]">→ checkout</span>
                         <span className="text-right">
-                          {pctFromFraction(m.decision.visitToCheckout)}
+                          {pctFromFraction(m.decision.visitToCheckout, loc)}
                         </span>
                         <span className="text-[var(--jv-tx3)]">→ client</span>
                         <span className={cn("text-right", casse && "neg font-semibold")}>
-                          {pctFromFraction(m.decision.checkoutToClient)}
+                          {pctFromFraction(m.decision.checkoutToClient, loc)}
                         </span>
                       </span>
                     )}
@@ -198,6 +200,7 @@ function MarketRowDetail({
   onDetail: () => void;
 }) {
   // Coût / 1 000 vues d'une créatrice, converti comme celui du marché.
+  const loc = useIntlLocale();
   const coutPour1000 = (cost: number, views: number) => {
     const c = toDisplayAmount(cost, ctx);
     if (c === null || c.rate === null || views <= 0) return null;
@@ -238,13 +241,13 @@ function MarketRowDetail({
                   <tr key={c.creatorId}>
                     <td>{c.name}</td>
                     <td className="nu">{c.videos}</td>
-                    <td className="nu">{compactViews(c.promoViews)}</td>
+                    <td className="nu">{compactViews(c.promoViews, loc)}</td>
                     <td className="nu">
                       <span className="inline-flex items-center gap-2">
                         <span className="jv-analytics-hbar hidden h-1.5 w-14 sm:inline-block">
                           <i style={{ width: `${Math.round(part * 100)}%` }} />
                         </span>
-                        <span>{Math.round(part * 100)} %</span>
+                        <span>{pct(Math.round(part * 100), loc)}</span>
                       </span>
                     </td>
                     <td className="nu">
@@ -291,8 +294,8 @@ function MarketRowDetail({
                       faible ? "neg font-semibold" : "text-[var(--jv-tx2)]",
                     )}
                   >
-                    {e.n.toLocaleString("fr-FR")}
-                    {e.taux === null ? "" : ` · ${pctFromFraction(e.taux)}`}
+                    {e.n.toLocaleString(loc)}
+                    {e.taux === null ? "" : ` · ${pctFromFraction(e.taux, loc)}`}
                   </span>
                 </div>
               );
@@ -318,7 +321,7 @@ function MarketRowDetail({
                     <span className="block truncate">{p.label ?? p.planId}</span>
                     <span className="text-[12.5px] tabular-nums text-[var(--jv-tx3)]">
                       {p.localPrice
-                        ? `${p.localPrice.amount.toLocaleString("fr-FR")} ${p.localPrice.currency} ≈ ${argent(p.price)}`
+                        ? `${p.localPrice.amount.toLocaleString(loc)} ${p.localPrice.currency} ≈ ${argent(p.price)}`
                         : argent(p.price)}
                     </span>
                   </span>

@@ -41,9 +41,20 @@ export function formatPercent(
     maximumFractionDigits: decimals,
     useGrouping: false,
   }).format(n * 100);
-  // Espace insécable avant « % » en français et en espagnol ; collé en anglais
-  // et en portugais brésilien.
-  return locale.startsWith("fr") || locale.startsWith("es") ? `${num} %` : `${num}%`;
+  return `${num}${percentSuffix(locale)}`;
+}
+
+/**
+ * Le signe « % » tel que la langue l'écrit derrière un nombre : espacé en
+ * français et en espagnol (« 12 % »), collé en anglais et en portugais
+ * brésilien (« 12% »). L'espace est l'espace ordinaire U+0020, celle que le
+ * rendu historique a toujours posée (cf. `formatPercent`).
+ *
+ * Pour un nombre DÉJÀ formaté dans la langue de l'écran ; un nombre nu passe
+ * par `pct()` (lib/percent), qui fait les deux.
+ */
+export function percentSuffix(locale: string = FORMAT_LOCALE_DEFAULT): string {
+  return locale.startsWith("fr") || locale.startsWith("es") ? " %" : "%";
 }
 
 /**

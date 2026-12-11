@@ -27,7 +27,7 @@ import {
   shareGap,
   MIN_COUNTRY_SAMPLE,
 } from "@/lib/country-traffic";
-import { pctFromFraction } from "@/lib/percent";
+import { pct, pctFromFraction } from "@/lib/percent";
 import {
   deriverMarches,
   lignesEtTotaux,
@@ -44,6 +44,7 @@ import type { MarketGroup } from "@/convex/marketGroups";
 import { MarketDecisionBoard, type DecidedMarket } from "./MarketDecisionBoard";
 import { MarketRoiTable } from "./MarketRoiTable";
 import { MarketRpmPlot } from "./MarketRpmPlot";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * ONGLET PAYS — ce qu'un marché coûte en créatrices, contre ce qu'il rapporte.
@@ -129,6 +130,7 @@ export function PaysTab({
    * sont partagés — c'est la distinction entre ce qu'on compose et ce qu'on
    * consulte.
    */
+  const loc = useIntlLocale();
   const [maille, setMaille] = useState<"pays" | "marche">("marche");
   /**
    * LE MARCHÉ OUVERT, partagé par les trois vues. Une seule sélection pour le
@@ -155,7 +157,7 @@ export function PaysTab({
     revenueCurrency: pnl?.revenueCurrency,
     fxRateToRevenue: pnl?.fxRateToRevenue,
   };
-  const argent = (n: number | null) => convertedValue(toDisplayAmount(n, ctx));
+  const argent = (n: number | null) => convertedValue(toDisplayAmount(n, ctx), loc);
 
   /**
    * Marge = revenu − coût, en devise d'AFFICHAGE. Elle n'existe que si le coût
@@ -259,15 +261,15 @@ export function PaysTab({
         {fraicheur !== null ? (
           <span>
             {" "}
-            · <strong className="tabular-nums">{Math.round(fraicheur * 100)} %</strong>{" "}
-            des {formatNumber(c.total)} vidéos de la période mesurées à moins
+            · <strong className="tabular-nums">{pct(Math.round(fraicheur * 100), loc)}</strong>{" "}
+            des {formatNumber(c.total, loc)} vidéos de la période mesurées à moins
             de 48 h
           </span>
         ) : null}
         {c.failing > 0 ? (
           <span>
             {" "}
-            · <strong className="tabular-nums">{formatNumber(c.failing)}</strong>{" "}
+            · <strong className="tabular-nums">{formatNumber(c.failing, loc)}</strong>{" "}
             en échec de relevé
           </span>
         ) : null}
@@ -354,7 +356,7 @@ export function PaysTab({
                   <span className="tl">Revenu net encaissé</span>
                   <span className="tv text-[26px]">
                     {pnl.whopConfigured
-                      ? formatMoney(totalRevenue, pnl.revenueCurrency ?? undefined)
+                      ? formatMoney(totalRevenue, pnl.revenueCurrency ?? undefined, loc)
                       : "—"}
                   </span>
                   <span className="jv-analytics-hint">
@@ -367,7 +369,7 @@ export function PaysTab({
                   <span className="tl">Coût créateurs</span>
                   <span className="tv text-[26px]">{argent(totalCost)}</span>
                   <span className="jv-analytics-hint">
-                    Plancher — les vues courent encore. {rateNote(ctx)}
+                    Plancher — les vues courent encore. {rateNote(ctx, loc)}
                   </span>
                 </div>
                 <div className="tile">
@@ -380,7 +382,7 @@ export function PaysTab({
                   >
                     {totalMarge === null
                       ? "—"
-                      : formatMoney(totalMarge, pnl.revenueCurrency ?? undefined)}
+                      : formatMoney(totalMarge, pnl.revenueCurrency ?? undefined, loc)}
                   </span>
                   <span className="jv-analytics-hint">
                     Paliers et primes de défi compris
@@ -465,17 +467,17 @@ export function PaysTab({
                                 code={r.country === "(inconnu)" ? null : r.country}
                               />
                             </td>
-                            <td className="nu">{formatNumber(r.visitors)}</td>
-                            <td className="nu">{formatNumber(r.paywall)}</td>
-                            <td className="nu">{formatNumber(r.checkouts)}</td>
-                            <td className="nu">{formatNumber(r.clients)}</td>
+                            <td className="nu">{formatNumber(r.visitors, loc)}</td>
+                            <td className="nu">{formatNumber(r.paywall, loc)}</td>
+                            <td className="nu">{formatNumber(r.checkouts, loc)}</td>
+                            <td className="nu">{formatNumber(r.clients, loc)}</td>
                             <td className="nu font-semibold">
-                              {pctFromFraction(r.conversion)}
+                              {pctFromFraction(r.conversion, loc)}
                             </td>
                             <td className="nu">
                               <span className="text-[var(--jv-tx2)]">
-                                {pctFromFraction(r.checkoutShare)} →{" "}
-                                {pctFromFraction(r.clientShare)}
+                                {pctFromFraction(r.checkoutShare, loc)} →{" "}
+                                {pctFromFraction(r.clientShare, loc)}
                               </span>
                               {ecart !== null ? (
                                 <span
@@ -490,7 +492,7 @@ export function PaysTab({
                                       que ce dépôt paie cher (cf lib/pct-units). */}
                                   {ecart > 0 ? "+" : "−"}
                                   {formatNumber(
-                                    Math.round(Math.abs(ecart) * 1000) / 10,
+                                    Math.round(Math.abs(ecart) * 1000) / 10, loc,
                                   )}{" "}
                                   pts
                                 </span>
@@ -546,7 +548,7 @@ export function PaysTab({
                               <span className="font-semibold">
                                 {formatMoney(
                                   c.price,
-                                  pnl.revenueCurrency ?? undefined,
+                                  pnl.revenueCurrency ?? undefined, loc,
                                 )}
                               </span>
                               {/* Le slug vient de l'agrégat A/B ; Whop n'expose
@@ -559,8 +561,8 @@ export function PaysTab({
                             <td className="font-medium">
                               <MarketLabel code={c.country} />
                             </td>
-                            <td className="nu">{formatNumber(c.clients)}</td>
-                            <td className="nu">{formatNumber(c.paid)}</td>
+                            <td className="nu">{formatNumber(c.clients, loc)}</td>
+                            <td className="nu">{formatNumber(c.paid, loc)}</td>
                             <td
                               className={cn(
                                 "nu font-semibold",
@@ -569,10 +571,10 @@ export function PaysTab({
                                   "text-[var(--jv-warn)]",
                               )}
                             >
-                              {pctFromFraction(reussite)}
+                              {pctFromFraction(reussite, loc)}
                             </td>
                             <td className="nu">
-                              {formatMoney(c.net, pnl.revenueCurrency ?? undefined)}
+                              {formatMoney(c.net, pnl.revenueCurrency ?? undefined, loc)}
                             </td>
                           </tr>
                         );
@@ -617,7 +619,7 @@ export function PaysTab({
                           <td className="nu">
                             {formatMoney(
                               m.revenueNet,
-                              pnl.revenueCurrency ?? undefined,
+                              pnl.revenueCurrency ?? undefined, loc,
                             )}
                           </td>
                           <td
@@ -627,7 +629,7 @@ export function PaysTab({
                             )}
                           >
                             {dash(m.ecart, (n) =>
-                              formatMoney(n, pnl.revenueCurrency ?? undefined),
+                              formatMoney(n, pnl.revenueCurrency ?? undefined, loc),
                             )}
                           </td>
                         </tr>

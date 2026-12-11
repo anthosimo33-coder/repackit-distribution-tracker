@@ -595,7 +595,7 @@ function ProvisionForm({ data, onClose }: { data: Treasury; onClose: () => void 
   const [day, setDay] = useState(data.today);
   const [amount, setAmount] = useState(
     data.setAside.remaining !== null && data.setAside.remaining > 0
-      ? data.setAside.remaining.toFixed(2).replace(".", ",")
+      ? f.input(data.setAside.remaining)
       : "",
   );
   const [note, setNote] = useState("");

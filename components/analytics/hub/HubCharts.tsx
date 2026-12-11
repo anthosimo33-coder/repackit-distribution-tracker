@@ -10,6 +10,7 @@ import {
   type RetentionRow,
 } from "@/lib/analytics-hub";
 import { SampleBadge, dash, factor, pct } from "./HubPrimitives";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * Rendus partagés du hub : funnel, table de conversion, heatmap de rétention.
@@ -29,6 +30,7 @@ export function FunnelChart({
 }) {
   // Barres de la maquette, couchées : violet plein quand l'effectif suffit,
   // violet pâle (`n`) sinon.
+  const loc = useIntlLocale();
   return (
     <div className="flex flex-col gap-5">
       {steps.map((s, i) => (
@@ -37,9 +39,9 @@ export function FunnelChart({
             <span className="text-[15px] font-medium">{labels[s.key] ?? s.key}</span>
             <span className="flex items-center gap-2.5">
               <span className="text-[18px] font-semibold tracking-[-0.02em] tabular-nums">
-                {formatNumber(s.count)}
+                {formatNumber(s.count, loc)}
               </span>
-              <span className="tg jv-analytics-n tabular-nums">{pct(s.shareOfStart)}</span>
+              <span className="tg jv-analytics-n tabular-nums">{pct(s.shareOfStart, loc)}</span>
             </span>
           </div>
           <div className="jv-analytics-par-bar">
@@ -51,7 +53,7 @@ export function FunnelChart({
           <div className="flex items-center justify-between gap-2">
             {i > 0 && s.dropPct !== null ? (
               <span className="neg text-[13px] tabular-nums">
-                −{formatNumber(s.dropPct)} % ({formatNumber(s.droppedCount ?? 0)}{" "}
+                −{pct(s.dropPct, loc)} ({formatNumber(s.droppedCount ?? 0, loc)}{" "}
                 perdus)
               </span>
             ) : (
@@ -86,6 +88,7 @@ export function ConversionTable({
   labels?: Record<string, string>;
   showLift?: boolean;
 }) {
+  const loc = useIntlLocale();
   return (
     <div className="tw">
       <table className="tb">
@@ -105,10 +108,10 @@ export function ConversionTable({
             return (
               <tr key={r.key} className={cn(!r.conclusive && "opacity-60")}>
                 <td className="font-medium">{labels?.[r.key] ?? r.label}</td>
-                <td className="nu">{formatNumber(r.n)}</td>
-                <td className="nu">{formatNumber(r.converted)}</td>
+                <td className="nu">{formatNumber(r.n, loc)}</td>
+                <td className="nu">{formatNumber(r.converted, loc)}</td>
                 <td className={cn("nu font-semibold", !r.conclusive && "dim2")}>
-                  {pct(r.rate)}
+                  {pct(r.rate, loc)}
                 </td>
                 {showLift ? (
                   <td
@@ -141,6 +144,7 @@ export function RetentionHeatmap({
   rows: RetentionRow[];
   weeks: number;
 }) {
+  const loc = useIntlLocale();
   const headers = Array.from({ length: weeks }, (_, k) => k);
   return (
     <div className="tw">
@@ -178,7 +182,7 @@ export function RetentionHeatmap({
                   <td
                     key={k}
                     className={cn("jv-analytics-par-cell", intensity > 0.55 && r.conclusive && "fort")}
-                    title={`${r.cohort} · S+${k} : ${formatNumber(cell.retained)} / ${formatNumber(r.size)}`}
+                    title={`${r.cohort} · S+${k} : ${formatNumber(cell.retained, loc)} / ${formatNumber(r.size, loc)}`}
                   >
                     <span
                       aria-hidden="true"

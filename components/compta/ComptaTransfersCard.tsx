@@ -432,7 +432,7 @@ function VentilationForm({
     transfer.parts.length > 0
       ? transfer.parts.map((p) => ({
           id: p.id === "legacy" ? newId() : p.id,
-          amount: p.amount.toFixed(2).replace(".", ","),
+          amount: f.input(p.amount),
           usage: p.usage,
           note: p.note ?? "",
           counted: p.countedAs !== null,
@@ -442,7 +442,7 @@ function VentilationForm({
       : [
           {
             id: newId(),
-            amount: transfer.amount.toFixed(2).replace(".", ","),
+            amount: f.input(transfer.amount),
             usage: "",
             note: "",
             counted: false,
@@ -706,7 +706,7 @@ function VentilationForm({
               ...ps,
               {
                 id: newId(),
-                amount: left > 0 ? left.toFixed(2).replace(".", ",") : "",
+                amount: left > 0 ? f.input(left) : "",
                 usage: "",
                 note: "",
                 counted: false,

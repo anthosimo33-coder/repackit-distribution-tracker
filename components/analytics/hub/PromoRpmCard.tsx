@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { HubCard, HubCardHeader } from "./HubPrimitives";
 import { EXPLAIN } from "./explanations";
 import type { AttributionData, RevenueData, ViewCountersData } from "./types";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
  * RPM PROMO — le chiffre qui dit si le moteur UGC gagne de l'argent : ce que mille
@@ -71,6 +72,7 @@ export function PromoRpmCard({
   // encaissé » juste au-dessus. Whop non configuré ⇒ null, jamais 0.
   // A5 — même somme cross-périodes que la tuile « Revenu net encaissé », donc
   // même trou et même garde : bi-devise ⇒ null, jamais un total mélangé.
+  const loc = useIntlLocale();
   const revenueNet =
     revenue?.configured && !revenue.mixedCurrency
       ? Math.round(revenue.periods.reduce((s, p) => s + p.net, 0) * 100) / 100
@@ -104,17 +106,17 @@ export function PromoRpmCard({
   // l'écart lisible à l'écran : revenu − coût = écart). Sans taux, il reste dans sa
   // devise de paie et l'écart n'est pas calculé.
   const costAmount = toDisplayAmount(rpm.cost, fxCtx);
-  const costValue = convertedValue(costAmount);
+  const costValue = convertedValue(costAmount, loc);
   const costHint = [
-    conversionNote(costAmount),
+    conversionNote(costAmount, loc),
     "paie des vidéos promo, paliers et primes de défi compris",
   ]
     .filter((x) => x !== "")
     .join(" · ");
 
   const rateLabel =
-    rateNote(fxCtx) !== ""
-      ? rateNote(fxCtx)
+    rateNote(fxCtx, loc) !== ""
+      ? rateNote(fxCtx, loc)
       : "aucun taux de change réglé sur le projet : écart non calculé";
 
   return (
@@ -129,7 +131,7 @@ export function PromoRpmCard({
               marge négative) et ne doit pas colorer une valeur absente. */}
           <RpmMetric
             label="RPM revenu"
-            value={rpm.revenue === null ? "—" : formatMoney(rpm.revenue, currency)}
+            value={rpm.revenue === null ? "—" : formatMoney(rpm.revenue, currency, loc)}
             hint="revenu net Whop cumulé, pour 1 000 vues promo"
             valueClass={rpm.revenue === null ? "dim2" : "pos"}
           />
@@ -141,7 +143,7 @@ export function PromoRpmCard({
           />
           <RpmMetric
             label="Écart"
-            value={rpm.margin === null ? "—" : formatMoney(rpm.margin, currency)}
+            value={rpm.margin === null ? "—" : formatMoney(rpm.margin, currency, loc)}
             hint="marge par millier de vues promo"
             valueClass={
               rpm.margin === null
@@ -155,7 +157,7 @@ export function PromoRpmCard({
         <p className="jv-analytics-foot">
           {rpm.promoViews === 0
             ? "Aucune vue promo cumulée : les trois valeurs restent à un tiret plutôt qu'à un RPM indéfini."
-            : `${formatNumber(rpm.promoViews)} vues promo cumulées, hors warmup`}
+            : `${formatNumber(rpm.promoViews, loc)} vues promo cumulées, hors warmup`}
           {" · "}
           {rateLabel}
         </p>

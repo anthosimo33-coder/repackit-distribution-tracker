@@ -12,6 +12,8 @@ import { EXPLAIN } from "./explanations";
 // Défini dans convex/marketDerive.ts (partagé avec l'outil MCP `marches`).
 export type { DecidedMarket } from "@/convex/marketDerive";
 import type { DecidedMarket } from "@/convex/marketDerive";
+import { useIntlLocale } from "@/lib/use-intl-locale";
+import { pct } from "@/lib/percent";
 
 /**
  * EN TÊTE DE L'ONGLET PAYS — le résumé, les alertes, puis la décision.
@@ -29,8 +31,9 @@ export function MarketDecisionBoard({
   devise: string | null;
   onOpen: (key: string) => void;
 }) {
+  const loc = useIntlLocale();
   const argent = (n: number | null) =>
-    n === null ? "—" : formatMoney(n, devise ?? undefined);
+    n === null ? "—" : formatMoney(n, devise ?? undefined, loc);
 
   // ── Résumé : des SOMMES, divisées une fois ─────────────────────────────
   const vues = marches.reduce((s, m) => s + m.promoViews, 0);
@@ -64,7 +67,7 @@ export function MarketDecisionBoard({
     },
     {
       verdict: "reparer",
-      rule: `moins de ${Math.round(DECISION.fixMaxCheckoutToClient * 100)} % des checkouts payent`,
+      rule: `moins de ${pct(Math.round(DECISION.fixMaxCheckoutToClient * 100), loc)} des checkouts payent`,
       empty: "Aucun paiement qui casse.",
     },
     {
@@ -88,7 +91,7 @@ export function MarketDecisionBoard({
           <Tuile
             label="Coût / 1 000 vues"
             value={argent(pour1000(cout))}
-            hint={`${argent(cout)} de créateurs · ${compactViews(vues)} vues promo`}
+            hint={`${argent(cout)} de créateurs · ${compactViews(vues, loc)} vues promo`}
             info={EXPLAIN.paysResumeCout1000}
           />
           <Tuile
@@ -99,7 +102,7 @@ export function MarketDecisionBoard({
           />
           <Tuile
             label="Retour"
-            value={returnLabel(retour)}
+            value={returnLabel(retour, loc)}
             tone={retour === null ? undefined : retour >= 1 ? "good" : "bad"}
             hint="valeur à 30 j des clients ÷ coût promo"
             info={EXPLAIN.paysResumeRetour}
@@ -119,19 +122,19 @@ export function MarketDecisionBoard({
           <div>
             <p>
               <strong>
-                {m.label} : {m.checkouts.toLocaleString("fr-FR")} checkouts,{" "}
-                {m.trafficClients.toLocaleString("fr-FR")} clients.
+                {m.label} : {m.checkouts.toLocaleString(loc)} checkouts,{" "}
+                {m.trafficClients.toLocaleString(loc)} clients.
               </strong>
             </p>
             <p>
-              {pctFromFraction(m.decision.checkoutToClient)} des checkouts
+              {pctFromFraction(m.decision.checkoutToClient, loc)} des checkouts
               aboutissent
               {repere
-                ? `, contre ${pctFromFraction(repere.decision.checkoutToClient)} en ${repere.label}`
+                ? `, contre ${pctFromFraction(repere.decision.checkoutToClient, loc)} en ${repere.label}`
                 : ""}
               . L&apos;audience ouvre le checkout
               {m.decision.visitToCheckout !== null
-                ? ` (${pctFromFraction(m.decision.visitToCheckout)} des visiteurs)`
+                ? ` (${pctFromFraction(m.decision.visitToCheckout, loc)} des visiteurs)`
                 : ""}
               : c&apos;est le paiement qui casse, pas le marché.
             </p>
@@ -151,7 +154,7 @@ export function MarketDecisionBoard({
           </h3>
           <p className="jv-analytics-sub">
             Retour = valeur à 30 j des clients gagnés ÷ coût promo · pas de verdict
-            sous {formatMoney(DECISION.minSpend, devise ?? undefined)} dépensés
+            sous {formatMoney(DECISION.minSpend, devise ?? undefined, loc)} dépensés
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -185,7 +188,7 @@ export function MarketDecisionBoard({
                         {m.label}
                       </span>
                       <span className={cn("text-[14.5px] font-semibold tabular-nums", ui.text)}>
-                        {returnLabel(m.acquisitionReturn)}
+                        {returnLabel(m.acquisitionReturn, loc)}
                         {m.acquisitionValue?.estimated ? (
                           <span className="ml-0.5 align-super text-[10px] font-normal text-[var(--jv-tx3)]">
                             est.
@@ -193,7 +196,7 @@ export function MarketDecisionBoard({
                         ) : null}
                       </span>
                       <span className="col-span-2 text-[13px] leading-snug text-[var(--jv-tx2)]">
-                        {m.clients.toLocaleString("fr-FR")} client
+                        {m.clients.toLocaleString(loc)} client
                         {m.clients > 1 ? "s" : ""} · 1 000 vues valent{" "}
                         {argent(m.rpmAcquisition)} et coûtent {argent(m.costPer1000)}
                       </span>

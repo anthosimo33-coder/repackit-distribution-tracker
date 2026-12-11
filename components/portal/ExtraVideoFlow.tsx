@@ -22,6 +22,8 @@ import {
   useReportSendFailure,
   useUploadErrorText,
 } from "@/components/portal/use-report-send-failure";
+import { percentSuffix } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 const HOOK_MAX = 200; // = EXTRA_VIDEO_HOOK_MAX côté serveur
 
 type Step =
@@ -78,6 +80,7 @@ function ExtraVideoSheet({
   const t = useTranslations("portal.extra");
   const tu = useTranslations("uploader");
   const tm = useTranslations("portal.mission");
+  const loc = useIntlLocale();
   const showError = useConvexError();
   const uploadErrorText = useUploadErrorText();
   const report = useReportSendFailure();
@@ -364,7 +367,7 @@ function ExtraVideoSheet({
             <div className="space-y-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-base font-semibold text-slate-700">{t("sending.keepOpen")}</span>
-                <span className="text-lg font-bold tabular-nums text-slate-900">{pct} %</span>
+                <span className="text-lg font-bold tabular-nums text-slate-900">{`${pct}${percentSuffix(loc)}`}</span>
               </div>
               <div
                 role="progressbar"

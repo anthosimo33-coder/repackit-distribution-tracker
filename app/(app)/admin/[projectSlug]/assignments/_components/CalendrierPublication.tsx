@@ -69,6 +69,7 @@ import {
   type Planifie,
 } from "./calendrier-commun";
 import { SemainePublication } from "./SemainePublication";
+import { pct } from "@/lib/percent";
 
 /**
  * CALENDRIER DE PUBLICATION de la page Assignments (vue « Calendrier ») —
@@ -398,7 +399,7 @@ export function CalendrierPublication({
           </div>
           <div className="kl">
             <span className={cn("big m", rateTone)}>
-              {stats.rate == null ? "—" : `${Math.round(stats.rate * 100)} %`}
+              {stats.rate == null ? "—" : pct(Math.round(stats.rate * 100), loc)}
             </span>
             {/* Le détail des hors date suit le décompte des posts passés, sur la
                 même ligne : la tuile « Hors date + manqués » garde la hauteur de
