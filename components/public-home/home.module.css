@@ -295,6 +295,21 @@
   cursor: none;
 }
 
+/* Le lecteur des témoignages est une <dialog> modale : le navigateur la peint
+   dans sa couche supérieure, AU-DESSUS du curseur personnalisé quel que soit
+   son z-index. Sans ces règles, la souris disparaît dans le lecteur. On y rend
+   le curseur du système, et on éteint le curseur maison qui traînerait dessous. */
+:global(html[data-cursor-on]) .page dialog {
+  cursor: auto;
+}
+:global(html[data-cursor-on]) .page dialog button {
+  cursor: pointer;
+}
+:global(html:has(dialog[open])) .cursorDot,
+:global(html:has(dialog[open])) .cursorHalo {
+  visibility: hidden;
+}
+
 .cursorDot,
 .cursorHalo {
   position: fixed;

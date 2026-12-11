@@ -102,6 +102,10 @@ test.describe("Accueil — public sans session, routage par rôle connecté", ()
     await expect(player.getByText("j’ai pu quitter mon ancien travail")).toBeVisible();
     await expect(player.getByText("Virement reçu · 6 octobre 2026")).toBeVisible();
     await expect(player.getByRole("button", { name: "Sous-titres" })).toHaveAttribute("aria-pressed", "true");
+    // La page remplace la souris par un curseur maison, que la <dialog> modale
+    // recouvre : dans le lecteur, c'est la souris du système qui doit se voir.
+    await expect(player.getByRole("button", { name: "Sous-titres" })).toHaveCSS("cursor", "pointer");
+    await expect(player).toHaveCSS("cursor", "auto");
     await page.keyboard.press("Escape");
     await expect(player).toBeHidden();
     await expect(ledger).toBeFocused();
