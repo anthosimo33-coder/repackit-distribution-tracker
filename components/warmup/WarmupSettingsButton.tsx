@@ -11,7 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { WarmupKeywordsCard } from "./WarmupKeywordsCard";
+import { WarmupKeywordsCard, useBrouillonMotsCles } from "./WarmupKeywordsCard";
 import { WarmupSettingsCard } from "./WarmupSettingsCard";
 import { AccountValidationSettingsCard } from "./AccountValidationSettingsCard";
 import { usePermissions } from "@/components/project/use-permissions";
@@ -37,6 +37,9 @@ export function WarmupSettingsButton({
   ajouterPays?: string;
 } = {}) {
   const tr = useTranslations("admin.accounts.WarmupSettingsButton");
+  // Ici, pas dans la carte : le panneau démonte son contenu à la fermeture,
+  // et les listes non enregistrées doivent survivre (cf useBrouillonMotsCles).
+  const brouillon = useBrouillonMotsCles();
   // Réglage de PROJET (durée de chauffe) : le manager pilote les comptes,
   // il ne fixe pas la règle qui s'applique à toutes les créatrices.
   const droits = usePermissions();
@@ -62,7 +65,7 @@ export function WarmupSettingsButton({
         </SheetHeader>
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {/* En tête : ce que le créateur voit dès la déclaration de son compte. */}
-          <WarmupKeywordsCard ajouterPays={ajouterPays} />
+          <WarmupKeywordsCard ajouterPays={ajouterPays} brouillon={brouillon} />
           <WarmupSettingsCard />
           {/* Même panneau : la validation est l'étape qui SUIT la chauffe, et
               le dépôt n'a pas de route « réglages du projet » (cf plus haut). */}
