@@ -33,6 +33,28 @@ import { usePays } from "./use-pays";
 type Liste = { country: string; keywords: string[] };
 
 /**
+ * Le BROUILLON des listes (non enregistré) et les pays ajoutés depuis.
+ *
+ * Il vit chez le PARENT qui ouvre le panneau, pas dans la carte : le panneau
+ * démonte son contenu à la fermeture (Échap, croix, clic à côté), et le
+ * brouillon partait avec, sans un mot (vu en prod le 11/12). Décision du
+ * 11/12 : on ferme comme avant, mais on retrouve ses listes en rouvrant, le
+ * bouton Enregistrer toujours actif. Un rechargement de page l'efface.
+ */
+export type BrouillonMotsCles = {
+  draft: Liste[] | null;
+  setDraft: (d: Liste[] | null) => void;
+  ajoutees: string[];
+  setAjoutees: (a: string[]) => void;
+};
+
+export function useBrouillonMotsCles(): BrouillonMotsCles {
+  const [draft, setDraft] = useState<Liste[] | null>(null);
+  const [ajoutees, setAjoutees] = useState<string[]>([]);
+  return { draft, setDraft, ajoutees, setAjoutees };
+}
+
+/**
  * MOTS-CLÉS DU WARMUP, PAR PAYS (décisions du 2026-12-10). Une liste par pays
  * visé ; un compte reçoit celle du pays qu'il vise dès sa déclaration. Pas de
  * liste par défaut : les comptes EN CHAUFFE sans pays sont signalés en tête,
@@ -44,7 +66,10 @@ type Liste = { country: string; keywords: string[] };
  * liste (« Écrire la liste Mexique »), le panneau arrive avec cette liste,
  * vide, prête à remplir.
  */
-export function WarmupKeywordsCard({ ajouterPays }: { ajouterPays?: string } = {}) {
+export function WarmupKeywordsCard({
+  ajouterPays,
+  brouillon,
+}: { ajouterPays?: string; brouillon?: BrouillonMotsCles } = {}) {
   const showError = useConvexError();
   const tr = useTranslations("admin.accounts.WarmupKeywords");
   const pays = usePays();
@@ -53,8 +78,8 @@ export function WarmupKeywordsCard({ ajouterPays }: { ajouterPays?: string } = {
   const groupesPaysVise = useGroupesPaysVise(data);
   const save = useProjectMutation(api.projects.setWarmupKeywordLists);
   const donner = useProjectMutation(api.comptes.donnerUnPays);
-  const [draft, setDraft] = useState<Liste[] | null>(null);
-  const [ajoutees, setAjoutees] = useState<string[]>([]);
+  const brouillonLocal = useBrouillonMotsCles();
+  const { draft, setDraft, ajoutees, setAjoutees } = brouillon ?? brouillonLocal;
   const [saving, setSaving] = useState(false);
   const [voirPropres, setVoirPropres] = useState(false);
   const [voirSansPays, setVoirSansPays] = useState(true);
@@ -80,7 +105,7 @@ export function WarmupKeywordsCard({ ajouterPays }: { ajouterPays?: string } = {
   function ajouterListe(country: string) {
     if (avecListe.has(country)) return;
     setDraft([...listes, { country, keywords: [] }]);
-    setAjoutees((a) => [...a, country]);
+    setAjoutees([...ajoutees, country]);
   }
 
   async function handleSave() {
@@ -270,10 +295,21 @@ export function WarmupKeywordsCard({ ajouterPays }: { ajouterPays?: string } = {
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span aria-hidden className="text-lg leading-none">{pays.drapeau(l.country)}</span>
-                  <h3 className="truncate text-[15.5px] font-semibold text-[var(--jv-tx)]">{pays.nom(l.country)}</h3>
-                  <span className="ml-auto text-[13px] whitespace-nowrap text-[var(--jv-tx2)]">
-                    {tr("comptesPays", { count: n?.comptes ?? 0 })} · {tr("enChauffe", { count: n?.enChauffe ?? 0 })}
-                  </span>
+                  {/* Le nom n'est JAMAIS tronqué (« États-… » le 11/12 dans un
+                      panneau étroit) : faute de place, les compteurs passent
+                      dessous, calés à gauche (justify-between sur une ligne
+                      seule = début de ligne). */}
+                  <div
+                    data-testid={"warmup-liste-entete-" + l.country}
+                    className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+                  >
+                    <h3 className="min-w-0 text-[15.5px] font-semibold break-words text-[var(--jv-tx)]">
+                      {pays.nom(l.country)}
+                    </h3>
+                    <span className="text-[13px] whitespace-nowrap text-[var(--jv-tx2)]">
+                      {tr("comptesPays", { count: n?.comptes ?? 0 })} · {tr("enChauffe", { count: n?.enChauffe ?? 0 })}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     aria-label={tr("supprimerLaListe", { pays: pays.nom(l.country) })}

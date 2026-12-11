@@ -277,4 +277,54 @@ test.describe("Warmup — mots-clés par pays", () => {
       await ctx.close();
     }
   });
+
+  test("le nom du pays d'une liste n'est jamais tronqué, même dans un panneau étroit", async ({ page }) => {
+    // Vu en prod le 11/12 : « États-… » dans l'en-tête de la carte, les compteurs
+    // prenant la place du nom. Faute de place, ce sont eux qui passent dessous.
+    for (const largeur of [1280, 390]) {
+      await page.setViewportSize({ width: largeur, height: 900 });
+      await page.goto(adminPath("/comptes"));
+      await page.getByRole("button", { name: /durées de warmup/i }).click();
+      for (const nom of ["États-Unis", "Géorgie du Sud-et-les Îles Sandwich du Sud"]) {
+        const region = await ajouterListe(page, nom, []);
+        const titre = region.getByRole("heading", { name: nom, exact: true });
+        await expect(titre).toBeVisible();
+        // Tronqué = le texte déborde de sa boîte (ellipsis).
+        const deborde = await titre.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+        expect(deborde, `${nom} tronqué à ${largeur} px`).toBe(false);
+      }
+    }
+  });
+
+  test("fermer le panneau garde les listes non enregistrées", async ({ page }) => {
+    // Vu en prod le 11/12 : Échap fermait le panneau et les listes saisies
+    // partaient sans un mot. Décision du 11/12 : on ferme comme avant, on
+    // retrouve son brouillon en rouvrant, Enregistrer toujours actif.
+    const ts = Date.now();
+    const mot = `kwbrouillon-${ts}`;
+    await page.goto(adminPath("/comptes"));
+    const ouvrir = page.getByRole("button", { name: /durées de warmup/i });
+    await ouvrir.click();
+    const panneau = page.getByRole("dialog", { name: /warmup et validation/i });
+    await ajouterListe(page, "France", [mot]);
+
+    // Échap, le champ du mot-clé ayant le focus : le panneau se ferme.
+    await page.keyboard.press("Escape");
+    await expect(panneau).toBeHidden();
+    await ouvrir.click();
+    const region = panneau.getByRole("region", { name: /mots-clés du warmup/i });
+    await expect(region.getByTestId("warmup-liste-FR")).toContainText(mot);
+    const enregistrer = region.getByRole("button", { name: "Enregistrer" });
+    await expect(enregistrer).toBeEnabled();
+    // Rien n'est parti au serveur avant « Enregistrer ».
+    expect((await admin.query(api.projects.getWarmupKeywordLists, {})).listes).toEqual([]);
+
+    await enregistrer.click();
+    await expect(page.getByText("Mots-clés enregistrés")).toBeVisible({ timeout: 10_000 });
+    expect((await admin.query(api.projects.getWarmupKeywordLists, {})).listes).toEqual([
+      { country: "FR", keywords: [mot] },
+    ]);
+    // Enregistré : plus de brouillon, le bouton se rendort.
+    await expect(enregistrer).toBeDisabled();
+  });
 });
