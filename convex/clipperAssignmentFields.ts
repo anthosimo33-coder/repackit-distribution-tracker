@@ -70,6 +70,7 @@ export const NON_CLIPPER_ASSIGNMENT_FIELDS = [
   // d'exhaustivité les voie classés.
   "challengeId",
   "challengeRemovedAt",
+  "challengeScriptId",
   // VIDÉO EN PLUS — réservée aux créateurs partenaires, comme les défis.
   "initiative",
 

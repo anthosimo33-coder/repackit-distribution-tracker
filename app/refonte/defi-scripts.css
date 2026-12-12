@@ -1,0 +1,73 @@
+/* Refonte admin — les SCRIPTS AU CHOIX d'un défi et son HABILLAGE (classes
+   `jv-defi-`). Mesures reprises de la maquette validée le 12/12/2026
+   (canevas « Défi : scripts au choix »). L'habillage de Noël reste sobre : la
+   carte de statut en rouge, la neige accrochée à son bord, rien par-dessus le
+   contenu. */
+@layer components {
+  /* ── Liste des scripts ─────────────────────────────────────────────────── */
+  .jv .jv-defi-list{display:flex;flex-direction:column}
+  .jv .jv-defi-hd,.jv .jv-defi-r{display:grid;grid-template-columns:28px minmax(0,1fr) 230px 140px;align-items:center;gap:18px}
+  .jv .jv-defi-list.st .jv-defi-hd,.jv .jv-defi-list.st .jv-defi-r{grid-template-columns:28px minmax(0,1fr) 88px 72px 96px 104px 140px}
+  .jv .jv-defi-hd{padding:0 6px 10px;font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--jv-tx3);border-bottom:1px solid var(--jv-line)}
+  .jv .jv-defi-hd .r{text-align:right}
+  .jv .jv-defi-r{padding:16px 6px;border-bottom:1px solid var(--jv-line)}
+  .jv .jv-defi-r.off>:not(.jv-defi-act){opacity:.42}
+  .jv .jv-defi-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:13px;font-weight:600;color:var(--jv-tx2)}
+  .jv .jv-defi-m{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .jv .jv-defi-t{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--jv-tx)}
+  .jv .jv-defi-l{font-size:14px;color:var(--jv-tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-defi-inc{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-defi-inc svg{width:15px;height:15px;flex:none}
+  .jv .jv-defi-inc b{font-weight:500;color:var(--jv-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-defi-vid{display:flex;align-items:center;gap:12px;min-width:0}
+  .jv .jv-defi-th{width:34px;height:46px;flex:none;border-radius:8px;background:#1B1824;box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);display:grid;place-items:center;color:#FFFFFF}
+  .jv .jv-defi-th svg{width:14px;height:14px;fill:currentColor}
+  .jv .jv-defi-vm{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px;color:var(--jv-tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-defi-vm b{font-size:14.5px;font-weight:600;color:var(--jv-tx)}
+  .jv .jv-defi-v{font-size:15px;font-weight:500;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--jv-tx)}
+  .jv .jv-defi-v.b{font-weight:600}
+  .jv .jv-defi-act{display:flex;justify-content:flex-end;gap:8px}
+  .jv .jv-defi-set{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 12px 12px 20px;border-radius:20px;background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd)}
+  .jv .jv-defi-set b{font-size:15px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-defi-f{display:flex;flex-direction:column;gap:8px}
+  .jv .jv-defi-lab{font-size:14px;font-weight:500;color:var(--jv-tx)}
+  .jv .jv-defi-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 24px;border-radius:22px;border:1px dashed var(--jv-ol-bd);text-align:center}
+  .jv .jv-defi-empty b{font-size:19px;font-weight:500;letter-spacing:-.02em;color:var(--jv-tx)}
+  .jv .jv-defi-empty p{margin-top:-6px;font-size:15px;color:var(--jv-tx2)}
+
+  /* ── Modale : hooks d'une campagne ─────────────────────────────────────── */
+  .jv .jv-defi-src{display:flex;flex-direction:column;gap:2px;max-height:340px;overflow-y:auto;margin:0 -6px;padding:0 6px}
+  .jv .jv-defi-o{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border-radius:16px;text-align:left;color:var(--jv-tx)}
+  .jv .jv-defi-o:hover{background:var(--jv-row-hov)}
+  .jv .jv-defi-o.on{background:var(--jv-ctl);box-shadow:inset 0 0 0 1.5px var(--jv-tx)}
+  .jv .jv-defi-rad{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--jv-ol-bd)}
+  .jv .jv-defi-o.on .jv-defi-rad{box-shadow:inset 0 0 0 6px var(--jv-tx)}
+  .jv .jv-defi-ot{font-size:14.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jv-defi-ov{font-size:13.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  /* ── Habillage : le choix, dans la carte de statut ─────────────────────── */
+  .jv .jv-defi-hab{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
+  .jv .jv-defi-hab>span{font-size:14px;font-weight:500;color:#FFFFFF}
+  .jv .jv-defi-hab .seg{background:rgba(0,0,0,.24);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  .jv .jv-defi-hab .seg button{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;color:rgba(255,255,255,.82)}
+  .jv .jv-defi-hab .seg button svg{width:15px;height:15px}
+  .jv .jv-defi-hab .seg button[aria-selected="true"]{background:#FFFFFF;color:#0A0A0B;box-shadow:none}
+
+  /* ── Habillage de Noël ─────────────────────────────────────────────────── */
+  .jv .mesh.jv-defi-hero-noel{overflow:visible;background:radial-gradient(120% 90% at 88% -10%,#EC3D55 0%,transparent 55%),linear-gradient(160deg,#C8102E 0%,#8E0B1E 62%,#5E0714 100%)}
+  .jv .jv-defi-hero-noel .mic{color:#A50F23}
+  .jv .jv-defi-hero-noel .mh{padding-top:6px}
+  .jv .jv-defi-hero-noel .wp{color:#A50F23}
+  .jv .jv-defi-hero-noel .jv-defi-hab .seg button[aria-selected="true"]{color:#A50F23}
+  .jv .jv-defi-noel .jv-defi-n{background:#C8102E;color:#FFFFFF;box-shadow:none}
+  .jv .jv-defi-ttl{display:inline-flex;align-items:center;gap:12px}
+  .jv .jv-defi-ttl svg{width:28px;height:28px;flex:none;color:#EC3D55;stroke-width:1.6}
+
+  @media (max-width:1100px){
+    .jv .jv-defi-hd{display:none}
+    .jv .jv-defi-r,.jv .jv-defi-list.st .jv-defi-r{grid-template-columns:28px minmax(0,1fr) auto;row-gap:10px}
+    .jv .jv-defi-r>.jv-defi-vid,.jv .jv-defi-r>.jv-defi-vm,.jv .jv-defi-r>.jv-defi-v{grid-column:2}
+    .jv .jv-defi-r>.jv-defi-v{text-align:left}
+    .jv .jv-defi-act{grid-column:3;grid-row:1}
+  }
+}

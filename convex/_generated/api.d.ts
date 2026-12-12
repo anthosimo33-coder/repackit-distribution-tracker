@@ -41,6 +41,8 @@ import type * as calendarStatus from "../calendarStatus.js";
 import type * as cancelReasons from "../cancelReasons.js";
 import type * as challengePortal from "../challengePortal.js";
 import type * as challengeScore from "../challengeScore.js";
+import type * as challengeScriptRules from "../challengeScriptRules.js";
+import type * as challengeScripts from "../challengeScripts.js";
 import type * as challengeSync from "../challengeSync.js";
 import type * as challenges from "../challenges.js";
 import type * as changedFields from "../changedFields.js";
@@ -387,6 +389,8 @@ declare const fullApi: ApiFromModules<{
   cancelReasons: typeof cancelReasons;
   challengePortal: typeof challengePortal;
   challengeScore: typeof challengeScore;
+  challengeScriptRules: typeof challengeScriptRules;
+  challengeScripts: typeof challengeScripts;
   challengeSync: typeof challengeSync;
   challenges: typeof challenges;
   changedFields: typeof changedFields;

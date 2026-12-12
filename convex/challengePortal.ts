@@ -20,6 +20,12 @@ import {
   type WinnerRule,
 } from "./challengeScore";
 import { NIGHTLY_HOUR_PARIS, NIGHTLY_MINUTE_PARIS } from "./syncScope";
+import {
+  creatorsTodayByScript,
+  effectiveScripts,
+  offeredScripts,
+  scriptFullFor,
+} from "./challengeScriptRules";
 
 /**
  * DÉFIS — la face CRÉATRICE : ce qu'elle voit, et ce qu'elle peut faire.
@@ -143,6 +149,21 @@ export type CreatorChallengeDTO = {
   lastSyncAt: number | null;
   /** Prochain relevé — « prochain relevé dans X h ». */
   nextSyncAt: number;
+  /**
+   * Les scripts qu'elle peut prendre, dans l'ordre de l'admin (retirés exclus).
+   * `fullToday` : la limite par jour est atteinte pour ce script, et elle n'y
+   * est pas encore comptée — il revient demain.
+   */
+  scripts: {
+    id: string;
+    name: string;
+    text: string;
+    overlayText: string | null;
+    modelVideo: { url: string; views: number | null; handle: string | null } | null;
+    fullToday: boolean;
+  }[];
+  /** Habillage du défi (`null` = aucun). */
+  theme: "noel" | null;
 };
 
 /**
@@ -197,6 +218,15 @@ async function challengesForCreator(
     const liveWins = wins.filter((w) => w.cancelledAt === undefined);
     const wonIds = new Set(liveWins.map((w) => w.creatorId as string));
     const mine = ranking.find((r) => r.creatorId === creatorId);
+    const todayByScript = creatorsTodayByScript(
+      assignments.map((a) => ({
+        challengeScriptId: a.challengeScriptId,
+        creatorId: a.creatorId,
+        createdAt: a.createdAt,
+        status: a.status,
+      })),
+      now,
+    );
 
     // Fraîcheur : le relevé le plus récent parmi SES publications du défi. C'est
     // la date qu'on lui annonce — pas celle du run global, qui peut avoir traité
@@ -270,6 +300,26 @@ async function challengesForCreator(
       rankingIsFinal: finale !== undefined,
       lastSyncAt,
       nextSyncAt,
+      scripts: offeredScripts(effectiveScripts(c)).map((sc) => ({
+        id: sc.id,
+        name: sc.name,
+        text: sc.text,
+        overlayText: sc.overlayText ?? null,
+        modelVideo:
+          sc.modelVideo !== undefined
+            ? {
+                url: sc.modelVideo.url,
+                views: sc.modelVideo.views ?? null,
+                handle: sc.modelVideo.handle ?? null,
+              }
+            : null,
+        fullToday: scriptFullFor({
+          limit: c.scriptDailyLimit,
+          creatorsToday: todayByScript.get(sc.id),
+          creatorId,
+        }),
+      })),
+      theme: c.theme ?? null,
     });
   }
 
@@ -310,6 +360,8 @@ export const startChallengeVideo = creatorMutation({
   args: {
     challengeId: v.id("challenges"),
     targets: v.array(targetInputValidator),
+    /** Le script choisi. Absent : le premier proposé (défi à un script). */
+    scriptId: v.optional(v.string()),
   },
   handler: async (
     ctx,
@@ -327,6 +379,7 @@ export const startChallengeVideo = creatorMutation({
       challenge,
       creatorId: ctx.creatorId,
       targets: args.targets,
+      scriptId: args.scriptId,
     });
   },
 });

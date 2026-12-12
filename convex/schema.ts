@@ -3044,6 +3044,9 @@ export default defineSchema({
     // `isWarmup`/`remunere` (paie) : trois retraits de natures différentes, qu'on
     // ne fait jamais jouer l'un pour l'autre.
     challengeRemovedAt: v.optional(v.number()),
+    // Le script du défi CHOISI par le créateur (`challenges.scripts[].id`).
+    // Absent = défi d'avant les scripts au choix, ou mission ordinaire.
+    challengeScriptId: v.optional(v.string()),
     // VIDÉO EN PLUS (04/12/2026) — postée à l'INITIATIVE du créateur, hors de
     // nos missions : sans script, son hook tapé par lui dans `scriptHook`, sa
     // vidéo envoyée à la création. Validée par l'équipe dans TOUS les cas, même
@@ -4457,6 +4460,53 @@ export default defineSchema({
     ),
     /** Instant du gel du classement d'arrivée. */
     finalRankingAt: v.optional(v.number()),
+    /**
+     * SCRIPTS AU CHOIX (12/12/2026) — le défi propose PLUSIEURS textes, et le
+     * créateur choisit le sien en lançant sa vidéo.
+     *
+     * Remplace `script` : un défi qui porte `scripts` ignore `script`. Un défi
+     * d'avant (seulement `script`) se lit comme un défi à UN script, d'id
+     * `LEGACY_SCRIPT_ID`, et se convertit à sa première modification de scripts
+     * (cf convex/challengeScriptRules).
+     *
+     * Un script se RETIRE (`withdrawnAt`) plutôt qu'il ne se supprime dès qu'une
+     * vidéo l'a pris : ses vidéos gardent leur script et ses chiffres restent
+     * lisibles. Jamais réécrit sur les missions déjà créées : le texte y est
+     * RECOPIÉ (`freeScript`), comme avant.
+     */
+    scripts: v.optional(
+      v.array(
+        v.object({
+          /** Identifiant stable dans le défi (« s1 », « s2 »…), jamais réutilisé. */
+          id: v.string(),
+          /** Nom vu par les créateurs. Vide = « Script N » à l'écran. */
+          name: v.string(),
+          text: v.string(),
+          /** Texte à incruster, recopié sur la mission (`overlayText`). */
+          overlayText: v.optional(v.string()),
+          /** La vidéo à copier : recopiée en tête des vidéos modèles de la mission. */
+          modelVideo: v.optional(
+            v.object({
+              url: v.string(),
+              views: v.optional(v.number()),
+              handle: v.optional(v.string()),
+            }),
+          ),
+          /** Le hook de campagne d'où il a été copié — trace, jamais relu. */
+          sourceBrickId: v.optional(v.id("scriptBricks")),
+          withdrawnAt: v.optional(v.number()),
+          addedAt: v.number(),
+        }),
+      ),
+    ),
+    /**
+     * Au plus N CRÉATEURS par script et par jour de Paris (absent = sans
+     * limite). Un créateur déjà compté sur ce script aujourd'hui peut en refaire
+     * une : la limite répartit les créateurs, elle ne compte pas les vidéos.
+     */
+    scriptDailyLimit: v.optional(v.number()),
+    /** HABILLAGE — le décor de CE défi seulement (admin et créateurs). Absent = aucun. */
+    theme: v.optional(v.literal("noel")),
   })
     .index("by_project", ["projectId"])
     .index("by_project_status", ["projectId", "status"]),

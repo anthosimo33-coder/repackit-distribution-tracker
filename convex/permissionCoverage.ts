@@ -15,7 +15,7 @@ export const PERMISSION_COVERAGE: Record<string, BlocCoverage> = {
   "accounts.manage": { queries: 10, mutations: 15 },
   "assignments.manage": { queries: 16, mutations: 19 },
   "business.read": { queries: 24, mutations: 22 },
-  "challenges.money": { queries: 1, mutations: 3 },
+  "challenges.money": { queries: 3, mutations: 8 },
   "challenges.run": { queries: 4, mutations: 8 },
   "content.analytics": { queries: 15, mutations: 0 },
   "content.share": { queries: 2, mutations: 2 },
