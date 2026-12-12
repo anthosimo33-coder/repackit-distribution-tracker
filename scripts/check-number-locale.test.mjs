@@ -221,10 +221,13 @@ describe("check-number-locale — le dépôt", () => {
     expect(files).toContain("components/analytics/hub/OverviewMaquette.tsx");
   });
 
+  // Le balayage de tout le dépôt (≈ 635 écrans) prend autour de 5 s sur la
+  // machine de la CI, soit pile le délai par défaut de vitest : il tombait au
+  // hasard de la charge (main le 11/12, #615 le 12/12). Délai à sa mesure.
   it("chaque nombre des écrans suit la langue", () => {
     const read = (f) => readFileSync(path.join(root, f), "utf8");
     const registry = withReexports(files, read);
     const hits = files.flatMap((f) => findNumberLocaleIssues(f, read(f), registry));
     expect(hits.map((h) => `${h.file}:${h.line} [${h.rule}] ${h.text}`)).toEqual([]);
-  });
+  }, 60_000);
 });

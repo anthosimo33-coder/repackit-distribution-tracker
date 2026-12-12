@@ -58,16 +58,28 @@
   .jv .jv-argent-motif{font-size:14px;line-height:1.5}
 
   /* Détail d'un cycle (ventilation, lignes, acomptes, journal). */
-  .jv .jv-argent-detail{display:flex;flex-direction:column;gap:8px}
-  .jv .jv-argent-lines{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+  .jv .jv-argent-detail{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .jv .jv-argent-lines{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none;min-width:0}
   .jv .jv-argent-li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;font-size:14px;color:var(--jv-tx2)}
   .jv .jv-argent-li>span{min-width:0}
   .jv .jv-argent-li b{flex:none;color:var(--jv-tx);font-weight:500;white-space:nowrap}
+  /* Une ligne = trois colonnes : nature, calcul, montant. La 1ʳᵉ a une largeur
+     fixe, si bien que tous les calculs partent du même bord ; le calcul revient
+     à la ligne, le montant ne bouge jamais du bord droit. */
+  .jv .jv-argent-dl{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:baseline;column-gap:20px;min-width:0;font-size:14px;line-height:1.45;color:var(--jv-tx2)}
+  .jv .jv-argent-lk{min-width:0;overflow-wrap:anywhere}
+  .jv .jv-argent-lk .tg{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+  .jv .jv-argent-lc{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0;color:var(--jv-tx)}
+  .jv .jv-argent-lc>*{min-width:0;max-width:100%}
+  .jv .jv-argent-op{color:var(--jv-tx3)}
+  .jv .jv-argent-vb{display:inline-flex;align-items:baseline;gap:10px}
+  .jv .jv-argent-w{color:var(--jv-warn)}
+  .jv .jv-argent-lc .tg.jv-argent-bar{overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:500;padding:2px 8px}
+  .jv .jv-argent-dl>b{justify-self:end;color:var(--jv-tx);font-weight:500;white-space:nowrap;text-align:right}
   .jv .jv-argent-li b.jv-argent-barre{color:var(--jv-tx3);text-decoration:line-through}
-  .jv .jv-argent-sep{padding-top:8px;border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-sep{padding-top:12px;border-top:1px solid var(--jv-line)}
   .jv .jv-argent-li.jv-argent-adv,.jv .jv-argent-li.jv-argent-adv b{color:var(--jv-v-tx)}
-  .jv .jv-argent-lab{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
-  .jv .jv-argent-lab .tg{flex:none;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+  .jv .jv-argent-dl.jv-argent-adv,.jv .jv-argent-dl.jv-argent-adv .jv-argent-lc,.jv .jv-argent-dl.jv-argent-adv b{color:var(--jv-v-tx)}
   .jv .jv-argent-journal{display:flex;flex-direction:column;gap:4px;margin:0;padding:8px 0 0;list-style:none;border-top:1px solid var(--jv-line);font-size:13px;line-height:1.5;color:var(--jv-tx3)}
 
   /* Tableau « À payer ». */
@@ -89,10 +101,11 @@
   .jv .jv-argent-acts{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
   .jv .jv-argent-open>.jv-argent-tr{background:var(--jv-row-hov)}
   .jv .tb tbody tr.jv-argent-dr:hover{background:none}
-  .jv .tb tbody tr.jv-argent-dr>td{padding:2px 10px 14px;white-space:normal}
-  .jv .jv-argent-drin{margin-left:48px;padding:14px 16px;border-radius:18px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);display:flex;flex-direction:column;gap:12px;font-size:14px}
+  /* Le panneau déplié se détache de sa ligne : 14 px au-dessus, 24 px dessous. */
+  .jv .tb tbody tr.jv-argent-dr>td{padding:14px 10px 24px;white-space:normal}
+  .jv .jv-argent-drin{margin-left:48px;padding:22px 26px 24px;border-radius:20px;background:var(--jv-sub);border:1px solid var(--jv-sub-bd);display:flex;flex-direction:column;gap:20px;min-width:0;font-size:14px}
   .jv .jv-argent-coord{display:flex;align-items:center;gap:10px;min-width:0}
-  .jv .jv-argent-cyc{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--jv-line)}
+  .jv .jv-argent-cyc{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:20px;border-top:1px solid var(--jv-line)}
   .jv .jv-argent-cyh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .jv .jv-argent-cyt{font-weight:500}
   .jv .jv-argent-tags{display:flex;flex:1;flex-wrap:wrap;gap:6px;min-width:0}
@@ -156,7 +169,10 @@
     .jv .jv-argent-who{padding:0 2px;font-size:11.5px}
     .jv .jv-argent-lst{max-height:none;overflow:visible;margin-right:0;padding-right:0}
     .jv .jv-argent-txd{margin-left:0}
-    .jv .jv-argent-drin{margin-left:0}
+    .jv .jv-argent-drin{margin-left:0;padding:18px 18px 20px}
+    /* Téléphone : nature et montant sur la 1ʳᵉ ligne, le calcul dessous. */
+    .jv .jv-argent-dl{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+    .jv .jv-argent-lc{grid-column:1 / -1;grid-row:2}
     .jv .tiles.jv-argent-tiles4{grid-template-columns:repeat(2,minmax(0,1fr))}
     /* Sur téléphone, la bulle du graphe se range en haut à droite du tracé : les petites barres sont à droite. */
     .jv .jv-argent-chart .tip2{left:auto!important;right:0!important;top:0!important;bottom:auto!important;transform:none!important;min-width:0;padding:10px 12px;gap:6px;font-size:12.5px}

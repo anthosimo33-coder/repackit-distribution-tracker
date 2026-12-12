@@ -181,6 +181,7 @@
     "admin.library.ThumbnailCell.inspiration",
     "admin.money.ApplyPricingDialog.termsCpm",
     "admin.money.CancelDue.compoCpm",
+    "admin.money.Paiements.detail.lab.cpm",
     "admin.money.Compta.detail.creatorsTotal",
     "admin.money.Compta.detail.creatorsTotalMulti",
     "admin.money.Compta.detail.foreignItem",
