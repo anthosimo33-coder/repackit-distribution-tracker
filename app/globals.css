@@ -14,6 +14,7 @@
 @import "./refonte/scripts.css";
 @import "./refonte/contenu.css";
 @import "./refonte/bibliotheque.css";
+@import "./refonte/defi-scripts.css";
 @import "./refonte/reglages.css";
 
 @custom-variant dark (&:is(.dark *));

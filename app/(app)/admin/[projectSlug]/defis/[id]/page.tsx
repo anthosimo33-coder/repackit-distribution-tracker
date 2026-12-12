@@ -14,11 +14,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
 import { toast } from "sonner";
-import { ArrowLeftIcon, InfoIcon, TrophyIcon } from "lucide-react";
+import { ArrowLeftIcon, InfoIcon, SnowflakeIcon, TrophyIcon } from "lucide-react";
 import { formatDateFr } from "@/convex/dateFr";
 import { formatMoney } from "@/lib/format-rate";
 import { progressRatio, type WinnerRule } from "@/convex/challengeScore";
-import { ChallengeMaterialCard } from "@/components/challenges/ChallengeMaterialCard";
+import { ChallengeScriptsCard } from "@/components/challenges/ChallengeScriptsCard";
+import { SnowCap, Snowballs } from "@/components/challenges/SnowCap";
 import { ChallengeDangerActions } from "@/components/challenges/ChallengeDangerActions";
 import { ChallengeParticipantsCard } from "@/components/challenges/ChallengeParticipantsCard";
 import { ChallengeWinsCard } from "@/components/challenges/ChallengeWinsCard";
@@ -51,6 +52,7 @@ export default function ChallengeDetailPage() {
   const close = useProjectMutation(api.challenges.closeChallenge);
   const evaluate = useProjectMutation(api.challengeSync.evaluateChallengeNow);
   const setRemoved = useProjectMutation(api.challenges.setChallengeVideoRemoved);
+  const update = useProjectMutation(api.challenges.updateChallenge);
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
   const grainId = "jv-bibliotheque-defi-grain";
@@ -108,6 +110,9 @@ export default function ChallengeDetailPage() {
 
   const slotsLabel =
     rule.kind === "all" ? "∞" : String(rule.kind === "first" ? 1 : rule.n);
+  // HABILLAGE — le décor de CE défi seulement : la carte de statut en rouge,
+  // la neige accrochée à son bord, un flocon après le titre. Rien d'autre.
+  const noel = c.theme === "noel";
 
   // Refonte : en-tête commun (retour et actions de suppression en pilules),
   // puis la grammaire des 3 maquettes —
@@ -118,9 +123,18 @@ export default function ChallengeDetailPage() {
   //   rangée 3 : script et participants ;
   //   puis les vidéos du défi en `.tw > table.tb`.
   return (
-    <div className="main">
+    <div className={noel ? "main jv-defi-noel" : "main"}>
       <AdminPageHeader
-        title={c.name}
+        title={
+          noel ? (
+            <span className="jv-defi-ttl">
+              {c.name}
+              <SnowflakeIcon aria-hidden="true" />
+            </span>
+          ) : (
+            c.name
+          )
+        }
         subtitle={tr("vues", {
           count: formatViews(c.targetViews, loc),
           value: L.mode(c.mode),
@@ -146,19 +160,33 @@ export default function ChallengeDetailPage() {
       />
 
       <section className="row">
-        <article className="mesh jv-bibliotheque-hero flex-[1_1_320px]">
-          <svg className="grain" aria-hidden="true">
-            <filter id={grainId}>
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency=".85"
-                numOctaves={3}
-                stitchTiles="stitch"
-              />
-              <feColorMatrix type="saturate" values="0" />
-            </filter>
-            <rect width="100%" height="100%" filter={`url(#${grainId})`} />
-          </svg>
+        <article
+          className={
+            noel
+              ? "mesh jv-bibliotheque-hero jv-defi-hero-noel flex-[1_1_320px]"
+              : "mesh jv-bibliotheque-hero flex-[1_1_320px]"
+          }
+          data-theme={c.theme ?? undefined}
+        >
+          {noel ? (
+            <>
+              <SnowCap />
+              <Snowballs />
+            </>
+          ) : (
+            <svg className="grain" aria-hidden="true">
+              <filter id={grainId}>
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency=".85"
+                  numOctaves={3}
+                  stitchTiles="stitch"
+                />
+                <feColorMatrix type="saturate" values="0" />
+              </filter>
+              <rect width="100%" height="100%" filter={`url(#${grainId})`} />
+            </svg>
+          )}
           <div className="mh">
             <span className="mic">
               <TrophyIcon className="size-[22px]" />
@@ -219,6 +247,37 @@ export default function ChallengeDetailPage() {
               </div>
             )}
           </div>
+          {droitsNav.has("challenges.money") && (
+            <div className="jv-defi-hab">
+              <span>{tr("habillage")}</span>
+              <div className="seg" role="tablist" aria-label={tr("habillage")}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!noel}
+                  disabled={busy}
+                  onClick={() =>
+                    noel && act(() => update({ id, theme: null }), tr("habillageRetire"))
+                  }
+                >
+                  {tr("habillageAucun")}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={noel}
+                  disabled={busy}
+                  data-testid="challenge-theme-noel"
+                  onClick={() =>
+                    !noel && act(() => update({ id, theme: "noel" }), tr("habillageNoelPose"))
+                  }
+                >
+                  <SnowflakeIcon aria-hidden="true" />
+                  {tr("habillageNoel")}
+                </button>
+              </div>
+            </div>
+          )}
         </article>
 
         <article className="card flex-[2_1_560px]">
@@ -266,6 +325,15 @@ export default function ChallengeDetailPage() {
           </div>
         </article>
       </section>
+
+      <ChallengeScriptsCard
+        challengeId={id}
+        scripts={c.scripts}
+        dailyLimit={c.scriptDailyLimit}
+        instructions={c.instructions}
+        legacy={c.legacy}
+        showStats={c.status !== "draft"}
+      />
 
       <section className="row">
         <article className="card flex-[3_1_560px]">
@@ -365,13 +433,6 @@ export default function ChallengeDetailPage() {
       </section>
 
       <section className="row">
-        <ChallengeMaterialCard
-          challengeId={id}
-          script={c.script}
-          legacy={c.legacy}
-          instructions={c.instructions}
-          className="flex-[1_1_440px]"
-        />
         <ChallengeParticipantsCard
           challengeId={id}
           participantIds={participantIds}

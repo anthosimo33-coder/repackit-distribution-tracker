@@ -7,20 +7,11 @@ import { useMyChallenges, useMyComptes } from "@/components/portal/creator-data"
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
 import {
   ChevronDownIcon,
   InfoIcon,
-  Loader2Icon,
   PlusIcon,
   TrophyIcon,
 } from "lucide-react";
@@ -29,6 +20,13 @@ import { formatMoney } from "@/lib/format-rate";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import type { Id } from "@/convex/_generated/dataModel";
 import { winnerSlots, type WinnerRule } from "@/convex/challengeScore";
+import { ChallengeScriptPicker } from "@/components/portal/ChallengeScriptPicker";
+import {
+  CANDY_STRIPES,
+  NOEL_RED_GRADIENT,
+  SnowCap,
+  Snowballs,
+} from "@/components/challenges/SnowCap";
 
 /**
  * LE BLOC DÉFI — sur l'accueil d'une participante.
@@ -87,9 +85,6 @@ function ChallengeCard({
   t: ReturnType<typeof useTranslations<"portal.challenge">>;
 }) {
   const { current } = useCreatorProject();
-  // « Annuler » existe déjà au catalogue (portal.declare) : une 34e clé pour le
-  // même mot ferait diverger deux traductions du même bouton.
-  const tDeclare = useTranslations("portal.declare");
   const comptes = useMyComptes(current.projectId);
   // `useMutation` de convex/react et NON `useProjectMutation` : ce dernier lit
   // `ProjectProvider`, absent du portail créateur (qui a son propre
@@ -128,12 +123,15 @@ function ChallengeCard({
     ? Math.max(0, slots - c.winnersCount)
     : null;
   const available = (comptes ?? []).filter((a) => a.disponible);
-  const canSubmit = !c.over && available.length > 0;
+  const canSubmit = !c.over && available.length > 0 && c.scripts.length > 0;
+  // HABILLAGE — le décor de CE défi seulement. Une victoire garde son or : c'est
+  // un autre moment, qui ne doit pas se confondre avec le décor.
+  const noel = c.theme === "noel" && !c.iWon;
 
   const hoursToNext = Math.floor((c.nextSyncAt - now) / HOUR_MS);
   const syncTime = tf.format(new Date(c.nextSyncAt));
 
-  async function handleSubmit() {
+  async function handleSubmit(scriptId: string) {
     const first = available[0];
     if (!first) return;
     setBusy(true);
@@ -144,8 +142,9 @@ function ChallengeCard({
         targets: [
           { platform: first.plateforme, accountId: first._id as Id<"comptes"> },
         ],
+        scriptId,
       });
-      toast.success(t("submit"));
+      toast.success(t("missionCreated"));
       setConfirmOpen(false);
     } catch (e) {
       toast.error(convexErrorMessage(e, "—"));
@@ -157,14 +156,24 @@ function ChallengeCard({
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-2xl border shadow-sm",
+        "relative rounded-2xl border shadow-sm",
         c.iWon
-          ? "border-amber-300 bg-gradient-to-br from-amber-50 via-white to-amber-50"
-          : "border-slate-900/10 bg-gradient-to-br from-slate-900 to-slate-800 text-white",
+          ? "overflow-hidden border-amber-300 bg-gradient-to-br from-amber-50 via-white to-amber-50"
+          : noel
+            ? "mt-3 border-white/10 text-white shadow-[0_18px_40px_-20px_rgba(110,10,23,0.7)]"
+            : "overflow-hidden border-slate-900/10 bg-gradient-to-br from-slate-900 to-slate-800 text-white",
       )}
+      style={noel ? { background: NOEL_RED_GRADIENT } : undefined}
       data-testid="challenge-card"
+      data-theme={noel ? "noel" : undefined}
     >
-      <div className="space-y-4 p-5">
+      {noel && (
+        <>
+          <SnowCap segments={2} />
+          <Snowballs />
+        </>
+      )}
+      <div className={cn("space-y-4 p-5", noel && "pt-7")}>
         {/* 1 — ce qu'il y a à gagner */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
@@ -200,7 +209,7 @@ function ChallengeCard({
             <p
               className={cn(
                 "text-sm font-semibold",
-                c.iWon ? "text-amber-700" : "text-amber-300",
+                c.iWon ? "text-amber-700" : noel ? "text-white" : "text-amber-300",
               )}
             >
               {c.reward.type === "cash"
@@ -297,9 +306,16 @@ function ChallengeCard({
             <div
               className={cn(
                 "h-full rounded-full transition-all",
-                c.myViewsToTarget === 0 ? "bg-emerald-400" : "bg-amber-400",
+                c.myViewsToTarget === 0
+                  ? "bg-emerald-400"
+                  : noel
+                    ? ""
+                    : "bg-amber-400",
               )}
-              style={{ width: `${pct}%` }}
+              style={{
+                width: `${pct}%`,
+                ...(noel && c.myViewsToTarget !== 0 ? { background: CANDY_STRIPES } : {}),
+              }}
               data-testid="challenge-progress"
             />
           </div>
@@ -366,13 +382,31 @@ function ChallengeCard({
           {canSubmit && (
             <Button
               size="sm"
-              className="bg-white text-slate-900 hover:bg-white/90"
+              className={cn(
+                "bg-white hover:bg-white/90",
+                noel ? "text-[#a50f23]" : "text-slate-900",
+              )}
               onClick={() => setConfirmOpen(true)}
               data-testid="challenge-submit"
             >
               <PlusIcon className="mr-1.5 size-4" />
               {t("submit")}
             </Button>
+          )}
+          {canSubmit && c.scripts.length > 1 && (
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                c.iWon
+                  ? "bg-amber-200/60 text-amber-900"
+                  : noel
+                    ? "bg-white text-[#a50f23]"
+                    : "bg-white/15 text-white",
+              )}
+              data-testid="challenge-scripts-count"
+            >
+              {t("scriptsToChoose", { count: c.scripts.length })}
+            </span>
           )}
           <button
             type="button"
@@ -494,23 +528,15 @@ function ChallengeCard({
         )}
       </div>
 
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{c.name}</DialogTitle>
-            <DialogDescription>{t("submitHelp")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              {tDeclare("cancel")}
-            </Button>
-            <Button onClick={handleSubmit} disabled={busy}>
-              {busy && <Loader2Icon className="mr-2 size-4 animate-spin" />}
-              {t("submit")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ChallengeScriptPicker
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        challengeName={c.name}
+        scripts={c.scripts}
+        noel={c.theme === "noel"}
+        busy={busy}
+        onTake={handleSubmit}
+      />
     </section>
   );
 }

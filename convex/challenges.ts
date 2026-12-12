@@ -37,6 +37,14 @@ import {
 import { resolveCreatorKind } from "./roles";
 import { initialMissionState } from "./videoReviewSkip";
 import { ERR, err } from "./errorCodes";
+import {
+  creatorsTodayByScript,
+  effectiveScripts,
+  normalizeDailyLimit,
+  offeredScripts,
+  scriptFullFor,
+  CHALLENGE_DAILY_LIMIT_MAX,
+} from "./challengeScriptRules";
 import type { Plateforme } from "./platforms";
 
 /**
@@ -487,6 +495,10 @@ export const updateChallenge = permissionMutation("challenges.money")({
         }),
       ),
     ),
+    /** Créateurs par script et par jour ; `null` = sans limite. */
+    scriptDailyLimit: v.optional(v.union(v.number(), v.null())),
+    /** Habillage du défi ; `null` = aucun. */
+    theme: v.optional(v.union(v.literal("noel"), v.null())),
   },
   handler: async (ctx, args): Promise<{ ok: true }> => {
     const c = await requireChallenge(ctx, args.id, ctx.projectId);
@@ -506,6 +518,20 @@ export const updateChallenge = permissionMutation("challenges.money")({
       // Écrire un script SOLDE l'ancien matériel : un défi ne peut pas porter
       // les deux, sinon la production ne saurait pas lequel servir.
       if (c.material !== undefined) patch.material = undefined;
+    }
+    if (args.scriptDailyLimit !== undefined) {
+      const limit = normalizeDailyLimit(args.scriptDailyLimit);
+      if (limit === "invalid") {
+        throw err(
+          ERR.CHALLENGE_DAILY_LIMIT_INVALID,
+          `La limite par jour va de 1 à ${CHALLENGE_DAILY_LIMIT_MAX} créateurs.`,
+          { max: CHALLENGE_DAILY_LIMIT_MAX },
+        );
+      }
+      patch.scriptDailyLimit = limit;
+    }
+    if (args.theme !== undefined) {
+      patch.theme = args.theme ?? undefined;
     }
     if (args.assetFolderIds !== undefined) {
       patch.assetFolderIds =
@@ -861,6 +887,11 @@ export async function createChallengeAssignment(
     /** Échéance de production. Défaut : la deadline du défi. */
     dueDate?: number;
     postDate?: number;
+    /**
+     * Le script CHOISI (`challenges.scripts[].id`). Absent : le premier script
+     * proposé — c'est le cas d'un défi à un seul script, et des appels admin.
+     */
+    scriptId?: string;
   },
 ): Promise<{ assignmentId: Id<"assignments"> }> {
   const { challenge } = input;
@@ -881,11 +912,43 @@ export async function createChallengeAssignment(
   if (!participation) {
     throw err(ERR.CHALLENGE_NOT_PARTICIPANT, "Ce créateur ne participe pas à ce défi.");
   }
-  if (!challenge.script) {
+  // LE SCRIPT — choisi par le créateur parmi ceux que le défi propose encore.
+  const offered = offeredScripts(effectiveScripts(challenge));
+  if (offered.length === 0) {
     throw err(
       ERR.CHALLENGE_NO_SCRIPT,
       "Ce défi n'a pas encore de script : écris-le avant d'y produire.",
     );
+  }
+  const chosen =
+    input.scriptId === undefined
+      ? offered[0]
+      : offered.find((s) => s.id === input.scriptId);
+  if (chosen === undefined) {
+    throw err(ERR.CHALLENGE_SCRIPT_NOT_FOUND, "Ce script n'est plus proposé dans le défi.");
+  }
+  if (challenge.scriptDailyLimit !== undefined) {
+    const today = creatorsTodayByScript(
+      (await challengeAssignments(ctx, challenge._id)).map((a) => ({
+        challengeScriptId: a.challengeScriptId,
+        creatorId: a.creatorId,
+        createdAt: a.createdAt,
+        status: a.status,
+      })),
+      Date.now(),
+    );
+    if (
+      scriptFullFor({
+        limit: challenge.scriptDailyLimit,
+        creatorsToday: today.get(chosen.id),
+        creatorId: input.creatorId,
+      })
+    ) {
+      throw err(
+        ERR.CHALLENGE_SCRIPT_FULL_TODAY,
+        "Ce script est complet aujourd'hui : choisis-en un autre, il revient demain.",
+      );
+    }
   }
 
   await validateTargets(ctx, ctx.projectId, input.creatorId, input.targets);
@@ -917,7 +980,9 @@ export async function createChallengeAssignment(
     // LE SCRIPT EST RECOPIÉ, pas référencé : corriger celui du défi ne réécrit
     // pas le brief d'une créatrice qui a déjà commencé. Même propriété que
     // l'`assembledScript` figé d'avant.
-    freeScript: challenge.script,
+    freeScript: chosen.text,
+    challengeScriptId: chosen.id,
+    ...(chosen.overlayText !== undefined ? { overlayText: chosen.overlayText } : {}),
     // NI `scriptCombo`, NI `comboKey`, NI `comboImposed` : sans combinaison, il
     // n'y a plus rien à imposer. Le tirage et le délai du projet ne lisent que
     // les combos — deux vidéos de défi d'une même créatrice ne se gênent donc
@@ -940,9 +1005,16 @@ export async function createChallengeAssignment(
     ...(challenge.assetFolderIds && challenge.assetFolderIds.length > 0
       ? { assetFolderIds: challenge.assetFolderIds }
       : {}),
-    ...(challenge.modelVideos && challenge.modelVideos.length > 0
-      ? { modelVideos: challenge.modelVideos }
-      : {}),
+    // La vidéo à copier DU SCRIPT passe en tête, devant celles du défi.
+    ...(() => {
+      const models = [
+        ...(chosen.modelVideo !== undefined
+          ? [{ id: `script-${chosen.id}`, url: chosen.modelVideo.url, addedAt: now }]
+          : []),
+        ...(challenge.modelVideos ?? []),
+      ];
+      return models.length > 0 ? { modelVideos: models } : {};
+    })(),
     ...(input.postDate !== undefined ? { postDate: input.postDate } : {}),
     createdAt: now,
   });
@@ -960,6 +1032,7 @@ export const assignChallengeVideo = permissionMutation("challenges.run")({
     creatorId: v.id("creators"),
     targets: v.array(targetInputValidator),
     postDate: v.optional(v.number()),
+    scriptId: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<{ assignmentId: Id<"assignments"> }> => {
     const challenge = await requireChallenge(ctx, args.challengeId, ctx.projectId);
@@ -969,6 +1042,7 @@ export const assignChallengeVideo = permissionMutation("challenges.run")({
       creatorId: args.creatorId,
       targets: args.targets,
       postDate: args.postDate,
+      scriptId: args.scriptId,
     });
   },
 });
@@ -1087,6 +1161,7 @@ export async function getChallengeCore(ctx: ProjectQueryCtx, { id }: { id: Id<"c
           creatorId: a.creatorId,
           creatorName:
             creator?.name ?? a.creatorNameSnapshot ?? "Créateur supprimé",
+          scriptId: a.challengeScriptId ?? null,
           status: a.status,
           views: v0.views,
           counted: v0.published && v0.removed !== true,
@@ -1112,6 +1187,30 @@ export async function getChallengeCore(ctx: ProjectQueryCtx, { id }: { id: Id<"c
         openedAt: c.openedAt ?? null,
         hiddenAt: c.hiddenAt ?? null,
         script: c.script ?? null,
+        /**
+         * Les scripts proposés (retirés compris, marqués), chacun avec ce que
+         * ses vidéos ont donné. Un défi d'avant se lit comme un défi à un script.
+         */
+        scripts: effectiveScripts(c).map((sc) => {
+          const own = videos.filter(
+            (v) => v.scriptId === sc.id && v.status !== "cancelled",
+          );
+          const counted = own.filter((v) => v.counted);
+          return {
+            id: sc.id,
+            name: sc.name,
+            text: sc.text,
+            overlayText: sc.overlayText ?? null,
+            modelVideo: sc.modelVideo ?? null,
+            withdrawnAt: sc.withdrawnAt ?? null,
+            creatorCount: new Set(own.map((v) => v.creatorId as string)).size,
+            videoCount: own.length,
+            views: counted.reduce((acc, v) => acc + v.views, 0),
+            bestViews: counted.reduce((acc, v) => Math.max(acc, v.views), 0),
+          };
+        }),
+        scriptDailyLimit: c.scriptDailyLimit ?? null,
+        theme: c.theme ?? null,
         /**
          * ANCIEN FORMAT — le défi porte encore des briques et pas de script.
          *

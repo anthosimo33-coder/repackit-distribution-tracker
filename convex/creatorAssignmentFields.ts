@@ -80,6 +80,9 @@ export const NON_CREATOR_ASSIGNMENT_FIELDS = [
   // créatrice n'a pas besoin de ce champ pour lire un total juste. (À arbitrer :
   // faut-il le lui DIRE explicitement plutôt que de le taire ? cf rapport.)
   "challengeRemovedAt",
+  // Le script du défi choisi : un id interne au défi. Son TEXTE est déjà servi
+  // sous `assembledScript` (via `freeScript`) ; l'id ne lui apprend rien.
+  "challengeScriptId",
   // Décomposition script / rejeu / traçabilité admin — JAMAIS côté créatrice.
   // SCRIPT LIBRE d'un défi — sorti du champ brut, comme `scriptCombo`. Il est
   // servi à part sous `assembledScript` (cf enrichForCreator) : passer le champ
