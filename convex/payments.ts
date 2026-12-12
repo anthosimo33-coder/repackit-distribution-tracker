@@ -1195,6 +1195,23 @@ async function projectPaymentPass(
   // Cache PARTAGÉ par toute la boucle : une créatrice = plusieurs cycles, et
   // chacun recalculait les vues de ses vidéos. Cf AssignmentViewsCache.
   const viewsCache = newViewsCache(await loadProjectPublications(ctx, projectId));
+  // NOM des barèmes, pour le détail du calcul de l'écran (« 10 vidéos × 16,67 €
+  // · Créatrice FR »). Les chiffres viennent du snapshot figé de chaque vidéo,
+  // qui ne porte pas de nom : c'est le nom ACTUEL du barème qui a payé. Admin
+  // seulement : ce passage ne sert ni le portail ni le classement.
+  const pricingNameOf = new Map(
+    (
+      await ctx.db
+        .query("pricings")
+        .withIndex("by_project", (q) => q.eq("projectId", projectId))
+        .collect()
+    ).map((p) => [p._id as string, p.name]),
+  );
+  const pricingNamesOf = (b: PricingBreakdown): { pricingId: string; name: string }[] =>
+    [...new Set(b.perPricing.map((g) => g.pricingId))].flatMap((id) => {
+      const name = pricingNameOf.get(id);
+      return name === undefined ? [] : [{ pricingId: id, name }];
+    });
   for (const c of creators) {
     const cycles = await cyclePaymentsForCreator(
       ctx,
@@ -1214,6 +1231,7 @@ async function projectPaymentPass(
         creatorEmail: c.email,
         creatorPaymentMethod: c.paymentMethod ?? null,
         creatorPaymentDetails: c.paymentDetails ?? null,
+        pricingNames: pricingNamesOf(cy.pricingBreakdown),
       });
     }
   }
@@ -1279,6 +1297,8 @@ async function projectPaymentPass(
         | "autre"
         | null,
       creatorPaymentDetails: null as string | null,
+      // Row gelée : aucun groupe de barème à nommer (cf frozenBreakdownOf).
+      pricingNames: [] as { pricingId: string; name: string }[],
     });
   }
   const rows = out.sort(

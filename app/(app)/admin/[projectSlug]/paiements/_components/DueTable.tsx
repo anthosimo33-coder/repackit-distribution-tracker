@@ -257,6 +257,15 @@ function CycleBlock({
         )}
         <span className="jv-argent-cyt">{range}</span>
         <span className="jv-argent-tags">
+          {/* Plusieurs cycles ouverts : la ligne ne dit le statut que du plus
+              pressant, chaque cycle clos le dit donc lui-même. */}
+          {multi && closed && (
+            <span className="tg a" data-testid={`cycle-closed-${p.key}`}>
+              {t("statut.clos", {
+                date: new Date(p.cycleEnd).toLocaleDateString(loc, { day: "2-digit", month: "2-digit" }),
+              })}
+            </span>
+          )}
           {avances > 0 && (
             <span
               className="tg v"

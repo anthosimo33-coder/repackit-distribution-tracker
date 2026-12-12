@@ -1052,12 +1052,30 @@
       "actions": "Row actions"
     },
     "detail": {
-      "fixe": "Fixed (published videos)",
-      "cpm": "CPM (cumulative views)",
-      "paliers": "Tier bonuses (cash)",
-      "bonusVideo": "{count, plural, one {Per-video bonus (# video)} other {Per-video bonus (# videos)}}",
-      "bonusReporte": "{count, plural, one {Video bonus carried over from a paid cycle (# video)} other {Video bonus carried over from a paid cycle (# videos)}}",
-      "acompteVerse": "Advance paid on {date}",
+      "lab": {
+        "fixe": "Fixed",
+        "cpm": "CPM",
+        "bonusVideo": "Per-video bonus",
+        "bonusReporte": "Carried-over bonus",
+        "palier": "Tier",
+        "paliers": "Tier bonuses",
+        "defi": "Challenge prize",
+        "acompte": "Advance"
+      },
+      "calc": {
+        "videos": "{count, plural, one {# video} other {# videos}}",
+        "forfaitPlein": "{count, plural, one {# video, full package:} other {# videos, full package:}}",
+        "vues": "{count, plural, one {{views} view} other {{views} views}}",
+        "taux": "{rate} per {mille} views",
+        "plafond": "{videos, plural, one {{cap} per-video cap on # video, −{rogne}} other {{cap} per-video cap on # videos, −{rogne}}}",
+        "bloque": "locked: {views} views out of {seuil} required",
+        "sousMinimum": "{count, plural, one {# video under {min} views, no flat fee} other {# videos under {min} views, no flat fee}}",
+        "extrasRemplacantes": "{count, plural, one {# extra video took a slot} other {# extra videos took a slot}}",
+        "extrasSansFixe": "{count, plural, one {# extra video, no flat fee} other {# extra videos, no flat fee}}",
+        "palier": "{seuil} cumulative views reached",
+        "reporte": "video from an already paid cycle",
+        "acompte": "paid on {date}"
+      },
       "aucuneLigne": "No lines."
     },
     "kind": {

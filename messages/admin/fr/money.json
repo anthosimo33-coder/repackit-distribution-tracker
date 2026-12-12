@@ -1052,12 +1052,30 @@
       "actions": "Actions"
     },
     "detail": {
-      "fixe": "Fixe (vidéos publiées)",
-      "cpm": "CPM (vues cumulées)",
-      "paliers": "Bonus paliers (cash)",
-      "bonusVideo": "{count, plural, one {Bonus par vidéo (# vidéo)} other {Bonus par vidéo (# vidéos)}}",
-      "bonusReporte": "{count, plural, one {Bonus vidéo reporté d'un cycle payé (# vidéo)} other {Bonus vidéo reporté d'un cycle payé (# vidéos)}}",
-      "acompteVerse": "Acompte versé le {date}",
+      "lab": {
+        "fixe": "Fixe",
+        "cpm": "CPM",
+        "bonusVideo": "Bonus par vidéo",
+        "bonusReporte": "Bonus reporté",
+        "palier": "Palier",
+        "paliers": "Bonus paliers",
+        "defi": "Prime de défi",
+        "acompte": "Acompte"
+      },
+      "calc": {
+        "videos": "{count, plural, one {# vidéo} other {# vidéos}}",
+        "forfaitPlein": "{count, plural, one {# vidéo, forfait plein :} other {# vidéos, forfait plein :}}",
+        "vues": "{count, plural, one {{views} vue} other {{views} vues}}",
+        "taux": "{rate} pour {mille} vues",
+        "plafond": "{videos, plural, one {plafond de {cap} par vidéo sur # vidéo, −{rogne}} other {plafond de {cap} par vidéo sur # vidéos, −{rogne}}}",
+        "bloque": "bloqué : {views} vues sur {seuil} exigées",
+        "sousMinimum": "{count, plural, one {# vidéo sous {min} vues, sans fixe} other {# vidéos sous {min} vues, sans fixe}}",
+        "extrasRemplacantes": "{count, plural, one {# vidéo en plus a pris une place} other {# vidéos en plus ont pris une place}}",
+        "extrasSansFixe": "{count, plural, one {# vidéo en plus, sans fixe} other {# vidéos en plus, sans fixe}}",
+        "palier": "{seuil} vues cumulées franchies",
+        "reporte": "vidéo d'un cycle déjà payé",
+        "acompte": "versé le {date}"
+      },
       "aucuneLigne": "Aucune ligne."
     },
     "kind": {

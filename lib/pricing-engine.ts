@@ -150,6 +150,21 @@ export type PerPricing = {
   extras?: number;
   /** Parmi elles, celles qui ont pris la place d'une mission sous le minimum. */
   extrasRemplacantes?: number;
+  // ─── AFFICHAGE SEUL — le détail du calcul sur l'écran Paiements ─────────
+  // Aucun montant n'en dépend : `fixed` et `cpm` restent la paie. Lus sur le
+  // snapshot figé du groupe, jamais sur le barème courant.
+  /** Taux CPM figé du groupe (identique pour tous ses membres, cf payoutGroupKey). */
+  tauxCPM: number;
+  /** Vues payables du groupe, missions ET vidéos en plus : l'assiette du CPM, avant plafond. */
+  cpmViews: number;
+  /** Ce que le plafond par vidéo a retiré du CPM du groupe (déjà déduit de `cpm`). */
+  cpmRogne: number;
+  /** Vidéos du groupe dont la paie a touché le plafond par vidéo. */
+  videosPlafonnees: number;
+  /** Vidéos qui ont reçu une part du fixe (missions, et vidéos en plus remplaçantes). */
+  videosAuFixe: number;
+  /** Missions qui passaient le minimum mais n'ont rien reçu : le forfait était déjà plein. */
+  videosHorsForfait: number;
 };
 
 export type PerAssignment = {
@@ -494,6 +509,11 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
     let fixedOverflow = 0;
     let videosSousMinimum = 0;
     let extrasRemplacantes = 0;
+    let cpmViews = 0;
+    let cpmRogne = 0;
+    let videosPlafonnees = 0;
+    let videosAuFixe = 0;
+    let videosHorsForfait = 0;
     // Missions sous le minimum, dans l'ordre : les places qu'une vidéo en plus
     // a le droit de reprendre, une chacune.
     const placesARemplacer: string[] = [];
@@ -533,6 +553,13 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
       const cappedCpm = round2(cpm - cpmOverflow);
       groupCpm = round2(groupCpm + cappedCpm);
       const views = Math.max(0, it.totalViews);
+      // Affichage seul (cf PerPricing.tauxCPM). Le demi-centime écarte le bruit
+      // flottant : 200/30 laisse un reliquat après la 30ᵉ vidéo.
+      cpmViews += views;
+      cpmRogne += cpmOverflow;
+      if (excess >= 0.005) videosPlafonnees += 1;
+      if (fixedShare >= 0.005) videosAuFixe += 1;
+      else if (!it.extra && perVideo > 0 && budgetFixe > 0) videosHorsForfait += 1;
       // Vues FACTURÉES.
       //
       // Barème au CPM (tauxCPM > 0) : les vues en deçà du SEUIL où la vidéo
@@ -596,6 +623,12 @@ export function computeMonthlyPayout(items: PayoutItem[]): MonthlyPayout {
       minVuesParVideo: Math.max(0, groupSnapshot.minVuesParVideo ?? 0),
       videosSousMinimum,
       ...(extras.length > 0 ? { extras: extras.length, extrasRemplacantes } : {}),
+      tauxCPM: groupSnapshot.tauxCPM,
+      cpmViews,
+      cpmRogne: round2(cpmRogne),
+      videosPlafonnees,
+      videosAuFixe,
+      videosHorsForfait,
     });
     fixedTotal = round2(fixedTotal + fixed);
     cpmTotal = round2(cpmTotal + groupCpm);

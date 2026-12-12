@@ -229,6 +229,10 @@ describe("assembleBreakdown — conversion des écrans d'analyse (toReference)",
     expect(conv.perAssignment.map((a) => a.cpm)).toEqual([101.92, 101.92, 101.92]);
     expect(conv.total).toBe(305.76);
     expect(conv.total).not.toBe(brut.total);
+    // Le taux affiché dans le détail de l'écran change de devise avec le reste :
+    // « 1,00 € pour 1 000 vues » ne doit pas se lire « 1,00 $ ».
+    expect(brut.perPricing[0].tauxCPM).toBe(1);
+    expect(conv.perPricing[0].tauxCPM).toBeCloseTo(payCurrencyFactor("eur", SNYTCH)!, 10);
   });
 
   it("le PLAFOND s'applique dans la devise du barème : 150 €, donc 174,42 $", () => {
@@ -236,6 +240,9 @@ describe("assembleBreakdown — conversion des écrans d'analyse (toReference)",
     // Plafonner APRÈS conversion aurait rendu 150 $.
     const conv = breakdown(videos(1, 1_000_000, FR_CPM, "a"), { toReference: SNYTCH });
     expect(conv.total).toBe(174.42);
+    // Ce que le plafond a retiré (850 €), converti lui aussi.
+    const f = payCurrencyFactor("eur", SNYTCH)!;
+    expect(conv.perPricing[0].cpmRogne).toBe(Math.round(850 * f * 100) / 100);
   });
 
   it("tout dans la devise du projet : résultat IDENTIQUE au chemin de paie", () => {
