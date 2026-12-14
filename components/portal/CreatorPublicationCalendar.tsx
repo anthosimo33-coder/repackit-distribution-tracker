@@ -190,9 +190,11 @@ export function CreatorPublicationCalendar({
                             ? `${row.formatName} · ${tLabel(meta.labelKey)} · ${tw("between", postWindowBoundsFor(row.postWindow, loc)!)}`
                             : `${row.formatName} · ${tLabel(meta.labelKey)}`
                         }
+                        data-testid="creator-calendar-post"
+                        data-status={status}
                         className={cn(
                           "flex w-full items-center gap-1 rounded border px-1 py-0.5 text-left text-[10px] font-medium leading-tight transition-colors",
-                          meta.chip,
+                          meta.portail,
                         )}
                       >
                         <meta.Icon className="size-3 shrink-0" />

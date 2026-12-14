@@ -90,6 +90,16 @@ test.describe("Portail créateur — calendrier de publication (brique D)", () =
       page.getByTestId("creator-publication-calendar"),
     ).toBeVisible();
 
+    // Le post du jour y est en couleur, comme avant la refonte de l'admin : les
+    // classes `.st` de l'app interne n'existent pas dans le portail, un badge
+    // qui les porterait serait transparent.
+    const post = page
+      .getByTestId("creator-publication-calendar")
+      .getByTestId("creator-calendar-post")
+      .filter({ hasText: formatName });
+    await expect(post).toHaveAttribute("data-status", "scheduled");
+    await expect(post).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
     // Clic sur le post du bandeau → ouvre le brief de la mission.
     await banner.getByText(formatName).click();
     await page.waitForURL(/\/app\/assignments\/[a-z0-9]+$/i, {
