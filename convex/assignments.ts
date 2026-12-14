@@ -101,7 +101,11 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { missionLabelFor } from "./missionLabel";
+import {
+  lectureMemorisee,
+  missionLabelFor,
+  type LectureDoc,
+} from "./missionLabel";
 import { missionVideoBonusOf } from "./missionVideoBonus";
 import { payBlockNeedsAccount, postPayBlock } from "./missionPayBlock";
 import { resolveCreatorPricing } from "./creatorPricing";
@@ -2940,10 +2944,15 @@ export const computeViewBonus = permissionMutation("payments.manage")({
  * produire ; il reste distinct de la paie, où il ne fuite pas (lineItems génériques).
  */
 /** Cibles enrichies côté créateur : plateforme + handle de SON compte + URL. */
-async function enrichTargets(ctx: QueryCtx, a: Doc<"assignments">) {
+async function enrichTargets(
+  ctx: QueryCtx,
+  a: Doc<"assignments">,
+  /** Lecture mémorisée d'une liste (cf `lectureMemorisee`) ; `ctx.db.get` sinon. */
+  get: LectureDoc = (id) => ctx.db.get(id),
+) {
   return Promise.all(
     (a.targets ?? []).map(async (t) => {
-      const account = t.accountId ? await ctx.db.get(t.accountId) : null;
+      const account = t.accountId ? await get(t.accountId) : null;
       return {
         platform: t.platform,
         accountHandle: account?.handle ?? null,
@@ -3206,13 +3215,17 @@ type CreatorAssignment = Pick<
   (typeof CREATOR_ASSIGNMENT_FIELDS)[number]
 >;
 
-async function enrichForCreator(ctx: QueryCtx, a: Doc<"assignments">) {
-  const targets = await enrichTargets(ctx, a);
+async function enrichForCreator(
+  ctx: QueryCtx,
+  a: Doc<"assignments">,
+  get: LectureDoc = (id) => ctx.db.get(id),
+) {
+  const targets = await enrichTargets(ctx, a, get);
   // ALLOWLIST (cf creatorAssignmentFields) — on part de RIEN et on n'expose que les
   // champs autorisés. Un nouveau champ de schéma reste invisible tant qu'il n'est pas
   // ajouté à la liste : plus de fuite par défaut (le piège replayVerbatim/publishedBy).
   const safe = pickCreatorAssignment(a) as CreatorAssignment;
-  const label = await missionLabelFor(ctx, a);
+  const label = await missionLabelFor(ctx, a, get);
   // SANS le texte du script : aucune surface de la liste ne l'affiche (missions,
   // accueil, pastilles du jour, série, célébrations). Il pesait 40 % de la liste
   // le 05/10/2026 (Kelly : 475 → 270 Kio pour 269 missions), et le servir
@@ -3447,8 +3460,12 @@ async function assignmentsForCreator(
   // parce que le navigateur ne connaît que le fuseau de l'appareil — souvent le
   // bon, mais pas quand elle voyage, et jamais en vue admin « voir son espace ».
   const timeZone = await creatorZoneOnly(ctx, creatorId);
+  // UNE lecture par compte et par campagne pour toute la liste (cf
+  // `lectureMemorisee`) : chaque mission relisait les siens. Cette query est
+  // montée dans le shell créatrice (série, StreakWatcher) — 417 appels par jour.
+  const get = lectureMemorisee(ctx);
   const rows = await Promise.all(
-    ordered.map((a) => enrichForCreator(ctx, a)),
+    ordered.map((a) => enrichForCreator(ctx, a, get)),
   );
   return rows.map((r) => ({ ...r, creatorTimezone: timeZone }));
 }
@@ -3485,8 +3502,12 @@ type ClipperAssignment = Pick<
   (typeof CLIPPER_ASSIGNMENT_FIELDS)[number]
 >;
 
-async function enrichForClipper(ctx: QueryCtx, a: Doc<"assignments">) {
-  const targets = await enrichTargets(ctx, a);
+async function enrichForClipper(
+  ctx: QueryCtx,
+  a: Doc<"assignments">,
+  get: LectureDoc = (id) => ctx.db.get(id),
+) {
+  const targets = await enrichTargets(ctx, a, get);
   const safe = pickClipperAssignment(a) as ClipperAssignment;
   return {
     ...safe,
@@ -3512,7 +3533,8 @@ async function clipsForClipper(ctx: QueryCtx, clipperId: Id<"creators">) {
   const ordered = [...mine].sort(
     (x, y) => (x.dueDate ?? x.createdAt) - (y.dueDate ?? y.createdAt),
   );
-  return Promise.all(ordered.map((a) => enrichForClipper(ctx, a)));
+  const get = lectureMemorisee(ctx);
+  return Promise.all(ordered.map((a) => enrichForClipper(ctx, a, get)));
 }
 
 /**

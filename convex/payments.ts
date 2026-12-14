@@ -1753,10 +1753,54 @@ export const getCreatorCurrentCycle = permissionQuery("payments.manage")({
   },
 });
 
-/** Leaderboard ADMIN du projet (cf computeProjectLeaderboard). isMe tout false. */
+/**
+ * Le classement RANGÉ par le passage de paie (`leaderboardCache`, toutes les
+ * 3 h et 20 s après une mutation d'argent — cf convex/dashboardCache), dans la
+ * forme de `computeProjectLeaderboard`. `null` sans row en cache (projet neuf,
+ * juste après un déploiement) : à l'appelant de calculer en direct.
+ */
+async function cachedProjectLeaderboard(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  meCreatorId?: Id<"creators">,
+): Promise<Awaited<ReturnType<typeof computeProjectLeaderboard>> | null> {
+  const cached = await ctx.db
+    .query("leaderboardCache")
+    .withIndex("by_project", (q) => q.eq("projectId", projectId))
+    .first();
+  if (!cached) return null;
+  // Une row en cache écrite AVANT les devises par barème n'en porte pas :
+  // tout y était dans la devise du projet. Le cron la remplace au passage suivant.
+  const projectPay = resolvePayCurrency(
+    null,
+    (await ctx.db.get(projectId))?.payCurrency,
+  );
+  return cached.rows.map((r) => ({
+    creatorId: r.creatorId,
+    name: r.name,
+    rank: r.rank,
+    totalDue: r.totalDue,
+    currency: r.currency !== undefined ? r.currency : projectPay,
+    rate: r.rate ?? 1,
+    cycleStart: r.cycleStart,
+    cycleEnd: r.cycleEnd,
+    isMe: meCreatorId !== undefined && r.creatorId === meCreatorId,
+  }));
+}
+
+/**
+ * Leaderboard ADMIN du projet (cf computeProjectLeaderboard). isMe tout false.
+ *
+ * LU DANS LE CACHE depuis le 14/12/2026, comme le portail : le recalculer
+ * relisait tout le projet (~7 Mo par appel en prod, 0,14 Gio par jour) pour
+ * l'annuaire des créateurs et la carte du classement. Même retard que le
+ * portail et que l'écran Paiements (3 h au plus, 20 s après une mutation
+ * d'argent), accepté par le fondateur le 14/12. Sans row : calcul direct.
+ */
 export const leaderboard = permissionQuery("payments.manage")({
   args: {},
   handler: async (ctx) =>
+    (await cachedProjectLeaderboard(ctx, ctx.projectId)) ??
     computeProjectLeaderboard(ctx, ctx.projectId, Date.now()),
 });
 
@@ -1776,36 +1820,11 @@ export const leaderboard = permissionQuery("payments.manage")({
  */
 export const projectLeaderboard = creatorQuery({
   args: {},
-  handler: async (ctx) => {
-    const cached = await ctx.db
-      .query("leaderboardCache")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .first();
-    if (!cached) {
-      return boardForCreator(
-        await computeProjectLeaderboard(ctx, ctx.projectId, Date.now(), ctx.creatorId),
-      );
-    }
-    // Une row en cache écrite AVANT les devises par barème n'en porte pas :
-    // tout y était dans la devise du projet. Le cron la remplace sous 10 min.
-    const projectPay = resolvePayCurrency(
-      null,
-      (await ctx.db.get(ctx.projectId))?.payCurrency,
-    );
-    return boardForCreator(
-      cached.rows.map((r) => ({
-        creatorId: r.creatorId,
-        name: r.name,
-        rank: r.rank,
-        totalDue: r.totalDue,
-        currency: r.currency !== undefined ? r.currency : projectPay,
-        rate: r.rate ?? 1,
-        cycleStart: r.cycleStart,
-        cycleEnd: r.cycleEnd,
-        isMe: r.creatorId === ctx.creatorId,
-      })),
-    );
-  },
+  handler: async (ctx) =>
+    boardForCreator(
+      (await cachedProjectLeaderboard(ctx, ctx.projectId, ctx.creatorId)) ??
+        (await computeProjectLeaderboard(ctx, ctx.projectId, Date.now(), ctx.creatorId)),
+    ),
 });
 
 // ─── Mutations admin — marquer payé (idempotent) ─────────────────────────────

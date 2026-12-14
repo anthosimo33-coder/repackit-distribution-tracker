@@ -24,7 +24,12 @@ import {
 } from "./pricing";
 import { loadSettledResolvers, type SettledResolvers } from "./settledCyclesRead";
 import { roundVideoCostsToCents } from "./marketCost";
-import { cyclePaymentsForCreator } from "./payments";
+import {
+  cyclePaymentsForCreator,
+  type CyclePayment,
+  type PaymentRow,
+} from "./payments";
+import { readPaymentRows } from "./dashboardCache";
 // Une seule définition de la cadence, partagée avec l'écran (ex-réplique serveur).
 import { intervalToDays } from "./churn";
 // TOUT mois calendaire de ce module est en Europe/Paris, comme ses jours
@@ -2208,6 +2213,37 @@ export const getReliability = permissionQuery("business.read")({
   handler: (ctx) => getReliabilityCore(ctx),
 });
 
+/** Ce que le contrôle « montant dû » lit d'un cycle — un cycle du moteur ou une ligne rangée de l'écran Paiements. */
+type CyclePourControle = Pick<
+  CyclePayment,
+  "status" | "lineItems" | "pricingBreakdown" | "totalDue" | "currency"
+>;
+
+/**
+ * Les lignes rangées de l'écran Paiements, regroupées par créatrice et dans
+ * l'ordre où `cyclePaymentsForCreator` rend ses cycles (du plus récent au plus
+ * ancien) : le contrôle additionne des flottants, et le même ordre donne la
+ * même somme au centime près. Les lignes ORPHELINES (fiche supprimée) n'ont pas
+ * de créatrice vivante : le calcul direct ne les voit pas, elles restent hors
+ * du compte. `null` sans lignes rangées.
+ */
+export function cyclesParCreatrice(
+  rows: readonly PaymentRow[] | null,
+): Map<string, CyclePourControle[]> | null {
+  if (rows === null) return null;
+  const parCreatrice = new Map<string, PaymentRow[]>();
+  for (const r of rows) {
+    if (r.key.startsWith("orphan:")) continue;
+    const arr = parCreatrice.get(r.creatorId as string);
+    if (arr) arr.push(r);
+    else parCreatrice.set(r.creatorId as string, [r]);
+  }
+  for (const arr of parCreatrice.values()) {
+    arr.sort((a, b) => b.cycleIndex - a.cycleIndex);
+  }
+  return parCreatrice;
+}
+
 /** Le calcul de l'écran — appelé par la query ci-dessus ET par les outils MCP. */
 export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<ReliabilityResult> {
     const project = await ctx.db.get(ctx.projectId);
@@ -2307,10 +2343,25 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
       .collect();
     const fiabProject = await ctx.db.get(ctx.projectId);
+    // LES CYCLES DE L'ÉCRAN PAIEMENTS, tels qu'il les montre (14/12/2026).
+    // L'écran lit les lignes rangées par le passage de paie (cf
+    // convex/dashboardCache, toutes les 3 h et 20 s après une mutation
+    // d'argent) : le contrôle les lit aussi, au lieu de redérouler le moteur
+    // de paie sur tout le projet (toutes les publications, ~2 Mo, et leurs
+    // relevés de fin de fenêtre). Sans lignes rangées (cache invalidé, projet
+    // neuf), calcul direct — exactement le chemin de l'écran.
+    const cyclesRanges = cyclesParCreatrice(
+      (await readPaymentRows(ctx, ctx.projectId)) as PaymentRow[] | null,
+    );
     // Un seul cache pour TOUTE la boucle : sans lui, cette query échouait sur la
-    // limite d'opérations Convex (prod du 2026-09-06).
-    const projectPubs = await loadProjectPublications(ctx, ctx.projectId);
-    const cyclesViewsCache = newViewsCache(projectPubs);
+    // limite d'opérations Convex (prod du 2026-09-06). Les publications ne sont
+    // lues que pour le calcul direct.
+    const pubsDuCalcul =
+      cyclesRanges === null
+        ? await loadProjectPublications(ctx, ctx.projectId)
+        : null;
+    const cyclesViewsCache =
+      pubsDuCalcul !== null ? newViewsCache(pubsDuCalcul) : null;
     // Les assignations du projet, lues UNE fois : les cycles de chaque
     // créatrice et la couverture du calendrier (plus bas) en ont besoin. Elles
     // étaient lues deux fois — par créatrice ici, par projet là-bas (2,1 Mo de
@@ -2326,15 +2377,18 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
       else assignmentsOf.set(a.creatorId as string, [a]);
     }
     for (const cre of allCreators) {
-      const cycles = await cyclePaymentsForCreator(
-        ctx,
-        ctx.projectId,
-        cre._id,
-        Date.now(),
-        cyclesViewsCache,
-        undefined,
-        assignmentsOf.get(cre._id as string) ?? [],
-      );
+      const cycles: CyclePourControle[] =
+        cyclesRanges !== null
+          ? (cyclesRanges.get(cre._id as string) ?? [])
+          : await cyclePaymentsForCreator(
+              ctx,
+              ctx.projectId,
+              cre._id,
+              Date.now(),
+              cyclesViewsCache ?? undefined,
+              undefined,
+              assignmentsOf.get(cre._id as string) ?? [],
+            );
       let touched = false;
       for (const cy of cycles) {
         // Payé : gelé. Effacé : vaut 0 par décision, sans détail live à recomposer.
@@ -2667,13 +2721,27 @@ export async function getReliabilityCore(ctx: ProjectQueryCtx): Promise<Reliabil
       };
     }
 
-    // Scraping (vues Jarvia) : dernier snapshot relevé sur une publication —
-    // celles déjà lues pour les cycles de paie, pas une seconde lecture.
+    // Scraping (vues Jarvia) : dernier snapshot relevé sur une publication.
+    // Publications déjà lues (calcul direct) : le max, sans seconde lecture.
+    // Sinon : le DERNIER de l'index (projet, latestSnapshotAt) — une publication
+    // jamais relevée y est rangée en tête (champ absent), donc jamais prise ici.
+    // Une lecture au lieu de toutes les publications.
     let scrapingSyncMs: number | null = null;
-    for (const p of projectPubs.values()) {
-      if (p.latestSnapshotAt !== undefined) {
-        scrapingSyncMs = Math.max(scrapingSyncMs ?? 0, p.latestSnapshotAt);
+    if (pubsDuCalcul !== null) {
+      for (const p of pubsDuCalcul.values()) {
+        if (p.latestSnapshotAt !== undefined) {
+          scrapingSyncMs = Math.max(scrapingSyncMs ?? 0, p.latestSnapshotAt);
+        }
       }
+    } else {
+      const derniereRelevee = await ctx.db
+        .query("publications")
+        .withIndex("by_project_latestSnapshotAt", (q) =>
+          q.eq("projectId", ctx.projectId),
+        )
+        .order("desc")
+        .first();
+      scrapingSyncMs = derniereRelevee?.latestSnapshotAt ?? null;
     }
 
     // COUVERTURE DU CALENDRIER — combien d'assignations n'ont PAS de date de

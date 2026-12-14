@@ -25,8 +25,9 @@ import { computeProjectLeaderboard } from "./payments";
  * de vues du soir, une publication confirmée, un barème modifié, un cycle qui
  * bascule avec l'heure. Le portail a donc jusqu'à 3 h de retard ; les
  * vues, elles, n'arrivent qu'une fois par nuit. Le classement ADMIN
- * (`payments.leaderboard`) reste calculé en direct — c'est lui que les écrans
- * de paie et les specs e2e comparent au centime.
+ * (`payments.leaderboard`) lit le même cache depuis le 14/12/2026 (même
+ * retard, accepté par le fondateur) ; le calcul direct d'un cycle reste
+ * `payments.getCreatorCurrentCycle`, que les specs e2e comparent au centime.
  *
  * COÛT. Un calcul toutes les 3 h (8/jour) au lieu d'un par
  * affichage, et AUCUNE écriture quand rien n'a changé : réécrire la row à

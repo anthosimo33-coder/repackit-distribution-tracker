@@ -65,30 +65,60 @@ async function progressionDataFor(
   projectId: Id<"projects">,
   creator: Doc<"creators">,
 ): Promise<ProgressionData> {
-  const cumulViews = await creatorCumulViews(ctx, projectId, creator._id);
+  // Ses assignations, lues UNE fois (14/12/2026) : le cumul de vues ET le
+  // nombre de posts publiés les relisaient chacun — le double de la plus
+  // grosse lecture de la query, sur chaque écran qui l'affiche.
+  const sesAssignations = await ctx.db
+    .query("assignments")
+    .withIndex("by_creator", (q) => q.eq("creatorId", creator._id))
+    .collect();
+  const cumulViews = await creatorCumulViews(
+    ctx,
+    projectId,
+    creator._id,
+    undefined,
+    sesAssignations,
+  );
   const tiers = await creatorBonusTiers(ctx, creator);
 
-  const unlockRows = (
-    await ctx.db
-      .query("bonusUnlocks")
-      .withIndex("by_creator", (q) => q.eq("creatorId", creator._id))
-      .collect()
-  ).filter((u) => u.projectId === projectId);
+  const unlockRows = await unlocksOf(ctx, projectId, creator._id);
 
   // Nb de posts publiés (published/paid) — source des victoires « vidéos ».
-  const publishedPostsCount = (
-    await ctx.db
-      .query("assignments")
-      .withIndex("by_creator", (q) => q.eq("creatorId", creator._id))
-      .collect()
-  ).filter(
+  const publishedPostsCount = sesAssignations.filter(
     (a) =>
       a.projectId === projectId &&
       (a.status === "published" || a.status === "paid"),
   ).length;
 
-  const now = Date.now();
-  const pendingCelebrations = unlockRows
+  return {
+    cumulViews,
+    tiers,
+    unlocks: unlockRows.map(toDTO),
+    publishedPostsCount,
+    pendingCelebrations: pendingOf(unlockRows, Date.now()),
+  };
+}
+
+/** Les paliers débloqués d'une créatrice SUR ce projet. */
+async function unlocksOf(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  creatorId: Id<"creators">,
+): Promise<Doc<"bonusUnlocks">[]> {
+  return (
+    await ctx.db
+      .query("bonusUnlocks")
+      .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
+      .collect()
+  ).filter((u) => u.projectId === projectId);
+}
+
+/** Unlocks non vus ET récents, du plus ancien au plus récent — l'overlay. */
+function pendingOf(
+  unlockRows: readonly Doc<"bonusUnlocks">[],
+  now: number,
+): ProgressionUnlockDTO[] {
+  return unlockRows
     .filter(
       (u) =>
         u.celebrationSeenAt === undefined &&
@@ -96,14 +126,6 @@ async function progressionDataFor(
     )
     .sort((a, b) => a.unlockedAt - b.unlockedAt)
     .map(toDTO);
-
-  return {
-    cumulViews,
-    tiers,
-    unlocks: unlockRows.map(toDTO),
-    publishedPostsCount,
-    pendingCelebrations,
-  };
 }
 
 /** CRÉATEUR — sa progression sur le projet courant (échelle + célébrations). */
@@ -114,6 +136,22 @@ export const getMyProgression = creatorQuery({
     if (!creator) return null;
     return progressionDataFor(ctx, ctx.projectId, creator);
   },
+});
+
+/**
+ * CRÉATEUR — ses SEULES célébrations en attente, pour l'overlay monté dans le
+ * shell créatrice (`ProgressionCelebration`, sur TOUS ses écrans).
+ *
+ * L'overlay lisait `getMyProgression` en entier — toutes ses assignations, leurs
+ * publications et relevés de fin de fenêtre, ~450 Ko par appel en prod, relancés
+ * à chaque écriture sur l'une d'elles — pour n'en garder que
+ * `pendingCelebrations`. Ici : ses paliers débloqués, rien d'autre. Même filtre,
+ * même tri, même forme (`pendingOf`) que dans `getMyProgression`.
+ */
+export const getMyPendingCelebrations = creatorQuery({
+  args: {},
+  handler: async (ctx): Promise<ProgressionUnlockDTO[]> =>
+    pendingOf(await unlocksOf(ctx, ctx.projectId, ctx.creatorId), Date.now()),
 });
 
 /** ADMIN view-as (LECTURE SEULE) — même helper, créateur ciblé scopé projet. */

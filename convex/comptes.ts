@@ -360,22 +360,13 @@ export async function listComptesCore(
     .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
     .collect();
   const perfMap = buildPerfMap(pubs);
-  // Chantier D — `inUse` par compte (référencé par une target/accountId
-  // d'assignment OU une publication par handle). Batch : assignments chargés
-  // une fois. Garde l'UI (delete vs archive) ; les mutations re-vérifient via
-  // compteUsage (autorité serveur).
-  const assignments = await ctx.db
-    .query("assignments")
-    .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-    .collect();
-  const usedCompteIds = new Set<string>();
-  for (const a of assignments) {
-    if (a.accountId) usedCompteIds.add(a.accountId);
-    for (const t of a.targets ?? []) {
-      if (t.accountId) usedCompteIds.add(t.accountId);
-    }
-  }
-  const usedHandles = new Set(pubs.map((p) => p.compte));
+  // PAS D'`inUse` ICI (14/12/2026). Il exigeait de relire TOUTES les
+  // assignations du projet (~2 Mo sur le plus gros projet, près de la moitié
+  // des 4,3 Mo de chaque appel) pour une seule décision : la plateforme
+  // est-elle modifiable dans le dialogue d'édition. Et chaque écriture sur une
+  // assignation, de la journée entière, relançait la liste. Le dialogue lit `getCompteUsage` à
+  // l'ouverture — même règle (cf compteUsage), seulement quand il sert.
+  //
   // SOURCE UNIQUE de la durée : elle est résolue ICI (barème du projet +
   // surcharge du compte) et servie telle quelle. Les écrans la LISENT, ils ne
   // la recalculent pas — un second calcul côté client redeviendrait une
@@ -406,7 +397,6 @@ export async function listComptesCore(
       creator: creator ? { name: creator.name, status: creator.status } : null,
       perf:
         perfMap.get(comptePerfKey(c.handle, c.plateforme)) ?? EMPTY_PERF,
-      inUse: usedCompteIds.has(c._id) || usedHandles.has(c.handle),
     };
   });
 }
@@ -417,9 +407,9 @@ export async function listComptesCore(
  * Les listes déroulantes (tracker, publication, duplication, filtre de compte,
  * disponibilité d'un hook, pays déjà posés) ne lisent que l'identité d'un
  * compte. `listComptes`
- * relit en plus TOUTES les publications et assignations du projet pour la perf
- * et l'usage : ~1,5 MB par exécution, relancée à chaque écriture sur l'une ou
- * l'autre table. Ici, la seule table `comptes`.
+ * relit en plus TOUTES les publications du projet pour la perf (et relisait
+ * les assignations pour l'usage jusqu'au 14/12/2026), relancée à chaque
+ * écriture sur ces tables. Ici, la seule table `comptes`.
  *
  * Même garde, même périmètre manager, même filtre de statut et même tri que
  * `listComptes` : seul l'enrichissement disparaît.

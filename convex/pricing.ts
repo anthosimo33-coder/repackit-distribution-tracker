@@ -1018,12 +1018,20 @@ export async function creatorCumulViews(
    * operations »). Absent = comportement d'avant, à l'identique.
    */
   viewsCache?: AssignmentViewsCache,
+  /**
+   * TOUTES les assignations de la créatrice (index `by_creator`, sans filtre),
+   * déjà lues par l'appelant — la progression les compte aussi (14/12/2026) :
+   * les relire ici doublait la plus grosse lecture de `getMyProgression`.
+   * Absent = lues ici, comme avant.
+   */
+  assignmentsDuCreateur?: readonly Doc<"assignments">[],
 ): Promise<number> {
   const assignments = (
-    await ctx.db
+    assignmentsDuCreateur ??
+    (await ctx.db
       .query("assignments")
       .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
-      .collect()
+      .collect())
   ).filter(
     (a) =>
       a.projectId === projectId &&

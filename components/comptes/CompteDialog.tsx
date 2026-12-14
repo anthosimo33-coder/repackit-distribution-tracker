@@ -60,10 +60,10 @@ export type Compte = Doc<"comptes"> & {
   personne: { prenom: string; nom: string } | null;
   creator: { name: string } | null;
   perf: { vuesCumulees: number; nbPublies: number; dernierPost: number | null };
-  // Chantier D — `true` si le compte est référencé (assignment/publication/…).
-  // Fourni par listComptes ; absent ailleurs (page détail) → plateforme reste
-  // non modifiable par prudence.
-  inUse?: boolean;
+  // Chantier D — « le compte est-il référencé » n'est PLUS servi par
+  // listComptes (14/12/2026) : il coûtait la relecture de toutes les
+  // assignations du projet à chaque affichage de la liste. Le dialogue le lit
+  // lui-même à l'ouverture (`getCompteUsage`, cf plus bas).
   /**
    * Durée de warmup RÉSOLUE PAR LE SERVEUR (barème du projet + surcharge du
    * compte) et warmup terminé. Servis par `listComptes` : les écrans les
@@ -227,7 +227,15 @@ export default function CompteDialog({
   // Chantier D — plateforme éditable à la création (add) OU en édition SI le
   // compte est VIERGE (inUse === false). Sinon read-only (changer la plateforme
   // d'un compte utilisé fausserait le tracking ; le serveur le refuse aussi).
-  const plateformeEditable = !isEdit || compte?.inUse === false;
+  // L'usage est lu ICI, dialogue ouvert seulement : c'est la même règle que la
+  // garde serveur (`compteUsage`), et la liste n'a plus à relire toutes les
+  // assignations pour une décision qui ne sert qu'à ce dialogue.
+  const usage = useProjectQuery(
+    api.comptes.getCompteUsage,
+    isEdit && open && compte ? { id: compte._id } : "skip",
+  );
+  const usageCharge = !isEdit || usage !== undefined;
+  const plateformeEditable = !isEdit || usage?.inUse === false;
 
   // Durée de warmup ANNONCÉE = celle que le serveur appliquera, jamais le repli
   // de l'app. Compte existant sur sa plateforme : sa durée résolue par le
@@ -419,9 +427,13 @@ export default function CompteDialog({
             ) : (
               <>
                 <Input value={plateforme} disabled aria-label={tr("plateforme")} />
-                <p className="text-xs text-[var(--jv-tx2)]">
-                  {tr("plateformeNonModifiableCeCompte")}
-                </p>
+                {/* Pendant la lecture de l'usage : champ figé, sans dire
+                    pourquoi — la raison n'est pas encore connue. */}
+                {usageCharge && (
+                  <p className="text-xs text-[var(--jv-tx2)]">
+                    {tr("plateformeNonModifiableCeCompte")}
+                  </p>
+                )}
               </>
             )}
             {isEdit && plateformeEditable && (
