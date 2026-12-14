@@ -1,0 +1,162 @@
+/* MESSAGERIE DE L'ADMIN — le bouton en bas à droite et son panneau
+   (maquette validée le 14/12/2026 : « Messagerie de l'admin », 14 états).
+   Les composants communs sont dans app/admin-jarvia.css ; ici seulement ce
+   qui est propre à la messagerie. Couleurs : jetons `--jv-*` (noir et blanc). */
+
+@layer components {
+  /* ── Bouton ── */
+  .jv .jvm-fab{position:fixed;right:28px;bottom:28px;z-index:40;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;
+    background:var(--jvm-orb);color:#fff;box-shadow:inset 0 0 0 1px var(--jvm-orb-bd),inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -14px rgba(0,0,0,.7);
+    transition:transform .15s ease}
+  .jv .jvm-fab:hover{transform:translateY(-1px)}
+  .jv .jvm-fab:focus-visible{outline:2px solid var(--jv-v-tx);outline-offset:4px}
+  .jv .jvm-fab svg{width:24px;height:24px}
+  .jv .jvm-fab[data-attente="true"]::before{content:"";position:absolute;inset:-3px;border-radius:50%;padding:2px;
+    background:conic-gradient(from 210deg,#6748b5,#c9b8f2,#e6dcff,#9476e0,#6748b5);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+    animation:jvm-tour 6s linear infinite}
+  .jv .jvm-fab[data-attente="true"]::after{content:"";position:absolute;inset:-18px;border-radius:50%;z-index:-1;background:radial-gradient(circle,rgba(157,127,232,.35),transparent 65%)}
+  .jv .jvm-fab[data-ouvert="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx)}
+  .jv .jvm-fab[data-ouvert="true"]::before,.jv .jvm-fab[data-ouvert="true"]::after{display:none}
+  .jv .jvm-compte{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#ff4d5e;color:#fff;
+    font-size:13px;font-weight:600;display:grid;place-items:center;box-shadow:0 0 0 3px var(--jv-bg),0 6px 16px -4px rgba(255,77,94,.7)}
+  @keyframes jvm-tour{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.jv .jvm-fab[data-attente="true"]::before{animation:none}}
+
+  /* ── Aperçu d'un message qui arrive ── */
+  .jv .jvm-apercu{position:fixed;right:28px;bottom:108px;z-index:40;width:340px;border-radius:24px;background:var(--jv-card-solid);box-shadow:var(--jvm-sh);
+    padding:16px 18px 16px 16px;display:flex;gap:12px;text-align:left;animation:jvm-entre .22s ease-out}
+  .jv .jvm-apercu .jvm-qui{display:flex;align-items:center;gap:8px;min-width:0}
+  .jv .jvm-apercu .jvm-qui b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jv .jvm-apercu p{color:var(--jv-tx2);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px}
+  @keyframes jvm-entre{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+
+  /* ── Panneau ── */
+  .jv .jvm-panneau{position:fixed;right:28px;bottom:108px;z-index:40;width:448px;height:min(720px,calc(100dvh - 140px));border-radius:30px;
+    background:var(--jv-card-solid);box-shadow:var(--jvm-sh);display:flex;flex-direction:column;overflow:hidden;animation:jvm-entre .18s ease-out}
+  .jv .jvm-panneau::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;pointer-events:none;background:radial-gradient(420px 140px at 80% -30%,rgba(157,127,232,.22),transparent 70%)}
+  .jv .jvm-tete{padding:22px 22px 14px;position:relative}
+  .jv .jvm-tete .jvm-l1{display:flex;align-items:center;gap:12px}
+  .jv .jvm-tete h2{font-size:24px;font-weight:600;letter-spacing:-.03em}
+  .jv .jvm-rond{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx2)}
+  .jv .jvm-rond:hover{color:var(--jv-tx)}
+  .jv .jvm-rond svg{width:17px;height:17px}
+  .jv .jvm-fermer-mobile{display:none}
+  .jv .jvm-seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);margin-top:16px}
+  .jv .jvm-seg button{height:34px;padding:0 15px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;color:var(--jv-tx2);font-weight:500;font-size:14px}
+  .jv .jvm-seg button[aria-selected="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-weight:600}
+  .jv .jvm-seg em{font-style:normal;font-size:12.5px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:#ff4d5e;color:#fff;font-weight:600}
+  .jv .jvm-cherche{margin-top:14px;display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv .jvm-cherche svg{width:16px;height:16px;flex:none}
+  .jv .jvm-cherche input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--jv-tx);font:inherit;font-size:14.5px}
+  .jv .jvm-liste{flex:1;overflow-y:auto;padding:4px 10px 10px;position:relative}
+
+  /* ligne de fil */
+  .jv .jvm-ligne{display:flex;gap:13px;padding:13px 12px;border-radius:20px;position:relative;width:100%;text-align:left}
+  .jv .jvm-ligne+.jvm-ligne::before{content:"";position:absolute;left:70px;right:12px;top:0;height:1px;background:var(--jv-line)}
+  .jv .jvm-ligne:hover,.jv .jvm-ligne:focus-visible{background:var(--jvm-survol);outline:none}
+  .jv .jvm-ligne:hover::before,.jv .jvm-ligne:hover+.jvm-ligne::before,.jv .jvm-ligne:focus-visible::before,.jv .jvm-ligne:focus-visible+.jvm-ligne::before{display:none}
+  .jv .jvm-av{width:44px;height:44px;flex:none;font-size:15px}
+  .jv .jvm-av.s{width:36px;height:36px;font-size:13px}
+  .jv .jvm-corps{flex:1;min-width:0}
+  .jv .jvm-r1{display:flex;align-items:center;gap:8px;min-width:0}
+  .jv .jvm-r1 b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .jv .jvm-puce{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);color:var(--jv-tx2);white-space:nowrap;flex:none}
+  .jv .jvm-quand{margin-left:auto;font-size:12.5px;color:var(--jv-tx3);white-space:nowrap;flex:none}
+  .jv .jvm-quand[data-long="true"]{color:var(--jv-warn);font-weight:600}
+  .jv .jvm-r2{display:flex;align-items:center;gap:8px;margin-top:5px}
+  .jv .jvm-r2 p{flex:1;min-width:0;color:var(--jv-tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+  .jv .jvm-r2 p[data-attente="true"]{color:var(--jv-tx)}
+  .jv .jvm-r2 .jvm-de{color:var(--jv-tx3)}
+  .jv .jvm-point{width:9px;height:9px;border-radius:50%;flex:none;background:var(--jvm-point);box-shadow:0 0 12px var(--jvm-point-lueur)}
+
+  /* vide */
+  .jv .jvm-vide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 40px 60px}
+  .jv .jvm-vide .jvm-ic{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:var(--jv-v-bg);color:var(--jv-v-tx);box-shadow:0 0 60px rgba(157,127,232,.35),inset 0 0 0 1px rgba(201,184,242,.25)}
+  .jv .jvm-vide .jvm-ic svg{width:32px;height:32px}
+  .jv .jvm-vide h3{font-size:21px;font-weight:600;letter-spacing:-.02em;margin-top:22px}
+  .jv .jvm-vide button{margin-top:20px;height:40px;padding:0 18px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-weight:600;font-size:14px}
+
+  /* ── Conversation ── */
+  .jv .jvm-ctete{padding:18px 18px 14px;display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--jv-line);position:relative}
+  .jv .jvm-ctete .jvm-corps .jvm-r1 b{font-size:16px}
+  .jv .jvm-mission{display:flex;align-items:center;gap:8px;margin-top:5px;color:var(--jv-tx2);font-size:13.5px;min-width:0}
+  .jv .jvm-mission span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .jv .jvm-statut{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;flex:none;background:var(--jv-sub);color:var(--jv-tx2)}
+  .jv .jvm-statut[data-ton="neg"]{background:var(--jv-neg-bg);color:var(--jv-neg)}
+  .jv .jvm-statut[data-ton="pos"]{background:var(--jv-pos-bg);color:var(--jv-pos)}
+  .jv .jvm-fil{flex:1;overflow-y:auto;padding:8px 18px 12px;display:flex;flex-direction:column;gap:10px}
+  .jv .jvm-fil>:first-child{margin-top:auto}
+  .jv .jvm-jour{align-self:center;font-size:12px;color:var(--jv-tx3);font-weight:500;padding:8px 0 2px}
+  .jv .jvm-bulle{max-width:82%;padding:11px 14px;border-radius:20px;line-height:1.45;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .jv .jvm-bulle[data-de="creator"]{align-self:flex-start;background:var(--jv-sub);border-bottom-left-radius:7px}
+  .jv .jvm-bulle[data-de="team"]{align-self:flex-end;background:var(--jv-sel-bg);color:var(--jv-sel-tx);border-bottom-right-radius:7px}
+  .jv .jvm-bulle[data-etat="envoi"]{opacity:.6}
+  .jv .jvm-bulle[data-etat="rate"]{box-shadow:0 0 0 1.5px var(--jv-neg);opacity:.85}
+  .jv .jvm-meta{font-size:12px;color:var(--jv-tx3);display:flex;align-items:center;gap:6px}
+  .jv .jvm-meta svg{width:13px;height:13px}
+  .jv .jvm-meta[data-de="team"]{align-self:flex-end}
+  .jv .jvm-meta[data-de="creator"]{align-self:flex-start;padding-left:4px}
+  .jv .jvm-tourne{width:11px;height:11px;border-radius:50%;border:1.5px solid currentColor;border-right-color:transparent;animation:jvm-tour .8s linear infinite}
+  .jv .jvm-refus{align-self:stretch;border-radius:20px;padding:14px 16px;background:var(--jv-neg-bg);box-shadow:inset 0 0 0 1px var(--jvm-refus-bd)}
+  .jv .jvm-refus .jvm-h{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--jv-neg);font-size:13.5px}
+  .jv .jvm-refus .jvm-h svg{width:15px;height:15px}
+  .jv .jvm-refus .jvm-h span{margin-left:auto;color:var(--jv-tx3);font-weight:400;font-size:12px}
+  .jv .jvm-refus p{margin-top:6px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+  .jv .jvm-attend{align-self:center;margin-top:4px;font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--jv-sub);color:var(--jv-tx2)}
+  .jv .jvm-attend[data-long="true"]{background:var(--jv-warn-bg);color:var(--jv-warn)}
+  .jv .jvm-rate{display:flex;align-items:center;gap:8px;align-self:flex-end;font-size:13px;color:var(--jv-neg);font-weight:500}
+  .jv .jvm-rate button{color:var(--jv-tx);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);padding:6px 12px;border-radius:999px;font-weight:600}
+  .jv .jvm-saisie{padding:12px 14px 14px;border-top:1px solid var(--jv-line)}
+  .jv .jvm-boite{display:flex;align-items:flex-end;gap:10px;padding:8px 8px 8px 16px;border-radius:22px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
+  .jv .jvm-boite:focus-within{box-shadow:inset 0 0 0 1.5px var(--jvm-focus),0 0 0 4px rgba(157,127,232,.12)}
+  .jv .jvm-boite textarea{flex:1;min-height:40px;max-height:160px;padding:9px 0;line-height:1.45;background:none;border:0;outline:none;resize:none;color:var(--jv-tx);font:inherit;font-size:14.5px}
+  .jv .jvm-boite textarea::placeholder{color:var(--jv-tx3)}
+  .jv .jvm-envoyer{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--jv-sub);color:var(--jv-tx3)}
+  .jv .jvm-envoyer:not(:disabled){background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
+  .jv .jvm-envoyer svg{width:18px;height:18px}
+  .jv .jvm-lecture{padding:14px 18px 18px;border-top:1px solid var(--jv-line);color:var(--jv-tx3);font-size:13.5px;text-align:center}
+
+  /* ── Téléphone : la messagerie prend tout l'écran ── */
+  @media (max-width:767px){
+    .jv .jvm-fab{right:16px;bottom:16px;width:56px;height:56px}
+    .jv .jvm-apercu{right:12px;left:12px;bottom:88px;width:auto}
+    .jv .jvm-panneau{inset:0;width:auto;height:auto;border-radius:0;padding-top:env(safe-area-inset-top)}
+    .jv .jvm-panneau[data-ouvert="true"]~.jvm-fab{display:none}
+    .jv .jvm-fermer-mobile{display:grid}
+    .jv .jvm-saisie{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  }
+}
+
+/* ── La messagerie ne cache rien ──
+   z-index 40 : SOUS les fenêtres, panneaux et menus (z-50), qui la recouvrent.
+   Les barres d'action collées en bas de page (Réglages, Pilote) s'arrêtent avant
+   le bouton, qui se pose à côté d'elles ; le bas de page laisse la place de
+   remonter la dernière ligne au-dessus du bouton. `:has` : seulement quand le
+   bouton est là (une personne qui ne lit pas les créateurs ne l'a pas). */
+@layer components {
+  body:has(.jvm-fab) .jv .jv-reglages-save[data-dirty],
+  body:has(.jvm-fab) .jv .jv-missions-dock{margin-right:84px}
+  @media (max-width:767px){
+    body:has(.jvm-fab) .jv .jv-reglages-save[data-dirty],
+    body:has(.jvm-fab) .jv .jv-missions-dock{margin-right:72px}
+  }
+}
+/* Hors couche : le `p-3 sm:p-4` posé sur le conteneur (couche utilities)
+   l'emporterait sur une règle de la couche components. */
+body:has(.jvm-fab) .jv.jv-page{padding-bottom:104px}
+@media (max-width:767px){body:has(.jvm-fab) .jv.jv-page{padding-bottom:88px}}
+
+/* Jetons propres à la messagerie, sur les deux thèmes. */
+html.jv-admin{
+  --jvm-orb:#0a0a0b;--jvm-orb-bd:rgba(10,10,11,.2);
+  --jvm-sh:0 0 0 1px rgba(10,10,11,.07),0 50px 100px -30px rgba(24,16,48,.35),0 0 80px -30px rgba(124,92,191,.25);
+  --jvm-survol:rgba(10,10,11,.045);--jvm-point:#7c5cbf;--jvm-point-lueur:rgba(124,92,191,.5);
+  --jvm-refus-bd:rgba(220,38,38,.14);--jvm-focus:rgba(124,92,191,.5);
+}
+html.jv-admin.dark{
+  --jvm-orb:#121215;--jvm-orb-bd:rgba(255,255,255,.12);
+  --jvm-sh:0 0 0 1px rgba(255,255,255,.08),0 50px 100px -30px rgba(0,0,0,.9),0 0 80px -20px rgba(124,92,191,.28);
+  --jvm-survol:rgba(255,255,255,.06);--jvm-point:#c9b8f2;--jvm-point-lueur:rgba(201,184,242,.8);
+  --jvm-refus-bd:rgba(255,99,99,.18);--jvm-focus:rgba(201,184,242,.55);
+}
