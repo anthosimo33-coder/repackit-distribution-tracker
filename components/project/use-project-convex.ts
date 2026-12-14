@@ -140,10 +140,11 @@ function versSafe<T>(state: EtatQuery<T>): SafeQueryResult<T> {
  *
  * POURQUOI 60 s. Couper puis reprendre coûte UNE relecture complète au retour.
  * Ça ne rapporte que si, pendant l'absence, au moins une écriture aurait
- * relancé la query. Aux rythmes mesurés (une relance toutes les 2-3 min en
- * moyenne sur une journée), un aller-retour de moins d'une minute (lire un
- * message, copier un lien) ne fait rien gagner ; il ferait seulement attendre
- * l'écran au retour. Au-delà d'une minute, chaque relance évitée est nette.
+ * relancé la query. Aux rythmes mesurés (464 à 800 relances par jour, soit une
+ * toutes les 2-3 min en moyenne), un aller-retour de moins d'une minute (lire
+ * un message, copier un lien) n'en évite le plus souvent aucune : couper
+ * coûterait la relecture du retour pour rien. Au-delà d'une minute, chaque
+ * relance évitée est un gain net.
  */
 export const DELAI_VEILLE_MS = 60_000;
 
