@@ -213,6 +213,7 @@ export const NON_DEFAISABLE: Record<string, string> = {
   graduer_hook: "à défaire à l'écran : supprimer la copie dans les ouvertures prouvées, puis réactiver l'original.",
   envoyer_message_createatrice: "un message envoyé ne se reprend pas : écris-lui un nouveau message dans 3 jours.",
   repondre_mission: "un message envoyé ne se reprend pas : écris-lui un nouveau message sur le même fil.",
+  envoyer_telegram: "un message Telegram envoyé ne se reprend pas par Claude : supprime-le dans le groupe s'il le faut.",
   defaire: "une annulation ne se défait pas : refais la modification.",
 };
 

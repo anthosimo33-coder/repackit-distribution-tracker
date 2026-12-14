@@ -8,12 +8,16 @@
  *    par le même cœur (`setNotifySettingsCore`) : la config du projet est
  *    reprise telle quelle, seule la liste des événements allumés change. Sans
  *    « evenements », montre l'état de chaque événement sans rien écrire.
+ *  - `envoyer_telegram` : envoie un texte libre dans le groupe du projet (le
+ *    bilan du lundi de la routine, 14/12/2026), par le même transport que les
+ *    notifications (`sendNotification`) : le jeton reste dans l'env Convex.
+ *    Ne se défait pas ; noté au journal une fois que Telegram l'a accepté.
  *
  * Le CANAL lui-même (groupe Telegram, variable du jeton, heure du bilan) ne se
  * règle qu'à l'écran : un projet sans canal branché est refusé.
  *
- * Journalisé avec le projet avant/après ; `defaire` remet les événements
- * basculés dans leur état d'avant, tant qu'aucun n'a rebougé.
+ * `regler_notifications` est journalisé avec le projet avant/après ; `defaire`
+ * remet les événements basculés dans leur état d'avant, tant qu'aucun n'a rebougé.
  */
 
 import { v } from "convex/values";
@@ -25,6 +29,7 @@ import { ERR, err } from "./errorCodes";
 import { ToolError, type McpTool, type ToolResult } from "./mcpProtocol";
 import { designer } from "./mcpWriteArgs";
 import {
+  AJOUTE,
   ARG_PROJET,
   ECRIT,
   ecrire,
@@ -42,6 +47,7 @@ import {
   type NotificationEventKey,
 } from "./notificationEvents";
 import { setNotifySettingsCore } from "./notifications";
+import { escapeTelegram, notifyConfig, sendNotification, TELEGRAM_MAX_CHARS, withProjectTag } from "./notifyApi";
 
 // ─── Logique pure (testée en vitest : lib/mcp-notifications.test.ts) ─────────
 
@@ -109,7 +115,47 @@ export function etatDesNotifications(allumes: readonly string[] | undefined) {
 const libelle = (k: string) => NOTIFICATION_EVENTS.find((e) => e.key === k)?.label ?? k;
 const libelles = (ks: readonly string[]) => ks.map((k) => `« ${libelle(k)} »`).join(", ");
 
-// ─── L'outil ────────────────────────────────────────────────────────────────
+/**
+ * Une adresse email. Aucune ne part dans le groupe : c'est le verrou des
+ * notifications (convex/notificationMessage), tenu ici pour un texte libre. Un
+ * pseudo (« @compte_demo », « (@lea.demo) ») n'en est pas une.
+ */
+const EMAIL = /[^\s@<>()«»"']+@[^\s@<>()«»"']+\.[a-z]{2,}/i;
+
+/**
+ * Le texte tel qu'il part dans le groupe, ou le refus. Échappé pour le mode
+ * HTML de Telegram ; seul le gras markdown `**…**` devient <b>…</b>. La longueur
+ * se mesure avec le nom du projet que le transport pose en tête : un texte trop
+ * long est REFUSÉ, alors que le transport le tronquerait — la fin d'un bilan
+ * partirait coupée sans que personne ne le sache.
+ */
+export function texteTelegram(
+  message: string,
+  projectName: string,
+): { ok: true; texte: string } | { ok: false; refus: string } {
+  const brut = message.trim();
+  if (brut === "") return { ok: false, refus: "« message » est vide." };
+  if (EMAIL.test(brut)) {
+    return { ok: false, refus: "Le message contient une adresse email : aucune ne part dans le groupe Telegram. Retire-la." };
+  }
+  const texte = escapeTelegram(brut).replace(/\*\*([^*\n]+?)\*\*/g, "<b>$1</b>");
+  const longueur = withProjectTag(projectName, texte).length;
+  if (longueur > TELEGRAM_MAX_CHARS) {
+    return {
+      ok: false,
+      refus: `Message trop long : ${longueur} caractères une fois mis en forme, ${TELEGRAM_MAX_CHARS} au plus (limite de Telegram). Raccourcis-le.`,
+    };
+  }
+  return { ok: true, texte };
+}
+
+/** La 1re ligne du message, pour le journal. */
+export function extraitTelegram(message: string): string {
+  const ligne = message.trim().split("\n")[0].replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  return ligne.length > 90 ? `${ligne.slice(0, 87)}…` : ligne;
+}
+
+// ─── Les outils ─────────────────────────────────────────────────────────────
 
 export const OUTIL_REGLER_NOTIFICATIONS: McpTool = {
   name: "regler_notifications",
@@ -134,12 +180,28 @@ export const OUTIL_REGLER_NOTIFICATIONS: McpTool = {
   annotations: ECRIT,
 };
 
-function canalDe(project: Doc<"projects"> | null) {
+export const OUTIL_ENVOYER_TELEGRAM: McpTool = {
+  name: "envoyer_telegram",
+  title: "Envoyer un message dans le groupe Telegram de l'équipe",
+  description: `ENVOIE un message dans le groupe Telegram de l'équipe du projet, celui des notifications (branché dans l'écran Notifications) : un récap, un bilan, une alerte. Il part tel quel, avec le nom du projet en tête, et ne se reprend pas : sauf consigne écrite d'une routine, montre-le et attends l'accord avant d'appeler. Texte simple en lignes courtes ; **gras** permis ; pas de tableau ni de titre markdown (Telegram ne les affiche pas). ${TELEGRAM_MAX_CHARS} caractères au plus, nom du projet compris : plus long est refusé et rien ne part. Aucune adresse email. Rien ne part vers les créateurs : seulement le groupe de l'équipe.`,
+  inputSchema: {
+    type: "object",
+    properties: {
+      projet: ARG_PROJET,
+      message: { type: "string", description: "Le texte du message, en lignes courtes ; **gras** permis." },
+    },
+    required: ["message"],
+    additionalProperties: false,
+  },
+  annotations: AJOUTE,
+};
+
+function canalDe(project: Doc<"projects"> | null, rien = "Rien n'a été écrit.") {
   if (!project) throw err(ERR.PROJECT_NOT_FOUND, "Projet introuvable.");
   if (!project.notify) {
     throw err(
       ERR.MCP_DESIGNATION,
-      "Le canal Telegram de ce projet n'est pas branché : le groupe destinataire se renseigne d'abord dans l'écran Notifications. Rien n'a été écrit.",
+      `Le canal Telegram de ce projet n'est pas branché : le groupe destinataire se renseigne d'abord dans l'écran Notifications. ${rien}`,
     );
   }
   return project.notify;
@@ -198,6 +260,30 @@ export const ecrireNotifications = mcpWriteMutation("notifications.manage", "not
   },
 });
 
+/** Le groupe du projet, pour `envoyer_telegram` : le jeton, lui, n'est lu que dans l'action. */
+export const lireCanalTelegram = mcpPermissionQuery("notifications.manage")({
+  args: {},
+  handler: async (ctx) => {
+    const project = await ctx.db.get(ctx.projectId);
+    const notify = canalDe(project, "Rien n'est parti.");
+    return { nom: project!.name, notify: { chatId: notify.chatId, tokenEnvVar: notify.tokenEnvVar } };
+  },
+});
+
+/** Note l'envoi au journal, une fois que Telegram l'a accepté. Rien n'est touché en base. */
+export const journaliserEnvoiTelegram = mcpWriteMutation("notifications.manage", "notifications")({
+  args: { summary: v.string() },
+  handler: async (ctx, a) => {
+    await journaliser(ctx, {
+      tool: "envoyer_telegram",
+      summary: a.summary,
+      section: "notifications",
+      path: "notifications",
+      etats: [],
+    });
+  },
+});
+
 // ─── L'appel de l'outil (action du serveur MCP) ─────────────────────────────
 
 const OU_DEFAIRE =
@@ -230,12 +316,44 @@ async function appelerReglerNotifications(
   return resultatEcriture(projet, r.summary, r.inchange ? "Rien à défaire." : OU_DEFAIRE, { evenements: r.evenements });
 }
 
+/**
+ * Lire le groupe (droit de l'écran), mettre en forme, envoyer, puis journaliser.
+ * Dans cet ordre : un refus (pas de canal, trop long, Telegram qui dit non)
+ * n'envoie rien et ne note rien — le journal ne dit jamais « envoyé » à tort.
+ */
+async function appelerEnvoyerTelegram(
+  ctx: ActionCtx,
+  args: Record<string, unknown>,
+  cible: CibleEcriture,
+  projet: string,
+): Promise<ToolResult> {
+  if (typeof args.message !== "string") throw new ToolError("« message » : le texte à envoyer.");
+  const message = args.message;
+  const canal = await ecrire(() =>
+    ctx.runQuery(internal.mcpNotifications.lireCanalTelegram, { userId: cible.userId, projectId: cible.projectId }),
+  );
+  const t = texteTelegram(message, canal.nom);
+  if (!t.ok) throw new ToolError(`${t.refus} Rien n'est parti.`);
+  const cfg = notifyConfig(canal.notify, canal.nom);
+  if (cfg === null) {
+    throw new ToolError("Le canal Telegram n'est pas actif sur ce déploiement (jeton du bot ou APP_BASE_URL absent) : rien n'est parti.");
+  }
+  const envoi = await sendNotification(cfg, t.texte);
+  if (!envoi.ok) throw new ToolError(`Telegram a refusé l'envoi (${envoi.error ?? "sans détail"}) : rien n'est parti.`);
+  const summary = `Message Telegram au groupe de l'équipe : « ${extraitTelegram(message)} »`;
+  await ecrire(() => ctx.runMutation(internal.mcpNotifications.journaliserEnvoiTelegram, { ...cible, summary }));
+  return resultatEcriture(projet, summary, "Un message Telegram ne se reprend pas par Claude : supprime-le dans le groupe s'il le faut.", {
+    telegram: "Parti dans le groupe de l'équipe.",
+  });
+}
+
 export const DOMAINE_NOTIFICATIONS: DomaineEcriture = {
   scope: "notifications",
-  outils: [OUTIL_REGLER_NOTIFICATIONS],
-  droits: { regler_notifications: "notifications.manage" },
+  outils: [OUTIL_REGLER_NOTIFICATIONS, OUTIL_ENVOYER_TELEGRAM],
+  droits: { regler_notifications: "notifications.manage", envoyer_telegram: "notifications.manage" },
   appeler: async (ctx, name, args, cible, projet) => {
     if (name === "regler_notifications") return appelerReglerNotifications(ctx, args, cible, projet);
+    if (name === "envoyer_telegram") return appelerEnvoyerTelegram(ctx, args, cible, projet);
     throw new ToolError(`Outil inconnu : ${name}`);
   },
 };

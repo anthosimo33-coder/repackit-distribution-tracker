@@ -973,6 +973,7 @@
       "changer_bareme": "Video pay grid changed",
       "regler_taux": "Exchange rate set",
       "regler_notifications": "Notifications switched",
+      "envoyer_telegram": "Telegram message sent",
       "ajouter_notifs": "Notifs added",
       "creer_scenario": "Scenario created",
       "modifier_scenario": "Scenario edited",
@@ -1047,7 +1048,7 @@
       },
       "notifications": {
         "titre": "Notifications",
-        "objet": "the team’s Telegram notifications (which events are sent)",
+        "objet": "the team’s Telegram notifications (which events are sent, and a message posted to the group)",
         "aria": "Notification edits for {name}"
       }
     }

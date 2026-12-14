@@ -5,9 +5,12 @@ import {
   DOMAINE_NOTIFICATIONS,
   etatDesNotifications,
   evenementDe,
+  extraitTelegram,
+  texteTelegram,
 } from "../convex/mcpNotifications";
 import { DOMAINES_ECRITURE } from "../convex/mcpWriteDomains";
-import { OUTILS_DEFAISABLES } from "../convex/mcpDefaire";
+import { NON_DEFAISABLE, OUTILS_DEFAISABLES } from "../convex/mcpDefaire";
+import { TELEGRAM_MAX_CHARS, withProjectTag } from "../convex/notifyApi";
 import { MCP_WRITE_SCOPES } from "../convex/functions";
 import { NOTIFICATION_EVENTS, type NotificationEventDef } from "../convex/notificationEvents";
 
@@ -154,5 +157,71 @@ describe("regler_notifications — un domaine d'écriture à lui, défaisable", 
   it("la description nomme chaque événement du catalogue", () => {
     const [outil] = DOMAINE_NOTIFICATIONS.outils;
     for (const e of NOTIFICATION_EVENTS) expect(outil.description).toContain(`« ${e.label} »`);
+  });
+});
+
+/**
+ * `envoyer_telegram` — un texte libre dans le groupe de l'équipe (le bilan du
+ * lundi de la routine, 14/12/2026). Récap fictif, à la forme de celui que la
+ * routine produit (montants compris).
+ */
+const RECAP = [
+  "**Bilan — semaine du 02/02 au 08/02**",
+  "Revenu net 1 234,56 € (+12,5 %), marge 789,01 € (+20,3 %).",
+  "Léa : 41 % des vues ; son post du 03/02 fait 120 000 vues.",
+  "Porte ouverte : Nina (@nina.demo), 9 000 vues.",
+  "À couper : le marché test (retour 0,40×) & le hook « regarde ça ».",
+].join("\n");
+
+describe("envoyer_telegram — le texte tel qu'il part", () => {
+  it("le récap passe : gras rendu, & < > échappés, pseudos gardés", () => {
+    const r = texteTelegram(RECAP, "Snytch");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.texte.startsWith("<b>Bilan — semaine du 02/02 au 08/02</b>\n")).toBe(true);
+    expect(r.texte).toContain("(@nina.demo)");
+    expect(r.texte).toContain("le marché test (retour 0,40×) &amp; le hook");
+    expect(texteTelegram("si a < b > c", "Snytch")).toEqual({ ok: true, texte: "si a &lt; b &gt; c" });
+  });
+
+  it("une adresse email ne part jamais", () => {
+    const r = texteTelegram("Écrire à prenom.nom@example.com pour la paie", "Snytch");
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.refus).toContain("adresse email");
+    expect(texteTelegram("Compte @compte_demo, voir « @lea.demo »", "Snytch").ok).toBe(true);
+  });
+
+  it("vide : refusé", () => {
+    expect(texteTelegram("  \n ", "Snytch").ok).toBe(false);
+  });
+
+  it("trop long, nom du projet compris : refusé (jamais tronqué en silence)", () => {
+    const tag = withProjectTag("Snytch", "").length;
+    const pile = "x".repeat(TELEGRAM_MAX_CHARS - tag);
+    expect(texteTelegram(pile, "Snytch").ok).toBe(true);
+    const r = texteTelegram(pile + "x", "Snytch");
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.refus).toContain(`${TELEGRAM_MAX_CHARS + 1} caractères`);
+    // L'échappement compte : « & » pèse 5 caractères une fois mis en forme.
+    expect(texteTelegram("&".repeat(Math.floor((TELEGRAM_MAX_CHARS - tag) / 5) + 1), "Snytch").ok).toBe(false);
+  });
+
+  it("l'extrait du journal : la 1re ligne, sans gras, 90 caractères au plus", () => {
+    expect(extraitTelegram(RECAP)).toBe("Bilan — semaine du 02/02 au 08/02");
+    expect(extraitTelegram("a".repeat(200))).toHaveLength(88);
+  });
+});
+
+describe("envoyer_telegram — dans le domaine Notifications, non défaisable", () => {
+  it("même interrupteur et même droit que l'écran Notifications", () => {
+    expect(DOMAINE_NOTIFICATIONS.outils.map((t) => t.name)).toContain("envoyer_telegram");
+    expect(DOMAINE_NOTIFICATIONS.droits.envoyer_telegram).toBe("notifications.manage");
+    const ailleurs = DOMAINES_ECRITURE.filter((d) => d !== DOMAINE_NOTIFICATIONS && d.outils.some((t) => t.name === "envoyer_telegram"));
+    expect(ailleurs).toEqual([]);
+  });
+
+  it("ne se défait pas, avec sa raison", () => {
+    expect(OUTILS_DEFAISABLES.has("envoyer_telegram")).toBe(false);
+    expect(NON_DEFAISABLE.envoyer_telegram).toContain("ne se reprend pas");
   });
 });
