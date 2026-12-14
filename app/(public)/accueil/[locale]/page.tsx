@@ -5,6 +5,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { PublicHome } from "@/components/public-home/PublicHome";
 import type { ShowcaseStats } from "@/components/public-home/ShowcaseFigures";
+import type { ShowcaseResults } from "@/components/public-home/ShowcaseResults";
 import { LOCALES, isLocale, type Locale } from "@/i18n/locales";
 
 /**
@@ -69,7 +70,8 @@ export default async function PublicHomePage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
-  return <PublicHome stats={await showcaseStats()} />;
+  const [stats, results] = await Promise.all([showcaseStats(), showcaseResults()]);
+  return <PublicHome stats={stats} results={results} />;
 }
 
 /**
@@ -87,6 +89,17 @@ async function showcaseStats(): Promise<ShowcaseStats | null> {
   if (!url) return null;
   try {
     return await new ConvexHttpClient(url).query(api.showcase.getShowcaseStats, {});
+  } catch {
+    return null;
+  }
+}
+
+/** Les résultats de la vitrine, même lecture et même règle : une panne masque la section. */
+async function showcaseResults(): Promise<ShowcaseResults | null> {
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) return null;
+  try {
+    return await new ConvexHttpClient(url).query(api.showcase.getShowcaseResults, {});
   } catch {
     return null;
   }

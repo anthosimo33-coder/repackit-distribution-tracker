@@ -2226,6 +2226,20 @@
       "nextLabel": "Próximo app",
       "nextBody": "Em preparação no estúdio."
     },
+    "results": {
+      "label": "Os resultados",
+      "title1": "Visualizações que custam pouco.",
+      "title2": "Clientes também.",
+      "body": "Os números do Snytch, nosso próprio app, em {views} de visualizações desde o lançamento.",
+      "cpm": {
+        "label": "CPM médio",
+        "unit": "a cada 1.000 visualizações"
+      },
+      "cac": {
+        "label": "Custo de aquisição",
+        "unit": "por cliente pagante"
+      }
+    },
     "brief": {
       "label": "O estúdio em resumo",
       "title": "Tudo o que você precisa para publicar. Nada mais.",

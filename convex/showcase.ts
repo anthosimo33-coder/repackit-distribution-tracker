@@ -1,5 +1,7 @@
 import { publicQuery } from "./functions";
 import { getProjectBySlug } from "./projects";
+import { readDashboardCache } from "./dashboardCache";
+import { parseShowcaseResults, type ShowcaseResults } from "./showcaseResultsMath";
 
 /**
  * Chiffres de la page d'accueil publique (`/`, visiteur non connecté) : la
@@ -31,11 +33,14 @@ import { getProjectBySlug } from "./projects";
  */
 export const DEFAULT_SHOWCASE_SLUG = "snytch";
 
+export function showcaseSlug(): string {
+  return process.env.SHOWCASE_PROJECT_SLUG || DEFAULT_SHOWCASE_SLUG;
+}
+
 export const getShowcaseStats = publicQuery({
   args: {},
   handler: async (ctx) => {
-    const slug = process.env.SHOWCASE_PROJECT_SLUG || DEFAULT_SHOWCASE_SLUG;
-    const project = await getProjectBySlug(ctx, slug);
+    const project = await getProjectBySlug(ctx, showcaseSlug());
     if (project === null) return null;
 
     const publications = await ctx.db
@@ -68,5 +73,23 @@ export const getShowcaseStats = publicQuery({
       creators: creators.filter((c) => c.status === "active").length,
       firstPublishedAt,
     };
+  },
+});
+
+/**
+ * Les deux chiffres de la section « Les résultats » (CPM, coût d'acquisition
+ * d'un client), tels que le cron quotidien les a rangés (cf
+ * convex/showcaseResults). Une ligne lue, jamais le calcul : c'est ce qui
+ * permet de l'appeler à chaque visite. Endpoint PUBLIC : deux montants, leur
+ * devise et le nombre de vues — aucun nom, aucun nombre de clients.
+ * `null` sans ligne (projet absent, jamais calculé) : la section est masquée.
+ */
+export const getShowcaseResults = publicQuery({
+  args: {},
+  handler: async (ctx): Promise<ShowcaseResults | null> => {
+    const project = await getProjectBySlug(ctx, showcaseSlug());
+    if (project === null) return null;
+    const json = await readDashboardCache(ctx, project._id, "showcaseResults");
+    return json === null ? null : parseShowcaseResults(json);
   },
 });

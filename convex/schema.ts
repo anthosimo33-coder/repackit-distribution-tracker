@@ -3358,6 +3358,9 @@ export default defineSchema({
       v.literal("dueTotal"),
       v.literal("profitCosts:0/2"),
       v.literal("profitCosts:1/2"),
+      // Les deux chiffres de la section « Les résultats » de l'accueil public
+      // (cf convex/showcaseResults), pour le seul projet en vitrine.
+      v.literal("showcaseResults"),
     ),
     json: v.string(),
     changedAt: v.number(),
