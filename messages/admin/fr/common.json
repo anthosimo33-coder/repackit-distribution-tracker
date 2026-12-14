@@ -973,6 +973,7 @@
       "changer_bareme": "Barème de vidéos changé",
       "regler_taux": "Taux de change réglé",
       "regler_notifications": "Notifications basculées",
+      "envoyer_telegram": "Message Telegram envoyé",
       "ajouter_notifs": "Notifs ajoutées",
       "creer_scenario": "Scénario créé",
       "modifier_scenario": "Scénario modifié",
@@ -1047,7 +1048,7 @@
       },
       "notifications": {
         "titre": "Notifications",
-        "objet": "les notifications Telegram de l’équipe (quels événements partent)",
+        "objet": "les notifications Telegram de l’équipe (quels événements partent, et un message envoyé au groupe)",
         "aria": "Modifications des notifications pour {name}"
       }
     }

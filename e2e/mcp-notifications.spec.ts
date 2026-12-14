@@ -147,3 +147,50 @@ test.describe("MCP — regler_notifications", () => {
     }
   });
 });
+
+/**
+ * OUTIL MCP `envoyer_telegram` — un texte libre dans le groupe de l'équipe (le
+ * bilan du lundi). Le déploiement de test n'a pas le jeton du bot : la spec
+ * tient le câblage et chaque refus ; aucun ne part, aucun n'est au journal.
+ */
+test.describe("MCP — envoyer_telegram", () => {
+  test("ouvert par l'interrupteur ; refus sans canal, avec un email, sans jeton", async ({ page }) => {
+    test.setTimeout(150_000);
+    const ts = Date.now();
+    const slug = `e2e-mcp-tg-${ts}`;
+    const nom = `E2E MCP tg ${ts}`;
+    const { projectId } = (await admin.mutation(api.projects.e2eEnsureProjectBySlug, {
+      secret: E2E_SECRET,
+      slug,
+      name: nom,
+    })) as { projectId: Id<"projects"> };
+
+    try {
+      const { appel, outils, ferme } = await cleNotifications(page, `E2E tg ${ts}`, slug);
+      expect(ferme).not.toContain("envoyer_telegram");
+      expect(await outils()).toContain("envoyer_telegram");
+
+      // Pas de canal branché : refusé avant tout envoi.
+      const sansCanal = await appel("envoyer_telegram", { message: "Bilan de la semaine" });
+      expect(sansCanal.erreur).toBe(true);
+      expect(sansCanal.texte).toContain("n'est pas branché");
+      expect(sansCanal.texte).toContain("Rien n'est parti.");
+
+      await admin.mutation(api.notifications.setNotifySettings, { projectId, chatId: "-1001234567890", enabledEvents: [] });
+      const email = await appel("envoyer_telegram", { message: "Écrire à prenom.nom@example.com" });
+      expect(email.erreur).toBe(true);
+      expect(email.texte).toContain("adresse email");
+
+      // Canal branché, mais pas de jeton sur ce déploiement : rien ne part.
+      const sansJeton = await appel("envoyer_telegram", { message: "**Bilan** : revenu net 1 234,56 €" });
+      expect(sansJeton.erreur).toBe(true);
+      expect(sansJeton.texte).toContain("n'est pas actif sur ce déploiement");
+
+      // Aucun de ces refus n'est noté au journal.
+      const journal = JSON.parse((await appel("modifications", { limite: 10 })).texte).modifications as { outil: string }[];
+      expect(journal.filter((m) => m.outil === "envoyer_telegram")).toEqual([]);
+    } finally {
+      await admin.mutation(api.projectLifecycle.deleteProject, { projectId, confirmation: nom });
+    }
+  });
+});

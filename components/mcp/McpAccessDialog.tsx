@@ -489,6 +489,7 @@ type OutilEcriture =
   | "changer_bareme"
   | "regler_taux"
   | "regler_notifications"
+  | "envoyer_telegram"
   | "ajouter_notifs"
   | "creer_scenario"
   | "modifier_scenario"
