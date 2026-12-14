@@ -178,6 +178,8 @@ import type * as mcpTaux from "../mcpTaux.js";
 import type * as mcpTokens from "../mcpTokens.js";
 import type * as mcpTools from "../mcpTools.js";
 import type * as mcpTournage from "../mcpTournage.js";
+import type * as mcpVentes from "../mcpVentes.js";
+import type * as mcpVentesMath from "../mcpVentesMath.js";
 import type * as mcpVideo from "../mcpVideo.js";
 import type * as mcpWriteArgs from "../mcpWriteArgs.js";
 import type * as mcpWriteCommon from "../mcpWriteCommon.js";
@@ -529,6 +531,8 @@ declare const fullApi: ApiFromModules<{
   mcpTokens: typeof mcpTokens;
   mcpTools: typeof mcpTools;
   mcpTournage: typeof mcpTournage;
+  mcpVentes: typeof mcpVentes;
+  mcpVentesMath: typeof mcpVentesMath;
   mcpVideo: typeof mcpVideo;
   mcpWriteArgs: typeof mcpWriteArgs;
   mcpWriteCommon: typeof mcpWriteCommon;

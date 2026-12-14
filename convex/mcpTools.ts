@@ -116,6 +116,7 @@ import { appelerScenariosLecture, conversationDeMissionMcp, NOMS_SCENARIOS_LECTU
 import { appelerTournagesLecture, NOMS_TOURNAGE_LECTURE, OUTILS_TOURNAGE_LECTURE } from "./mcpTournage";
 import { appelerPlaybook, NOMS_PLAYBOOK_LECTURE, OUTILS_PLAYBOOK_LECTURE } from "./mcpPlaybook";
 import { appelerAssets, NOMS_ASSETS_LECTURE, OUTILS_ASSETS_LECTURE } from "./mcpAssets";
+import { appelerVentes, NOMS_VENTES_LECTURE, OUTILS_VENTES_LECTURE } from "./mcpVentes";
 import { designationDepuis, designationValidator, trouverMission } from "./mcpWritesMissions";
 import { ditEntre, instantsDeLaVideo, instantTexte, langueTranscription, lireVignettes, transcription } from "./mcpVideo";
 import {
@@ -1878,6 +1879,7 @@ export function jarviaServer(
       ...OUTILS_TOURNAGE_LECTURE,
       ...OUTILS_PLAYBOOK_LECTURE,
       ...OUTILS_ASSETS_LECTURE,
+      ...OUTILS_VENTES_LECTURE,
       ...domaines.flatMap((d) => d.outils),
       ...(domaines.length > 0 ? OUTILS_DEFAIRE : []),
     ],
@@ -1917,6 +1919,9 @@ export function jarviaServer(
       }
       if (NOMS_ASSETS_LECTURE.has(name)) {
         return appelerAssets(ctx, args, ids, projet.slug, lire);
+      }
+      if (NOMS_VENTES_LECTURE.has(name)) {
+        return appelerVentes(ctx, ids, projet.slug, lire);
       }
       if (NOMS_PROPOSITIONS.has(name)) {
         return appelerPropositions(ctx, name, args, { ...ids, via: { kind: acces.kind, name: acces.name } }, projet.slug);
