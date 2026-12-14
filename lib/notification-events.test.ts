@@ -12,7 +12,7 @@ import {
 import * as convexEvents from "../convex/notificationEvents";
 
 describe("catalogue — forme et contenu", () => {
-  it("expose les 19 événements du catalogue", () => {
+  it("expose les 20 événements du catalogue", () => {
     expect(NOTIFICATION_EVENT_KEYS).toEqual([
       "video_submitted",
       "video_resubmitted",
@@ -33,10 +33,11 @@ describe("catalogue — forme et contenu", () => {
       "evening_unpublished",
       "claude_propositions",
       "sync_failures",
+      "job_application",
     ]);
   });
 
-  it("11 immédiats, 7 digest, 1 planifié — le classement arbitré", () => {
+  it("12 immédiats, 7 digest, 1 planifié — le classement arbitré", () => {
     const immediate = NOTIFICATION_EVENTS.filter((e) => e.kind === "immediate");
     const digest = NOTIFICATION_EVENTS.filter((e) => e.kind === "digest");
     expect(immediate.map((e) => e.key)).toEqual([
@@ -57,6 +58,9 @@ describe("catalogue — forme et contenu", () => {
       // Panne du relevé nocturne : réaction à un incident, pas une section de
       // digest — une alerte de sync qui arrive le lendemain matin ne sert à rien.
       "sync_failures",
+      // Candidature déposée sur la page carrières : un candidat attend une
+      // réponse sous 24 h, elle n'attend pas le digest du matin.
+      "job_application",
     ]);
     expect(digest.map((e) => e.key)).toEqual([
       // « Terminé, à valider » est un DIGEST et pas un immédiat : neuf comptes

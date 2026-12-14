@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRightIcon, EyeIcon } from "lucide-react";
 import { LocaleSwitch } from "@/components/public/LocaleSwitch";
 import { LOCALE_LABELS, type Locale } from "@/i18n/locales";
+import { CAREER_ROLE_SLUGS } from "@/lib/careers-roles";
 import { clashDisplay, switzer } from "@/components/brand/fonts";
 import { cn } from "@/lib/utils";
 import { BentoCards } from "./BentoCards";
@@ -129,7 +130,10 @@ export async function PublicHome({
           menuClose: t("nav.menuClose"),
           language: t("nav.language"),
           languageCurrent: t("nav.languageCurrent", { name: LOCALE_LABELS[locale] }),
+          hiring: t("nav.hiring"),
+          hiringRoles: t("nav.hiringRoles", { count: CAREER_ROLE_SLUGS.length }),
         }}
+        openRoles={CAREER_ROLE_SLUGS.length}
       />
       <div aria-hidden className="h-16 md:h-[72px]" />
 

@@ -973,3 +973,50 @@ export function buildTestMessage(projectName: string): string {
     "Si tu lis ce message, le bot et le destinataire sont bien configurés.",
   ].join("\n");
 }
+
+// ─── Candidature reçue (page carrières du site) ──────────────────────────────
+
+/**
+ * Une adresse e-mail glissée dans un champ libre (nom, pseudo, app) : le
+ * message ne doit en porter aucune, pas plus que le formulaire n'en écrit une
+ * exprès. Elle est remplacée, pas recopiée.
+ */
+const EMAIL_DANS_LE_TEXTE = /[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/gi;
+const sansEmail = (s: string) => s.replace(EMAIL_DANS_LE_TEXTE, "[e-mail masqué]");
+
+const DEJA_GERE = { never: "jamais", a_few: "quelques-uns", whole_team: "une équipe entière" } as const;
+const PREMIER_MOIS = { "0_4": "0 à 4", "5_8": "5 à 8", "9_plus": "9 ou plus" } as const;
+const PLATEFORME = { tiktok: "TikTok", instagram: "Instagram" } as const;
+
+/**
+ * Une candidature, un message : qui, pour quel pays, et de quoi trier d'un coup
+ * d'œil. NI e-mail NI numéro — la candidature entière (contacts et « pourquoi
+ * moi » compris) se lit avec Claude, outil `candidatures`.
+ */
+export function buildJobApplicationMessage(params: {
+  /** Pays du poste, en français (« Italie »). */
+  country: string;
+  name: string;
+  livesInCountry: boolean;
+  managed: keyof typeof DEJA_GERE;
+  firstMonth: keyof typeof PREMIER_MOIS;
+  /** L'app de l'exclusivité ; `null` = pas d'exclusivité. */
+  exclusiveWith: string | null;
+  accounts: { platform: keyof typeof PLATEFORME; handle: string }[];
+}): string {
+  const comptes = params.accounts
+    .map((a) => `${PLATEFORME[a.platform]} @${escapeTelegram(sansEmail(a.handle))}`)
+    .join(" · ");
+  return [
+    "🙋 <b>Candidature reçue</b>",
+    "",
+    `<b>${escapeTelegram(sansEmail(params.name))}</b> — Country Manager · ${escapeTelegram(params.country)}`,
+    `Vit dans le pays : ${params.livesInCountry ? "oui" : "non"}`,
+    `A déjà géré des créateurs : ${DEJA_GERE[params.managed]}`,
+    `Créateurs le premier mois : ${PREMIER_MOIS[params.firstMonth]}`,
+    `Exclusivité : ${params.exclusiveWith === null ? "non" : `oui (${escapeTelegram(sansEmail(params.exclusiveWith))})`}`,
+    `Comptes : ${comptes}`,
+    "",
+    "Pour la lire en entier, contacts compris : demande-la à Claude (outil candidatures).",
+  ].join("\n");
+}

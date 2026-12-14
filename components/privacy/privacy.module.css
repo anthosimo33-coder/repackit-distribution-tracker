@@ -1,0 +1,882 @@
+/*
+ * /privacy — maquette « Privacy policy · maquette » (14/12/2026), mêmes briques
+ * que les pages carrières. Polices : uniquement par les variables de next/font
+ * (--font-clash, --font-plex ; Switzer vient de la coquille).
+ * Ordinateur ≥ 1024 px : sommaire à gauche. En dessous : barre « Contents ».
+ * Téléphone ≤ 767 px : tableaux en lignes empilées, frise verticale.
+ */
+
+.page {
+  --tx: #f4f4f5;
+  --tx2: rgba(244, 244, 245, 0.72);
+  --line: rgba(255, 255, 255, 0.08);
+  --card-bd: rgba(255, 255, 255, 0.1);
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --lav: #c9b8f2;
+  --clash: var(--font-clash), sans-serif;
+  --plex: var(--font-plex), ui-monospace, monospace;
+
+  position: relative;
+  overflow: clip;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tx);
+  background:
+    radial-gradient(1000px 560px at 84% -14%, rgba(157, 127, 232, 0.17), transparent 60%),
+    radial-gradient(900px 700px at -8% 16%, rgba(234, 242, 245, 0.05), transparent 60%), #050506;
+}
+
+.page :is(p, h1, h2, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.page :is(ul, ol) {
+  list-style: none;
+}
+
+.page :is(a, button):focus-visible {
+  outline: 2px solid var(--lav);
+  outline-offset: 3px;
+}
+
+.wrap {
+  position: relative;
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* ─── typo ─────────────────────────────────────────────────────────────── */
+
+.disp {
+  font-family: var(--clash);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.mono {
+  font-family: var(--plex);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lab {
+  color: #b39bef;
+}
+
+/* ─── haut de page ─────────────────────────────────────────────────────── */
+
+/* La capsule est fixe : le haut de page réserve sa place. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 72px;
+  align-items: end;
+  padding: 192px 0 96px;
+}
+
+.h1 {
+  margin-top: 22px !important;
+  font-size: 104px;
+  line-height: 0.9;
+}
+
+.lead {
+  margin-top: 28px !important;
+  max-width: 540px;
+  font-size: 20px;
+  line-height: 1.6;
+  color: var(--tx2);
+}
+
+.short {
+  border-radius: 24px;
+  border: 1px solid var(--card-bd);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  padding: 6px 24px !important;
+}
+
+.short li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 0;
+  font-size: 17px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--line);
+}
+
+.short li:last-child {
+  border-bottom: 0;
+}
+
+.ok {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(74, 222, 128, 0.14);
+  color: #4ade80;
+}
+
+.ok svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── corps : sommaire + texte ─────────────────────────────────────────── */
+
+.body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 720px);
+  gap: 96px;
+  padding: 72px 0 120px;
+  border-top: 1px solid var(--line);
+}
+
+.text {
+  min-width: 0;
+}
+
+.toc {
+  position: sticky;
+  top: 104px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tocLink {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(244, 244, 245, 0.62);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.tocLink span {
+  font-family: var(--plex);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgba(244, 244, 245, 0.42);
+}
+
+.tocLink:hover {
+  color: var(--tx);
+}
+
+.tocLink[aria-current] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--tx);
+}
+
+.tocLink[aria-current] span {
+  color: var(--lav);
+}
+
+/* barre « Contents » et sa feuille : seulement sous 1024 px */
+.pillBar {
+  display: none;
+}
+
+.sec {
+  padding-bottom: 88px;
+  scroll-margin-top: 100px;
+}
+
+.sec + .sec {
+  padding-top: 88px;
+  border-top: 1px solid var(--line);
+}
+
+.sec:last-child {
+  padding-bottom: 0;
+}
+
+.num {
+  color: #b39bef;
+}
+
+.h2 {
+  margin-top: 14px !important;
+  font-size: 44px;
+  line-height: 1;
+}
+
+.txt {
+  margin-top: 22px !important;
+  font-size: 17px;
+  line-height: 1.7;
+  color: rgba(244, 244, 245, 0.76);
+}
+
+.txt b {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.inline {
+  color: var(--tx);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ─── tableaux : une carte, des lignes ─────────────────────────────────── */
+
+.tbl {
+  margin-top: 28px !important;
+  border-radius: 20px;
+  border: 1px solid var(--card-bd);
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 17px 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.c3 {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.head {
+  padding: 12px 22px;
+  background: rgba(255, 255, 255, 0.035);
+  font-family: var(--plex);
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 244, 245, 0.6);
+}
+
+.k {
+  color: var(--tx);
+  font-weight: 500;
+}
+
+.v {
+  color: rgba(244, 244, 245, 0.68);
+}
+
+/* ─── qui voit quoi ────────────────────────────────────────────────────── */
+
+.flow {
+  margin-top: 28px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.node {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--card-bd);
+  background: var(--card-bg);
+}
+
+.me {
+  border-color: rgba(157, 127, 232, 0.5);
+  background: rgba(157, 127, 232, 0.1);
+}
+
+.nt {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ns {
+  margin-top: 4px !important;
+  font-size: 14px;
+  color: rgba(244, 244, 245, 0.62);
+}
+
+.arr {
+  flex: none;
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  color: rgba(244, 244, 245, 0.4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.branch {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--card-bd);
+}
+
+.note p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+.note b {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.note p.lbl,
+.lbl {
+  color: var(--lav);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ─── combien de temps : une frise dessinée par ses étapes ─────────────── */
+
+.time {
+  margin-top: 28px;
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid var(--card-bd);
+}
+
+.steps {
+  --gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.steps li {
+  position: relative;
+  padding-top: 32px;
+}
+
+.steps li:nth-child(2) {
+  text-align: center;
+}
+
+.steps li:last-child {
+  text-align: right;
+}
+
+.steps .mono {
+  color: rgba(244, 244, 245, 0.5);
+}
+
+.steps p + p {
+  margin-top: 6px !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* le point de chaque étape */
+.steps li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--lav);
+  background: #050506;
+}
+
+.steps li:first-child::before {
+  left: 0;
+}
+
+.steps li:nth-child(2)::before {
+  left: calc(50% - 7px);
+}
+
+.steps li:last-child::before {
+  right: 0;
+}
+
+/* le trait jusqu'au point suivant : violet jusqu'à la réponse, pâle ensuite */
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(157, 127, 232, 0.22);
+}
+
+.steps li:first-child::after {
+  left: 7px;
+  width: calc(150% + var(--gap) - 7px);
+  background: #9d7fe8;
+}
+
+.steps li:nth-child(2)::after {
+  left: 50%;
+  width: calc(150% + var(--gap) - 7px);
+}
+
+/* ─── vos droits ───────────────────────────────────────────────────────── */
+
+.rights {
+  margin-top: 28px !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--card-bd);
+  background: var(--card-bg);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.right svg {
+  width: 22px;
+  height: 22px;
+  color: var(--lav);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── nous écrire ──────────────────────────────────────────────────────── */
+
+.mail {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px 32px 32px 36px;
+  border-radius: 28px;
+  border: 1px solid rgba(157, 127, 232, 0.35);
+  background:
+    radial-gradient(560px 220px at 100% 0%, rgba(157, 127, 232, 0.2), transparent 70%),
+    var(--card-bg);
+}
+
+.mailText {
+  min-width: 0;
+}
+
+.addr {
+  margin-top: 10px !important;
+  font-family: var(--clash);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0a0a0b;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 -1px 0 rgba(10, 10, 11, 0.08),
+    0 14px 30px -12px rgba(0, 0, 0, 0.7);
+  transition: transform 150ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn svg,
+.pill svg,
+.close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── feuille du sommaire (téléphone, tablette) ────────────────────────── */
+
+.sheet {
+  position: fixed;
+  inset: 12px 12px auto;
+  width: auto;
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 20, 24, 0.96);
+  color: var(--tx);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.sheet::backdrop {
+  background: rgba(5, 5, 6, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.sheetIn {
+  padding: 8px 20px 20px;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+
+.sheetTitle {
+  color: rgba(244, 244, 245, 0.6);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--tx);
+  cursor: pointer;
+}
+
+.sheetLink {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 60px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--clash);
+  font-weight: 600;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  color: var(--tx2);
+}
+
+.sheetLink:last-child {
+  border-bottom: 0;
+}
+
+.sheetLink span {
+  width: 24px;
+  font-family: var(--plex);
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgba(244, 244, 245, 0.42);
+}
+
+.sheetLink[aria-current] {
+  color: var(--tx);
+}
+
+.sheetLink[aria-current] span {
+  color: var(--lav);
+}
+
+.sheetLink i {
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9d7fe8;
+}
+
+/* ═══ SOUS 1024 px : une colonne, la barre « Contents » ═══════════════════ */
+
+@media (max-width: 1023px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding: 160px 0 56px;
+  }
+
+  .h1 {
+    font-size: 80px;
+  }
+
+  .body {
+    display: block;
+    padding: 0 0 96px;
+    border-top: 0;
+  }
+
+  .toc {
+    display: none;
+  }
+
+  /* collée sous la capsule (12 + 58 px) */
+  .pillBar {
+    display: block;
+    position: sticky;
+    top: 82px;
+    z-index: 2;
+    margin-bottom: 40px;
+  }
+
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 52px;
+    padding: 0 16px 0 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(22, 22, 26, 0.86);
+    backdrop-filter: blur(14px);
+    color: var(--tx);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pill .mono {
+    color: rgba(244, 244, 245, 0.5);
+  }
+
+  .cur {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .sec {
+    scroll-margin-top: 150px;
+  }
+}
+
+/* ═══ TÉLÉPHONE (≤ 767 px) ════════════════════════════════════════════════ */
+
+@media (max-width: 767px) {
+  .wrap {
+    padding: 0 20px;
+  }
+
+  .hero {
+    gap: 32px;
+    padding: 142px 0 40px;
+  }
+
+  .h1 {
+    margin-top: 18px !important;
+    font-size: 54px;
+  }
+
+  .lead {
+    margin-top: 20px !important;
+    font-size: 17px;
+  }
+
+  .short {
+    padding: 4px 18px !important;
+  }
+
+  .short li {
+    padding: 15px 0;
+    font-size: 16px;
+  }
+
+  .body {
+    padding-bottom: 72px;
+  }
+
+  .sec {
+    padding-bottom: 56px;
+  }
+
+  .sec + .sec {
+    padding-top: 56px;
+  }
+
+  .h2 {
+    font-size: 34px;
+  }
+
+  .txt {
+    margin-top: 18px !important;
+    font-size: 16px;
+  }
+
+  .tbl {
+    margin-top: 22px !important;
+  }
+
+  .row,
+  .c3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    padding: 15px 18px;
+  }
+
+  .head {
+    display: none;
+  }
+
+  .row:nth-child(2) {
+    border-top: 0;
+  }
+
+  /* « Based in » rejoint « What it does » ; « How long » passe en étiquette */
+  .where::before {
+    content: "Based in ";
+  }
+
+  .when {
+    margin-top: 6px;
+    font-family: var(--plex);
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--lav);
+  }
+
+  .flow {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .arr {
+    transform: rotate(90deg);
+  }
+
+  .branch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .time {
+    padding: 22px 20px;
+  }
+
+  /* la frise devient verticale : points à gauche, trait vers le point suivant */
+  .steps {
+    --gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 30px !important;
+  }
+
+  .steps li,
+  .steps li:nth-child(2),
+  .steps li:last-child {
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .steps li:first-child::before,
+  .steps li:nth-child(2)::before,
+  .steps li:last-child::before {
+    top: 2px;
+    left: -30px;
+    right: auto;
+  }
+
+  .steps li:first-child::after,
+  .steps li:nth-child(2)::after {
+    top: 9px;
+    left: -26px;
+    width: 6px;
+    height: calc(100% + var(--gap));
+  }
+
+  .rights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .right {
+    padding: 16px;
+    font-size: 15px;
+  }
+
+  .mail {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 24px 22px;
+  }
+
+  /* 18 px : le domaine tient sur une ligne, la coupure tombe après « @ » */
+  .addr {
+    font-size: 18px;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tocLink,
+  .btn {
+    transition: none;
+  }
+
+  .btn:hover {
+    transform: none;
+  }
+}

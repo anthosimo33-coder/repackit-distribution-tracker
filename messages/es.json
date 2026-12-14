@@ -2175,7 +2175,9 @@
       "menuOpen": "Abrir el menú",
       "menuClose": "Cerrar el menú",
       "language": "Idioma",
-      "languageCurrent": "Idioma: {name}"
+      "languageCurrent": "Idioma: {name}",
+      "hiring": "Contratamos",
+      "hiringRoles": "{count, plural, one {# puesto abierto} other {# puestos abiertos}}"
     },
     "hero": {
       "label": "Jarvia · estudio de apps · espacio de creadores",

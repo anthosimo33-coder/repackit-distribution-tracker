@@ -36,7 +36,8 @@ export type NotificationEventKey =
   | "digest_clipper_sans_talent"
   | "digest_talent_solde_du"
   | "digest_recrues_a_trancher"
-  | "claude_propositions";
+  | "claude_propositions"
+  | "job_application";
 
 /**
  * `immediate` = part dès la détection (garde-fou anti-flood en amont pour les
@@ -169,6 +170,12 @@ export const NOTIFICATION_EVENTS: readonly NotificationEventDef[] = [
     kind: "immediate",
     label: "Relevé de vues en panne",
     hint: "Envoyé quand PLUS DE LA MOITIÉ des comptes du projet échouent sur le relevé nocturne — token expiré, plateforme qui bloque —, ou quand le relevé s'arrête avant la fin. Un run normal, même avec quelques vidéos indisponibles, reste silencieux.",
+  },
+  {
+    key: "job_application",
+    kind: "immediate",
+    label: "Candidature reçue",
+    hint: "Quelqu'un postule à une offre de la page carrières du site (Country Manager). Une candidature, un message — sans son e-mail ni son numéro, à lire en entier avec Claude (outil candidatures). Part par le projet en vitrine du site : à allumer sur celui-là.",
   },
 ] as const;
 

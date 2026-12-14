@@ -33,6 +33,10 @@ export async function cleanupTestData() {
 
   const steps: Array<[string, () => Promise<unknown>]> = [
     [
+      "jobApplications",
+      () => client.mutation(api.careers.cleanupTestApplications, { secret }),
+    ],
+    [
       "metricSnapshots",
       () =>
         client.mutation(api.metricSnapshots.cleanupTestSnapshots, { secret }),

@@ -74,6 +74,7 @@ const keyValidator = v.union(
   v.literal("profitCosts:0/2"),
   v.literal("profitCosts:1/2"),
   v.literal("showcaseResults"),
+  v.literal("showcasePulse"),
 );
 
 export type DashboardCacheKey = Infer<typeof keyValidator>;

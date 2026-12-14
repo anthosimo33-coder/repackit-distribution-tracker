@@ -267,6 +267,25 @@ crons.daily(
   {},
 );
 
+// POULS DU STUDIO (page carrières) — vues gagnées par jour sur deux semaines et
+// changements livrés sur Jarvia par jour sur trente jours. Juste après les
+// résultats : même projet, même rythme, une ligne de cache (convex/showcasePulse).
+crons.daily(
+  "showcase-pulse-refresh",
+  { hourUTC: 4, minuteUTC: 55 },
+  internal.showcasePulse.refresh,
+  {},
+);
+
+// CANDIDATURES — effacées deux ans après leur envoi, comme /privacy le promet
+// (convex/careers.ts, `purgeOldApplications`). Lit l'index, pas la table.
+crons.daily(
+  "job-applications-purge",
+  { hourUTC: 3, minuteUTC: 35 },
+  internal.careers.purgeOldApplications,
+  {},
+);
+
 crons.interval(
   "admin-dashboard-cache-refresh",
   { minutes: 60 },

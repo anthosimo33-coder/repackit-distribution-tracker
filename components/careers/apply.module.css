@@ -1,0 +1,1238 @@
+/* Candidature Country Manager en 4 étapes — maquette validée le 14/12/2026
+   (planches Form*, 1440 × 900, et FormM*, 390 × 844). Une étape = un écran.
+
+   Un seul DOM pour les deux tailles :
+   - ordinateur (≥ 1024 px) : à gauche « Apply » et la liste des étapes, à
+     droite la carte du formulaire, ses boutons en pied de carte ;
+   - téléphone : un parcours plein écran — barre du haut (retour, « Step N of
+     4 », logo), la question, et le bouton dans un dock fixé en bas.
+   Les polices passent par les variables de next/font posées par CareersShell. */
+
+.apply {
+  --tx: #f4f4f5;
+  --tx2: #a6a6b0;
+  --tx3: #8a8a95;
+  --line: rgba(255, 255, 255, 0.07);
+  --card: linear-gradient(180deg, #121215 0%, #0c0c0f 100%);
+  --card-bd: rgba(255, 255, 255, 0.075);
+  --card-sh: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.5), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  --sub: #17171b;
+  --sub-bd: rgba(255, 255, 255, 0.06);
+  --ctl: #1b1b1f;
+  --ctl-bd: rgba(255, 255, 255, 0.07);
+  --ol-bd: rgba(255, 255, 255, 0.16);
+  --sel-bg: #ffffff;
+  --sel-tx: #0a0a0b;
+  --sel-sh: 0 8px 22px -10px rgba(234, 242, 245, 0.5);
+  --v-tx: #c9b8f2;
+  --neg: #ff8080;
+  --hatch-dim: repeating-linear-gradient(135deg, rgba(185, 162, 242, 0.46) 0 1.5px, transparent 1.5px 6px);
+  --hatch-bd-dim: rgba(185, 162, 242, 0.3);
+  --focus: inset 0 0 0 1.5px #9d7fe8, 0 0 0 4px rgba(157, 127, 232, 0.18), 0 0 24px rgba(157, 127, 232, 0.25);
+  --error: inset 0 0 0 1.5px #ff8080, 0 0 0 4px rgba(255, 99, 99, 0.12);
+
+  position: relative;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+
+.apply *,
+.apply *::before,
+.apply *::after {
+  box-sizing: border-box;
+}
+
+/* Page autonome : fond plein. Intégré en bas de l'offre : transparent. */
+.page {
+  min-height: 100dvh;
+  background: #050506;
+}
+
+/* Parcours plein écran sur téléphone : la capsule du site s'efface (la barre
+   du formulaire la remplace), et elle sort aussi de l'arbre d'accessibilité. */
+@media (max-width: 1023.98px) {
+  :global(body):has(.page) :global(nav[aria-label]) {
+    display: none;
+  }
+}
+
+.halo1,
+.halo2,
+.haloM {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Les deux grands halos sont ceux de l'ordinateur ; le téléphone n'a que le sien. */
+.halo1,
+.halo2 {
+  display: none;
+}
+
+.halo1 {
+  top: 60px;
+  left: -220px;
+  width: 960px;
+  height: 760px;
+  background: radial-gradient(closest-side, rgba(124, 92, 191, 0.22), rgba(124, 92, 191, 0) 70%);
+}
+
+.halo2 {
+  right: -260px;
+  bottom: -260px;
+  width: 760px;
+  height: 640px;
+  background: radial-gradient(closest-side, rgba(124, 92, 191, 0.12), rgba(124, 92, 191, 0) 70%);
+}
+
+.haloM {
+  top: -120px;
+  left: -180px;
+  width: 560px;
+  height: 520px;
+  background: radial-gradient(closest-side, rgba(124, 92, 191, 0.24), rgba(124, 92, 191, 0) 70%);
+}
+
+.disp {
+  font-family: var(--font-clash), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.mono {
+  font-family: var(--font-plex), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tx2);
+}
+
+/* ─── Barre du haut (téléphone) ────────────────────────────────────────── */
+.top {
+  position: relative;
+  padding: 12px 16px 0;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rnd {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1px var(--ctl-bd);
+  color: var(--tx);
+}
+
+.rnd svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.topLogo {
+  display: inline-flex;
+  flex: none;
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+  height: 6px;
+}
+
+.top .steps {
+  margin-top: 14px;
+}
+
+.steps i {
+  flex: 1;
+  border-radius: 999px;
+  background: var(--hatch-dim), rgba(157, 127, 232, 0.1);
+  box-shadow: inset 0 0 0 1px var(--hatch-bd-dim);
+}
+
+.steps i[data-done] {
+  background: linear-gradient(90deg, #6748b5 0%, #9476e0 60%, #c9b8f2 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 12px rgba(157, 127, 232, 0.55);
+}
+
+/* ─── Grille ordinateur ────────────────────────────────────────────────── */
+.wrap {
+  position: relative;
+}
+
+.side {
+  display: none;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1px var(--ctl-bd);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tx);
+  white-space: nowrap;
+}
+
+.takes {
+  font-size: 14px;
+  color: var(--tx2);
+  white-space: nowrap;
+}
+
+.flag {
+  width: 22px;
+  height: 15px;
+  flex: none;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.flag[data-flag="de"] {
+  background: linear-gradient(180deg, #141414 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%);
+}
+
+.flag[data-flag="it"] {
+  background: linear-gradient(90deg, #008c45 0 33.3%, #f4f5f0 33.3% 66.6%, #cd212a 66.6%);
+}
+
+.flag[data-flag="es"] {
+  background: linear-gradient(180deg, #c8102e 0 25%, #ffc400 25% 75%, #c8102e 75%);
+}
+
+.flag[data-flag="us"] {
+  background:
+    linear-gradient(#3c3b6e, #3c3b6e) 0 0 / 44% 54% no-repeat,
+    repeating-linear-gradient(180deg, #b22234 0 15.4%, #ffffff 15.4% 30.8%);
+}
+
+/* La liste des étapes, à gauche (ordinateur). */
+.stp {
+  display: flex;
+  flex-direction: column;
+  margin-top: 22px;
+}
+
+.stp li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 60px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--tx3);
+}
+
+.stp li + li::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 17px;
+  width: 2px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.stp li[data-state="ok"] + li::before {
+  background: rgba(157, 127, 232, 0.6);
+}
+
+.stpC {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-family: var(--font-plex), monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tx3);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
+}
+
+.stpC svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stp li[data-state="on"] {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.stp li[data-state="on"] .stpC {
+  color: #0a0a0b;
+  background: var(--sel-bg);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.08), 0 0 26px rgba(234, 242, 245, 0.35);
+}
+
+.stp li[data-state="ok"] {
+  color: var(--tx2);
+}
+
+.stp li[data-state="ok"] .stpC {
+  color: #03210e;
+  background: linear-gradient(180deg, #6be89a 0%, #22c55e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 14px -4px rgba(34, 197, 94, 0.7);
+}
+
+/* ─── Le formulaire ────────────────────────────────────────────────────── */
+.form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Place pour le dock fixé en bas (téléphone). */
+  padding: 26px 20px 132px;
+}
+
+.cardHead {
+  display: none;
+}
+
+.heading {
+  font-size: 40px;
+  line-height: 1;
+  outline: none;
+}
+
+.headingWhy {
+  margin-top: 0;
+  font-size: 44px;
+  line-height: 1;
+  outline: none;
+}
+
+.fields {
+  margin-top: 24px;
+}
+
+.stepWhy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Une question : numéro + libellé sur une ligne, l'aide et la réponse dessous. */
+.q {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.q + .q {
+  margin-top: 24px;
+}
+
+.qn {
+  font-family: var(--font-plex), monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--v-tx);
+}
+
+.ql {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--tx);
+}
+
+.qh {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--tx2);
+  text-wrap: pretty;
+}
+
+.qb {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lab {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tx3);
+}
+
+.in {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  outline: none;
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1px var(--ctl-bd);
+  font-family: var(--font-switzer), sans-serif;
+  font-size: 16px;
+  color: var(--tx);
+  transition: box-shadow 0.15s ease-out;
+}
+
+.in::placeholder {
+  color: #6e6e78;
+}
+
+.in:focus {
+  box-shadow: var(--focus);
+}
+
+.in[aria-invalid="true"] {
+  box-shadow: var(--error);
+}
+
+.textarea {
+  height: 236px;
+  padding: 14px 16px;
+  line-height: 1.55;
+  resize: none;
+}
+
+/* Choix exclusifs : une capsule segmentée (radios natifs, masqués). */
+.seg {
+  align-self: flex-start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1px var(--ctl-bd);
+}
+
+.seg[aria-invalid="true"] {
+  box-shadow: var(--error);
+}
+
+.seg label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--tx2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.seg label:hover {
+  color: var(--tx);
+}
+
+.seg label[data-on] {
+  background: var(--sel-bg);
+  color: var(--sel-tx);
+  font-weight: 600;
+  box-shadow: var(--sel-sh);
+}
+
+.seg label:has(input:focus-visible) {
+  outline: 2px solid #9d7fe8;
+  outline-offset: 2px;
+}
+
+.seg input,
+.pf input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+/* Un compte : plateforme, pseudo, retirer. */
+.acc {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px;
+  border-radius: 18px;
+  background: var(--sub);
+  box-shadow: inset 0 0 0 1px var(--sub-bd);
+  transition: box-shadow 0.15s ease-out;
+}
+
+.acc:has(.accIn:focus) {
+  box-shadow: inset 0 0 0 1.5px #9d7fe8, 0 0 0 4px rgba(157, 127, 232, 0.18);
+}
+
+.acc[data-invalid] {
+  box-shadow: var(--error);
+}
+
+/* Un seul compte : pas de bouton « retirer », le pseudo prend la place. */
+.accSolo {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.accIn {
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-switzer), sans-serif;
+  font-size: 16px;
+  color: var(--tx);
+}
+
+.accIn::placeholder {
+  color: #6e6e78;
+}
+
+.pf {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1px var(--ctl-bd);
+}
+
+.pf label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--tx3);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.pf label:hover {
+  color: var(--tx);
+}
+
+.pf label[data-on] {
+  background: #ffffff;
+  color: #0a0a0b;
+  box-shadow: 0 4px 14px -6px rgba(234, 242, 245, 0.6);
+}
+
+.pf label:has(input:focus-visible) {
+  outline: 2px solid #9d7fe8;
+  outline-offset: 2px;
+}
+
+.pf svg,
+.x svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.x {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--tx3);
+  transition: color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.x:hover {
+  color: var(--tx);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--ol-bd);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--tx);
+  transition: background-color 0.15s ease-out;
+}
+
+.add:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.add svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.err {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--neg);
+}
+
+/* Dans la colonne d'une réponse, l'écart vient déjà du `gap`. */
+.qb > .err {
+  margin-top: 0;
+}
+
+.err svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Consentement. */
+.policy {
+  color: var(--v-tx);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.policy:focus-visible {
+  outline: 2px solid var(--v-tx);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--tx);
+  cursor: pointer;
+}
+
+.box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 8px;
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1.5px var(--ol-bd);
+  color: #0a0a0b;
+}
+
+.box input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.box svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.box[data-on] {
+  background: #ffffff;
+  box-shadow: 0 0 18px rgba(234, 242, 245, 0.4);
+}
+
+.box[data-on] svg {
+  opacity: 1;
+}
+
+.box[data-invalid] {
+  box-shadow: var(--error);
+}
+
+.box:has(input:focus-visible) {
+  outline: 2px solid #9d7fe8;
+  outline-offset: 2px;
+}
+
+/* Champ piège : hors de l'écran, hors du clavier, hors de l'arbre d'accessibilité. */
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ─── Boutons ──────────────────────────────────────────────────────────── */
+.foot {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 16px 34px;
+  background: linear-gradient(180deg, rgba(5, 5, 6, 0) 0%, #050506 38%);
+}
+
+.back {
+  display: none;
+}
+
+.footSpacer {
+  display: none;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 56px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0a0a0b;
+  font-family: var(--font-switzer), sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 rgba(10, 10, 11, 0.08), 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease-out;
+}
+
+.go:hover {
+  transform: translateY(-1px);
+}
+
+.go[aria-disabled="true"] {
+  opacity: 0.38;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.go[aria-busy="true"] {
+  cursor: progress;
+}
+
+.go svg,
+.back svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.go:focus-visible,
+.back:focus-visible,
+.rnd:focus-visible,
+.add:focus-visible,
+.x:focus-visible {
+  outline: 2px solid #9d7fe8;
+  outline-offset: 3px;
+}
+
+/* Erreur d'envoi : au-dessus des boutons, jamais dessous. */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--neg);
+}
+
+.alert svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── Envoyée ──────────────────────────────────────────────────────────── */
+.sent {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  /* Sous la barre du haut (76 px) : le bloc se centre entre 90 px et le bas moins 34 px. */
+  min-height: calc(100dvh - 76px);
+  padding: 14px 16px 34px;
+  text-align: center;
+}
+
+.sentText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sentTitle {
+  font-size: 68px;
+  line-height: 0.9;
+  outline: none;
+}
+
+.sentBody {
+  max-width: 320px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--tx2);
+  text-wrap: balance;
+}
+
+.orb {
+  position: relative;
+  flex: none;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 27%, #ffffff 0%, #f1ecff 7%, #cdbdf6 20%, #a487ec 40%, #7353c9 64%, #3a2475 86%, #1e1240 100%);
+  box-shadow:
+    inset -10px -14px 30px rgba(20, 10, 50, 0.55),
+    inset 6px 8px 18px rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 50px rgba(157, 127, 232, 0.55),
+    0 0 110px rgba(157, 127, 232, 0.28);
+}
+
+.orb svg {
+  position: absolute;
+  inset: 0;
+  width: 54px;
+  height: 54px;
+  margin: auto;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.75));
+}
+
+/* ─── Ordinateur ───────────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .page {
+    /* Au moins l'écran de la maquette, et tout l'écran s'il est plus haut. */
+    min-height: max(100dvh, 900px);
+  }
+
+  .embedded {
+    min-height: 900px;
+  }
+
+  .top,
+  .haloM {
+    display: none;
+  }
+
+  .halo1,
+  .halo2 {
+    display: block;
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 64px;
+    max-width: 1248px;
+    min-height: inherit;
+    margin: 0 auto;
+    padding: 72px 32px;
+  }
+
+  /* La capsule fixe occupe les 80 premiers pixels. */
+  .page .wrap {
+    padding-top: 108px;
+    padding-bottom: 28px;
+  }
+
+  .side {
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .sideTitle {
+    font-size: 120px;
+    line-height: 0.86;
+  }
+
+  .chipRow {
+    gap: 14px;
+    margin-top: 0;
+  }
+
+  .chip {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .takes {
+    font-size: 17px;
+  }
+
+  .chipRowPhone {
+    display: none;
+  }
+
+  .form {
+    padding: 30px 36px;
+    border: 1px solid var(--card-bd);
+    border-radius: 28px;
+    background: var(--card);
+    box-shadow: var(--card-sh);
+  }
+
+  .cardHead {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .cardHead .mono {
+    flex: none;
+  }
+
+  .cardHead .steps {
+    flex: 1;
+  }
+
+  .heading {
+    margin-top: 22px;
+    margin-bottom: 10px;
+    font-size: 44px;
+  }
+
+  .headingWhy {
+    margin-top: 26px;
+  }
+
+  .fields {
+    margin-top: 0;
+  }
+
+  .stepWhy {
+    gap: 22px;
+  }
+
+  /* Numéro dans sa colonne, libellé, aide et réponse alignés à côté. */
+  .q {
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 18px;
+    padding: 20px 0;
+  }
+
+  .q + .q {
+    margin-top: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .fields > .q:first-child {
+    padding-top: 4px;
+  }
+
+  .qn {
+    padding-top: 3px;
+  }
+
+  .ql {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .qh {
+    grid-column: 2;
+    margin-top: -4px;
+    font-size: 15px;
+  }
+
+  .qb {
+    grid-column: 2;
+    margin-top: 10px;
+  }
+
+  /* Le champ qui précise un choix (« for which app », « which one ») : un peu détaché. */
+  .after {
+    margin-top: 4px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .seg label {
+    padding: 0 20px;
+    font-size: 15px;
+  }
+
+  .acc {
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    padding: 4px;
+    border-radius: 20px;
+  }
+
+  .accSolo {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pf label {
+    width: 38px;
+    height: 38px;
+  }
+
+  .x {
+    width: 44px;
+    height: 44px;
+  }
+
+  .err {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+
+  .textarea {
+    padding: 16px 18px;
+  }
+
+  .consent {
+    align-items: center;
+    gap: 14px;
+    font-size: 16px;
+  }
+
+  .box {
+    margin-top: 0;
+  }
+
+  .foot {
+    position: static;
+    z-index: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: auto;
+    padding: 22px 0 0;
+    border-top: 1px solid var(--line);
+    background: none;
+  }
+
+  .alert {
+    flex-basis: 100%;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 22px 0 16px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--ol-bd);
+    font-family: var(--font-switzer), sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--tx);
+    cursor: pointer;
+    transition: background-color 0.15s ease-out;
+  }
+
+  .back:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .footSpacer {
+    display: block;
+  }
+
+  .go {
+    width: auto;
+    height: 52px;
+    font-size: 16px;
+  }
+
+  .goSend {
+    height: 56px;
+    padding: 0 28px;
+    font-size: 17px;
+  }
+
+  .sent {
+    justify-content: center;
+    gap: 30px;
+    min-height: 0;
+    padding: 56px 48px;
+    border: 1px solid var(--card-bd);
+    border-radius: 28px;
+    background:
+      radial-gradient(60% 42% at 50% 30%, rgba(157, 127, 232, 0.22) 0%, rgba(157, 127, 232, 0) 70%),
+      radial-gradient(circle, rgba(255, 255, 255, 0.085) 1px, transparent 1.4px) 0 0 / 13px 13px,
+      #0b0b0e;
+    box-shadow: var(--card-sh);
+  }
+
+  .sentText {
+    gap: 16px;
+  }
+
+  .sentTitle {
+    font-size: 88px;
+  }
+
+  .sentBody {
+    max-width: 560px;
+    font-size: 21px;
+  }
+
+  .orb {
+    width: 168px;
+    height: 168px;
+  }
+
+  .orb svg {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in,
+  .acc,
+  .seg label,
+  .pf label,
+  .go,
+  .back,
+  .add,
+  .x {
+    transition: none;
+  }
+
+  .go:hover {
+    transform: none;
+  }
+
+  .spin {
+    animation: none;
+  }
+}
