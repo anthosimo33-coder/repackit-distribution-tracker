@@ -367,10 +367,10 @@ export function AssignmentActions({
         )}
         {s === "video_rejected" && (
           <>
+            {/* Le motif se lit dans le fil, juste en dessous : ici, le titre seul. */}
             {assignment.videoReviewFeedback && (
               <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
                 <p className="font-semibold">{t("assignment.redoTitle")}</p>
-                <p>{assignment.videoReviewFeedback}</p>
               </div>
             )}
             {myVideoPreview}
@@ -475,10 +475,11 @@ export function AssignmentActions({
   if (s === "video_rejected") {
     return (
       <div className="space-y-3">
+        {/* Le motif se lit dans le fil, juste en dessous (convex/missionThread :
+            le refus en est le premier message) : ici, le titre seul. */}
         {assignment.videoReviewFeedback && (
           <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
             <p className="font-semibold">{t("assignment.redoTitle")}</p>
-            <p>{assignment.videoReviewFeedback}</p>
           </div>
         )}
         {myVideoPreview}

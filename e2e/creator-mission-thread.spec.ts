@@ -130,6 +130,10 @@ test.describe("Fil d'une mission (axe 6)", () => {
     expect(await motif.evaluate((e) => getComputedStyle(e).fontSize)).toBe("17px");
     await expect(bloc.getByTestId("thread-quick")).toHaveText(["Ok, je la refais", "Même texte ?"]);
     await expect(bloc.getByPlaceholder("Écrire à l'équipe")).toBeVisible();
+    // Le motif ne se lit qu'UNE fois sur la fiche : dans le fil, où l'on y
+    // répond. L'encadré rouge de « Ma soumission » ne garde que son titre.
+    await expect(lp.getByText(MOTIF, { exact: true })).toHaveCount(1);
+    await expect(lp.getByText("Vidéo à refaire", { exact: true })).toBeVisible();
 
     // Une réponse rapide part en un tap ; les suivantes changent.
     await bloc.getByRole("button", { name: "Même texte ?" }).click();
