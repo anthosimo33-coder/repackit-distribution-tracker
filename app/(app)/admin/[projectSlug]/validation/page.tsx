@@ -4,8 +4,8 @@ import { useIsMobile } from "@/components/layout/use-is-mobile";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  useProjectQuery,
   useProjectMutation,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { useProject } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
@@ -177,7 +177,7 @@ function ValidationPageInner() {
   // Devise de la PAIE créatrices (dollars) — pour les montants de bonus affichés.
   const payCurrency = project.payCurrency;
   const isMobile = useIsMobile();
-  const toReview = useProjectQuery(api.assignments.listVideoSubmitted, {});
+  const toReview = useProjectQueryEnVeille(api.assignments.listVideoSubmitted, {});
   // Ancre temporelle FIGÉE au montage : « demain » doit être le même demain pour
   // l'en-tête et pour chaque carte. Un Date.now() par appel les ferait diverger
   // à la seconde qui change de jour (même patron que le dashboard créateur).
@@ -186,7 +186,7 @@ function ValidationPageInner() {
   // UNE soumission (« un lien vers l'écran de validation de CETTE soumission,
   // pas vers la liste »). Sa carte est surlignée et amenée à l'écran.
   const highlightedId = useSearchParams().get("soumission");
-  const published = useProjectQuery(api.assignments.listPublished, {});
+  const published = useProjectQueryEnVeille(api.assignments.listPublished, {});
   // « Publiées récemment » PAR PAGES de 100 (même découpage que la vue Liste
   // des missions) : le 05/10/2026 la section rendait les 602 publications de
   // Snytch d'un bloc depuis juillet — 9 800 nœuds pour en lire les premières.
@@ -203,7 +203,7 @@ function ValidationPageInner() {
   // lèverait et emporterait la page entière : on la skippe et on ne rend pas la
   // section. Valider une vidéo, lui, reste dans `review.manage`.
   const droits = usePermissions();
-  const bonusRows = useProjectQuery(
+  const bonusRows = useProjectQueryEnVeille(
     api.assignments.listValidatedForBonus,
     droits.skipUnless("payments.manage", {}),
   );

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   useProjectQuery,
   useProjectMutation,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { useProject } from "@/components/project/ProjectProvider";
 import { PricingCreatorsDialog } from "@/components/pricing/PricingCreatorsDialog";
@@ -231,7 +232,7 @@ function PricingsPageContenu() {
   const moneyIn = (currency: string | null | undefined) => (n: number) =>
     formatMoney(n, currency ?? payCurrency, loc);
 
-  const pricings = useProjectQuery(api.pricing.listPricings, {
+  const pricings = useProjectQueryEnVeille(api.pricing.listPricings, {
     includeArchived: true,
   });
   const templates = useProjectQuery(api.pricing.listBonusTemplates, {});
@@ -246,7 +247,7 @@ function PricingsPageContenu() {
   // pricing. Éditer un barème en place n'affecte que les futures attributions —
   // rien ne le montrait jusqu'ici, et l'écart restait invisible parce que le
   // pricingId, lui, ne change pas.
-  const drift = useProjectQuery(api.pricing.listPricingSnapshotDrift, {});
+  const drift = useProjectQueryEnVeille(api.pricing.listPricingSnapshotDrift, {});
   const [driftFor, setDriftFor] = useState<string | null>(null);
   // « Créatrices sur cette grille » écrit `creators.bonusPricingId`, un champ de
   // RÉMUNÉRATION : le droit qui le garde côté serveur (setPricingCreators) est

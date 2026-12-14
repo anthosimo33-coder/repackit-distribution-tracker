@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { BarChart3Icon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import { useProjectQueryEnVeille } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { usePermissions } from "@/components/project/use-permissions";
 import { formatNumber } from "@/lib/format";
@@ -24,7 +24,7 @@ export function ScenarioPerformance({ scenarioId }: { scenarioId: Id<"scenarios"
   const loc = useIntlLocale();
   const projectPath = useProjectPath();
   const { skipUnless } = usePermissions();
-  const perf = useProjectQuery(api.scenarioAnalytics.perfParScenario, skipUnless("content.analytics", {}));
+  const perf = useProjectQueryEnVeille(api.scenarioAnalytics.perfParScenario, skipUnless("content.analytics", {}));
   if (!perf) return null;
   const moi = perf.scenarios.find((s) => s.scenarioId === scenarioId);
 

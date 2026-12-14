@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import {
+  useProjectMutation,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { ArrowLeftIcon, FilmIcon, SearchIcon } from "lucide-react";
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
@@ -33,7 +36,7 @@ const FILTERS: { key: CoverageFilter; label: string }[] = [
 export default function ShortSourcesPage() {
   const loc = useIntlLocale();
   const projectPath = useProjectPath();
-  const sources = useProjectQuery(api.publications.listSources, {});
+  const sources = useProjectQueryEnVeille(api.publications.listSources, {});
   const [search, setSearch] = useState("");
   const [coverageFilter, setCoverageFilter] = useState<CoverageFilter>("all");
 

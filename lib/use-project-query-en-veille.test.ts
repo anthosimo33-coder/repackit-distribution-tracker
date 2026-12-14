@@ -118,19 +118,25 @@ const cleArgs = (args: Record<string, unknown>) =>
 let racine: Root;
 let rendus: unknown[];
 
-function Sonde(props: {
+type PropsSonde = {
   args: Record<string, unknown> | "skip";
   actif?: boolean;
   safe?: boolean;
-}) {
-  const r = props.safe
-    ? useProjectQuerySafeEnVeille(listComptes, props.args, { actif: props.actif })
-    : useProjectQueryEnVeille(listComptes, props.args, { actif: props.actif });
-  rendus.push(r);
+};
+function Sonde(props: PropsSonde) {
+  rendus.push(useProjectQueryEnVeille(listComptes, props.args, { actif: props.actif }));
   return null;
 }
-function rendre(props: Parameters<typeof Sonde>[0]) {
-  act(() => racine.render(createElement(Sonde, props)));
+function SondeSafe(props: PropsSonde) {
+  rendus.push(
+    useProjectQuerySafeEnVeille(listComptes, props.args, { actif: props.actif }),
+  );
+  return null;
+}
+function rendre(props: PropsSonde) {
+  act(() =>
+    racine.render(createElement(props.safe ? SondeSafe : Sonde, props)),
+  );
 }
 const dernier = () => rendus[rendus.length - 1];
 

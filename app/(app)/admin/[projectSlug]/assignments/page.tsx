@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation";
 import {
   useProjectQuery,
   useProjectMutation,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
@@ -166,8 +167,8 @@ function AssignmentsPageInner() {
   // La liste en deux parts (cf lib/pilotage-parts) : une écriture ne relance
   // que la part de la mission touchée, presque toujours la récente.
   const [depuis] = useState(() => debutDesMissionsRecentes(Date.now()));
-  const recentes = useProjectQuery(api.assignments.listAssignmentsPilotagePart, { depuis, part: "recentes" });
-  const anciennes = useProjectQuery(api.assignments.listAssignmentsPilotagePart, { depuis, part: "anciennes" });
+  const recentes = useProjectQueryEnVeille(api.assignments.listAssignmentsPilotagePart, { depuis, part: "recentes" });
+  const anciennes = useProjectQueryEnVeille(api.assignments.listAssignmentsPilotagePart, { depuis, part: "anciennes" });
   const assignments = useMemo(
     () => (recentes === undefined || anciennes === undefined ? undefined : fusionnerPilotage(recentes, anciennes)),
     [recentes, anciennes],

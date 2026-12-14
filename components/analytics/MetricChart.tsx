@@ -11,7 +11,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import {
+  useProjectQuery,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -97,7 +100,7 @@ export function MetricChart({
 
   const metricKey = toMetricKey(metric);
 
-  const aggregateData = useProjectQuery(
+  const aggregateData = useProjectQueryEnVeille(
     api.metricSnapshots.aggregateTimeseries,
     mode === "aggregate"
       ? {

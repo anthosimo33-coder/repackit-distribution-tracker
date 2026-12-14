@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "convex/react";
 import {
   useProjectMutation,
   useProjectQuery,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import {
   useProject,
@@ -1129,7 +1130,7 @@ function BonusGridSection({
   // Sans cette garde, un manager qui aurait `creators.pay_terms` sans
   // `pricing.manage` verrait la fiche entière tomber.
   const droitsBonus = usePermissions();
-  const pricings = useProjectQuery(
+  const pricings = useProjectQueryEnVeille(
     api.pricing.listPricings,
     droitsBonus.skipUnless("pricing.manage", {}),
   );

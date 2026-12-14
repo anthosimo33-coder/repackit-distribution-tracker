@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
-import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import {
+  useProjectQuery,
+  useProjectMutation,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -67,7 +71,7 @@ export default function BiblioHooksPage() {
   const [hideUsed, setHideUsed] = useState(false);
   const [hideDraft, setHideDraft] = useState(false);
 
-  const hooks = useProjectQuery(api.hooks.listHooksWithUsage, {
+  const hooks = useProjectQueryEnVeille(api.hooks.listHooksWithUsage, {
     search: debouncedSearch || undefined,
     langue: langue === ALL ? undefined : (langue as Langue),
     hideUsed: hideUsed || undefined,

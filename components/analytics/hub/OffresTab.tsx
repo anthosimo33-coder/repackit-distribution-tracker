@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo } from "react";
 import { MixedCurrencyNotice } from "@/components/MixedCurrencyNotice";
-import { useProjectQuerySafe } from "@/components/project/use-project-convex";
+import { useProjectQuerySafeEnVeille } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { windowToMs } from "@/lib/market-window";
 import { cn } from "@/lib/utils";
@@ -358,7 +358,9 @@ export function OffresTab({
   const periodeMs = windowed.data
     ? windowToMs({ from: windowed.data.from, to: windowed.data.to })
     : null;
-  const abRevPeriodeQ = useProjectQuerySafe(
+  // En veille comme les agrégats du hub : coupée quand l'onglet du navigateur
+  // est caché depuis une minute.
+  const abRevPeriodeQ = useProjectQuerySafeEnVeille(
     api.analyticsHub.getAbRevenueForPeriod,
     periodeMs ?? "skip",
   );

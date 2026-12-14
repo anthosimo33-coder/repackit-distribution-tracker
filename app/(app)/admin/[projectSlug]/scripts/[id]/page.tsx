@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   useProjectQuery,
   useProjectMutation,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import {
   useProject,
@@ -213,7 +214,7 @@ export default function ScriptCampaignDetailPage() {
 
   const creators = useProjectQuery(api.creators.listCreators, {});
   const comptes = useProjectQuery(api.comptes.listComptesChoix, {});
-  const hookUsages = useProjectQuery(
+  const hookUsages = useProjectQueryEnVeille(
     api.scripts.hookUsagesForCampaign,
     availableFor === NO_CREATOR ? "skip" : { campaignId: id },
   );
@@ -233,7 +234,7 @@ export default function ScriptCampaignDetailPage() {
   // plus couvrante (dernier relevé de CHAQUE post) — les fenêtres J+X
   // normalisées restent le domaine de l'onglet Analytics. Query GARDÉE : un
   // gestionnaire sans le bloc analytics garde l'écran, sans les chiffres.
-  const perf = useProjectQuery(
+  const perf = useProjectQueryEnVeille(
     api.scriptAnalytics.perfByBrick,
     droits.skipUnless("content.analytics", {
       campaignId: id,

@@ -11,7 +11,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import { useProjectQueryEnVeille } from "@/components/project/use-project-convex";
 import {
   useProject,
   useProjectPath,
@@ -163,7 +163,7 @@ function ComptesPageInner() {
   const { project } = useProject();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
-  const comptes = useProjectQuery(api.comptes.listComptes, {});
+  const comptes = useProjectQueryEnVeille(api.comptes.listComptes, {});
   const photos = usePhotosComptes();
   const [addOpen, setAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Compte | null>(null);

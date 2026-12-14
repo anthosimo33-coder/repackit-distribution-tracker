@@ -1,6 +1,6 @@
 "use client";
 
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import { useProjectQueryEnVeille } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { KpiGrid } from "./KpiGrid";
@@ -83,7 +83,7 @@ export function AnalyticsSection({
  * (aggregateByIcp).
  */
 function IcpAnalytics({ publications }: { publications: Publication[] }) {
-  const icps = useProjectQuery(api.icps.listIcps, {});
+  const icps = useProjectQueryEnVeille(api.icps.listIcps, {});
   const rows = aggregateByIcp(publications);
   const icpMap = new Map(
     (icps ?? []).map((i) => [i._id as string, i] as const),

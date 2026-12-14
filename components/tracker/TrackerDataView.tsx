@@ -18,7 +18,10 @@ import {
 } from "recharts";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import {
+  useProjectQuery,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { isoCountryLabel } from "@/lib/country-name";
 import { DayDetailSheet } from "./DayDetailSheet";
 import { useActionLue } from "./useActionLue";
@@ -211,7 +214,10 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
     warmup,
   ]);
 
-  const posts = useProjectQuery(
+  // Les trois lectures lourdes de la vue (publications entières) sont en
+  // veille : coupées quand l'onglet du navigateur est caché depuis une minute,
+  // la dernière valeur reste affichée (cf useProjectQueryEnVeille).
+  const posts = useProjectQueryEnVeille(
     api.trackerData.listTrackerPosts,
     queryArgs,
   ) as TrackerPost[] | undefined;
@@ -239,7 +245,7 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
   const [quadrantSince] = useState(
     () => Date.now() - MAX_QUADRANT_PERIOD_DAYS * 86_400_000,
   );
-  const warmupHiddenDates = useProjectQuery(
+  const warmupHiddenDates = useProjectQueryEnVeille(
     api.trackerData.trackerWarmupHiddenDates,
     mode === "charts" && warmup !== "all"
       ? { ...queryArgs, since: quadrantSince }
@@ -250,7 +256,7 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
   // ligne → accès au toggle warmup. Même pattern que ShortSourcesTable :
   // listPublications est déjà dédupliqué/caché par Convex. Cette vue tracker
   // n'est montée que sur l'onglet "Tracker" du dashboard (pas la landing page).
-  const allPubs = useProjectQuery(api.publications.listPublications, {});
+  const allPubs = useProjectQueryEnVeille(api.publications.listPublications, {});
   const pubMap = useMemo(() => {
     const m = new Map<Id<"publications">, PublicationWithImage>();
     for (const p of allPubs ?? []) m.set(p._id, p);

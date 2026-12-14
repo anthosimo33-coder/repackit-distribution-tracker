@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   useProjectMutation,
-  useProjectQuery,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -44,7 +44,7 @@ export function NotifBackfill({ campaignId }: { campaignId: Id<"scriptCampaigns"
   const tr = useTranslations("admin.scripts.ScriptCampaignDetailPage");
   const tLabel = useLabel();
   const loc = useIntlLocale();
-  const candidates = useProjectQuery(api.scripts.notifBackfillCandidates, {
+  const candidates = useProjectQueryEnVeille(api.scripts.notifBackfillCandidates, {
     campaignId,
   });
   const backfill = useProjectMutation(api.scripts.backfillNotifs);

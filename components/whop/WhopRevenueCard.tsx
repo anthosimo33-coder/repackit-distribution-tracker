@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 import {
-  useProjectQuery,
   useProjectMutation,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { MixedCurrencyNotice } from "@/components/MixedCurrencyNotice";
@@ -45,7 +45,7 @@ function formatMonth(period: string): string {
  */
 export function WhopRevenueCard() {
   const loc = useIntlLocale();
-  const data = useProjectQuery(api.whopSync.getWhopRevenue, {});
+  const data = useProjectQueryEnVeille(api.whopSync.getWhopRevenue, {});
   const requestSync = useProjectMutation(api.whopSync.requestWhopSync);
   const [syncing, setSyncing] = useState(false);
   const [showHistory, setShowHistory] = useState(false);

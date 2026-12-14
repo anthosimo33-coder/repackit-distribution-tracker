@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   useProjectMutation,
-  useProjectQuery,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -95,7 +95,7 @@ function ModelVideosBackfill({
 }) {
   const showError = useConvexError();
   const tr = useTranslations("admin.scripts.ScriptCampaignDetailPage");
-  const count = useProjectQuery(api.scripts.modelVideosBackfillCount, {
+  const count = useProjectQueryEnVeille(api.scripts.modelVideosBackfillCount, {
     campaignId,
   });
   const backfill = useProjectMutation(api.scripts.backfillCampaignModelVideos);

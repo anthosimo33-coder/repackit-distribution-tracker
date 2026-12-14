@@ -9,7 +9,11 @@ import { ClapperboardIcon, FileUpIcon, Loader2Icon, MessageCircleHeartIcon, Plus
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
+import {
+  useProjectMutation,
+  useProjectQuery,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { usePermissions } from "@/components/project/use-permissions";
 import { Button } from "@/components/ui/button";
@@ -55,7 +59,7 @@ export default function ScenariosPage() {
   );
   // PERFORMANCE à J+7, toutes campagnes confondues — bloc analytics : sans lui,
   // la liste reste là, sans les chiffres.
-  const perf = useProjectQuery(api.scenarioAnalytics.perfParScenario, skipUnless("content.analytics", {}));
+  const perf = useProjectQueryEnVeille(api.scenarioAnalytics.perfParScenario, skipUnless("content.analytics", {}));
   const perfParId = useMemo(
     () => new Map((perf?.scenarios ?? []).map((p) => [p.scenarioId as string, p])),
     [perf],

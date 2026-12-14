@@ -25,6 +25,7 @@ import {
 import {
   useProjectMutation,
   useProjectQuery,
+  useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
 import { Button } from "@/components/ui/button";
@@ -216,7 +217,7 @@ export function TrackerShareMode({
       : t("defaultNameBrand");
   const finalName = name.trim() === "" ? defaultName : name.trim();
 
-  const preview = useProjectQuery(
+  const preview = useProjectQueryEnVeille(
     api.publicShares.previewShare,
     // Le nom n'est PAS envoyé au serveur : il ne change rien aux données, et le
     // retaper relancerait toute la lecture à chaque frappe. Il est posé sur

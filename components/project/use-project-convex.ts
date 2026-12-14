@@ -116,6 +116,7 @@ type EtatQuery<T> =
   | { status: "success"; data: T }
   | { status: "error"; error: Error };
 
+// i18n-exempt: faux positif du détecteur : générique TypeScript, pas du texte
 function versSafe<T>(state: EtatQuery<T>): SafeQueryResult<T> {
   if (state.status === "error") {
     return { status: "error", data: undefined, error: messageCourt(state.error) };

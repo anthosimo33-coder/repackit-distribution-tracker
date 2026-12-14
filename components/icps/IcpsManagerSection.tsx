@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import {
+  useProjectMutation,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -51,7 +54,7 @@ import { useConvexError } from "@/lib/use-convex-error";
 export function IcpsManagerSection({ onBack }: { onBack: () => void }) {
   const showError = useConvexError();
   const tr = useTranslations("admin.accounts.IcpsManagerSection");
-  const icps = useProjectQuery(api.icps.listIcps, {});
+  const icps = useProjectQueryEnVeille(api.icps.listIcps, {});
   const updateIcp = useProjectMutation(api.icps.updateIcp);
   const deleteIcp = useProjectMutation(api.icps.deleteIcp);
 

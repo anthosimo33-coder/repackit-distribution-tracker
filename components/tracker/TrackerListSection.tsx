@@ -4,7 +4,11 @@ import { useIsMobile } from "@/components/layout/use-is-mobile";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
-import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import {
+  useProjectQuery,
+  useProjectMutation,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
@@ -344,13 +348,14 @@ export function TrackerListSection({
   const [replayPub, setReplayPub] = useState<Doc<"publications"> | null>(null);
 
   const { age, customDay } = useSnapshotAge();
-  const publications = useProjectQuery(
+  const publications = useProjectQueryEnVeille(
     api.publications.listPublications,
     snapshotQueryArgs({ age, customDay }),
   );
   const comptes = useProjectQuery(api.comptes.listComptesChoix, { actifOnly: true });
-  // Options du filtre ICP (Short uniquement). Query inconditionnelle (légère).
-  const icps = useProjectQuery(api.icps.listIcps, {});
+  // Options du filtre ICP (Short uniquement). Query inconditionnelle, et pas
+  // légère : elle lit toutes les publications pour compter les shorts par ICP.
+  const icps = useProjectQueryEnVeille(api.icps.listIcps, {});
   // Batch B — listPresets sans args. Le filtre par mediaTypeScope se fait
   // côté client (cf `presets` ci-dessous). Le serveur Convex actuel attend
   // `args: {}` ; passer un arg avant le deploy v4 ferait reject le validator

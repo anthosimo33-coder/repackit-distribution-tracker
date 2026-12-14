@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import {
   useProjectQuery,
+  useProjectQueryEnVeille,
   useProjectMutation,
 } from "@/components/project/use-project-convex";
 import { useProject, useProjectPath, useProjectSlug } from "@/components/project/ProjectProvider";
@@ -225,11 +226,13 @@ export function CreatorsDirectory({
   const { payCurrency, name: projectName } = useProject().project;
 
   const creators = useProjectQuery(api.creators.listCreators, {});
-  const activite = useProjectQuery(api.creators.listCreatorActivity, {});
+  // Lectures lourdes (missions entières, classement) : en veille, coupées quand
+  // l'onglet du navigateur est caché depuis une minute.
+  const activite = useProjectQueryEnVeille(api.creators.listCreatorActivity, {});
   // UNE SEULE lecture du classement pour DEUX usages : le bandeau de tête et la
   // colonne « Gains du cycle ». Gardée par `payments.manage` — sans le droit, la
   // colonne n'existe pas, et l'écran tient debout quand même.
-  const classement = useProjectQuery(
+  const classement = useProjectQueryEnVeille(
     api.payments.leaderboard,
     droits.skipUnless("payments.manage", {}),
   );
