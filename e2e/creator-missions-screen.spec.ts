@@ -105,18 +105,18 @@ test.describe("Créateur — écran « Mes missions »", () => {
     // La 11ᵉ reste SANS date de publication : elle n'apparaît ni au calendrier ni
     // dans les bandeaux, et c'est le cas que rien d'autre ne rattrapait.
 
-    // ── L'accueil : UNE carte, puis le reste de la JOURNÉE, sans plafond. ──
-    // Les six en retard et celle du jour s'y trouvent toutes : la plus ancienne
-    // en carte, les six autres en lignes. Demain, J+3, J+9 et la sans-date
-    // n'ont rien à faire sur l'accueil d'aujourd'hui : elles sont dans Missions.
+    // ── Le dashboard plafonne ET propose le lien. ──
     await cpage.goto("/app");
-    await expect(cpage.getByTestId("home-next-action")).toHaveAttribute(
-      "data-kind",
-      "catchup",
-      { timeout: 20_000 },
-    );
-    await expect(cpage.getByTestId("home-today").getByRole("link")).toHaveCount(6);
-    await cpage.goto("/app/missions");
+    await expect(cpage.getByTestId("produce-count")).toHaveText("11", {
+      timeout: 20_000,
+    });
+    const lien = cpage.getByTestId("see-all-missions");
+    await expect(lien).toBeVisible();
+    // 11 missions : la plus ancienne en retard est LA prochaine action (carte en
+    // tête), « Ensuite » en montre 5 des 10 restantes → « +5 de plus ».
+    await expect(lien).toHaveText(/\+5 de plus/);
+    await lien.click();
+    await cpage.waitForURL("**/app/missions", { timeout: 20_000 });
 
     // ── L'écran : les 7, groupées. ──
     await expect(
@@ -168,7 +168,9 @@ test.describe("Créateur — écran « Mes missions »", () => {
     // ── Une mission mène à son brief. ──
     await lignes.first().click();
     await cpage.waitForURL("**/app/assignments/**", { timeout: 20_000 });
-    await expect(cpage.getByTestId("send-video")).toBeVisible({ timeout: 20_000 });
+    await expect(
+      cpage.getByRole("button", { name: /je commence/i }),
+    ).toBeVisible({ timeout: 20_000 });
 
     // ── ISOLATION : une AUTRE créatrice ne voit rien de tout ça. ──
     const autre = await admin.mutation(api.creators.inviteCreator, {

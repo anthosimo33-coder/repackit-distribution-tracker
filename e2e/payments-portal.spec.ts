@@ -205,13 +205,12 @@ test.describe("P9 — paiements & gains (cycle J+30)", () => {
       timeout: 15_000,
     });
 
-    // /app/paiements renvoie à Gains : montant dû du cycle en cours + la vidéo.
+    // /app/paiements : montant dû du cycle en cours + ligne de détail.
     await cpage.goto("/app/paiements");
-    await cpage.waitForURL("**/app/gains");
-    await expect(cpage.getByTestId("gains-due")).toContainText("15", {
+    await expect(cpage.getByTestId("due-now")).toContainText("15", {
       timeout: 15_000,
     });
-    await expect(cpage.getByTestId("gains-video")).toContainText("[E2E_TEST] PayUIFmt " + ts);
+    await expect(cpage.getByText("[E2E_TEST] PayUIFmt " + ts)).toBeVisible();
 
     // /app/profil : édition + enregistrement.
     await cpage.goto("/app/profil");

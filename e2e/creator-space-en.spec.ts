@@ -1,6 +1,5 @@
 import { test, expect } from "./fixtures/auth-fixture";
-import { createE2eClient, E2E_SECRET } from "./helpers/authed-client";
-import { minuitParis } from "./helpers/paris-day";
+import { createE2eClient } from "./helpers/authed-client";
 import { availableTarget } from "./helpers/targets";
 import { createFormatWithRate } from "./helpers/formats";
 import { api } from "../convex/_generated/api";
@@ -20,14 +19,13 @@ const DAY = 86_400_000;
  * Le 2026-09-14, un balayage de l'espace d'une créatrice anglophone a trouvé du
  * français sur des écrans que `check-i18n` déclarait extraits : le bouton
  * « Je commence », l'écran Fichiers entier, « entre 21h et 23h », un calendrier
- * « septembre 2026 / Lun Mar Mer » (retiré de l'accueil depuis ; c'est la carte
- * du jour qui porte désormais l'heure du créneau). (« Published il y a 3 jours » est tenu par
+ * « septembre 2026 / Lun Mar Mer ». (« Published il y a 3 jours » est tenu par
  * `lib/video-tracking.test.ts` : l'écran Vidéos n'est pas ouvert sur le projet e2e.)
  *
  * Chaque absence de français est appariée à la PRÉSENCE du libellé anglais qui
  * le remplace : une page vide ou démontée passerait sinon toutes les absences.
  */
-test("une créatrice anglophone lit son espace en anglais, heures comprises", async ({
+test("une créatrice anglophone lit son espace en anglais, heures et calendrier compris", async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -64,27 +62,25 @@ test("une créatrice anglophone lit son espace en anglais, heures comprises", as
     formatId: fid,
     creatorId: creatorId as Id<"creators">,
     targets: [target],
-    postsPerCreator: 2,
+    postsPerCreator: 1,
     dueDate: ts + 7 * DAY,
   });
-  const [planned, toPost] = (await admin.query(api.assignments.listAssignments, {})).filter(
+  const planned = (await admin.query(api.assignments.listAssignments, {})).find(
     (a) => a.formatId === fid && a.creatorId === creatorId,
-  );
+  )!;
 
-  // ── Deux missions prévues aujourd'hui, de 21h30 à 23h : une à tourner, une à
-  //    publier (la carte de l'accueil) ───────────────────────────────────────────
-  const postDate = minuitParis();
-  for (const m of [planned, toPost]) {
-    await admin.mutation(api.assignments.setAssignmentPostDate, { id: m._id, postDate });
-    await admin.mutation(api.assignments.setAssignmentPostWindow, {
-      id: m._id,
-      postWindow: { startMin: 21 * 60 + 30, endMin: 23 * 60 },
-    });
-  }
-  await admin.mutation(api.assignments.e2eSetAssignmentStatus, {
-    secret: E2E_SECRET,
-    id: toPost._id,
-    status: "to_publish",
+  // ── Mission planifiée aujourd'hui, de 21h30 à 23h ────────────────────────────
+  // Minuit LOCAL du navigateur (même horloge que le composant), cf
+  // creator-publication-banner.spec.ts.
+  const postDate = await page.evaluate(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  });
+  await admin.mutation(api.assignments.setAssignmentPostDate, { id: planned._id, postDate });
+  await admin.mutation(api.assignments.setAssignmentPostWindow, {
+    id: planned._id,
+    postWindow: { startMin: 21 * 60 + 30, endMin: 23 * 60 },
   });
 
   // ── Horloge du navigateur : jamais après 21 h (Paris) ce jour-là ────────────
@@ -97,24 +93,27 @@ test("une créatrice anglophone lit son espace en anglais, heures comprises", as
   // pourrait déjà paraître expiré.
   await page.clock.setFixedTime(Math.min(Date.now(), postDate + 21 * 3_600_000));
 
-  // ── Accueil : l'étape, le jour et l'heure du créneau, en anglais ────────────
+  // ── Tableau de bord : créneau et calendrier ─────────────────────────────────
   await page.goto("/app");
-  const pill = page.getByTestId("home-next-pill");
-  await expect(pill).toHaveText("To publish · before 11pm", { timeout: 30_000 });
-  await expect(pill).not.toHaveText(/avant|23h/);
-  // Ordinateur (axe 7) : « Your day », les lignes du jour dedans.
-  await expect(page.getByTestId("home-day").getByRole("heading", { name: "Your day" })).toBeVisible();
-  const day = page.getByTestId("home-today");
-  await expect(day).toContainText("To shoot");
-  await expect(page.getByText("Aujourd'hui", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("À tourner")).toHaveCount(0);
+  const calendar = page.getByTestId("creator-publication-calendar");
+  await expect(calendar).toBeVisible({ timeout: 30_000 });
+  const month = await page.evaluate(() =>
+    new Date().toLocaleDateString("en-US", { month: "long" }),
+  );
+  await expect(calendar).toContainText(new RegExp(month, "i"));
+  await expect(calendar.getByText("Mon", { exact: true })).toBeVisible();
+  await expect(calendar.getByText("Lun", { exact: true })).toHaveCount(0);
+  // Le créneau vit dans le survol de la vignette.
+  const chip = calendar.locator(`a[title*="${formatName}"]`).first();
+  await expect(chip).toHaveAttribute("title", /between 9:30pm and 11pm/);
+  await expect(chip).not.toHaveAttribute("title", /entre|21h/);
 
-  // ── Fiche mission : le bouton d'envoi ───────────────────────────────────────
+  // ── Fiche mission : le bouton de départ ─────────────────────────────────────
   await page.goto(`/app/assignments/${planned._id}`);
-  await expect(page.getByTestId("send-video")).toHaveText("I've shot it — send my video", {
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText("J'ai tourné")).toHaveCount(0);
+  await expect(page.getByText("Je commence")).toHaveCount(0);
 
   // ── Fichiers (dépôt FERMÉ) : l'écran répond en anglais ──────────────────────
   // Le portail suit désormais l'interrupteur du projet, plus le slug : d'autres

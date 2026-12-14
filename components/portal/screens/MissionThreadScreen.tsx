@@ -6,7 +6,7 @@ import { useCreatorProjectId } from "@/components/portal/use-creator-project";
 import { useMyAssignment, useMyMissionThread } from "@/components/portal/creator-data";
 import { useReadOnly, usePortalBase } from "@/components/portal/ViewAsContext";
 import { MissionThreadView } from "@/components/portal/MissionThread";
-import { useMissionTitle } from "@/components/portal/MissionTitle";
+import { useMissionName } from "@/components/portal/MissionTitle";
 import { MissionDetailSkeleton } from "@/components/portal/skeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { CREATOR_STEP_PILL, creatorStep } from "@/lib/creator-mission-step";
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 export default function MissionThreadScreen({ assignmentId }: { assignmentId: Id<"assignments"> }) {
   const ta = useTranslations("portal.assignmentDetail");
   const tStep = useTranslations("portal.missions.step");
-  const missionTitle = useMissionTitle();
+  const missionName = useMissionName();
   const projectId = useCreatorProjectId();
   const readOnly = useReadOnly();
   const base = usePortalBase();
@@ -60,7 +60,7 @@ export default function MissionThreadScreen({ assignmentId }: { assignmentId: Id
               {tStep(step)}
             </span>
           )}
-          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{missionTitle(data)}</span>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{missionName({ ...data, initiative: data.assignment.initiative })}</span>
         </>
       }
     />

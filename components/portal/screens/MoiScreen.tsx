@@ -1,6 +1,5 @@
 "use client";
 
-import { displayHandle } from "@/lib/display-handle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
@@ -183,6 +182,11 @@ function Pill({ tone, children }: { tone: keyof typeof PILL; children: React.Rea
   );
 }
 
+/** Le pseudo tel qu'il s'affiche : UN seul « @ », qu'il soit enregistré avec
+ *  ou sans (« @lea.snytch » s'affichait « @@lea.snytch »). */
+export function displayHandle(handle: string): string {
+  return `@${handle.trim().replace(/^@+/, "")}`;
+}
 
 function CompteRow({ compte: c, href }: { compte: Compte; href: string }) {
   const t = useTranslations("portal");

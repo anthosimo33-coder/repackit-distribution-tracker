@@ -61,3 +61,51 @@ export function extraPayKeys(rule: ExtraPayRule): { key: ExtraPayKey }[] {
       return [{ key: `then.${rule.outside}` as const }];
   }
 }
+
+/**
+ * Ce que la paie du cycle dit d'UNE vidéo, pour sa ligne dans « Mes vidéos ».
+ *
+ * - `replaces` : vidéo en plus entrée dans le fixe à la place d'une mission
+ *   restée sous le minimum (`fixed` = la part qu'elle y touche).
+ * - `outside` : vidéo en plus hors forfait (le fixe est resté aux missions).
+ * - `underMin` : mission sous le minimum de vues, sans fixe.
+ *
+ * Lu sur les lignes `perAssignment` des cycles. Un cycle payé est gelé sans
+ * elles : ses vidéos n'ont pas de note, l'écran dit seulement « En plus ».
+ */
+export type VideoPayNote =
+  | { kind: "replaces"; replacedId: string; fixed: number }
+  | { kind: "outside" }
+  | { kind: "underMin" };
+
+export function videoPayNotes(
+  payments: readonly {
+    pricingBreakdown: {
+      perAssignment: readonly {
+        assignmentId: string;
+        fixed: number;
+        sousMinimum: boolean;
+        extra?: true;
+        remplace?: string;
+      }[];
+    };
+  }[],
+): Map<string, VideoPayNote> {
+  const out = new Map<string, VideoPayNote>();
+  for (const p of payments) {
+    for (const e of p.pricingBreakdown.perAssignment) {
+      if (out.has(e.assignmentId)) continue;
+      if (e.extra) {
+        out.set(
+          e.assignmentId,
+          e.remplace !== undefined
+            ? { kind: "replaces", replacedId: e.remplace, fixed: e.fixed }
+            : { kind: "outside" },
+        );
+      } else if (e.sousMinimum) {
+        out.set(e.assignmentId, { kind: "underMin" });
+      }
+    }
+  }
+  return out;
+}

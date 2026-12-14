@@ -62,13 +62,11 @@ async function joinAndLand(
     .toEqual({ creatorLocale: locale, userLocale: locale });
 
   // L'espace : <html lang>, le titre d'accueil et la navigation dans la langue.
-  // Sans mission, l'accueil est la page de bienvenue (« Bienvenido », « Bem-vindo ») ;
-  // « Hola » / « Oi » ne s'y voit que le temps du chargement.
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
   await expect(page.getByRole("heading", { name: labels.greeting })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByRole("heading", { name: /Bonjour|Bienvenue|Hi there|Hi |Welcome/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Bonjour|Hi there|Hi / })).toHaveCount(0);
   await expect(page.getByRole("link", { name: labels.home }).first()).toBeAttached();
 
   return { ctx, page };
@@ -111,7 +109,7 @@ test.describe("i18n — espagnol et portugais, de l'invitation à l'espace", () 
     const { ctx } = await joinAndLand(browser, token, created!._id, "es", {
       password: /contraseña/i,
       submit: /activar mi cuenta/i,
-      greeting: /Hola|Bienvenido/,
+      greeting: /Hola/,
       home: "Misiones",
     });
     await ctx.close();
@@ -138,7 +136,7 @@ test.describe("i18n — espagnol et portugais, de l'invitation à l'espace", () 
     const { ctx } = await joinAndLand(browser, token, creatorId, "pt", {
       password: /senha/i,
       submit: /ativar minha conta/i,
-      greeting: /Oi|Bem-vindo/,
+      greeting: /Oi/,
       home: "Missões",
     });
     await ctx.close();
@@ -198,9 +196,8 @@ test.describe("i18n — la langue changée par l'admin s'applique à l'espace", 
     // (3) Son espace, rechargé, est en portugais — sans qu'elle ait rien fait.
     await creator.reload();
     await expect(creator.locator("html")).toHaveAttribute("lang", "pt");
-    // Sans mission : la page de bienvenue (« Bem-vindo ») ; « Oi » le temps du chargement.
-    await expect(creator.getByRole("heading", { name: /Oi|Bem-vindo/ })).toBeVisible({ timeout: 20_000 });
-    await expect(creator.getByRole("heading", { name: /Hi there|Hi |Welcome/ })).toHaveCount(0);
+    await expect(creator.getByRole("heading", { name: /Oi/ })).toBeVisible({ timeout: 20_000 });
+    await expect(creator.getByRole("heading", { name: /Hi there|Hi / })).toHaveCount(0);
 
     // (4) CONTRE-TEST — elle repasse elle-même en anglais depuis son profil…
     await creator.goto("/app/profil");

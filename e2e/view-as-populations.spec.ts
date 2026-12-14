@@ -136,8 +136,7 @@ function signaturePartenaire(page: Page) {
   // missions »). « Gains » n'apparaît qu'avec le droit d'argent — l'observateur
   // de ces specs est admin, il l'a.
   return [
-    // « Bonjour … », ou « Bienvenue … » pour une partenaire sans mission (axe 8).
-    page.getByRole("heading", { name: /Bonjour|Bienvenue/ }),
+    page.getByRole("heading", { name: /Bonjour/ }),
     page.getByRole("link", { name: "Missions", exact: true }),
     page.getByRole("link", { name: "Moi", exact: true }),
     page.getByRole("link", { name: "Gains", exact: true }),

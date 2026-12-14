@@ -60,8 +60,23 @@ describe("Mon contrat — position du cycle", () => {
       groupViews: 391_216,
       fixeBloque: false,
       videosSousMinimum: 0,
+      extrasRemplacantes: 0,
     });
     expect(p.otherTerms).toBe(false);
+  });
+
+  it("vidéos en plus : compte celles qui ont pris la place d'une vidéo sous le minimum, sur CE contrat", () => {
+    const AVEC_MIN: Terms = { ...JULIETTE, minVuesParVideo: 200 };
+    const p = termsPosition(AVEC_MIN, {
+      perPricing: [
+        groupe({ minVuesParVideo: 200, videosSousMinimum: 2, extrasRemplacantes: 1 }),
+        // Autres termes : ses vidéos en plus n'entrent pas ici.
+        groupe({ extrasRemplacantes: 3 }),
+      ],
+      perAssignment: [],
+      videoBonuses: [],
+    });
+    expect(p.fixe).toMatchObject({ videosSousMinimum: 2, extrasRemplacantes: 1 });
   });
 
   it("minimum de vues par vidéo : compte les vidéos sous la barre, sur CE contrat seulement", () => {

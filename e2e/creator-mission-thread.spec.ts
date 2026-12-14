@@ -115,10 +115,13 @@ test.describe("Fil d'une mission (axe 6)", () => {
       (await lea.client.query(api.missionThread.getMyMissionThread, { projectId: lea.projectId, id }))!.messages;
     expect((await fil(A)).map((m) => [m.from, m.kind, m.text])).toEqual([["team", "rejection", MOTIF]]);
 
-    // ── A1 : la fiche à refaire s'ouvre sur le fil ───────────────────────────
+    // ── A1 : la fiche à refaire montre le fil sous « Ma soumission » ─────────
+    // (écran d'avant la refonte, rétabli le 14/12 : le fil y est rebranché).
     const lp = await seConnecter(browser, email, password);
     await lp.goto(`/app/assignments/${A}`);
-    await expect(lp.getByTestId("mission-step")).toHaveText("À refaire", { timeout: 20_000 });
+    await expect(lp.getByRole("button", { name: "Re-soumettre une vidéo" })).toBeVisible({
+      timeout: 20_000,
+    });
     const bloc = lp.getByTestId("mission-thread");
     await expect(bloc.getByTestId("thread-open")).toContainText(/l'équipe /i);
     const motif = bloc.getByTestId("thread-team");
@@ -127,15 +130,6 @@ test.describe("Fil d'une mission (axe 6)", () => {
     expect(await motif.evaluate((e) => getComputedStyle(e).fontSize)).toBe("17px");
     await expect(bloc.getByTestId("thread-quick")).toHaveText(["Ok, je la refais", "Même texte ?"]);
     await expect(bloc.getByPlaceholder("Écrire à l'équipe")).toBeVisible();
-    // L'ancien encadré « Vidéo à refaire » a laissé place au fil.
-    await expect(lp.getByText("Vidéo à refaire")).toHaveCount(0);
-    // « Ton script » et « Ta vidéo refusée » se déplient ; un seul bouton.
-    const lignes = lp.getByTestId("redo-rows");
-    await expect(lignes.locator("summary")).toHaveText(["Ton script", "Ta vidéo refusée"]);
-    await expect(lp.getByTestId("script-sheet")).toBeHidden();
-    await lp.getByTestId("redo-script").locator("summary").click();
-    await expect(lp.getByTestId("script-sheet")).toBeVisible();
-    await expect(lp.getByTestId("send-video")).toHaveText("Envoyer la nouvelle vidéo");
 
     // Une réponse rapide part en un tap ; les suivantes changent.
     await bloc.getByRole("button", { name: "Même texte ?" }).click();
@@ -224,7 +218,8 @@ test.describe("Fil d'une mission (axe 6)", () => {
     await expect(ecran.getByRole("heading", { level: 1 })).toContainText(/l'équipe /i);
     const ligneMission = ecran.getByTestId("thread-mission");
     await expect(ligneMission.getByTestId("thread-mission-step")).toHaveText("À refaire");
-    await expect(ligneMission).toContainText(hookA);
+    // Écran d'avant la refonte : la mission s'y nomme par sa campagne.
+    await expect(ligneMission).toContainText(`[E2E_TEST] Fil ${ts}`);
     await expect(ecran.getByText(/^Aujourd'hui · \d{2}:\d{2}$/)).toHaveCount(1);
     await expect(ecran.locator("[data-testid=thread-team], [data-testid=thread-me]")).toHaveText([
       MOTIF,
@@ -238,13 +233,12 @@ test.describe("Fil d'une mission (axe 6)", () => {
     await ecran.getByRole("link", { name: "Retour à la mission" }).click();
     await lp.waitForURL(`**/app/assignments/${A}`);
 
-    // ── B, à tourner : le champ seul ferme la fiche ───────────────────────────
+    // ── B, à tourner : le champ seul, sous « Ma soumission » ──────────────────
     await lp.goto(`/app/assignments/${B}`);
-    await expect(lp.getByTestId("mission-step")).toHaveText("À tourner", { timeout: 20_000 });
+    await expect(lp.getByRole("button", { name: "Je commence" })).toBeVisible({ timeout: 20_000 });
     const blocB = lp.getByTestId("mission-thread");
     await expect(blocB.getByTestId("thread-open")).toHaveCount(0);
     await expect(blocB.getByTestId("thread-quick")).toHaveCount(0);
-    await expect(lp.getByTestId("redo-rows")).toHaveCount(0);
     await blocB.getByTestId("thread-input").fill("Je peux la tourner dehors ?");
     await blocB.getByTestId("thread-send").click();
     await expect(blocB.getByTestId("thread-me")).toHaveText(["Je peux la tourner dehors ?"]);

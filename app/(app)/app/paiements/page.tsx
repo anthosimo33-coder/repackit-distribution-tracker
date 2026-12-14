@@ -1,7 +1,4 @@
-import { redirect } from "next/navigation";
-
-// Page fondue dans « Gains » (axe 5 : une seule page pour l'argent). L'adresse
-// reste — favoris, anciens liens, e-mails déjà partis — et renvoie là-bas.
-export default function Page() {
-  redirect("/app/gains");
-}
+// « Mes paiements » — écran extrait dans PaiementsScreen pour réutilisation par
+// le mode admin « voir l'espace d'un créateur » (lecture seule). Chemin créateur
+// normal inchangé.
+export { default } from "@/components/portal/screens/PaiementsScreen";
