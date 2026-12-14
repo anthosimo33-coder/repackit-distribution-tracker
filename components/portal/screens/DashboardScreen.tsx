@@ -1,83 +1,94 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
 import { PaymentInfoNudge } from "@/components/portal/PaymentInfoNudge";
+import { TodayPostBanner } from "@/components/portal/TodayPostBanner";
 import { ChallengeBanner } from "@/components/portal/ChallengeBanner";
+import { CreatorPublicationCalendar } from "@/components/portal/CreatorPublicationCalendar";
+import { CycleGainsCard } from "@/components/portal/CycleGainsCard";
+import { RankCard } from "@/components/portal/RankCard";
 import {
   useMyAssignments,
   useWarmupDue,
+  useWarmupInProgress,
   useArgentObservable,
-  useMyPayments,
-  useMyProfile,
-  useProjectLeaderboard,
-  useWelcomeState,
+  useOnboardingState,
 } from "@/components/portal/creator-data";
-import { usePortalBase, useReadOnly } from "@/components/portal/ViewAsContext";
+import { usePortalBase } from "@/components/portal/ViewAsContext";
 import {
+  MissionListItem,
   formatMissionDate,
   type CreatorAssignment,
 } from "@/components/portal/MissionListItem";
-import { useMissionTitle } from "@/components/portal/MissionTitle";
-import { WelcomeList, WelcomeReady } from "@/components/portal/WelcomeSteps";
-import { HomeAside } from "@/components/portal/HomeAside";
 import { portalHref } from "@/lib/view-as";
-import type { AssignmentStatus } from "@/lib/assignment-status";
-import { formatPlannedDay, isPlannedToday } from "@/lib/calendar-status";
-import { postWindowBoundsFor } from "@/convex/postWindow";
-import { nextCreatorAction, type NextAction } from "@/lib/creator-next-action";
-import { homeDay, homeNext, type HomeLine } from "@/lib/creator-home";
 import {
-  CREATOR_STEP_PILL,
-  creatorStep,
-  type CreatorStep,
-} from "@/lib/creator-mission-step";
-import { needsPaymentInfo } from "@/lib/creator-payment";
-import { welcomeState, type Welcome } from "@/lib/creator-welcome";
-import { formatMoney } from "@/lib/format-rate";
+  assignmentUrgency,
+  isActionable,
+  URGENCY_BADGE,
+  type AssignmentStatus,
+} from "@/lib/assignment-status";
+import { useLabel } from "@/lib/use-label";
+import { formatPlannedDay, representativePostedAt } from "@/lib/calendar-status";
+import { sortBySchedule } from "@/lib/creator-schedule";
+import { nextCreatorAction, type NextAction } from "@/lib/creator-next-action";
+import {
+  deriveOnboarding,
+  type StepState,
+  type OnboardingDerived,
+} from "@/lib/onboarding";
 import { HomeSkeleton } from "@/components/portal/skeletons";
+import { StreakCard } from "@/components/portal/StreakCard";
+import { TodayStatChips } from "@/components/portal/TodayStatChips";
 import { useIsDesktop } from "@/components/portal/use-is-desktop";
-import { dayPartAt } from "@/lib/day-part";
-import { ArrowRightIcon, CheckIcon, ChevronRightIcon, UsersIcon } from "lucide-react";
+import { ViewsPulseCard } from "@/components/portal/ViewsPulseCard";
+import { dayPartAt, type DayPart } from "@/lib/day-part";
+import {
+  ArrowRightIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  CircleIcon,
+  ClapperboardIcon,
+  ClockIcon,
+  FlameIcon,
+  HourglassIcon,
+  PartyPopperIcon,
+  RotateCcwIcon,
+  SendIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { useMissionName } from "@/components/portal/MissionTitle";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /**
- * « AUJOURD'HUI » — l'accueil du portail créatrice : UNE SEULE CHOSE (axe 3 de
- * l'audit du 04/12, choix A, maquettes A1 et A2).
+ * « AUJOURD'HUI » — l'accueil du portail créatrice, construit autour d'UNE action.
  *
- * L'accueil d'avant empilait jusqu'à 14 blocs (compteurs, pastilles, bande des
- * gains, bandeau du jour, « Ensuite », missions gérées, classement, calendrier…)
- * et la même mission y revenait jusqu'à 4 fois. Ici :
- *   1. la grande carte : la seule chose à faire maintenant
- *      (`lib/creator-next-action`), son hook en titre, un bouton ;
- *   2. le reste de la JOURNÉE en lignes fines (`lib/creator-home`) — ou, quand
- *      tout le prévu du jour est fait, « Journée bouclée » et les missions de
- *      demain ;
- *   3. l'argent en une ligne, « Ce cycle · 80 € · 3e sur 14 », qui mène à Gains.
- *
- * PREMIERS PAS (axe 8, choix A) : sans aucune mission, l'accueil est la liste
- * de bienvenue en trois étapes (compte, coordonnées, guide), puis « Tout est
- * prêt » (`lib/creator-welcome`, `WelcomeSteps`). Avec des missions, la liste ne
- * revient qu'en régime strict, quand son compte ne peut plus en recevoir — à la
- * place de la grande carte, comme l'ancienne checklist d'onboarding.
- *
- * ORDINATEUR (axe 7, choix A) : deux colonnes. À gauche la grande carte en
- * grand (deux boutons : publier, voir la fiche) et « Ta journée » — les lignes
- * du jour, puis « Ensuite », les prochaines missions (`homeNext`). À droite le
- * cycle, la semaine et le classement (`HomeAside`). Le téléphone ne change pas.
- *
- * Restent, parce qu'ils ne s'affichent que quand ils servent : la demande de
- * coordonnées de paiement (sans elles, pas de virement), le défi en cours (sa
- * seule entrée dans l'espace) et la note « l'équipe gère tes comptes ».
+ * L'ancien accueil empilait jusqu'à six blocs (rattrapage, post du jour, à
+ * produire, à publier, à refaire, warmup), puis les gains et le classement tout en
+ * bas. Tout y était, et rien ne disait par quoi commencer. Ici :
+ *   1. la PROCHAINE ACTION, une seule, en grand (cf `lib/creator-next-action`) ;
+ *   2. trois compteurs, pour le volume ;
+ *   3. « Ensuite » : le reste, dans l'ordre du planning ;
+ *   4. à côté (sous, sur mobile) : les gains du cycle et ta place au classement.
  *
  * Écran RÉUTILISÉ par le mode admin « voir l'espace d'un créateur » (lecture
  * seule) : données par les hooks d'indirection, liens préfixés par la base.
+ *
+ * `data-testid` CONSERVÉS là où le sens n'a pas changé (`produce-count`,
+ * `publish-count`, `redo-count`, `dashboard-due`, `all-clear`, `see-all-missions`,
+ * `block-managed`, `onboarding-checklist`) : ce sont des contrats de specs.
  */
 
-const DAY_MS = 86_400_000;
+const UPCOMING_CAP = 5;
+
+/** Minutes depuis minuit local → "HH:MM" (même repère que le créneau stocké). */
+function minutesToHhmm(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
 
 export default function DashboardScreen() {
   const t = useTranslations("portal");
@@ -86,36 +97,39 @@ export default function DashboardScreen() {
   const projectId = current.projectId;
   const name = current.creatorName;
   const base = usePortalBase();
-  const readOnly = useReadOnly();
   const argent = useArgentObservable();
-  // Deux dispositions : les deux colonnes n'existent que sur ordinateur.
+  // Deux dispositions, pas une grille qui s'empile : sur mobile, la colonne de
+  // droite tombait SOUS tout l'écran (cf TodayStatChips).
   const isDesktop = useIsDesktop();
 
   const assignments = useMyAssignments(projectId);
   const warmupDue = useWarmupDue(projectId) ?? 0;
-  const welcomeRaw = useWelcomeState(projectId);
-  const profile = useMyProfile(projectId);
+  const warmupInProgress = useWarmupInProgress(projectId) ?? 0;
+  const onboardingRaw = useOnboardingState(projectId);
+  const onboarding = onboardingRaw ? deriveOnboarding(onboardingRaw) : null;
 
   // Ancre temporelle stable au montage (impure au render sinon, cf react-hooks/purity).
   const [nowMs] = useState(() => Date.now());
   const list = assignments ?? [];
-  // On attend missions, premiers pas ET fiche : sinon « Tout est à jour » ou la
-  // liste de bienvenue clignotent avant que son état soit connu.
-  const loaded = assignments !== undefined && welcomeRaw !== undefined && profile !== undefined;
-  const welcome: Welcome | null =
-    loaded && welcomeRaw
-      ? welcomeState({
-          state: welcomeRaw,
-          needsPayment: needsPaymentInfo(profile),
-          hasMissions: list.length > 0,
-        })
-      : null;
-  const showChecklist = welcome?.show === "list";
-  const fullyManaged = welcomeRaw?.fullyManaged === true;
+  // On attend assignments ET onboarding : sinon « Tout est à jour » clignote
+  // avant que l'état d'onboarding soit connu.
+  const loaded = assignments !== undefined && onboarding !== null;
+  const showChecklist = onboarding?.applicable === true && !onboarding.complete;
+  const fullyManaged = onboarding?.fullyManaged === true;
   // Moment de la journée CHEZ ELLE : son fuseau est servi sur ses missions.
   const dayPart = dayPartAt(
     nowMs,
     list.find((a) => a.creatorTimezone)?.creatorTimezone ?? null,
+  );
+
+  const managedList = list.filter((a) => a.managedByAdmin);
+  const actionable = list.filter(
+    (a) => !a.managedByAdmin && isActionable(a.status as AssignmentStatus),
+  );
+  const toShoot = actionable.filter((a) => a.status === "todo" || a.status === "in_progress");
+  const toPublish = actionable.filter((a) => a.status === "to_publish");
+  const toRedo = actionable.filter(
+    (a) => a.status === "video_rejected" || a.status === "rejected",
   );
 
   const action = loaded
@@ -128,52 +142,25 @@ export default function DashboardScreen() {
       })
     : null;
   const heroId = action && "row" in action ? action.row._id : null;
-  const day = loaded
-    ? homeDay({
-        rows: list,
-        now: nowMs,
-        heroId,
-        warmupDue,
-        onboardingPending: showChecklist,
-      })
-    : null;
-  // Warmup dû mais pas sur la carte (une mission plus pressée y est) : c'est
-  // une tâche du jour, elle a sa ligne.
-  const warmupLine =
-    warmupDue > 0 && action?.kind !== "warmup" && !showChecklist ? warmupDue : 0;
-  const todayLines = day?.kind === "day" ? day.lines : [];
-  // « Ensuite » (ordinateur) : les prochaines missions, sans redire la carte
-  // ni les lignes du jour.
-  const next =
-    isDesktop && loaded
-      ? homeNext({
-          rows: list,
-          now: nowMs,
-          exclude: new Set([...(heroId ? [heroId] : []), ...todayLines.map((l) => l.row._id)]),
-        })
-      : [];
 
-  // PREMIERS PAS : sans mission, la liste (ou « Tout est prêt ») EST l'accueil.
-  // Le défi reste dessous : invitée à un défi avant sa première mission, c'est
-  // sa seule entrée vers lui (e2e/defis-bloc-createur).
-  if (welcome && welcome.show !== null && list.length === 0) {
-    return (
-      <div className="mx-auto max-w-5xl space-y-7 lg:space-y-9">
-        {welcome.show === "ready" ? (
-          <WelcomeReady welcome={welcome} projectId={projectId} />
-        ) : (
-          <WelcomeList
-            welcome={welcome}
-            name={name}
-            projectId={projectId}
-            base={base}
-            readOnly={readOnly}
-          />
-        )}
-        <ChallengeBanner />
-      </div>
-    );
-  }
+  // « Ensuite » : les missions à faire hors de la carte, dans l'ordre du planning
+  // (rattrapages d'abord, le plus ancien en tête — même tri que le bandeau).
+  const upcoming = sortBySchedule(
+    actionable
+      .filter((a) => a._id !== heroId)
+      .map((a) => ({
+        row: a,
+        postDate: a.postDate,
+        postWindow: a.postWindow,
+        publishedAt: representativePostedAt(a),
+      })),
+    nowMs,
+  ).map((x) => x.row);
+  const shown = upcoming.slice(0, UPCOMING_CAP);
+  const extra = upcoming.length - shown.length;
+  // Warmup dû mais pas en tête (une action plus urgente y est) : il reste une
+  // tâche du jour, donc il remonte en premier dans « Ensuite ».
+  const warmupInUpcoming = warmupDue > 0 && action?.kind !== "warmup" && !showChecklist;
 
   const today = new Intl.DateTimeFormat(loc, {
     weekday: "long",
@@ -181,453 +168,364 @@ export default function DashboardScreen() {
     month: "long",
   }).format(nowMs);
 
-  const hero =
-    action === null || day === null ? null : action.kind === "onboarding" ? (
-      welcome && (
-        <WelcomeList
-          welcome={welcome}
-          name={name}
-          projectId={projectId}
-          base={base}
-          readOnly={readOnly}
-          variant="card"
-        />
-      )
-    ) : day.kind === "done" ? (
-      <DayDone published={day.published} sent={day.sent} />
-    ) : action.kind === "allClear" ? (
-      <AllClear />
-    ) : (
-      <NextActionCard action={action} base={base} now={nowMs} large={isDesktop} />
-    );
-
   return (
-    <div className="mx-auto max-w-5xl space-y-7 lg:space-y-9">
-      <header className="space-y-1 lg:space-y-2">
-        <p className="text-sm font-semibold text-slate-500 first-letter:uppercase lg:text-[15px] lg:font-medium">
-          {today}
-        </p>
-        <h1 className="text-[30px] leading-tight font-bold tracking-tight text-slate-900 lg:text-5xl lg:leading-[1.05]">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <header className="space-y-1">
+        <p className="text-sm font-medium text-slate-500 first-letter:uppercase">{today}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           {name ? t("dashboard.greetingNamed", { name }) : t("dashboard.greeting")}
         </h1>
       </header>
 
-      {/* La liste de bienvenue porte déjà l'étape « coordonnées de paiement ». */}
-      {!showChecklist && <PaymentInfoNudge projectId={projectId} />}
+      {/* MOBILE : série, vues d'hier et place en pastilles, sous le salut. Sur
+          desktop, ces chiffres ont leurs cartes dans la colonne de droite. */}
+      {!isDesktop && loaded && <TodayStatChips />}
 
-      {!loaded || action === null || day === null ? (
+      <PaymentInfoNudge projectId={projectId} />
+
+      {!loaded || action === null ? (
         <HomeSkeleton />
-      ) : isDesktop ? (
-        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-6">
-          <div className="min-w-0 space-y-10">
-            {hero}
-            {fullyManaged && <ManagedByTeamNotice />}
-            <DeskDay today={todayLines} warmup={warmupLine} next={next} base={base} now={nowMs} />
-            {/* Défi : une opportunité, sous la journée — jamais au-dessus. */}
-            <ChallengeBanner />
-          </div>
-          <HomeAside />
-        </div>
       ) : (
-        <div className="min-w-0 space-y-7">
-          {hero}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
+          <div className="min-w-0 space-y-6">
+            {action.kind === "onboarding" ? (
+              onboarding && <OnboardingChecklist onb={onboarding} base={base} />
+            ) : action.kind === "allClear" ? (
+              <AllClear />
+            ) : (
+              <NextActionCard action={action} base={base} dayPart={dayPart} />
+            )}
 
-          {fullyManaged && <ManagedByTeamNotice />}
+            {fullyManaged && <ManagedByTeamNotice />}
 
-          {day.kind === "day" ? (
-            (day.lines.length > 0 || warmupLine > 0) && (
-              <DayLines
-                testId="home-today"
-                title={t("missions.group.today")}
-                lines={day.lines}
-                warmup={warmupLine}
-                base={base}
-                now={nowMs}
-              />
-            )
-          ) : (
-            day.tomorrow.length > 0 && (
-              <DayLines
-                testId="home-tomorrow"
-                title={t("missions.group.tomorrow")}
-                lines={day.tomorrow.map((row) => ({ row, late: false }))}
-                warmup={0}
-                base={base}
-                now={nowMs}
-              />
-            )
+            {actionable.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <Counter testId="produce-count" value={toShoot.length} label={t("home.counters.toShoot")} />
+                <Counter testId="publish-count" value={toPublish.length} label={t("home.counters.toPublish")} />
+                <Counter
+                  testId="redo-count"
+                  value={toRedo.length}
+                  label={t("home.counters.toRedo")}
+                  tone={toRedo.length > 0 ? "rose" : "slate"}
+                />
+              </div>
+            )}
+
+            {/* MOBILE : les gains en une bande, juste sous le volume de travail.
+                Le détail (carte complète) reste pour la colonne desktop. */}
+            {!isDesktop && argent && <CycleGainsCard variant="compact" />}
+
+            {/* Le programme du jour garde son bandeau, SAUF quand la carte dit
+                déjà « publier aujourd'hui » : on ne répète pas la même mission. */}
+            {action.kind !== "publishToday" && (
+              <TodayPostBanner list={list} now={nowMs} base={base} />
+            )}
+
+            {/* Défi : une opportunité, sous l'action du jour — jamais au-dessus. */}
+            <ChallengeBanner />
+
+            {warmupDue === 0 && warmupInProgress > 0 && !showChecklist && (
+              <WarmupOngoingReminder href={portalHref(base, "/comptes")} />
+            )}
+
+            {(shown.length > 0 || warmupInUpcoming) && (
+              <section className="space-y-2" data-testid="home-upcoming">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="text-base font-semibold text-slate-900">{t("home.upcoming")}</h2>
+                  <Link
+                    href={portalHref(base, "/missions")}
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    {t("home.upcomingAll")}
+                  </Link>
+                </div>
+                <ul className="space-y-2">
+                  {warmupInUpcoming && (
+                    <li>
+                      <Link
+                        href={portalHref(base, "/comptes")}
+                        className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 transition-colors hover:bg-amber-100"
+                      >
+                        <FlameIcon className="size-5 shrink-0 text-amber-600" />
+                        <span className="min-w-0 flex-1 text-sm font-medium text-amber-900">
+                          {t("home.kind.warmupTitle", { count: warmupDue })}
+                        </span>
+                        <ArrowRightIcon className="size-4 shrink-0 text-amber-700" />
+                      </Link>
+                    </li>
+                  )}
+                  {shown.map((a) => (
+                    <li key={a._id}>
+                      <MissionListItem assignment={a} base={base} showFeedback />
+                    </li>
+                  ))}
+                  {extra > 0 && (
+                    <li className="px-1 pt-1">
+                      <Link
+                        href={portalHref(base, "/missions")}
+                        data-testid="see-all-missions"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 underline underline-offset-4 hover:text-slate-900"
+                      >
+                        {t("missions.seeAll", { count: extra })}
+                        <ArrowRightIcon className="size-3" />
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              </section>
+            )}
+
+            {managedList.length > 0 && (
+              <section
+                data-testid="block-managed"
+                className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <UsersIcon className="size-5" />
+                  </span>
+                  <div className="min-w-0 space-y-0.5">
+                    <h2 className="text-base font-semibold text-slate-900">{t("dashboard.managedTitle")}</h2>
+                    <p className="text-sm text-slate-500">{t("dashboard.managedBody")}</p>
+                  </div>
+                </div>
+                <ul className="space-y-2">
+                  {managedList.slice(0, UPCOMING_CAP).map((a) => (
+                    <li key={a._id}>
+                      <MissionListItem assignment={a} base={base} managed />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* MOBILE : les voisines de classement, en bas — là où on défile
+                quand on a le temps. Sa place est déjà dans les pastilles. */}
+            {!isDesktop && argent && <RankCard />}
+
+            <CreatorPublicationCalendar list={list} now={nowMs} base={base} />
+          </div>
+
+          {/* Vues d'hier et série ne sont pas de l'argent : visibles en
+              observation. Gains et classement restent derrière le droit. */}
+          {isDesktop && (
+            <aside className="min-w-0 space-y-6">
+              <ViewsPulseCard />
+              {argent && <CycleGainsCard />}
+              <StreakCard />
+              {argent && <RankCard />}
+            </aside>
           )}
-
-          {/* Défi : une opportunité, sous la journée — jamais au-dessus. */}
-          <ChallengeBanner />
-
-          {argent && <CycleLine />}
         </div>
       )}
     </div>
   );
 }
 
-type RowAction = Extract<NextAction<CreatorAssignment>, { row: CreatorAssignment }>;
-
-/**
- * Le jour d'une mission, dit court et relatif À ELLE : « hier », « aujourd'hui »,
- * « demain », sinon « sam. 5 ». Le jour prévu est une étiquette Paris lue dans
- * son fuseau (cf isPlannedToday), comme la carte et la liste.
- */
-function useMissionDay() {
-  const t = useTranslations("portal.home.when");
-  const loc = useIntlLocale();
-  return (a: CreatorAssignment, now: number): string | null => {
-    if (a.postDate == null) return null;
-    const tz = a.creatorTimezone ?? null;
-    if (isPlannedToday(a.postDate, now - DAY_MS, tz)) return t("yesterday");
-    if (isPlannedToday(a.postDate, now, tz)) return t("today");
-    if (isPlannedToday(a.postDate, now + DAY_MS, tz)) return t("tomorrow");
-    return formatPlannedDay(a.postDate, loc, { weekday: "short", day: "numeric" });
-  };
-}
-
-/** L'étape dite à la créatrice — « À tourner et publier » quand rien n'est validé. */
-function useStepLabel() {
-  const t = useTranslations("portal");
-  return (a: CreatorAssignment): { step: CreatorStep | null; label: string } => {
-    const step = creatorStep(a.status as AssignmentStatus);
-    if (step === "publish" && a.reviewSkippedFrom !== undefined) {
-      return { step, label: t("home.pill.shootAndPublish") };
-    }
-    return { step, label: step ? t(`missions.step.${step}`) : "" };
-  };
+function Counter({
+  testId,
+  value,
+  label,
+  tone = "slate",
+}: {
+  testId: string;
+  value: number;
+  label: string;
+  tone?: "slate" | "rose";
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
+      <p
+        data-testid={testId}
+        className={cn(
+          "text-2xl font-bold tabular-nums",
+          tone === "rose" ? "text-rose-600" : "text-slate-900",
+        )}
+      >
+        {value}
+      </p>
+      <p className="text-xs text-slate-500">{label}</p>
+    </div>
+  );
 }
 
 /**
- * LA GRANDE CARTE (maquette A1) — l'étape et son moment en pastille, le hook en
- * titre, « TikTok et Instagram », un bouton. Rien d'autre, sauf le
- * retour de l'équipe sur une vidéo à refaire : c'est ce qu'elle doit corriger.
+ * LA CARTE D'ACTION — un titre qui dit le geste, une phrase qui dit pourquoi
+ * maintenant, un bouton. Tout le reste de l'accueil lui est subordonné.
  */
 function NextActionCard({
   action,
   base,
-  now,
-  large = false,
+  dayPart,
 }: {
   action: Exclude<NextAction<CreatorAssignment>, { kind: "onboarding" } | { kind: "allClear" }>;
   base: string;
-  now: number;
-  /**
-   * Ordinateur (axe 7, maquette A) : l'étape en capitales de couleur, le hook
-   * en 32 px, parlé et plateformes en pastilles grises, deux boutons — publier
-   * (droit aux liens, `#publier`) et voir la fiche.
-   */
-  large?: boolean;
+  dayPart: DayPart;
 }) {
   const t = useTranslations("portal");
+  const tLabel = useLabel();
   const loc = useIntlLocale();
-  const title = useMissionTitle();
-  const dayOf = useMissionDay();
-  const stepOf = useStepLabel();
 
-  if (action.kind === "warmup" || action.kind === "waiting") {
-    const warmup = action.kind === "warmup";
-    return (
-      <section
-        data-testid="home-next-action"
-        data-kind={action.kind}
-        aria-label={t("home.nowLabel")}
-        className="space-y-3.5 rounded-[20px] border border-slate-200 bg-white p-5 lg:space-y-4 lg:p-8"
-      >
-        {!warmup && (
-          <span
-            className={cn(
-              "inline-flex h-[26px] items-center rounded-full px-2.5 text-[13px] font-semibold",
-              CREATOR_STEP_PILL.review,
-            )}
-          >
-            {t("missions.step.review")}
-          </span>
-        )}
-        <h2 className="text-[22px] leading-tight font-bold tracking-tight text-slate-900 lg:text-[32px]">
-          {warmup
-            ? t("home.kind.warmupTitle", { count: action.count })
-            : t("home.kind.waitingTitle", { count: action.count })}
-        </h2>
-        <p className="text-[15px] leading-relaxed text-slate-700">
-          {warmup ? t("dashboard.warmup.description") : t("home.kind.waitingHint")}
-        </p>
-        <Link
-          href={portalHref(base, warmup ? "/comptes" : "/missions")}
-          className="flex h-14 items-center justify-center gap-2.5 rounded-[14px] bg-primary text-[19px] font-bold text-primary-foreground transition-colors hover:bg-primary/90 lg:inline-flex lg:px-8"
-        >
-          {warmup ? t("home.cta.warmup") : t("home.cta.missions")}
-          <ArrowRightIcon aria-hidden className="size-5" />
-        </Link>
-      </section>
-    );
+  const row = "row" in action ? action.row : null;
+  const missionName = useMissionName();
+  const urgency = row
+    ? assignmentUrgency(row.dueDate, row.status as AssignmentStatus)
+    : ("none" as const);
+  const missionHref = row ? portalHref(base, `/assignments/${row._id}`) : null;
+  const plannedDay = (ts: number) =>
+    formatPlannedDay(ts, loc, { weekday: "long", day: "numeric", month: "long" });
+
+  let icon: LucideIcon = ClapperboardIcon;
+  let title = "";
+  let hint = "";
+  let cta = t("home.cta.open");
+  let href = missionHref ?? portalHref(base, "/missions");
+  let urgent = false;
+
+  switch (action.kind) {
+    case "catchup":
+      icon = ClockIcon;
+      urgent = true;
+      title = t("home.kind.catchupTitle", { name: missionName(action.row) });
+      hint = action.row.postDate != null
+        ? t("home.kind.catchupHint", { date: plannedDay(action.row.postDate) })
+        : "";
+      cta = action.row.status === "to_publish" ? t("home.cta.publish") : t("home.cta.open");
+      break;
+    case "publishToday":
+      icon = SendIcon;
+      title = t("home.kind.publishTodayTitle", { name: missionName(action.row) });
+      // Un créneau fixé : on donne l'HEURE LIMITE, c'est elle qui presse le soir.
+      hint = action.row.postWindow
+        ? t("home.kind.publishTodayBefore", { time: minutesToHhmm(action.row.postWindow.endMin) })
+        : t("home.kind.publishTodayHint");
+      cta = t("home.cta.publish");
+      break;
+    case "redo":
+      icon = RotateCcwIcon;
+      urgent = true;
+      title = t("home.kind.redoTitle", { name: missionName(action.row) });
+      hint = t("home.kind.redoHint");
+      cta = t("home.cta.redo");
+      break;
+    case "warmup":
+      icon = FlameIcon;
+      title = t("home.kind.warmupTitle", { count: action.count });
+      hint = t("dashboard.warmup.description");
+      cta = t("home.cta.warmup");
+      href = portalHref(base, "/comptes");
+      break;
+    case "publish":
+      icon = SendIcon;
+      title = t("home.kind.publishTitle", { name: missionName(action.row) });
+      // Sans validation (cf convex/videoReviewSkip) : rien n'a été validé, il
+      // reste à tourner ET à publier — « Validée » serait faux.
+      hint = action.row.reviewSkippedFrom !== undefined
+        ? action.row.postDate != null
+          ? t("home.kind.publishHintNoReview", { date: plannedDay(action.row.postDate) })
+          : t("home.kind.publishHintNoReviewNoDate")
+        : action.row.postDate != null
+          ? t("home.kind.publishHint", { date: plannedDay(action.row.postDate) })
+          : t("home.kind.publishHintNoDate");
+      cta = t("home.cta.publish");
+      break;
+    case "produce":
+      icon = ClapperboardIcon;
+      title = t("home.kind.produceTitle", { name: missionName(action.row) });
+      hint = t("home.kind.produceHint", { date: formatMissionDate(action.row.dueDate, loc) });
+      cta = t("home.cta.shoot");
+      break;
+    case "waiting":
+      icon = HourglassIcon;
+      title = t("home.kind.waitingTitle", { count: action.count });
+      hint = t("home.kind.waitingHint");
+      cta = t("home.cta.missions");
+      href = portalHref(base, "/missions");
+      break;
   }
 
-  const a = (action as RowAction).row;
-  const { step, label } = stepOf(a);
-  const dayLabel = dayOf(a, now);
-  // Fin du créneau, à l'heure de SA langue (« 23h », « 11pm ») : c'est elle qui
-  // presse le soir.
-  const windowEnd = postWindowBoundsFor(a.postWindow, loc)?.end ?? null;
-  const late = action.kind === "catchup";
-  const pill = late
-    ? t("home.pill.late", { step: label, day: dayLabel ?? "" })
-    : action.kind === "publishToday" && windowEnd !== null
-      ? t("home.pill.before", { step: label, time: windowEnd })
-      : dayLabel !== null
-        ? t("home.pill.planned", { step: label, day: dayLabel })
-        : step === "shoot"
-          ? t("home.pill.due", { step: label, date: formatMissionDate(a.dueDate, loc) })
-          : label;
-  const red = late || step === "redo";
-  const meta = [
-    a.targets.length > 0
-      ? new Intl.ListFormat(loc, { type: "conjunction" }).format(a.targets.map((x) => x.platform))
-      : null,
-  ].filter((x): x is string => x !== null);
-  const cta =
-    step === "publish"
-      ? t("home.cta.publish")
-      : step === "shoot"
-        ? t("home.cta.shoot")
-        : step === "redo"
-          ? t("home.cta.redo")
-          : t("home.cta.open");
-  const href = portalHref(base, `/assignments/${a._id}`);
-
-  if (large) {
-    return (
-      <section
-        data-testid="home-next-action"
-        data-kind={action.kind}
-        aria-label={t("home.nowLabel")}
-        className="space-y-5 rounded-[24px] border border-[#e7e7ea] bg-white p-8"
-      >
-        <p
-          data-testid="home-next-pill"
-          className={cn(
-            "text-[13px] font-bold tracking-wide uppercase",
-            red ? "text-red-700" : step ? LINE_STEP_TEXT[step] : "text-slate-700",
-          )}
-        >
-          {pill}
-        </p>
-        <h2 className="text-[32px] leading-[1.15] font-bold tracking-tight text-slate-900">
-          <Link href={href} prefetch={false} className="hover:underline">
-            {title(a)}
-          </Link>
-        </h2>
-        {a.targets.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            <GreyPill>{a.targets.map((x) => x.platform).join(" + ")}</GreyPill>
-          </div>
-        )}
-        {action.kind === "redo" && a.videoReviewFeedback && (
-          <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-base leading-relaxed text-red-800">
-            {a.videoReviewFeedback}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-3 pt-1">
-          <Link
-            href={step === "publish" ? `${href}#publier` : href}
-            prefetch={false}
-            className="inline-flex h-14 items-center justify-center rounded-[14px] bg-primary px-8 text-[19px] font-bold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            {cta}
-          </Link>
-          {/* Le bouton principal ouvre déjà la fiche, sauf pour publier. */}
-          {step === "publish" && (
-            <Link
-              href={href}
-              prefetch={false}
-              className="inline-flex h-14 items-center justify-center rounded-[14px] border border-[#d4d4d8] bg-white px-6 text-[17px] font-semibold text-slate-900 transition-colors hover:bg-slate-50"
-            >
-              {t("home.desk.seeMission")}
-            </Link>
-          )}
-        </div>
-      </section>
-    );
-  }
+  const Icon = icon;
+  const others = "others" in action ? action.others : 0;
 
   return (
     <section
       data-testid="home-next-action"
       data-kind={action.kind}
-      aria-label={t("home.nowLabel")}
-      className="space-y-3.5 rounded-[20px] border border-slate-200 bg-white p-5"
+      className="space-y-4 rounded-xl border border-primary/25 bg-white p-4 shadow-[0_12px_32px_-20px_color-mix(in_srgb,var(--primary)_55%,transparent)] sm:p-5"
     >
-      <span
-        data-testid="home-next-pill"
-        className={cn(
-          "inline-flex h-[26px] items-center rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap",
-          red ? "bg-red-50 text-red-700" : step ? CREATOR_STEP_PILL[step] : "bg-slate-100 text-slate-700",
-        )}
-      >
-        {pill}
-      </span>
-      <h2 className="text-[22px] leading-tight font-bold tracking-tight text-slate-900">
-        {/* Le titre nomme la mission : il y mène, comme une ligne de liste. */}
-        <Link href={href} prefetch={false} className="hover:underline">
-          {title(a)}
-        </Link>
-      </h2>
-      {meta.length > 0 && <p className="text-[15px] text-slate-700">{meta.join(" · ")}</p>}
-      {action.kind === "redo" && a.videoReviewFeedback && (
-        <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] leading-relaxed text-red-800">
-          {a.videoReviewFeedback}
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          {t("home.nextAction")} · {t(`home.dayPart.${dayPart}`)}
         </p>
-      )}
-      <Link
-        href={href}
-        prefetch={false}
-        className="flex h-14 items-center justify-center gap-2.5 rounded-[14px] bg-primary text-[19px] font-bold text-primary-foreground transition-colors hover:bg-primary/90"
-      >
-        {cta}
-        <ArrowRightIcon aria-hidden className="size-5" />
-      </Link>
-    </section>
-  );
-}
-
-/** Couleur du libellé d'étape d'une ligne fine (texte seul, pas de pastille). */
-const LINE_STEP_TEXT: Record<CreatorStep, string> = {
-  shoot: "text-slate-700",
-  review: "text-indigo-800",
-  redo: "text-red-700",
-  publish: "text-orange-700",
-  published: "text-emerald-700",
-  paid: "text-emerald-700",
-};
-
-function GreyPill({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex h-7 items-center rounded-full bg-[#f1f1f3] px-3 text-[13px] font-semibold text-slate-700">
-      {children}
-    </span>
-  );
-}
-
-/**
- * TA JOURNÉE (ordinateur, axe 7, maquette A) — les lignes du jour (un retard
- * dit « Prévue hier » et porte « À rattraper »), puis « Ensuite » : les
- * prochaines missions, avec leur jour. Chaque ligne : le hook, le jour et
- * « parlé / muet », l'étape en pastille.
- */
-function DeskDay({
-  today,
-  warmup,
-  next,
-  base,
-  now,
-}: {
-  today: HomeLine<CreatorAssignment>[];
-  warmup: number;
-  next: CreatorAssignment[];
-  base: string;
-  now: number;
-}) {
-  const t = useTranslations("portal");
-  const loc = useIntlLocale();
-  const missionTitle = useMissionTitle();
-  const dayOf = useMissionDay();
-  const stepOf = useStepLabel();
-  if (today.length === 0 && warmup === 0 && next.length === 0) return null;
-
-  type Row = {
-    key: string;
-    href: string;
-    title: string;
-    sub: string;
-    pill: { label: string; tone: string } | null;
-  };
-  // « Aujourd'hui », « Sam. 5 déc. » : la majuscule est dans le texte (lu tel
-  // quel par un lecteur d'écran), pas seulement à l'affichage.
-  const sub = (day: string | null) => {
-    const s = day ?? "";
-    return s.charAt(0).toLocaleUpperCase(loc) + s.slice(1);
-  };
-  const pillOf = (a: CreatorAssignment, late: boolean) => {
-    if (late) return { label: t("home.desk.catchUp"), tone: "bg-red-50 text-red-700" };
-    const { step, label } = stepOf(a);
-    return step ? { label, tone: CREATOR_STEP_PILL[step] } : null;
-  };
-
-  const todayRows: Row[] = [];
-  if (warmup > 0) {
-    todayRows.push({
-      key: "warmup",
-      href: portalHref(base, "/comptes"),
-      title: t("home.kind.warmupTitle", { count: warmup }),
-      sub: t("home.when.today"),
-      pill: null,
-    });
-  }
-  for (const { row, late } of today) {
-    const day = dayOf(row, now);
-    todayRows.push({
-      key: row._id,
-      href: portalHref(base, `/assignments/${row._id}`),
-      title: missionTitle(row),
-      sub: sub(late && day ? t("home.desk.plannedOn", { day }) : day),
-      pill: pillOf(row, late),
-    });
-  }
-  const nextRows: Row[] = next.map((row) => ({
-    key: row._id,
-    href: portalHref(base, `/assignments/${row._id}`),
-    title: missionTitle(row),
-    sub: sub(
-      row.postDate != null
-        ? formatPlannedDay(row.postDate, loc, { weekday: "short", day: "numeric", month: "short" })
-        : null,
-    ),
-    pill: pillOf(row, false),
-  }));
-
-  const rows = (items: Row[]) =>
-    items.map((it, i) => (
-      <li key={it.key} className={cn(i > 0 && "border-t border-[#ececef]")}>
-        <Link
-          href={it.href}
-          prefetch={false}
-          className="flex items-center gap-4 px-6 py-4 transition-colors hover:bg-slate-50"
-        >
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="truncate text-[17px] font-semibold text-slate-900">{it.title}</span>
-            {it.sub && <span className="text-[15px] text-slate-500">{it.sub}</span>}
-          </span>
-          {it.pill && (
-            <span
-              className={cn(
-                "inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap",
-                it.pill.tone,
-              )}
-            >
-              {it.pill.label}
+        <div className="flex min-w-0 items-center gap-2">
+          {row && row.targets.length > 0 && (
+            <span className="truncate font-mono text-xs text-slate-400">
+              {row.targets.map((x) => x.platform).join(" · ")}
             </span>
           )}
-        </Link>
-      </li>
-    ));
+          {/* Échéance de PRODUCTION dépassée ou proche : le même badge que dans
+              les listes — la carte ne doit pas taire ce que la ligne disait. */}
+          {urgency !== "none" && urgency !== "ok" && (
+            <span
+              className={cn(
+                "shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold",
+                URGENCY_BADGE[urgency].className,
+              )}
+            >
+              {tLabel(URGENCY_BADGE[urgency].labelKey)}
+            </span>
+          )}
+        </div>
+      </div>
 
-  return (
-    <section data-testid="home-day" className="space-y-3">
-      <h2 className="text-[22px] font-bold tracking-tight text-slate-900">{t("home.desk.day")}</h2>
-      <div className="overflow-hidden rounded-[20px] border border-[#e7e7ea] bg-white">
-        {todayRows.length > 0 && <ul data-testid="home-today">{rows(todayRows)}</ul>}
-        {nextRows.length > 0 && (
-          <div
-            data-testid="home-next"
-            className={cn(todayRows.length > 0 && "border-t border-[#ececef]")}
-          >
-            <p className="px-6 pt-5 pb-1 text-[13px] font-semibold tracking-wide text-slate-500 uppercase">
-              {t("home.desk.next")}
+      <div className="flex items-start gap-3">
+        <span
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center rounded-xl",
+            urgent ? "bg-rose-50 text-rose-600" : "bg-primary/10 text-primary",
+          )}
+        >
+          <Icon className="size-5" />
+        </span>
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-lg font-bold leading-snug tracking-tight text-slate-900 sm:text-xl">
+            {/* Le titre nomme la mission : il y mène, comme une ligne de liste. */}
+            {missionHref ? (
+              <Link href={missionHref} className="hover:underline">
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </h2>
+          {hint && (
+            <p className={cn("text-sm", urgent ? "text-rose-700" : "text-slate-600")}>{hint}</p>
+          )}
+          {action.kind === "redo" && action.row.videoReviewFeedback && (
+            <p className="mt-2 rounded-md border border-rose-200 bg-rose-50 p-2 text-sm text-rose-700">
+              {action.row.videoReviewFeedback}
             </p>
-            <ul>{rows(nextRows)}</ul>
-          </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Link
+          href={href}
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          {cta}
+          <ArrowRightIcon className="size-4" />
+        </Link>
+        {others > 0 && (
+          <Link
+            href={portalHref(base, "/missions")}
+            className="text-center text-sm font-medium text-slate-500 hover:text-slate-900 sm:text-right"
+          >
+            {action.kind === "catchup"
+              ? t("home.kind.catchupOthers", { count: others })
+              : t("home.kind.others", { count: others })}
+          </Link>
         )}
       </div>
     </section>
@@ -635,147 +533,158 @@ function DeskDay({
 }
 
 /**
- * LE RESTE DE LA JOURNÉE (ou de demain), en lignes fines : le hook, l'étape en
- * couleur, un chevron. Un retard dit son jour, en rouge.
+ * Checklist d'ONBOARDING (Snytch) — tant que le compte n'est pas activé, c'est
+ * elle, la prochaine action : on guide au lieu d'afficher un faux « à jour ».
  */
-function DayLines({
-  testId,
-  title,
-  lines,
-  warmup,
+function OnboardingChecklist({
+  onb,
   base,
-  now,
 }: {
-  testId: string;
-  title: string;
-  lines: HomeLine<CreatorAssignment>[];
-  /** Checks de chauffe dus aujourd'hui hors de la carte (0 = pas de ligne). */
-  warmup: number;
+  onb: OnboardingDerived;
   base: string;
-  now: number;
 }) {
   const t = useTranslations("portal");
-  const missionTitle = useMissionTitle();
-  const dayOf = useMissionDay();
-  const stepOf = useStepLabel();
-  const items: { key: string; href: string; title: string; label: string; tone: string }[] = [];
-  if (warmup > 0) {
-    items.push({
-      key: "warmup",
-      href: portalHref(base, "/comptes"),
-      title: t("home.kind.warmupTitle", { count: warmup }),
-      label: t("home.when.today"),
-      tone: "text-amber-700",
-    });
-  }
-  for (const { row, late } of lines) {
-    const { step, label } = stepOf(row);
-    items.push({
-      key: row._id,
-      href: portalHref(base, `/assignments/${row._id}`),
-      title: missionTitle(row),
-      label: late ? t("home.pill.late", { step: label, day: dayOf(row, now) ?? "" }) : label,
-      tone: late ? "text-red-700" : step ? LINE_STEP_TEXT[step] : "text-slate-700",
-    });
-  }
-
-  return (
-    <section data-testid={testId} className="space-y-2.5">
-      <h2 className="text-[15px] font-semibold text-slate-700">{title}</h2>
-      <ul className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {items.map((it, i) => (
-          <li key={it.key}>
-            {i > 0 && <div aria-hidden className="mx-4 h-px bg-slate-200" />}
-            <Link
-              href={it.href}
-              prefetch={false}
-              className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50"
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-base font-semibold text-slate-900">{it.title}</span>
-                <span className={cn("text-sm font-semibold", it.tone)}>{it.label}</span>
-              </span>
-              <ChevronRightIcon aria-hidden className="size-[18px] shrink-0 text-slate-500" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/**
- * JOURNÉE BOUCLÉE (maquette A2) — tout le prévu du jour est en ligne ou chez
- * l'équipe. Le compte en toutes lettres : « Deux vidéos publiées, une envoyée à
- * l'équipe ».
- */
-function DayDone({ published, sent }: { published: number; sent: number }) {
-  const t = useTranslations("portal.home.done");
+  const s = onb.steps;
+  const best = onb.best;
+  const comptesHref = portalHref(base, "/comptes");
   return (
     <section
-      data-testid="home-day-done"
-      className="flex flex-col items-center gap-3 rounded-[20px] border border-slate-200 bg-white px-5 py-7 text-center"
+      data-testid="onboarding-checklist"
+      className="space-y-4 rounded-xl border border-primary/25 bg-white p-4 sm:p-5"
     >
-      <span className="flex size-16 items-center justify-center rounded-full bg-emerald-50">
-        <CheckIcon aria-hidden className="size-8 text-emerald-700" strokeWidth={2.4} />
-      </span>
-      <h2 className="mt-2 text-[28px] leading-tight font-bold tracking-tight text-slate-900">
-        {t("title")}
-      </h2>
-      <p className="text-base leading-relaxed text-slate-700">
-        {published > 0 && sent > 0 ? (
-          <>
-            {t("published", { count: published })},
-            <br />
-            {t("sentAfter", { count: sent })}.
-          </>
-        ) : published > 0 ? (
-          <>{t("published", { count: published })}.</>
-        ) : (
-          <>{t("sentOnly", { count: sent })}.</>
+      <div className="space-y-1">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          {t("home.nextAction")}
+        </p>
+        <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+          {t("dashboard.onboardTitle")}
+        </h2>
+        <p className="text-sm text-slate-600">{t("dashboard.onboardBody")}</p>
+      </div>
+      <div className="space-y-3">
+        <ChecklistRow
+          testId="step-declare"
+          state={s.declare}
+          title={t("dashboard.step.declare.title")}
+          detail={
+            onb.hasDeclaredAccount
+              ? t("dashboard.step.declare.done")
+              : t("dashboard.step.declare.todo")
+          }
+          cta={
+            onb.hasDeclaredAccount
+              ? undefined
+              : { href: comptesHref, label: t("dashboard.step.declare.cta") }
+          }
+        />
+        <ChecklistRow
+          testId="step-warmup"
+          state={s.warmup}
+          title={t("dashboard.step.warmup.title")}
+          detail={
+            s.warmup === "done"
+              ? t("dashboard.step.warmup.done")
+              : best
+                ? t("dashboard.step.warmup.progress", { done: best.checksDone, target: best.targetDays })
+                : t("dashboard.step.warmup.locked")
+          }
+          cta={
+            best?.dueToday
+              ? { href: comptesHref, label: t("dashboard.step.warmup.cta") }
+              : undefined
+          }
+        />
+        {s.bio !== "na" && (
+          <ChecklistRow
+            testId="step-bio"
+            state={s.bio}
+            title={t("dashboard.step.bio.title")}
+            detail={
+              s.bio === "todo"
+                ? t("dashboard.step.bio.todo")
+                : t("dashboard.step.bio.done")
+            }
+            cta={
+              s.bio === "todo"
+                ? { href: comptesHref, label: t("dashboard.step.bio.cta") }
+                : undefined
+            }
+          />
         )}
-      </p>
+        {s.validation === "pending" ? (
+          <div
+            data-testid="awaiting-validation"
+            className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3"
+          >
+            <ClockIcon className="size-5 shrink-0 text-amber-600" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-medium text-amber-900">{t("dashboard.pendingTitle")}</p>
+              <p className="text-sm text-amber-800">{t("dashboard.pendingBody")}</p>
+            </div>
+          </div>
+        ) : (
+          <ChecklistRow
+            testId="step-validation"
+            state={s.validation}
+            title={t("dashboard.step.validation.title")}
+            detail={
+              s.validation === "done"
+                ? t("dashboard.step.validation.done")
+                : t("dashboard.step.validation.todo")
+            }
+          />
+        )}
+      </div>
     </section>
   );
 }
 
-/**
- * L'ARGENT EN UNE LIGNE (téléphone) — « Ce cycle · 80 € · 3e sur 14 », vers
- * Gains. Mêmes sources que la carte de l'ordinateur : le cycle J+30 en cours
- * (`useMyPayments`) et le classement du projet. Pas encore classée : le montant
- * seul, aucune place inventée.
- */
-function CycleLine() {
-  const t = useTranslations("portal.home");
-  const loc = useIntlLocale();
-  const { current } = useCreatorProject();
-  const base = usePortalBase();
-  const payments = useMyPayments(current.projectId);
-  const board = useProjectLeaderboard(current.projectId);
-  const [now] = useState(() => Date.now());
-  if (payments === undefined) return null;
-  const cycle =
-    payments.find((p) => now >= p.cycleStart && now < p.cycleEnd) ?? payments[0] ?? null;
-  const due = cycle?.totalDue ?? 0;
-  const me = board?.me ?? null;
+const STEP_ICON: Record<StepState, { Icon: LucideIcon; className: string }> = {
+  done: { Icon: CircleCheckIcon, className: "text-emerald-500" },
+  in_progress: { Icon: CircleDashedIcon, className: "text-amber-500" },
+  todo: { Icon: CircleDashedIcon, className: "text-primary" },
+  pending: { Icon: ClockIcon, className: "text-amber-500" },
+  upcoming: { Icon: CircleIcon, className: "text-slate-300" },
+  na: { Icon: CircleIcon, className: "text-slate-300" },
+};
+
+/** Ligne de checklist : icône d'état + titre + détail + CTA optionnel. */
+function ChecklistRow({
+  testId,
+  state,
+  title,
+  detail,
+  cta,
+}: {
+  testId: string;
+  state: StepState;
+  title: string;
+  detail?: string;
+  cta?: { href: string; label: string };
+}) {
+  const { Icon, className } = STEP_ICON[state];
+  const muted = state === "upcoming" || state === "na";
   return (
-    <Link
-      href={portalHref(base, "/gains")}
-      data-testid="cycle-gains-card"
-      className="flex items-center gap-2.5 border-t border-slate-200 pt-4 text-slate-900"
-    >
-      <span className="flex-1 text-[15px] font-semibold text-slate-700">{t("gainsTitle")}</span>
-      <span className="text-[17px] font-bold tabular-nums">
-        <span data-testid="dashboard-due">{formatMoney(due, current.payCurrency, loc)}</span>
-        {me && board && (
-          <span data-testid="rank-place">
-            {" · "}
-            {t("rank.place", { rank: me.rank, total: board.total })}
-          </span>
+    <div data-testid={testId} data-state={state} className="flex items-start gap-3">
+      <Icon className={cn("mt-0.5 size-5 shrink-0", className)} />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className={cn("text-sm font-medium", muted ? "text-slate-400" : "text-slate-900")}>
+          {title}
+        </p>
+        {detail && (
+          <p className={cn("text-xs", muted ? "text-slate-400" : "text-slate-500")}>{detail}</p>
         )}
-      </span>
-      <ChevronRightIcon aria-hidden className="size-[18px] shrink-0 text-slate-500" />
-    </Link>
+        {cta && (
+          <Link
+            href={cta.href}
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            {cta.label}
+            <ArrowRightIcon className="size-3.5" />
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -798,24 +707,39 @@ function ManagedByTeamNotice() {
   );
 }
 
-/**
- * Rien à faire, dans aucune catégorie — de la même famille que « Journée
- * bouclée » (maquette A2) : un rond, un titre, une phrase.
- */
+/** Rien à faire, dans aucune catégorie. */
 function AllClear() {
   const t = useTranslations("portal");
   return (
     <section
       data-testid="all-clear"
-      className="flex flex-col items-center gap-3 rounded-[20px] border border-slate-200 bg-white px-5 py-7 text-center"
+      className="flex flex-col items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-10 text-center"
     >
-      <span className="flex size-16 items-center justify-center rounded-full bg-emerald-50">
-        <CheckIcon aria-hidden className="size-8 text-emerald-700" strokeWidth={2.4} />
-      </span>
-      <h2 className="mt-2 text-[28px] leading-tight font-bold tracking-tight text-slate-900">
-        {t("dashboard.allClearTitle")}
-      </h2>
-      <p className="text-base leading-relaxed text-slate-700">{t("dashboard.allClearBody")}</p>
+      <PartyPopperIcon className="size-9 text-emerald-500" strokeWidth={1.5} />
+      <p className="text-base font-semibold text-emerald-900">{t("dashboard.allClearTitle")}</p>
+      <p className="text-sm text-emerald-700">{t("dashboard.allClearBody")}</p>
     </section>
+  );
+}
+
+/**
+ * Warmup en cours, check du jour déjà fait : rappel qu'il se coche CHAQUE jour
+ * jusqu'au bout — jamais laisser croire qu'il n'y a plus rien à faire.
+ */
+function WarmupOngoingReminder({ href }: { href: string }) {
+  const t = useTranslations("portal");
+  return (
+    <Link
+      href={href}
+      data-testid="warmup-ongoing-reminder"
+      className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 transition-colors hover:bg-amber-100"
+    >
+      <FlameIcon className="size-5 shrink-0 text-amber-600" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="text-sm font-medium text-amber-900">{t("dashboard.warmupDoneToday")}</p>
+        <p className="text-sm text-amber-800">{t("dashboard.warmupDailyHint")}</p>
+      </div>
+      <ArrowRightIcon className="size-4 shrink-0 text-amber-700" />
+    </Link>
   );
 }

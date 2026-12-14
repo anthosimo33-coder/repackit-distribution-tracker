@@ -138,7 +138,10 @@ test.describe("Vidéos en plus — à l'initiative du créateur", () => {
     // ── Refusée : il la refait, ou la retire.
     await admin.mutation(api.assignments.reviewVideoReject, { id, feedback: "Le son est trop bas." });
     await cpage.goto(`/app/assignments/${id}`);
-    await expect(cpage.getByTestId("send-video")).toBeVisible({ timeout: 20_000 });
+    // Fiche d'avant la refonte : refusée, elle se renvoie par « Re-soumettre ».
+    await expect(cpage.getByRole("button", { name: "Re-soumettre une vidéo" })).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(cpage.getByText("Le brief de ce format n'est plus disponible.")).toHaveCount(0);
     await cpage.getByTestId("extra-video-withdraw").click();
     await expect(cpage.getByTestId("extra-video-withdraw-confirm")).toContainText(

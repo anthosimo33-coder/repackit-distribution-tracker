@@ -1960,12 +1960,14 @@ export const countWarmupInProgressAsAdmin = adminViewAsQuery({
   },
 });
 
-// ─── PREMIERS PAS de la créatrice (axe 8, dérivé serveur COMPACT) ─────────────
-// Alimente la liste de bienvenue de l'accueil (cf lib/creator-welcome +
+// ─── SNYTCH — état d'ONBOARDING créatrice (dérivé serveur COMPACT) ────────────
+// Alimente la checklist du dashboard (cf lib/onboarding.deriveOnboarding + le
 // DashboardScreen). On NE renvoie QUE le strict nécessaire (statut, warmup, bio)
-// par compte — jamais le brut (protocole, keywords, notes).
+// par compte — jamais le brut (protocole, keywords, notes). RÉGIME STRICT SEUL :
+// régime souple → { applicable:false } → la checklist ne s'affiche pas et le
+// dashboard garde son comportement historique.
 
-type WelcomeAccountPayload = {
+type OnboardingAccountPayload = {
   id: Id<"comptes">;
   handle: string;
   plateforme: Doc<"comptes">["plateforme"];
@@ -1977,23 +1979,32 @@ type WelcomeAccountPayload = {
   bio: "none" | "to_apply" | "applied";
 };
 
-/**
- * Les comptes PROPRES de la créatrice, au format compact des premiers pas, et
- * `ready` : le compte peut recevoir une mission (même règle que l'attribution,
- * `isAccountAvailable` sous le régime du projet). Comptes GÉRÉS exclus : la
- * créatrice n'a ni warmup ni bio ni @ à créer dessus (l'équipe tient le
- * compte). « Full gérée » = 0 compte propre + ≥1 géré → aucun onboarding à
- * faire, à distinguer d'une créatrice NEUVE (0 compte du tout → elle l'ajoute).
- */
-async function ownAccountsFor(
+type OnboardingStatePayload = {
+  applicable: boolean;
+  accounts: OnboardingAccountPayload[];
+  fullyManaged: boolean;
+};
+
+async function onboardingStateForCreator(
   ctx: QueryCtx,
   projectId: Id<"projects">,
   creatorId: Id<"creators">,
   days: WarmupTargetDays,
   now: number,
-  strict: boolean,
-): Promise<{ accounts: (WelcomeAccountPayload & { ready: boolean })[]; fullyManaged: boolean }> {
+): Promise<OnboardingStatePayload> {
+  // La checklist suit le RÉGIME STRICT : sa ligne d'arrivée est le compte
+  // « actif » (validé admin, cf lib/onboarding). En régime souple cette étape
+  // n'existe pas — la checklist exigerait une validation que rien ne demande —
+  // donc on ne charge même pas les comptes.
+  if (!(await isStrictAccountValidationFor(ctx, projectId))) {
+    return { applicable: false, accounts: [], fullyManaged: false };
+  }
   const allComptes = await comptesForCreator(ctx, projectId, creatorId);
+  // Comptes GÉRÉS exclus de la checklist d'onboarding : la créatrice n'a ni
+  // warmup ni bio ni @ à créer dessus (l'équipe tient le compte). « Full gérée »
+  // = 0 compte propre + ≥1 géré → aucun onboarding à faire (message dédié au lieu
+  // de la checklist, cf DashboardScreen), à distinguer d'une créatrice NEUVE
+  // (0 compte du tout → elle doit déclarer).
   const comptes = allComptes.filter((c) => !c.managedByAdmin);
   const fullyManaged =
     comptes.length === 0 && allComptes.some((c) => c.managedByAdmin);
@@ -2016,41 +2027,35 @@ async function ownAccountsFor(
       dueToday:
         status === "warmup" && mustCheckToday(warmupLike, days, now, tz),
       bio: (c.bioStatus ?? "none") as "none" | "to_apply" | "applied",
-      ready: isAccountAvailable({ ...warmupLike, status }, days, { strict }),
     };
   });
-  return { accounts, fullyManaged };
+  return { applicable: true, accounts, fullyManaged };
 }
 
-/**
- * LES PREMIERS PAS (axe 8, cf lib/creator-welcome) — les deux régimes : le
- * compte propre et sa chauffe, `ready` sous la règle du projet, et le guide
- * lu (étape « Comment tu es payée »). Les coordonnées de paiement viennent du
- * profil, déjà lu par l'écran.
- */
-async function welcomeStateFor(
-  ctx: QueryCtx,
-  projectId: Id<"projects">,
-  creatorId: Id<"creators">,
-  now: number,
-) {
-  const strict = await isStrictAccountValidationFor(ctx, projectId);
-  const days = await warmupDaysFor(ctx, projectId);
-  const { accounts, fullyManaged } = await ownAccountsFor(ctx, projectId, creatorId, days, now, strict);
-  const creator = await ctx.db.get(creatorId);
-  return { strict, fullyManaged, accounts, guideSeen: creator?.guideSeenAt !== undefined };
-}
-
-/** Premiers pas de MON espace (axe 8). */
-export const getMyWelcomeState = creatorQuery({
+/** État d'onboarding de MON espace créateur (régime strict). Cf lib/onboarding. */
+export const getMyOnboardingState = creatorQuery({
   args: {},
-  handler: async (ctx) => welcomeStateFor(ctx, ctx.projectId, ctx.creatorId, Date.now()),
+  handler: async (ctx) =>
+    onboardingStateForCreator(
+      ctx,
+      ctx.projectId,
+      ctx.creatorId,
+      await warmupDaysFor(ctx, ctx.projectId),
+      Date.now(),
+    ),
 });
 
-/** ADMIN view-as — premiers pas de la créatrice observée (lecture seule). */
-export const getWelcomeStateAsAdmin = adminViewAsQuery({
+/** ADMIN view-as — état d'onboarding du créateur ciblé (lecture seule). */
+export const getOnboardingStateAsAdmin = adminViewAsQuery({
   args: {},
-  handler: async (ctx) => welcomeStateFor(ctx, ctx.projectId, ctx.creatorId, Date.now()),
+  handler: async (ctx) =>
+    onboardingStateForCreator(
+      ctx,
+      ctx.projectId,
+      ctx.creatorId,
+      await warmupDaysFor(ctx, ctx.projectId),
+      Date.now(),
+    ),
 });
 
 /**

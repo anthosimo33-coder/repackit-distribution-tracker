@@ -75,9 +75,12 @@ test.describe("Envois ratés — remontés à l'équipe", () => {
     // ── Le créateur choisit un .mkv : refusé par le téléphone, message à l'écran.
     const cpage = await seConnecter(browser, email, password);
     await cpage.goto(`/app/assignments/${mission._id}`);
-    const chooser = cpage.waitForEvent("filechooser");
-    await cpage.getByTestId("send-video").click();
-    await (await chooser).setFiles({
+    // L'écran d'avant la refonte : « Je commence », puis « Soumettre ma vidéo »
+    // ouvre le dépôt (VideoUploader).
+    await cpage.getByRole("button", { name: "Je commence" }).click();
+    await cpage.getByRole("button", { name: "Soumettre ma vidéo" }).click();
+    const fichier = cpage.getByLabel("Sélectionner une vidéo");
+    await fichier.setInputFiles({
       name: "rush-final.mkv",
       mimeType: "video/x-matroska",
       buffer: Buffer.from("pas une vraie vidéo"),
@@ -87,7 +90,7 @@ test.describe("Envois ratés — remontés à l'équipe", () => {
     // Rien n'est parti : la mission n'a pas bougé.
     const statut = async () =>
       (await admin.query(api.assignments.listAssignments, {})).find((x) => x._id === mission._id)?.status;
-    expect(await statut()).toBe("todo");
+    expect(await statut()).toBe("in_progress");
 
     // ── Mais l'équipe le sait : la ligne est écrite, avec ce qu'il a vu.
     await expect
@@ -117,9 +120,7 @@ test.describe("Envois ratés — remontés à l'équipe", () => {
     await expect(row.getByTestId("send-failure-arrived")).toHaveAttribute("data-arrived", "false");
 
     // ── Il renvoie un vrai MP4 : la pastille bascule, sans recharger l'écran.
-    const chooser2 = cpage.waitForEvent("filechooser");
-    await cpage.getByTestId("send-video").click();
-    await (await chooser2).setFiles(VIDEO);
+    await fichier.setInputFiles(VIDEO);
     await expect(cpage.getByText("Vidéo envoyée — en attente de validation").first()).toBeVisible({
       timeout: 30_000,
     });

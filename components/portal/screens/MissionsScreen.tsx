@@ -11,7 +11,7 @@ import {
   groupBySchedule,
   plannedDayStart,
 } from "@/lib/creator-schedule";
-import { completedPostedAt, representativePostedAt } from "@/lib/calendar-status";
+import { representativePostedAt } from "@/lib/calendar-status";
 import type { AssignmentStatus } from "@/lib/assignment-status";
 import { belongsToTodo } from "@/lib/creator-mission-step";
 import { Card, CardContent } from "@/components/ui/card";
@@ -108,7 +108,7 @@ export default function MissionsScreen() {
         row: a,
         postDate: a.postDate,
         postWindow: a.postWindow,
-        publishedAt: completedPostedAt(a),
+        publishedAt: representativePostedAt(a),
       })),
       nowMs,
     );

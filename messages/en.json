@@ -299,7 +299,17 @@
       "victories": "Your wins",
       "cumulViews": "Total views",
       "viewsToGo": "{count, plural, one {{views} view to go.} other {{views} views to go.}}",
-      "thresholdViews": "{views} views"
+      "thresholdViews": "{views} views",
+      "allUnlocked": "All tiers unlocked 🎉",
+      "back": "Back",
+      "cashUnlocked": "+ {amount} unlocked",
+      "empty": "Your progress will show up here as soon as you get your first views.",
+      "inProgress": "In progress",
+      "ladder": "Reward ladder",
+      "noTiers": "No reward tiers on this project yet.",
+      "subtitle": "Your total views unlock {project}'s rewards.",
+      "title": "My progress",
+      "unlockedOn": " · unlocked on {date}"
     },
     "script": {
       "copyDescription": "Copy the description",
@@ -412,7 +422,48 @@
       "nextTier": "Next tier",
       "greeting": "Hi there",
       "greetingNamed": "Hi {name}",
-      "subtitle": "What you need to do for {project}."
+      "subtitle": "What you need to do for {project}.",
+      "dueOn": "Due {date}",
+      "earnings": {
+        "nextPayout": "Next payout on {date}",
+        "paidIn": "{days, plural, one {Paid in # day (on {date})} other {Paid in # days (on {date})}}",
+        "subtitle": "Earned this month + next payout.",
+        "title": "My earnings"
+      },
+      "managedBody": "The team publishes these videos — open them to see the script. The post and its performance land in “My videos”.",
+      "managedTitle": "Managed by the team",
+      "onboardBody": "Finish these steps to activate your account.",
+      "pendingBody": "Your scripts are coming: the team is approving your account, and your first assignments follow right after.",
+      "pendingTitle": "Your account is being reviewed",
+      "seeDetail": "See details",
+      "step": {
+        "bio": {
+          "cta": "View the bio",
+          "done": "Bio applied",
+          "title": "Apply your bio",
+          "todo": "A bio has been written for you — copy it to your profile."
+        },
+        "declare": {
+          "cta": "Declare my account",
+          "done": "Account declared",
+          "title": "Declare your account",
+          "todo": "Add your TikTok / Instagram / YouTube / Facebook / Snapchat @."
+        },
+        "validation": {
+          "done": "Account approved — you can now receive assignments.",
+          "title": "Account approval",
+          "todo": "The team approves your account once the warm-up is complete."
+        },
+        "warmup": {
+          "cta": "Check off today's task",
+          "done": "Warm-up complete",
+          "locked": "Available once you've declared your account.",
+          "progress": "Day {done}/{target}",
+          "title": "Do your warm-up"
+        }
+      },
+      "warmupDailyHint": "Come back and check it off every day until the end: that's what gets your account ready to publish.",
+      "warmupDoneToday": "Warm-up in progress — you're good for today ✓"
     },
     "profil": {
       "method": {
@@ -479,7 +530,24 @@
         "progress": "{sent} of {total}",
         "cancel": "Cancel upload",
         "cancelled": "Upload cancelled"
-      }
+      },
+      "confirmPublish": "Confirm publication",
+      "dropHere": "Drop your video here",
+      "noReviewPublish": "{count, plural, one {No review for you: shoot your video, publish it on your account on the planned day, then paste the URL below.} other {No review for you: shoot your video, publish it on each platform on the planned day, then paste the URLs below.}}",
+      "publishFailed": "Couldn't confirm the publication",
+      "publishOn": "Publish on {platform}",
+      "redoTitle": "Video to redo",
+      "resubmit": "Submit another video",
+      "shootHint": "Shoot your video from the brief, then send it for approval.",
+      "start": "Start",
+      "startFailed": "Couldn't start the assignment",
+      "started": "You're on — happy shooting!",
+      "submitMine": "Submit my video",
+      "uploadHint": "{count, plural, one {Send your MP4 (unpublished). The admin approves it before you publish it on your account.} other {Send your MP4 (unpublished). The admin approves it before you publish it on your accounts.}}",
+      "uploadTitle": "Submit your video",
+      "urlIsAccount": "The {platform} link is a profile link, not a link to a post.",
+      "urlWrongPlatform": "The URL for {platform} doesn't match that platform.",
+      "validatedPublish": "{count, plural, one {Your video is approved — publish it on your account, then paste the URL below.} other {Your video is approved — publish it on each platform, then paste the URLs below.}}"
     },
     "sidebar": {
       "dashboard": "Dashboard",
@@ -552,7 +620,24 @@
         "title": "{count, plural, one {# video under {views} views — no fixed pay} other {# videos under {views} views — no fixed pay}}",
         "views": "{views} views",
         "rule": "A video earns its fixed pay from {views} views (all platforms added up, over its first 30 days)."
-      }
+      },
+      "cancelledCycle": "This cycle was cancelled.",
+      "cumulViews": "{views} total views",
+      "currentCycle": "Current cycle breakdown",
+      "dueForCycle": "Due for the current cycle ({range})",
+      "dueThisCycle": "Due this cycle",
+      "history": "History",
+      "nextPayout": "Next payout on {date}",
+      "noVideoCycle": "No video published in this cycle yet.",
+      "paidIn": "{days, plural, one {Paid in # day (on {date})} other {Paid in # days (on {date})}}",
+      "paidLabel": "Paid",
+      "paidOn": "Paid on {date}",
+      "rewardFallback": "Reward",
+      "seeGrid": "See my pay grid",
+      "seeProgress": "See my tiers",
+      "tiersTitle": "🏆 Reward tiers",
+      "title": "My payments",
+      "viewsBefore": "{count, plural, one {{views} view to go before {reward}.} other {{views} views to go before {reward}.}}"
     },
     "videos": {
       "trackingActive": "Tracking active",
@@ -620,7 +705,15 @@
       "onScreen": {
         "label": "On-screen text",
         "hint": "At the top of the video, from start to finish. You don't read it out."
-      }
+      },
+      "backToDashboard": "Back to the dashboard",
+      "mySubmission": "Your submission",
+      "overlayHint": "Text to keep on screen as a permanent overlay (not to be read out).",
+      "overlayTop": "To overlay at the top of the video",
+      "progressRo": "Progress",
+      "target": "Target:",
+      "targets": "Targets:",
+      "videoToShoot": "Video to shoot"
     },
     "warmupCard": {
       "checkDone": "Today's check is done ✓",
@@ -774,7 +867,8 @@
         "publish": "To publish",
         "published": "Published",
         "paid": "Paid"
-      }
+      },
+      "seeAll": "+{count} more — see all my missions"
     },
     "nudge": {
       "addPaymentInfo": "Add your payment details",
@@ -844,7 +938,23 @@
       "kind": {
         "warmupTitle": "{count, plural, one {Do today's warm-up check} other {Do today's # warm-up checks}}",
         "waitingTitle": "{count, plural, one {Your video is being reviewed} other {Your # videos are being reviewed}}",
-        "waitingHint": "Nothing to do for now: the team is reviewing them."
+        "waitingHint": "Nothing to do for now: the team is reviewing them.",
+        "catchupHint": "Planned for {date}, not posted yet.",
+        "catchupOthers": "{count, plural, one {+ # more to catch up on} other {+ # more to catch up on}}",
+        "catchupTitle": "Post “{name}”",
+        "others": "{count, plural, one {+ # more mission of this kind} other {+ # more missions of this kind}}",
+        "produceHint": "Send it before {date}",
+        "produceTitle": "Shoot “{name}”",
+        "publishHint": "Approved, post it on {date}.",
+        "publishHintNoDate": "Approved: you can post it.",
+        "publishHintNoReview": "Shoot it and post it on {date}.",
+        "publishHintNoReviewNoDate": "Shoot it, then post it — no review for you.",
+        "publishTitle": "Post “{name}”",
+        "publishTodayBefore": "To post today, before {time}.",
+        "publishTodayHint": "To post today.",
+        "publishTodayTitle": "Post “{name}”",
+        "redoHint": "Your video was rejected: fix it and send it again.",
+        "redoTitle": "Redo “{name}”"
       },
       "cta": {
         "open": "Open mission",
@@ -902,7 +1012,23 @@
         "streakValue": "{count} on time",
         "paidOn": "paid on {date}",
         "nextPayout": "next payout on {date}"
-      }
+      },
+      "chips": {
+        "streak": "{count} on time"
+      },
+      "counters": {
+        "toPublish": "to post",
+        "toRedo": "to redo",
+        "toShoot": "to shoot"
+      },
+      "dayPart": {
+        "afternoon": "this afternoon",
+        "evening": "tonight",
+        "morning": "this morning"
+      },
+      "nextAction": "Your next step",
+      "upcoming": "Up next",
+      "upcomingAll": "All my missions"
     },
     "gains": {
       "title": "Earnings",
@@ -940,7 +1066,9 @@
           "capPerVideo": "Fixed + views: at most {amount} per video. Bonuses come on top.",
           "extraVideos": "You can post extra videos, as many as you like: the team reviews them like your missions."
         },
-        "cpm": "Per 1,000 views"
+        "cpm": "{amount} / 1,000 views",
+        "bonus": "Bonus up to {amount} / video",
+        "fixe": "{amount} / {count, plural, one {# video} other {# videos}}"
       },
       "victoriesAll": "See all",
       "victoriesLess": "See less",
@@ -973,7 +1101,13 @@
         "videos": "{count, plural, one {# video} other {# videos}}",
         "tiers": "{count, plural, one {# tier} other {# tiers}}"
       },
-      "extrasCounted": "{count, plural, one {# extra video took the place of a video under the minimum.} other {# extra videos took the place of videos under the minimum.}}"
+      "extrasCounted": "{count, plural, one {# extra video took the place of a video under the minimum.} other {# extra videos took the place of videos under the minimum.}}",
+      "cycle": "Cycle {range}",
+      "detail": "See breakdown and history",
+      "subtitle": "What you've earned, and what's coming.",
+      "videosAll": "All my videos",
+      "videosTitle": "Your videos",
+      "views": "{views} views"
     },
     "moi": {
       "title": "Me",
@@ -1005,7 +1139,13 @@
         "pillRange": "{min} to {max}",
         "pillWithViews": "{amount} + views"
       },
-      "quoted": "“{hook}”"
+      "quoted": "“{hook}”",
+      "step": {
+        "done": "Posted",
+        "publish": "Post",
+        "review": "Review",
+        "shoot": "Shoot"
+      }
     },
     "celebrate": {
       "publishedTitle": "Posted!",
@@ -1028,7 +1168,8 @@
     "publishFlow": {
       "suggestion": "Is this the link?",
       "use": "Use it",
-      "copyOpen": "Copy and open {platform}"
+      "copyOpen": "Copy and open {platform}",
+      "paste": "Paste"
     },
     "install": {
       "title": "Install the app",
@@ -1200,6 +1341,74 @@
         },
         "underMin": "Under {views} views"
       }
+    },
+    "calendar": {
+      "nextMonth": "Next month",
+      "prevMonth": "Previous month",
+      "title": "My publishing calendar"
+    },
+    "catchUp": {
+      "plannedOn": "Planned for {date} — publish it as soon as you can",
+      "plannedOnWindow": "Planned for {date} ({window}) — publish it as soon as you can",
+      "title": "To catch up"
+    },
+    "contrat": {
+      "bonus": {
+        "best": "Your best video this cycle: {title}, {views} views",
+        "bestNoTitle": "Your best video this cycle: {views} views",
+        "label": "Per-video bonus",
+        "none": "No video has reached the first tier yet this cycle.",
+        "tier": "{views} views",
+        "toNext": "{views} to go"
+      },
+      "cpm": {
+        "cap": "A video earns at most {amount} (fixed + views).",
+        "label": "Your views",
+        "rate": "{amount} per 1,000 views"
+      },
+      "cumul": {
+        "label": "Tiers on your total views",
+        "link": "See my tiers"
+      },
+      "fixe": {
+        "earned": "{amount} earned",
+        "forVideos": "{count, plural, one {for # video} other {for # videos}}",
+        "label": "Fixed pay per 30-day cycle",
+        "locked": "{done} / {target} views to unlock",
+        "minPerVideo": "Each video needs at least {views} views to earn its fixed pay.",
+        "perVideo": "that's {amount} per published video",
+        "progress": "{done} / {target} this cycle",
+        "seuil": "Unlocked once your videos reach {views} combined views in the cycle.",
+        "underMin": "{count, plural, one {# video under the view minimum, no fixed pay} other {# videos under the view minimum, no fixed pay}}"
+      },
+      "noTerms": "Your pay grid isn't linked to your profile yet. The team is on it — it will show up here.",
+      "otherTerms": "Some videos in this cycle are still paid under your previous terms. Their details are in “My payments”.",
+      "rules": {
+        "capPerVideo": "Fixed + views: at most {amount} per video. Bonuses come on top.",
+        "highestTierOnly": "A video earns the highest tier it reaches — tiers don't add up.",
+        "paidEvery30": "Paid at the end of each 30-day cycle.",
+        "platformsAdd": "Views from every platform of the same video add up (TikTok + Instagram…).",
+        "tiersAdd": "The tiers a video reaches add up.",
+        "title": "The rules",
+        "warmupNoBonus": "Warm-up posts don't count toward bonuses.",
+        "window30": "Only views from the first 30 days after posting count."
+      },
+      "subtitle": "What you earn, and how it's calculated.",
+      "title": "My contract"
+    },
+    "streak": {
+      "best": "Best: {count}",
+      "inARow": "{count, plural, one {on-time post} other {on-time posts in a row}}",
+      "label": "Your streak",
+      "restart": "Your best: {count}. Post on time to start again."
+    },
+    "todayPost": {
+      "empty": "No upcoming post scheduled.",
+      "next": "Next post {date}: {format}.",
+      "nextWindow": "Next post {date} between {start} and {end}: {format}.",
+      "nothing": "Nothing to post today.",
+      "seeNext": "See the next post",
+      "title": "Today you're posting"
     }
   },
   "status": {

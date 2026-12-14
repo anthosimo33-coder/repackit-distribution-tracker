@@ -37,6 +37,8 @@ export type CycleBreakdown = {
     /** Absents sur un cycle d'avant le minimum par vidéo ⇒ 0. */
     minVuesParVideo?: number;
     videosSousMinimum?: number;
+    /** Vidéos en plus entrées dans le fixe à la place d'une vidéo sous le minimum. */
+    extrasRemplacantes?: number;
   }[];
   perAssignment: { assignmentId: string; pricingId: string }[];
   videoBonuses: { assignmentId: string; views: number; montant: number }[];
@@ -56,6 +58,8 @@ export type TermsPosition = {
     fixeBloque: boolean;
     /** Vidéos du cycle sous le minimum de vues par vidéo (fixe non dû). */
     videosSousMinimum: number;
+    /** Vidéos EN PLUS qui ont pris la place d'une vidéo sous le minimum (#586). */
+    extrasRemplacantes: number;
   };
   /** La vidéo du cycle la plus haut dans la grille de bonus (null = aucune n'a franchi de palier). */
   bestVideo: { assignmentId: string; views: number } | null;
@@ -87,6 +91,7 @@ export function termsPosition(t: Terms, b: CycleBreakdown): TermsPosition {
     groupViews: mine.reduce((s, g) => s + g.groupViews, 0),
     fixeBloque: mine.some((g) => g.fixeBloque),
     videosSousMinimum: mine.reduce((s, g) => s + (g.videosSousMinimum ?? 0), 0),
+    extrasRemplacantes: mine.reduce((s, g) => s + (g.extrasRemplacantes ?? 0), 0),
   };
   // La grille est lue sur le barème de CHAQUE vidéo : ne garder que les vidéos
   // de ce contrat. Sans `perAssignment` (cycle gelé), on ne sait pas trier, et

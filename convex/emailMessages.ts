@@ -752,7 +752,7 @@ const PUBLISH_DAY: Record<Locale, PublishDayCopy> = {
     morningBody: (m, pl) => `Aujourd'hui tu publies ${m} sur ${pl}.`,
     morningHint: (k) =>
       k > 1
-        ? "Colle chaque lien dès que la vidéo est en ligne : l'une maintenant, l'autre plus tard si tu veux."
+        ? "Colle tes liens dès que la vidéo est en ligne sur chaque plateforme."
         : "Colle le lien dès que la vidéo est en ligne.",
     morningIntro: "Aujourd'hui tu publies :",
     eveningSubject: (n, pl, k) =>
@@ -783,7 +783,7 @@ const PUBLISH_DAY: Record<Locale, PublishDayCopy> = {
     morningBody: (m, pl) => `Today you post ${m} on ${pl}.`,
     morningHint: (k) =>
       k > 1
-        ? "Paste each link as soon as the video is live: one now, the other later if you like."
+        ? "Paste your links as soon as the video is live on each platform."
         : "Paste the link as soon as the video is live.",
     morningIntro: "Today you post:",
     eveningSubject: (n, pl, k) =>
@@ -814,7 +814,7 @@ const PUBLISH_DAY: Record<Locale, PublishDayCopy> = {
     morningBody: (m, pl) => `Hoy publicas ${m} en ${pl}.`,
     morningHint: (k) =>
       k > 1
-        ? "Pega cada enlace en cuanto el vídeo esté publicado: una ahora y la otra más tarde si quieres."
+        ? "Pega tus enlaces en cuanto el vídeo esté publicado en cada plataforma."
         : "Pega el enlace en cuanto el vídeo esté publicado.",
     morningIntro: "Hoy publicas:",
     eveningSubject: (n, pl, k) =>
@@ -845,7 +845,7 @@ const PUBLISH_DAY: Record<Locale, PublishDayCopy> = {
     morningBody: (m, pl) => `Hoje você publica ${m} no ${pl}.`,
     morningHint: (k) =>
       k > 1
-        ? "Cole cada link assim que o vídeo estiver no ar: um agora, o outro depois se quiser."
+        ? "Cole seus links assim que o vídeo estiver no ar em cada plataforma."
         : "Cole o link assim que o vídeo estiver no ar.",
     morningIntro: "Hoje você publica:",
     eveningSubject: (n, pl, k) =>

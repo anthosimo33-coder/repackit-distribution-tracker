@@ -173,8 +173,7 @@ test.describe("Manager — le parcours complet", () => {
     await p.goto("/app");
     // L'accueil du portail la nomme : c'est la preuve que le shell s'est monté
     // avec son contexte (projectId + fiche), pas seulement que l'URL a tenu.
-    // Sans mission, l'accueil est celui des premiers pas (« Bienvenue », axe 8).
-    await expect(p.getByRole("heading", { name: /Bienvenue/ })).toContainText(nom, {
+    await expect(p.getByRole("heading", { name: /Bonjour/ })).toContainText(nom, {
       timeout: 30_000,
     });
     // Et on reste bien sur /app quelques instants : une redirection différée
