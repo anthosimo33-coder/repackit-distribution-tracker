@@ -361,7 +361,6 @@
     "convex/creatorAvatar.ts",
     "convex/creatorPayCurrency.ts",
     "convex/creatorScope.ts",
-    "convex/currencyRate.ts",
     "convex/dashboardActions.ts",
     "convex/dashboardCache.ts",
     "convex/dateFr.ts",
