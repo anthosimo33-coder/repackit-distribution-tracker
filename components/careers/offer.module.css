@@ -1,0 +1,818 @@
+/* Page d'offre Country Manager (`/careers/<poste>`) — maquette validée le
+   14/12/2026 (canevas « On recrute · v2 · Offre et candidature », planches
+   Main et OffreMobile). Les valeurs sont celles de la maquette, qui reprend le
+   style de la refonte admin : cartes noires, carte « mesh » violette, rangées
+   numérotées, pastilles vertes. Les polices passent par les variables de
+   next/font posées par CareersShell. Ordinateur ≥ 1024 px, téléphone en
+   dessous. */
+
+.offer {
+  --tx: #f4f4f5;
+  --tx2: #a6a6b0;
+  --tx3: #8a8a95;
+  --line: rgba(255, 255, 255, 0.07);
+  --card: linear-gradient(180deg, #121215 0%, #0c0c0f 100%);
+  --card-bd: rgba(255, 255, 255, 0.075);
+  --card-sh: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.5), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  --sub: #17171b;
+  --sub-bd: rgba(255, 255, 255, 0.06);
+  --ctl: #1b1b1f;
+  --ctl-bd: rgba(255, 255, 255, 0.07);
+  --v-tx: #c9b8f2;
+  --v-bg: rgba(157, 127, 232, 0.16);
+  --tick: rgba(255, 255, 255, 0.09);
+  --hatch-dim: repeating-linear-gradient(135deg, rgba(185, 162, 242, 0.46) 0 1.5px, transparent 1.5px 6px);
+  --hatch-bd-dim: rgba(185, 162, 242, 0.3);
+
+  position: relative;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+  background:
+    radial-gradient(1000px 560px at 84% -14%, rgba(157, 127, 232, 0.17), transparent 60%),
+    radial-gradient(900px 700px at -8% 16%, rgba(234, 242, 245, 0.05), transparent 60%),
+    radial-gradient(1200px 800px at 50% 118%, rgba(124, 92, 191, 0.1), transparent 60%),
+    #050506;
+}
+
+.offer *,
+.offer *::before,
+.offer *::after {
+  box-sizing: border-box;
+}
+
+/* Trame de points en haut à droite, fondue par un masque. */
+.dots {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 640px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1.4px) 0 0 / 14px 14px;
+  -webkit-mask-image: radial-gradient(70% 80% at 80% 40%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(70% 80% at 80% 40%, #000 0%, transparent 75%);
+}
+
+/* Lueur violette derrière la carte de la paie, sur téléphone. */
+.glow {
+  position: absolute;
+  top: 380px;
+  right: -200px;
+  width: 560px;
+  height: 560px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(124, 92, 191, 0.3), rgba(124, 92, 191, 0) 70%);
+}
+
+/* La capsule est fixe (12 px + 58 px sur téléphone) : 80 px de plus, comme la maquette. */
+.main {
+  position: relative;
+  padding: 150px 16px 40px;
+}
+
+.header {
+  padding: 0 4px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--ctl);
+  box-shadow: inset 0 0 0 1px var(--ctl-bd);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tx);
+  white-space: nowrap;
+}
+
+.open {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);
+}
+
+.flag {
+  width: 22px;
+  height: 15px;
+  flex: none;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.flag[data-flag="de"] {
+  background: linear-gradient(180deg, #141414 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%);
+}
+
+.flag[data-flag="it"] {
+  background: linear-gradient(90deg, #008c45 0 33.3%, #f4f5f0 33.3% 66.6%, #cd212a 66.6%);
+}
+
+.flag[data-flag="es"] {
+  background: linear-gradient(180deg, #c8102e 0 25%, #ffc400 25% 75%, #c8102e 75%);
+}
+
+.flag[data-flag="us"] {
+  background:
+    linear-gradient(#3c3b6e, #3c3b6e) 0 0 / 44% 54% no-repeat,
+    repeating-linear-gradient(180deg, #b22234 0 15.4%, #ffffff 15.4% 30.8%);
+}
+
+.disp {
+  font-family: var(--font-clash), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.title {
+  margin-top: 22px;
+  font-size: 70px;
+  line-height: 0.9;
+}
+
+/* Trois lignes sur téléphone (« Country / Manager / · Italy »), une phrase sur ordinateur. */
+.titleLine {
+  display: block;
+}
+
+.lead {
+  margin-top: 24px;
+  font-size: 18px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--tx2);
+}
+
+.lead b {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.liveDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px 3px 2px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.2), 0 0 10px rgba(74, 222, 128, 0.8);
+}
+
+/* ─── La paie : la carte violette « mesh » ─────────────────────────────── */
+.mesh {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  margin-top: 32px;
+  padding: 22px;
+  border-radius: 24px;
+  color: #ffffff;
+  background:
+    radial-gradient(44% 70% at 94% 2%, rgba(234, 242, 245, 0.92) 0%, rgba(234, 242, 245, 0) 70%),
+    radial-gradient(56% 88% at 76% 8%, rgba(201, 184, 242, 0.92) 0%, rgba(201, 184, 242, 0) 70%),
+    radial-gradient(62% 92% at 102% 64%, rgba(124, 92, 191, 0.95) 0%, rgba(124, 92, 191, 0) 70%),
+    radial-gradient(46% 70% at 54% -6%, rgba(143, 170, 255, 0.5) 0%, rgba(143, 170, 255, 0) 70%),
+    radial-gradient(70% 90% at 38% 70%, rgba(52, 34, 110, 0.55) 0%, rgba(52, 34, 110, 0) 70%),
+    #0b0a12;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 30px 60px -30px rgba(20, 12, 50, 0.85);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+}
+
+.mh {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mh h2 {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.mic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0a0a0b;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+}
+
+.pay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.payFixed {
+  font-size: 60px;
+  line-height: 0.95;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+.payUnit {
+  font-size: 17px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.payPlus {
+  max-width: 380px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Bouton blanc (« wp » de la refonte admin). */
+.wp {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0a0a0b;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: inset 0 -1px 0 rgba(10, 10, 11, 0.08), 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease-out;
+}
+
+.wp:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 -1px 0 rgba(10, 10, 11, 0.08), 0 18px 34px -12px rgba(0, 0, 0, 0.75), 0 0 0 4px rgba(255, 255, 255, 0.08);
+}
+
+.wp:focus-visible {
+  outline: 2px solid #9d7fe8;
+  outline-offset: 3px;
+}
+
+.wp svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wpWide {
+  width: 100%;
+}
+
+/* L'ordinateur pointe vers le formulaire en bas de page, le téléphone vers son
+   parcours plein écran : deux liens, un seul visible. */
+.onDesktop {
+  display: none;
+}
+
+/* ─── Cartes ───────────────────────────────────────────────────────────── */
+.card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 12px;
+  padding: 22px 18px;
+  border: 1px solid var(--card-bd);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--card-sh);
+}
+
+.ttl {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.doGrid {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 18px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.row p {
+  padding-top: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tx);
+}
+
+.rowCheck {
+  grid-template-columns: 30px minmax(0, 1fr);
+}
+
+.rowCheck p {
+  padding-top: 4px;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-family: var(--font-plex), monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--v-tx);
+  background: var(--v-bg);
+  box-shadow: inset 0 0 0 1px rgba(157, 127, 232, 0.22);
+}
+
+.ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0a0a0b;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+}
+
+.ico svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ok {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: 5px;
+  border-radius: 50%;
+  color: #03210e;
+  background: linear-gradient(180deg, #6be89a 0%, #22c55e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 14px -4px rgba(34, 197, 94, 0.7);
+}
+
+.ok svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.okBonus {
+  color: #ffffff;
+  background: linear-gradient(180deg, #b9a2f2 0%, #7c5cbf 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 14px -4px rgba(157, 127, 232, 0.8);
+}
+
+.bonus {
+  font-weight: 600;
+  color: var(--v-tx);
+}
+
+/* Les créateurs à recruter : 5 rangées pleines, 3 à venir. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--sub-bd);
+  border-radius: 18px;
+  background: var(--sub);
+}
+
+.dm {
+  display: grid;
+  grid-template-columns: repeat(15, 9px);
+  gap: 7px;
+}
+
+.dm i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tick);
+}
+
+.dm i[data-k="a"] {
+  background: #9d7fe8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 8px rgba(157, 127, 232, 0.55);
+}
+
+.dm i[data-k="p"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #9d7fe8;
+}
+
+/* Le contrat : un premier mois, puis trois. */
+.contract {
+  gap: 22px;
+}
+
+.contract h3 {
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.seg2 {
+  display: flex;
+  gap: 4px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.seg2 span:first-child {
+  flex: 1;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6748b5 0%, #9476e0 45%, #e6dcff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 18px rgba(157, 127, 232, 0.6);
+}
+
+.seg2 span:last-child {
+  flex: 3;
+  border-radius: 999px;
+  background: var(--hatch-dim), rgba(157, 127, 232, 0.1);
+  box-shadow: inset 0 0 0 1px var(--hatch-bd-dim);
+}
+
+.equity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 16px;
+  color: var(--tx2);
+}
+
+.up {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6be89a 0%, #22c55e 100%);
+  color: #03210e;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(34, 197, 94, 0.45), 0 6px 20px -6px rgba(34, 197, 94, 0.7);
+}
+
+.up svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── Le bandeau du bas ────────────────────────────────────────────────── */
+.ban {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 20px 16px 16px;
+  border-radius: 24px;
+  color: #ffffff;
+  background:
+    radial-gradient(24% 190% at 50% 50%, rgba(124, 92, 191, 0.92) 0%, rgba(124, 92, 191, 0) 70%),
+    radial-gradient(17% 170% at 64% 26%, rgba(157, 127, 232, 0.85) 0%, rgba(157, 127, 232, 0) 70%),
+    radial-gradient(20% 170% at 36% 74%, rgba(75, 46, 158, 0.9) 0%, rgba(75, 46, 158, 0) 70%),
+    radial-gradient(15% 160% at 74% 84%, rgba(240, 98, 120, 0.55) 0%, rgba(240, 98, 120, 0) 70%),
+    #0c0b12;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 40px -24px rgba(20, 12, 50, 0.8);
+}
+
+.ban p {
+  position: relative;
+  flex: 1;
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.bic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0a0a0b;
+}
+
+.bic svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── Ordinateur ───────────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .dots {
+    height: 900px;
+  }
+
+  .glow {
+    display: none;
+  }
+
+  /* 24 px + 56 px de capsule fixe, puis les 112 px de la maquette. */
+  .main {
+    max-width: 1248px;
+    margin: 0 auto;
+    padding: 192px 32px 8px;
+  }
+
+  .header {
+    padding: 0;
+  }
+
+  .chips {
+    gap: 10px;
+  }
+
+  .title {
+    margin-top: 28px;
+    font-size: 104px;
+    line-height: 0.92;
+  }
+
+  .titleLine {
+    display: inline;
+  }
+
+  .headGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 470px;
+    gap: 64px;
+    align-items: center;
+    margin-top: 48px;
+  }
+
+  .lead {
+    max-width: 640px;
+    margin-top: 0;
+    font-size: 24px;
+  }
+
+  .mesh {
+    min-height: 300px;
+    margin-top: 0;
+    padding: 26px;
+    gap: 24px;
+    border-radius: 28px;
+  }
+
+  .pay {
+    gap: 10px;
+  }
+
+  .payMain {
+    gap: 12px;
+  }
+
+  .payFixed {
+    font-size: 72px;
+  }
+
+  .payUnit {
+    font-size: 19px;
+  }
+
+  .payPlus {
+    font-size: 17px;
+  }
+
+  .mesh .wp {
+    align-self: flex-start;
+    width: auto;
+    height: 48px;
+  }
+
+  .onDesktop {
+    display: inline-flex;
+  }
+
+  .onPhone {
+    display: none;
+  }
+
+  .cardRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .cardRow > * {
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .cardRowFirst {
+    margin-top: 96px;
+  }
+
+  .card {
+    gap: 22px;
+    padding: 26px;
+    border-radius: 28px;
+  }
+
+  .grow7 {
+    flex: 7 1 600px;
+  }
+
+  .grow5 {
+    flex: 5 1 420px;
+  }
+
+  .grow5c {
+    flex: 5 1 440px;
+  }
+
+  .doGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 248px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .tile {
+    padding: 20px 18px;
+  }
+
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .row p {
+    padding-top: 9px;
+    font-size: 17px;
+  }
+
+  .rowCheck {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .rowCheck p {
+    padding-top: 7px;
+  }
+
+  .num,
+  .ico {
+    width: 44px;
+    height: 44px;
+  }
+
+  .contract {
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .contract h3 {
+    max-width: 460px;
+    font-size: 28px;
+    line-height: 1.2;
+  }
+
+  .seg2 {
+    height: 16px;
+  }
+
+  .equity {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+  }
+
+  .ban {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    min-height: 76px;
+    margin-top: 16px;
+    padding: 12px 12px 12px 22px;
+    border-radius: 20px;
+  }
+
+  .ban p {
+    font-size: 18px;
+  }
+
+  .ban .wp {
+    width: auto;
+    height: 50px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp {
+    transition: none;
+  }
+
+  .wp:hover {
+    transform: none;
+  }
+}

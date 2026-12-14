@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon, CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/i18n/locales";
+import { CAREERS_PATH } from "@/lib/careers-roles";
 import { writeLocaleCookie } from "@/i18n/locale-cookie";
 import { cn } from "@/lib/utils";
 import styles from "./home.module.css";
@@ -23,7 +24,21 @@ export type HomeNavLabels = {
   menuClose: string;
   language: string;
   languageCurrent: string;
+  /** « On recrute », la pastille verte. */
+  hiring: string;
+  /** « 4 postes ouverts » : ce que le chiffre de la pastille veut dire, lu à voix haute. */
+  hiringRoles: string;
 };
+
+/**
+ * `home` : l'accueil, ses sections en ancres, la langue au choix.
+ * `careers` : les pages carrières, en anglais seulement (les offres le sont pour
+ * les quatre pays) — les sections renvoient à l'accueil, la pastille est la
+ * page en cours et le choix de langue disparaît, il ne changerait rien.
+ * `privacy` : pareil, sauf la pastille, qui reste penchée (ce n'est pas la
+ * page en cours).
+ */
+export type HomeNavPage = "home" | "careers" | "privacy";
 
 /** Sections de la page, dans l'ordre de la barre. */
 const SECTIONS = [
@@ -54,7 +69,17 @@ const FOCUS = "outline-none focus-visible:outline-2 focus-visible:outline-offset
  *
  * Les libellés viennent du composant serveur : rien à charger ici.
  */
-export function HomeNav({ labels }: { labels: HomeNavLabels }) {
+export function HomeNav({
+  labels,
+  openRoles,
+  page = "home",
+}: {
+  labels: HomeNavLabels;
+  /** Nombre de postes ouverts ; 0 → ni pastille, ni chiffre sur le bouton menu. */
+  openRoles: number;
+  page?: HomeNavPage;
+}) {
+  const sectionHref = (id: string) => (page === "home" ? `#${id}` : `/#${id}`);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [langOpen, setLangOpen] = useState(false);
@@ -137,7 +162,7 @@ export function HomeNav({ labels }: { labels: HomeNavLabels }) {
             {SECTIONS.map(({ id, key }) => (
               <a
                 key={id}
-                href={`#${id}`}
+                href={sectionHref(id)}
                 aria-current={active === id ? "true" : undefined}
                 className={cn(
                   FOCUS,
@@ -149,8 +174,26 @@ export function HomeNav({ labels }: { labels: HomeNavLabels }) {
               </a>
             ))}
           </div>
+          {openRoles > 0 ? (
+            <Link
+              href={CAREERS_PATH}
+              aria-label={`${labels.hiring} · ${labels.hiringRoles}`}
+              aria-current={page === "careers" ? "page" : undefined}
+              className={cn(FOCUS, styles.hiring, "hidden lg:inline-flex")}
+            >
+              <ArrowUpRightIcon aria-hidden className="size-[15px]" strokeWidth={2.4} />
+              {labels.hiring}
+              <span aria-hidden className={styles.hiringCount}>
+                {openRoles}
+              </span>
+            </Link>
+          ) : null}
           <Divider />
-          <LanguageMenu labels={labels} open={langOpen} setOpen={setLangOpen} />
+          {page === "home" ? (
+            <LanguageMenu labels={labels} open={langOpen} setOpen={setLangOpen} />
+          ) : (
+            <span aria-hidden className="hidden w-3 lg:block" />
+          )}
 
           <div className="flex items-center gap-1.5">
             <Link
@@ -170,22 +213,27 @@ export function HomeNav({ labels }: { labels: HomeNavLabels }) {
             <button
               ref={menuButton}
               type="button"
-              aria-label={labels.menuOpen}
+              aria-label={openRoles > 0 ? `${labels.menuOpen} · ${labels.hiringRoles}` : labels.menuOpen}
               aria-expanded={menuOpen}
               aria-haspopup="dialog"
               onClick={() => setMenuOpen(true)}
-              className={cn(FOCUS, "flex size-11 items-center justify-center rounded-full bg-white/[.08] text-[#f4f4f5] hover:bg-white/[.14] lg:hidden")}
+              className={cn(FOCUS, "relative flex size-11 items-center justify-center rounded-full bg-white/[.08] text-[#f4f4f5] hover:bg-white/[.14] lg:hidden")}
             >
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M4 9h16M4 15h16" />
               </svg>
+              {openRoles > 0 ? (
+                <span aria-hidden className={styles.burgerCount}>
+                  {openRoles}
+                </span>
+              ) : null}
             </button>
           </div>
         </nav>
       </div>
 
       {menuOpen ? (
-        <MobileMenu labels={labels} onClose={closeMenu} />
+        <MobileMenu labels={labels} openRoles={openRoles} page={page} onClose={closeMenu} />
       ) : null}
     </>
   );
@@ -304,9 +352,13 @@ function LanguageMenu({
 
 function MobileMenu({
   labels,
+  openRoles,
+  page,
   onClose,
 }: {
   labels: HomeNavLabels;
+  openRoles: number;
+  page: HomeNavPage;
   /** `true` : rendre le focus au bouton menu (fermeture sans navigation). */
   onClose: (restoreFocus: boolean) => void;
 }) {
@@ -393,44 +445,64 @@ function MobileMenu({
           {SECTIONS.map(({ id, key }, i) => (
             <a
               key={id}
-              href={`#${id}`}
+              href={page === "home" ? `#${id}` : `/#${id}`}
               onClick={() => onClose(false)}
               className={cn(
                 FOCUS,
                 styles.display,
                 "flex h-16 items-center justify-between text-[30px] leading-none text-[#f4f4f5]",
-                i < SECTIONS.length - 1 && "border-b border-white/[.08]",
+                (i < SECTIONS.length - 1 || openRoles > 0) && "border-b border-white/[.08]",
               )}
             >
               {labels[key]}
               <ArrowRightIcon aria-hidden className="size-[18px] text-[#f4f4f5]/40" />
             </a>
           ))}
+          {openRoles > 0 ? (
+            <Link
+              href={CAREERS_PATH}
+              onClick={() => onClose(false)}
+              aria-label={`${labels.hiring} · ${labels.hiringRoles}`}
+              aria-current={page === "careers" ? "page" : undefined}
+              className={cn(FOCUS, "flex h-[84px] items-center justify-between rounded-[15px] text-[#f4f4f5]")}
+            >
+              <span className={cn(styles.hiring, styles.hiringBig, "inline-flex")}>
+                <ArrowUpRightIcon aria-hidden className="size-[22px]" strokeWidth={2.4} />
+                {labels.hiring}
+                <span aria-hidden className={styles.hiringCount}>
+                  {openRoles}
+                </span>
+              </span>
+              <ArrowRightIcon aria-hidden className="size-[18px] text-[#f4f4f5]/40" />
+            </Link>
+          ) : null}
         </nav>
 
-        <div role="group" aria-label={labels.language} className="mt-5 grid grid-cols-4 gap-1.5">
-          {LOCALES.map((l) => (
-            <button
-              key={l}
-              type="button"
-              lang={l}
-              aria-label={LOCALE_LABELS[l]}
-              aria-pressed={l === current}
-              disabled={pending}
-              onClick={() => choose(l)}
-              className={cn(
-                FOCUS,
-                styles.mono,
-                "h-11 rounded-full transition-colors duration-150",
-                l === current
-                  ? "bg-[#f4f4f5] text-[#0a0a0b]"
-                  : "border border-white/[.14] text-[#f4f4f5]/70 hover:text-[#f4f4f5]",
-              )}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+        {page === "home" ? (
+          <div role="group" aria-label={labels.language} className="mt-5 grid grid-cols-4 gap-1.5">
+            {LOCALES.map((l) => (
+              <button
+                key={l}
+                type="button"
+                lang={l}
+                aria-label={LOCALE_LABELS[l]}
+                aria-pressed={l === current}
+                disabled={pending}
+                onClick={() => choose(l)}
+                className={cn(
+                  FOCUS,
+                  styles.mono,
+                  "h-11 rounded-full transition-colors duration-150",
+                  l === current
+                    ? "bg-[#f4f4f5] text-[#0a0a0b]"
+                    : "border border-white/[.14] text-[#f4f4f5]/70 hover:text-[#f4f4f5]",
+                )}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <Link
           href="/login"

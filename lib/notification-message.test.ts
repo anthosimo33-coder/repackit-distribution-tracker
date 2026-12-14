@@ -11,6 +11,7 @@ import {
   buildVideoRejectedMessage,
   buildLatePublicationMessage,
   buildGroupedLatePublicationsMessage,
+  buildJobApplicationMessage,
   latePublicationLine,
   publicationLine,
   type LatePublicationContext,
@@ -762,8 +763,70 @@ function everyMessage(): string[] {
       appBaseUrl: BASE,
       projectSlug: SLUG,
     }),
+    // Candidature : le formulaire ne passe jamais l'e-mail ni le numéro au
+    // message — et une adresse tapée dans un champ libre (nom, pseudo, app) est
+    // masquée : c'est ce que ces deux candidatures vérifient.
+    buildJobApplicationMessage({
+      country: "Italie",
+      name: "Giulia Rossi",
+      livesInCountry: true,
+      managed: "a_few",
+      firstMonth: "5_8",
+      exclusiveWith: null,
+      accounts: [
+        { platform: "tiktok", handle: "giulia.creates" },
+        { platform: "instagram", handle: "giulia.cre" },
+      ],
+    }),
+    buildJobApplicationMessage({
+      country: "Allemagne",
+      name: "lena.k@gmail.com",
+      livesInCountry: false,
+      managed: "never",
+      firstMonth: "0_4",
+      exclusiveWith: "contact@uneapp.io",
+      accounts: [{ platform: "tiktok", handle: "lena@web.de" }],
+    }),
   ];
 }
+
+describe("buildJobApplicationMessage — une candidature, sans contact", () => {
+  const msg = buildJobApplicationMessage({
+    country: "Italie",
+    name: "Giulia <Rossi>",
+    livesInCountry: true,
+    managed: "whole_team",
+    firstMonth: "9_plus",
+    exclusiveWith: "Une App",
+    accounts: [{ platform: "instagram", handle: "giulia.cre" }],
+  });
+
+  it("dit qui, pour quel pays, et de quoi trier d'un coup d'œil", () => {
+    expect(msg).toContain("<b>Giulia &lt;Rossi&gt;</b> — Country Manager · Italie");
+    expect(msg).toContain("A déjà géré des créateurs : une équipe entière");
+    expect(msg).toContain("Créateurs le premier mois : 9 ou plus");
+    expect(msg).toContain("Exclusivité : oui (Une App)");
+    expect(msg).toContain("Comptes : Instagram @giulia.cre");
+  });
+
+  it("renvoie vers Claude pour la lire en entier", () => {
+    expect(msg).toContain("outil candidatures");
+  });
+
+  it("masque une adresse glissée dans un champ libre", () => {
+    const fuite = buildJobApplicationMessage({
+      country: "Espagne",
+      name: "ana@correo.es",
+      livesInCountry: true,
+      managed: "never",
+      firstMonth: "0_4",
+      exclusiveWith: null,
+      accounts: [{ platform: "tiktok", handle: "ana" }],
+    });
+    expect(fuite).not.toContain("ana@correo.es");
+    expect(fuite).toContain("[e-mail masqué]");
+  });
+});
 
 describe("buildLatePublicationMessage — le retard, en jours et en date", () => {
   const msg = buildLatePublicationMessage({

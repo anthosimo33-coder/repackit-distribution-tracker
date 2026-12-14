@@ -111,6 +111,7 @@ import { appelerPropositions, NOMS_PROPOSITIONS, OUTILS_PROPOSITIONS } from "./m
 import { appelerExperiences, NOMS_EXPERIENCES_LECTURE, OUTIL_EXPERIENCES } from "./mcpExperiences";
 import { appelerBilan, NOMS_BILAN, OUTIL_BILAN } from "./mcpCoach";
 import { appelerFils, NOMS_FILS, OUTIL_FILS } from "./mcpFilMission";
+import { appelerCandidatures, NOMS_CANDIDATURES, OUTIL_CANDIDATURES } from "./mcpCandidatures";
 import { appelerConversationsLecture, NOMS_CONVERSATIONS_LECTURE, OUTILS_CONVERSATIONS_LECTURE } from "./mcpConversations";
 import { appelerScenariosLecture, conversationDeMissionMcp, NOMS_SCENARIOS_LECTURE, OUTILS_SCENARIOS_LECTURE } from "./mcpScenarios";
 import { appelerTournagesLecture, NOMS_TOURNAGE_LECTURE, OUTILS_TOURNAGE_LECTURE } from "./mcpTournage";
@@ -1879,6 +1880,9 @@ export function jarviaServer(
       ...OUTILS_TOURNAGE_LECTURE,
       ...OUTILS_PLAYBOOK_LECTURE,
       ...OUTILS_ASSETS_LECTURE,
+      // Les candidatures du site : hors projet, réservées aux superadmins (refus
+      // à l'appel, cf convex/mcpCandidatures).
+      OUTIL_CANDIDATURES,
       ...OUTILS_VENTES_LECTURE,
       ...domaines.flatMap((d) => d.outils),
       ...(domaines.length > 0 ? OUTILS_DEFAIRE : []),
@@ -1892,6 +1896,10 @@ export function jarviaServer(
         return json(
           (await projets()).map((p) => ({ slug: p.slug, nom: p.name, role: p.role })),
         );
+      }
+      // Hors projet : une candidature au studio n'appartient à aucune app.
+      if (NOMS_CANDIDATURES.has(name)) {
+        return appelerCandidatures(ctx, args, userId, lire);
       }
       const projet = await projetDe(args.projet);
       const ids = { userId, projectId: projet._id };

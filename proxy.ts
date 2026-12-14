@@ -65,6 +65,13 @@ const isPublicPage = createRouteMatcher([
   // les fermer renverrait un visiteur sur /login au premier rafraîchissement.
   // Une seule page indexable : `alternates.canonical` les ramène toutes à `/`.
   "/accueil/(.*)",
+  // Pages carrières (offres Country Manager et candidature) : lues par un
+  // candidat, qui n'a pas de compte et n'en aura pas.
+  "/careers",
+  "/careers/(.*)",
+  // Ce que deviennent les données d'un visiteur ou d'un candidat : lisible
+  // avant de candidater, donc sans compte.
+  "/privacy",
   "/login",
   "/:slug/login",
   "/join",

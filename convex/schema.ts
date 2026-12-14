@@ -3361,6 +3361,9 @@ export default defineSchema({
       // Les deux chiffres de la section « Les résultats » de l'accueil public
       // (cf convex/showcaseResults), pour le seul projet en vitrine.
       v.literal("showcaseResults"),
+      // Les deux séries vivantes de la page carrières (vues par jour, changements
+      // livrés par jour — cf convex/showcasePulse), pour le même projet.
+      v.literal("showcasePulse"),
     ),
     json: v.string(),
     changedAt: v.number(),
@@ -4583,4 +4586,41 @@ export default defineSchema({
     .index("by_creator", ["creatorId"])
     .index("by_project", ["projectId"])
     .index("by_challenge_creator", ["challengeId", "creatorId"]),
+
+  /**
+   * CANDIDATURES Country Manager — déposées par le formulaire public
+   * `/careers/<poste>/apply`, par quelqu'un qui n'a pas de compte (cf
+   * convex/careers). Les huit réponses du texte validé le 14/12/2026, telles
+   * quelles. Hors projet : un poste de Country Manager concerne le studio, pas
+   * une app — d'où l'absence de `projectId` (et de purge de projet).
+   *
+   * Données personnelles : l'e-mail et le numéro ne sortent que par l'outil
+   * Claude `candidatures`, réservé aux superadmins ; l'alerte Telegram n'en
+   * porte aucun.
+   */
+  jobApplications: defineTable({
+    /** Slug du poste (lib/careers-roles). */
+    role: v.string(),
+    name: v.string(),
+    /** En minuscules : c'est la clé des garde-fous anti-doublon. */
+    email: v.string(),
+    whatsapp: v.string(),
+    livesInCountry: v.boolean(),
+    accounts: v.array(
+      v.object({
+        platform: v.union(v.literal("tiktok"), v.literal("instagram")),
+        handle: v.string(),
+      }),
+    ),
+    managed: v.union(v.literal("never"), v.literal("a_few"), v.literal("whole_team")),
+    /** « Pour quelle app ou marque ? » — facultatif. */
+    managedFor: v.optional(v.string()),
+    firstMonth: v.union(v.literal("0_4"), v.literal("5_8"), v.literal("9_plus")),
+    exclusive: v.boolean(),
+    /** L'app de l'exclusivité, quand il y en a une. */
+    exclusiveWith: v.optional(v.string()),
+    why: v.string(),
+    /** Case cochée au moment de l'envoi (la mutation refuse sans elle). */
+    consentAt: v.number(),
+  }).index("by_email", ["email"]),
 });

@@ -2,6 +2,7 @@ import { publicQuery } from "./functions";
 import { getProjectBySlug } from "./projects";
 import { readDashboardCache } from "./dashboardCache";
 import { parseShowcaseResults, type ShowcaseResults } from "./showcaseResultsMath";
+import { parseShowcasePulse, type ShowcasePulse } from "./showcasePulseMath";
 
 /**
  * Chiffres de la page d'accueil publique (`/`, visiteur non connecté) : la
@@ -91,5 +92,22 @@ export const getShowcaseResults = publicQuery({
     if (project === null) return null;
     const json = await readDashboardCache(ctx, project._id, "showcaseResults");
     return json === null ? null : parseShowcaseResults(json);
+  },
+});
+
+/**
+ * Le pouls du studio (page carrières) : vues gagnées par jour sur deux semaines
+ * et changements livrés sur Jarvia par jour sur trente jours, tels que le cron
+ * quotidien les a rangés (cf convex/showcasePulse). Une ligne lue, jamais le
+ * calcul. Endpoint PUBLIC : des totaux par jour — aucun nom, aucun compte,
+ * aucun montant. `null` sans ligne : les cartes se montrent sans graphique.
+ */
+export const getShowcasePulse = publicQuery({
+  args: {},
+  handler: async (ctx): Promise<ShowcasePulse | null> => {
+    const project = await getProjectBySlug(ctx, showcaseSlug());
+    if (project === null) return null;
+    const json = await readDashboardCache(ctx, project._id, "showcasePulse");
+    return json === null ? null : parseShowcasePulse(json);
   },
 });

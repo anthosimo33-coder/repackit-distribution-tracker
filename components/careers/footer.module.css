@@ -1,0 +1,79 @@
+/* Pied des pages publiques en anglais (carrières, privacy). */
+
+.wrap {
+  position: relative;
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 40px 0 48px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+  color: rgba(244, 244, 245, 0.6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-clash), sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  color: #f4f4f5;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.links {
+  display: flex;
+  gap: 8px;
+}
+
+/* 44 px de haut : une cible qu'un pouce attrape. */
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  transition: color 150ms ease;
+}
+
+.links a:hover,
+.links a[aria-current="page"] {
+  color: #f4f4f5;
+}
+
+.links a:focus-visible {
+  outline: 2px solid #c9b8f2;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .wrap {
+    padding: 0 20px;
+  }
+
+  .foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 32px 0 40px;
+  }
+
+  .links {
+    margin-left: -10px;
+  }
+}
