@@ -7,6 +7,25 @@ import {
 import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { parisHour } from "./calendarStatus";
+
+/**
+ * Heures de Paris où le cron horaire recalcule AUSSI les vues de la paie (total
+ * dû, classement du portail, lignes de l'écran Paiements, carte Rentabilité) :
+ * toutes les 3 h depuis le 2026-12-14 (toutes les heures avant), décision du
+ * fondateur pour tenir la facture Convex dans 50 à 80 € par mois : le passage de
+ * paie et les lots de rentabilité lisaient ~0,6 Go par jour. 1 h suit le relevé
+ * de vues de 23 h 30 et la bascule du jour. Les décisions de l'accueil restent
+ * recalculées toutes les heures, et une mutation d'argent recalcule la paie dans
+ * les 20 s (`invalidatePayCaches`).
+ */
+export const PAY_REFRESH_HOURS_PARIS: readonly number[] = [1, 4, 7, 10, 13, 16, 19, 22];
+
+/** Heure de Paris incalculable : on recalcule (un cache périmé coûte plus cher qu'une lecture). */
+export function payRefreshDue(now: number): boolean {
+  const h = parisHour(now);
+  return h === null || PAY_REFRESH_HOURS_PARIS.includes(h);
+}
 
 /**
  * ACCUEIL ADMIN PRÉ-CALCULÉ (table `dashboardCache`).
@@ -19,7 +38,8 @@ import { internal } from "./_generated/api";
  * résultat calculé d'avance.
  *
  * MÊME RECETTE que le classement du portail (convex/leaderboardCache.ts) :
- *   - recalcul PÉRIODIQUE (cron, toutes les heures) plutôt qu'un déclencheur par table —
+ *   - recalcul PÉRIODIQUE (cron : toutes les heures pour les décisions, toutes les 3 h
+ *     pour la paie et la rentabilité) plutôt qu'un déclencheur par table —
  *     ça couvre sans les énumérer le relevé du soir, une publication confirmée,
  *     un barème modifié, un compte archivé ;
  *   - écriture SEULEMENT si le résultat a changé, sinon on relancerait chez
@@ -398,12 +418,14 @@ function etapesIsolees(source: string) {
 }
 
 /**
- * Cron : recalcule l'accueil admin de chaque projet, le classement du portail,
- * les lignes de l'écran Paiements et la carte Rentabilité.
+ * Cron horaire : recalcule l'accueil admin de chaque projet ; aux heures de
+ * PAY_REFRESH_HOURS_PARIS, aussi le classement du portail, les lignes de
+ * l'écran Paiements et la carte Rentabilité.
  */
 export const refreshAll = internalAction({
   args: {},
-  handler: async (ctx): Promise<{ projects: number; changed: number }> => {
+  handler: async (ctx): Promise<{ projects: number; changed: number; paie: boolean }> => {
+    const paie = payRefreshDue(Date.now());
     const projectIds = await ctx.runQuery(
       internal.dashboardCache.listProjectIds,
       {},
@@ -429,10 +451,10 @@ export const refreshAll = internalAction({
           ).changed,
         );
       });
-      await refreshPayViews(ctx, projectId, etape(projectId), compter);
+      if (paie) await refreshPayViews(ctx, projectId, etape(projectId), compter);
     }
     finir();
-    return { projects: projectIds.length, changed };
+    return { projects: projectIds.length, changed, paie };
   },
 });
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Id } from "../convex/_generated/dataModel";
 import type { MutationCtx } from "../convex/_generated/server";
 import type { ProjectQueryCtx } from "../convex/functions";
@@ -498,11 +498,49 @@ function actionContexte(opts: { epochActuel?: number; decisionsEchouent?: boolea
   return { ecrits, ctx };
 }
 
+/** 10 h 30 à Paris (heure d'hiver) : une heure de recalcul de la paie. */
+const HEURE_DE_PAIE = Date.parse("2026-12-14T09:30:00Z");
+/** 11 h 30 à Paris : décisions seulement. */
+const HEURE_SANS_PAIE = Date.parse("2026-12-14T10:30:00Z");
+
+describe("cron de l'accueil : la paie et la rentabilité toutes les 3 h, les décisions toutes les heures (14/12)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("à 10 h 30 à Paris : décisions, puis paie et rentabilité", async () => {
+    const { refreshAll } = await import("../convex/dashboardCache");
+    const { ecrits, ctx } = actionContexte();
+    vi.spyOn(Date, "now").mockReturnValue(HEURE_DE_PAIE);
+    expect(await handler(refreshAll)(ctx, {})).toMatchObject({ projects: 1, paie: true });
+    expect(ecrits).toEqual(["decisions", "dueTotal@3", "classement", "lignes@3", "profitCosts:0/2@3", "profitCosts:1/2@3"]);
+  });
+
+  it("à 11 h 30 à Paris : les décisions seules, ni passage de paie ni lot de rentabilité", async () => {
+    const { refreshAll } = await import("../convex/dashboardCache");
+    const { ecrits, ctx } = actionContexte();
+    vi.spyOn(Date, "now").mockReturnValue(HEURE_SANS_PAIE);
+    expect(await handler(refreshAll)(ctx, {})).toMatchObject({ projects: 1, paie: false });
+    expect(ecrits).toEqual(["decisions"]);
+  });
+
+  it("8 passages de paie par jour, en hiver comme en été, dont celui de 1 h qui suit le relevé de 23 h 30", async () => {
+    const { payRefreshDue } = await import("../convex/dashboardCache");
+    for (const jour of ["2026-12-15", "2027-07-15"]) {
+      const debut = Date.parse(`${jour}T00:20:00Z`);
+      const dus = Array.from({ length: 24 }, (_, i) => debut + i * 3_600_000).filter((t) => payRefreshDue(t));
+      const heures = dus.map((t) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hour12: false }).format(t)));
+      expect(heures.sort((a, b) => a - b)).toEqual([1, 4, 7, 10, 13, 16, 19, 22]);
+    }
+  });
+});
+
 describe("cron de l'accueil : une étape qui échoue ne prive pas les autres", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("range la paie et la rentabilité même quand les décisions échouent, puis signale l'échec", async () => {
     const { refreshAll } = await import("../convex/dashboardCache");
     const { ecrits, ctx } = actionContexte({ decisionsEchouent: true });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(Date, "now").mockReturnValue(HEURE_DE_PAIE);
     await expect(handler(refreshAll)(ctx, {})).rejects.toThrow("Too many documents read");
     expect(ecrits).toEqual([
       "décisions tentées",
