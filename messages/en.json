@@ -2226,6 +2226,20 @@
       "nextLabel": "Next app",
       "nextBody": "In the works at the studio."
     },
+    "results": {
+      "label": "The results",
+      "title1": "Views that cost little.",
+      "title2": "Customers too.",
+      "body": "The numbers from Snytch, our own app, across {views} views since launch.",
+      "cpm": {
+        "label": "Average CPM",
+        "unit": "per 1,000 views"
+      },
+      "cac": {
+        "label": "Acquisition cost",
+        "unit": "per paying customer"
+      }
+    },
     "brief": {
       "label": "The studio at a glance",
       "title": "Everything you need to post. Nothing more.",

@@ -515,12 +515,17 @@ async function loadCosts(
  */
 export const getProfitabilityRevenue = permissionQuery("business.read")({
   args: {},
-  handler: async (ctx): Promise<ProfitabilityRevenue | null> => {
-    const project = await ctx.db.get(ctx.projectId);
-    if (project === null || project.whop === undefined) return null;
-    return loadRevenue(ctx, project, undefined);
-  },
+  handler: async (ctx): Promise<ProfitabilityRevenue | null> => profitabilityRevenueCore(ctx),
 });
+
+/** Cœur de `getProfitabilityRevenue` — aussi lu par les résultats de la vitrine. */
+export async function profitabilityRevenueCore(
+  ctx: ProjectQueryCtx,
+): Promise<ProfitabilityRevenue | null> {
+  const project = await ctx.db.get(ctx.projectId);
+  if (project === null || project.whop === undefined) return null;
+  return loadRevenue(ctx, project, undefined);
+}
 
 /**
  * Carte Rentabilité, moitié COÛT : le moteur de paie d'un LOT de créatrices

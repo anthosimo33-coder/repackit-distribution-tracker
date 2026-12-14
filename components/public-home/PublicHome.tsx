@@ -11,6 +11,7 @@ import { EntranceGate } from "./EntranceGate";
 import { HomeNav } from "./HomeNav";
 import { PaidWall } from "./PaidWall";
 import { ShowcaseFigures, type ShowcaseStats } from "./ShowcaseFigures";
+import { ShowcaseResults, type ShowcaseResults as Results } from "./ShowcaseResults";
 import { Cursor } from "./Cursor";
 import { HeroDiamond } from "./HeroDiamond";
 import { Reveal } from "./Reveal";
@@ -49,6 +50,7 @@ const plexMono = IBM_Plex_Mono({
  */
 
 export type { ShowcaseStats } from "./ShowcaseFigures";
+export type { ShowcaseResults } from "./ShowcaseResults";
 
 // i18n-exempt: prénoms des créatrices des vidéos du mur (données, pas interface)
 const WALL = [
@@ -78,7 +80,14 @@ const INK = "text-[#0a0a0b]";
 const SECTION = "px-[var(--gutter)] py-[var(--section-y)]";
 const CONTAINER = "mx-auto w-full max-w-[1248px]";
 
-export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
+export async function PublicHome({
+  stats,
+  results,
+}: {
+  stats: ShowcaseStats | null;
+  /** Section « Les résultats » (cf convex/showcaseResults) ; `null` la masque. */
+  results: Results | null;
+}) {
   const t = await getTranslations("home");
   // Les vues du mur seulement : les chiffres de la vitrine sont formatés dans
   // `ShowcaseFigures`, qui les rafraîchit côté client. Arrondi au millier :
@@ -323,6 +332,12 @@ export async function PublicHome({ stats }: { stats: ShowcaseStats | null }) {
           </div>
         </div>
       </section>
+
+      {/* ── Les résultats : CPM et coût d'un client, lus dans Jarvia ── */}
+      <ShowcaseResults initial={results}>
+        <span aria-hidden className={styles.thread} />
+        <Rays faint />
+      </ShowcaseResults>
 
       {/* ── Dans ton studio : les six cartes ───────────────────────── */}
       <section id="studio" className={cn("relative scroll-mt-4 bg-[#f1f2f5]", INK, SECTION)}>

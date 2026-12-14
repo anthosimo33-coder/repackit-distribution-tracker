@@ -255,6 +255,18 @@ crons.hourly(
 // c'est ce qui borne leur retard, quel que soit ce qui a fait bouger un montant
 // (relevé, publication, barème, bascule de cycle). N'écrit rien si le résultat
 // n'a pas changé. Cf convex/dashboardCache.ts, convex/leaderboardCache.ts.
+// RÉSULTATS DE LA VITRINE (section « Les résultats » de l'accueil public) —
+// une fois par jour, 5 h 50 à Paris l'hiver : après le relevé du soir et le
+// passage de paie de 4 h, dont il lit les deux lots de la carte Rentabilité.
+// Un cumul depuis le lancement bouge peu en un jour ; les cœurs de l'onglet
+// Analytics, eux, lisent plusieurs Mo. Cf convex/showcaseResults.ts.
+crons.daily(
+  "showcase-results-refresh",
+  { hourUTC: 4, minuteUTC: 50 },
+  internal.showcaseResults.refresh,
+  {},
+);
+
 crons.interval(
   "admin-dashboard-cache-refresh",
   { minutes: 60 },

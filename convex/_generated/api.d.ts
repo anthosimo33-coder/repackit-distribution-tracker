@@ -301,6 +301,8 @@ import type * as segmentFunnel from "../segmentFunnel.js";
 import type * as settledCycles from "../settledCycles.js";
 import type * as settledCyclesRead from "../settledCyclesRead.js";
 import type * as showcase from "../showcase.js";
+import type * as showcaseResults from "../showcaseResults.js";
+import type * as showcaseResultsMath from "../showcaseResultsMath.js";
 import type * as snapchatInternal from "../snapchatInternal.js";
 import type * as snapchatPostUrl from "../snapchatPostUrl.js";
 import type * as snapchatPublicPage from "../snapchatPublicPage.js";
@@ -650,6 +652,8 @@ declare const fullApi: ApiFromModules<{
   settledCycles: typeof settledCycles;
   settledCyclesRead: typeof settledCyclesRead;
   showcase: typeof showcase;
+  showcaseResults: typeof showcaseResults;
+  showcaseResultsMath: typeof showcaseResultsMath;
   snapchatInternal: typeof snapchatInternal;
   snapchatPostUrl: typeof snapchatPostUrl;
   snapchatPublicPage: typeof snapchatPublicPage;

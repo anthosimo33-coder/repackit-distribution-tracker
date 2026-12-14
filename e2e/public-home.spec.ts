@@ -36,6 +36,44 @@ test.describe("Accueil — public sans session, routage par rôle connecté", ()
     await context.close();
   });
 
+  test("résultats : les deux chiffres viennent de Jarvia, et sans eux la section n'existe pas", async ({
+    browser,
+  }) => {
+    // Le backend de test n'a ni Whop ni paie à cumuler : on range les chiffres
+    // comme le cron quotidien les range (cf convex/showcaseResults).
+    await admin.mutation(api.showcaseResults.e2eSetShowcaseResults, {
+      secret: E2E_SECRET,
+      results: { cpm: 0.71, cac: 7.64, currency: "EUR", views: 16_580_000 },
+    });
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto("/");
+      const results = page.getByRole("region", { name: /Des vues qui coûtent peu/ });
+      // Écrits à la française, dans la devise de la donnée.
+      await expect(results.getByText("0,71\u00a0€", { exact: true })).toBeVisible();
+      await expect(results.getByText("7,64\u00a0€", { exact: true })).toBeVisible();
+      await expect(results.getByText(/16,6\smillions de vues/)).toBeVisible();
+
+      // Sans chiffres : pas de section du tout, jamais de zéros.
+      await admin.mutation(api.showcaseResults.e2eSetShowcaseResults, {
+        secret: E2E_SECRET,
+        results: null,
+      });
+      await page.reload();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("region", { name: /Des vues qui coûtent peu/ })).toHaveCount(0);
+    } finally {
+      await admin.mutation(api.showcaseResults.e2eSetShowcaseResults, {
+        secret: E2E_SECRET,
+        results: null,
+      });
+      await context.close();
+    }
+  });
+
   test("connecté : / route vers l'espace, jamais la page d'accueil", async ({
     page,
   }) => {
