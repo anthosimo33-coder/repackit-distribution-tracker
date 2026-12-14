@@ -97,6 +97,7 @@ import type * as earlyTracking from "../earlyTracking.js";
 import type * as emailApi from "../emailApi.js";
 import type * as emailMessages from "../emailMessages.js";
 import type * as emails from "../emails.js";
+import type * as emojiModel from "../emojiModel.js";
 import type * as errorCodes from "../errorCodes.js";
 import type * as experienceStats from "../experienceStats.js";
 import type * as extraVideos from "../extraVideos.js";
@@ -445,6 +446,7 @@ declare const fullApi: ApiFromModules<{
   emailApi: typeof emailApi;
   emailMessages: typeof emailMessages;
   emails: typeof emails;
+  emojiModel: typeof emojiModel;
   errorCodes: typeof errorCodes;
   experienceStats: typeof experienceStats;
   extraVideos: typeof extraVideos;

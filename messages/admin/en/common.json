@@ -1148,6 +1148,19 @@
     "nouveau": "New message from {nom}",
     "sansScript": "Mission without a script",
     "statut": "{status, select, todo {To do} in_progress {In progress} video_submitted {Video in review} video_rejected {Rejected} to_publish {To publish} published {Published} paid {Paid} cancelled {Abandoned} other {}}",
-    "citation": "“{titre}”"
+    "citation": "“{titre}”",
+    "reagir": "React to this message",
+    "tousEmojis": "All emojis",
+    "retirer": "Remove",
+    "retirerAria": "Remove your {emoji} reaction",
+    "aussiAria": "Also react with {emoji}",
+    "aReagi": "{qui} reacted {emoji} · ",
+    "reactionRatee": "The reaction didn't go through.",
+    "fermerReactions": "Close reactions",
+    "ajouterEmoji": "Add an emoji",
+    "chercherEmoji": "Search emojis",
+    "recents": "Recent",
+    "groupe": "{id, select, 0 {Smileys} 1 {People} 3 {Animals & nature} 4 {Food & drink} 5 {Travel & places} 6 {Activities} 7 {Objects} 8 {Symbols} 9 {Flags} other {Emojis}}",
+    "aucunEmoji": "No emoji for “{q}”."
   }
 }

@@ -6,19 +6,29 @@
  * (14/12/2026) :
  *  - on lit ET on répond depuis la messagerie ;
  *  - tous les projets, le projet affiché sur chaque fil ;
- *  - le compteur = les fils qui ATTENDENT une réponse : le dernier message est
- *    du créateur. Rien n'est stocké de plus (pas de « lu ») : le compteur ne
- *    s'éteint que quand l'équipe a répondu.
+ *  - le compteur = les fils qui ATTENDENT une réponse : un message du créateur
+ *    n'a eu ni réponse ni réaction de l'équipe. Rien n'est stocké de plus (pas
+ *    de « lu ») : le compteur ne s'éteint que quand l'équipe a répondu.
+ *
+ * Une RÉACTION compte comme une réponse (décision du 14/12/2026, maquette des
+ * emojis) : un 👍 sur le message de jeudi y répond, à lui et à ceux d'avant. Un
+ * message écrit APRÈS ce message-là attend de nouveau ; retirer la réaction
+ * rend l'attente.
  *
  * C'est la règle de `fils_missions` (convex/mcpFilMission) : Claude et l'écran
  * comptent la même chose.
  */
 
 /** Ce qu'il faut d'un message pour dater l'attente. */
-export type MessageDate = { from: "creator" | "team"; at: number };
+export type MessageDate = {
+  from: "creator" | "team";
+  at: number;
+  /** Les réactions de l'équipe, posées sur un message du créateur. */
+  reactions?: readonly { at: number }[];
+};
 
 export type EtatFil = {
-  /** Le dernier message est du créateur : le fil attend l'équipe. */
+  /** Un message du créateur n'a eu ni réponse ni réaction : le fil attend l'équipe. */
   aRepondre: boolean;
   /**
    * Depuis quand il attend : le PREMIER message du créateur après la dernière
@@ -26,20 +36,42 @@ export type EtatFil = {
    * une relance dimanche) attendent depuis jeudi. `null` si le fil n'attend pas.
    */
   depuis: number | null;
-  /** Date du dernier message, `null` pour un fil vide. */
+  /** Date du dernier message ou de la dernière réaction, `null` pour un fil vide. */
   dernierLe: number | null;
 };
 
 /** Messages du plus ancien au plus récent (ordre de `threadMessages`). */
 export function etatDuFil(messages: readonly MessageDate[]): EtatFil {
-  const dernier = messages[messages.length - 1];
-  if (!dernier) return { aRepondre: false, depuis: null, dernierLe: null };
-  if (dernier.from !== "creator") return { aRepondre: false, depuis: null, dernierLe: dernier.at };
-  let depuis = dernier.at;
-  for (let i = messages.length - 1; i >= 0 && messages[i].from === "creator"; i--) {
-    depuis = messages[i].at;
+  // Jusqu'où l'équipe a répondu : son dernier message, ou le dernier message du
+  // créateur qu'elle a marqué d'une réaction.
+  let couvert = -Infinity;
+  let dernierLe: number | null = null;
+  for (const m of messages) {
+    if (m.from === "team" || (m.reactions?.length ?? 0) > 0) couvert = Math.max(couvert, m.at);
+    for (const at of [m.at, ...(m.reactions ?? []).map((r) => r.at)]) {
+      if (dernierLe === null || at > dernierLe) dernierLe = at;
+    }
   }
-  return { aRepondre: true, depuis, dernierLe: dernier.at };
+  const enAttente = messages.find((m) => m.from === "creator" && m.at > couvert);
+  return { aRepondre: enAttente !== undefined, depuis: enAttente?.at ?? null, dernierLe };
+}
+
+/**
+ * La réaction la plus récente du fil, si elle est plus récente que le dernier
+ * message : la liste l'affiche (« Toi a réagi 👍 · I re-filmed it… »).
+ */
+export function derniereReaction<M extends { at: number; reactions?: readonly { at: number }[] }>(
+  messages: readonly M[],
+): { message: M; reaction: NonNullable<M["reactions"]>[number] } | null {
+  let dernierMessage = -Infinity;
+  let trouve: { message: M; reaction: NonNullable<M["reactions"]>[number] } | null = null;
+  for (const m of messages) {
+    dernierMessage = Math.max(dernierMessage, m.at);
+    for (const r of m.reactions ?? []) {
+      if (trouve === null || r.at > trouve.reaction.at) trouve = { message: m, reaction: r };
+    }
+  }
+  return trouve !== null && trouve.reaction.at > dernierMessage ? trouve : null;
 }
 
 /**

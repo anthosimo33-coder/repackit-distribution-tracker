@@ -1243,7 +1243,8 @@
       "empty": "Write to the team about this assignment.",
       "redoAria": "To redo it",
       "yourScript": "Your script",
-      "refusedVideo": "Your rejected video"
+      "refusedVideo": "Your rejected video",
+      "reactionAria": "Team reaction: {emoji}"
     },
     "welcome": {
       "progress": "{done} of 3",
@@ -2069,6 +2070,7 @@
     "ERR_VIDEO_REVIEW_SKIP_PARTNER_ONLY": "{name} isn't a partner creator: publishing without review is for them only.",
     "ERR_MISSION_MESSAGE_INVALID": "A message of 1 to {max} characters.",
     "ERR_MISSION_MESSAGE_TOO_MANY": "No more than {max} messages in 10 minutes on one assignment. Try again a bit later.",
+    "ERR_REACTION_INVALID": "A reaction is a single emoji, on a creator's message.",
     "ERR_EXTRA_VIDEO_PARTNER_ONLY": "Extra videos are for creators under contract.",
     "ERR_EXTRA_VIDEO_HOOK_REQUIRED": "Write your video's hook.",
     "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Your hook is over {max} characters.",

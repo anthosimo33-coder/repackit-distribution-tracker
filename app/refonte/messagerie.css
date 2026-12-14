@@ -107,7 +107,7 @@
   .jv .jvm-attend[data-long="true"]{background:var(--jv-warn-bg);color:var(--jv-warn)}
   .jv .jvm-rate{display:flex;align-items:center;gap:8px;align-self:flex-end;font-size:13px;color:var(--jv-neg);font-weight:500}
   .jv .jvm-rate button{color:var(--jv-tx);background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);padding:6px 12px;border-radius:999px;font-weight:600}
-  .jv .jvm-saisie{padding:12px 14px 14px;border-top:1px solid var(--jv-line)}
+  .jv .jvm-saisie{position:relative;padding:12px 14px 14px;border-top:1px solid var(--jv-line)}
   .jv .jvm-boite{display:flex;align-items:flex-end;gap:10px;padding:8px 8px 8px 16px;border-radius:22px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
   .jv .jvm-boite:focus-within{box-shadow:inset 0 0 0 1.5px var(--jvm-focus),0 0 0 4px rgba(157,127,232,.12)}
   .jv .jvm-boite textarea{flex:1;min-height:40px;max-height:160px;padding:9px 0;line-height:1.45;background:none;border:0;outline:none;resize:none;color:var(--jv-tx);font:inherit;font-size:14.5px}
@@ -116,6 +116,72 @@
   .jv .jvm-envoyer:not(:disabled){background:var(--jv-sel-bg);color:var(--jv-sel-tx);box-shadow:var(--jv-sel-sh)}
   .jv .jvm-envoyer svg{width:18px;height:18px}
   .jv .jvm-lecture{padding:14px 18px 18px;border-top:1px solid var(--jv-line);color:var(--jv-tx3);font-size:13.5px;text-align:center}
+
+  /* ── Emojis (maquette du 14/12/2026, 13 états) ── */
+  /* message du créateur : la barre de réactions au survol, les réactions posées */
+  .jv .jvm-bw{position:relative;align-self:flex-start;max-width:82%;display:flex;outline:none}
+  .jv .jvm-bw .jvm-bulle{max-width:none}
+  .jv .jvm-bw[data-actif="true"] .jvm-bulle[data-de="creator"]{box-shadow:inset 0 0 0 1px var(--jvm-anneau)}
+  .jv .jvm-bw:focus-visible .jvm-bulle[data-de="creator"]{box-shadow:0 0 0 2px var(--jvm-focus)}
+  .jv .jvm-bw[data-rx="true"]+.jvm-meta{padding-top:10px}
+  .jv .jvm-qb{position:absolute;left:0;bottom:calc(100% + 6px);display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;
+    background:var(--jv-card-solid);box-shadow:var(--jvm-pop);z-index:3;white-space:nowrap;animation:jvm-entre .12s ease-out}
+  .jv .jvm-qb::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px}
+  .jv .jvm-qb[data-bas="true"]{bottom:auto;top:calc(100% + 6px)}
+  .jv .jvm-qb[data-bas="true"]::after{top:auto;bottom:100%}
+  .jv .jvm-q{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:21px;transition:transform .12s ease,background-color .12s ease}
+  .jv .jvm-q:hover,.jv .jvm-q:focus-visible{background:var(--jvm-survol);transform:scale(1.18);outline:none}
+  .jv .jvm-q[aria-pressed="true"]{background:var(--jvm-rx-bg)}
+  .jv .jvm-qsep{width:1px;height:22px;background:var(--jv-line);margin:0 3px}
+  .jv .jvm-q.jvm-qplus{color:var(--jv-tx2)}
+  .jv .jvm-q.jvm-qplus:hover{transform:none;color:var(--jv-tx)}
+  .jv .jvm-q.jvm-qplus svg{width:20px;height:20px}
+  .jv .jvm-q.jvm-qplus[aria-expanded="true"]{background:var(--jv-sel-bg);color:var(--jv-sel-tx)}
+  .jv .jvm-rxs{position:absolute;right:-8px;bottom:-14px;display:flex;gap:4px;z-index:2}
+  .jv .jvm-rx{position:relative;height:28px;min-width:30px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    font-size:16px;background:var(--jvm-rx-autre);box-shadow:0 0 0 3px var(--jv-card-solid);transition:transform .12s ease}
+  .jv .jvm-rx b{font-size:12px;font-weight:600;color:var(--jv-tx2)}
+  .jv .jvm-rx[data-mine="true"]{background:var(--jvm-rx-bg);box-shadow:0 0 0 3px var(--jv-card-solid),inset 0 0 0 1.5px var(--jvm-rx-bd)}
+  .jv button.jvm-rx:hover{transform:scale(1.1)}
+  .jv .jvm-rx[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);padding:6px 10px;border-radius:10px;
+    background:var(--jv-sel-bg);color:var(--jv-sel-tx);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none}
+  /* un message fait seulement d'emojis : en grand, sans bulle */
+  .jv .jvm-bulle[data-de][data-grand="true"]{background:none;color:inherit;padding:0 2px;font-size:46px;line-height:1.1;border-radius:0;box-shadow:none}
+  /* appui long (téléphone) : le reste s'efface derrière un voile */
+  .jv .jvm-voile{position:absolute;inset:0;z-index:3;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .jv .jvm-bw[data-appui="true"]{z-index:4;transform:scale(1.03);transform-origin:left bottom}
+  .jv .jvm-bw[data-appui="true"] .jvm-qb{bottom:calc(100% + 10px)}
+  /* la palette : tous les emojis */
+  .jv .jvm-palette{position:absolute;z-index:6;width:352px;max-width:calc(100% - 24px);height:392px;border-radius:24px;background:var(--jv-card-solid);box-shadow:var(--jvm-pop);
+    padding:12px;display:flex;flex-direction:column;animation:jvm-entre .14s ease-out}
+  .jv .jvm-palette[data-sens="reaction"]{left:18px}
+  .jv .jvm-palette[data-sens="saisie"]{right:14px;bottom:calc(100% + 8px)}
+  .jv .jvm-pcherche{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);color:var(--jv-tx3)}
+  .jv .jvm-pcherche:focus-within{box-shadow:inset 0 0 0 1.5px var(--jvm-focus)}
+  .jv .jvm-pcherche svg{width:15px;height:15px;flex:none}
+  .jv .jvm-pcherche input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--jv-tx);font:inherit;font-size:14px}
+  .jv .jvm-pcherche input::placeholder{color:var(--jv-tx3)}
+  .jv .jvm-pdefile{position:relative;flex:1;min-height:0;overflow-y:auto;margin:0 -4px;padding:0 4px;scrollbar-width:thin}
+  .jv .jvm-pcat{font-size:12px;font-weight:600;color:var(--jv-tx3);margin:12px 6px 4px}
+  .jv .jvm-pgrille{display:grid;grid-template-columns:repeat(8,1fr)}
+  .jv .jvm-pe{height:40px;border-radius:12px;display:grid;place-items:center;font-size:23px;transition:transform .1s ease}
+  .jv .jvm-pe:hover,.jv .jvm-pe:focus-visible{background:var(--jvm-survol);transform:scale(1.12);outline:none}
+  .jv .jvm-pvide{padding:48px 12px;text-align:center;color:var(--jv-tx3);font-size:13.5px}
+  .jv .jvm-ponglets{flex:none;display:flex;justify-content:space-between;border-top:1px solid var(--jv-line);margin-top:8px;padding:8px 4px 0}
+  .jv .jvm-ponglets button{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;opacity:.4;filter:grayscale(1);transition:opacity .12s ease}
+  .jv .jvm-ponglets button:hover{opacity:.75}
+  .jv .jvm-ponglets button[aria-selected="true"]{opacity:1;filter:none;background:var(--jvm-survol)}
+  /* le bouton emoji du champ */
+  .jv .jvm-emo{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--jv-tx3)}
+  .jv .jvm-emo:hover{color:var(--jv-tx)}
+  .jv .jvm-emo svg{width:21px;height:21px}
+  .jv .jvm-emo[aria-expanded="true"]{background:var(--jvm-survol);color:var(--jv-tx)}
+  /* Écran tactile : le clavier a ses emojis ; un appui long sur une bulle
+     ouvre les réactions (pas la sélection du texte). */
+  @media (hover:none) and (pointer:coarse){
+    .jv .jvm-emo{display:none}
+    .jv .jvm-bw .jvm-bulle{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  }
 
   /* ── Téléphone : la messagerie prend tout l'écran ── */
   @media (max-width:767px){
@@ -153,10 +219,14 @@ html.jv-admin{
   --jvm-sh:0 0 0 1px rgba(10,10,11,.07),0 50px 100px -30px rgba(24,16,48,.35),0 0 80px -30px rgba(124,92,191,.25);
   --jvm-survol:rgba(10,10,11,.045);--jvm-point:#7c5cbf;--jvm-point-lueur:rgba(124,92,191,.5);
   --jvm-refus-bd:rgba(220,38,38,.14);--jvm-focus:rgba(124,92,191,.5);
+  --jvm-pop:0 0 0 1px rgba(10,10,11,.08),0 24px 60px -20px rgba(24,16,48,.3);--jvm-anneau:rgba(124,92,191,.28);
+  --jvm-rx-bg:#f1ecfc;--jvm-rx-bd:rgba(124,92,191,.45);--jvm-rx-autre:#f1f1f4;
 }
 html.jv-admin.dark{
   --jvm-orb:#121215;--jvm-orb-bd:rgba(255,255,255,.12);
   --jvm-sh:0 0 0 1px rgba(255,255,255,.08),0 50px 100px -30px rgba(0,0,0,.9),0 0 80px -20px rgba(124,92,191,.28);
   --jvm-survol:rgba(255,255,255,.06);--jvm-point:#c9b8f2;--jvm-point-lueur:rgba(201,184,242,.8);
   --jvm-refus-bd:rgba(255,99,99,.18);--jvm-focus:rgba(201,184,242,.55);
+  --jvm-pop:0 0 0 1px rgba(255,255,255,.1),0 24px 60px -16px rgba(0,0,0,.85);--jvm-anneau:rgba(201,184,242,.3);
+  --jvm-rx-bg:#241d38;--jvm-rx-bd:rgba(201,184,242,.5);--jvm-rx-autre:#1d1d22;
 }

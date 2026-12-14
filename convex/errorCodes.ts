@@ -428,6 +428,8 @@ export const ERR = {
   MISSION_MESSAGE_INVALID: "ERR_MISSION_MESSAGE_INVALID",
   /** Fil d'une mission : trop de messages d'affilée (paramètre `max`). */
   MISSION_MESSAGE_TOO_MANY: "ERR_MISSION_MESSAGE_TOO_MANY",
+  /** Fil d'une mission : une réaction est UN emoji, posé sur un message du créateur. */
+  REACTION_INVALID: "ERR_REACTION_INVALID",
   /** Vidéo en plus : réservée aux créateurs partenaires. */
   EXTRA_VIDEO_PARTNER_ONLY: "ERR_EXTRA_VIDEO_PARTNER_ONLY",
   /** Vidéo en plus : hook vide. */

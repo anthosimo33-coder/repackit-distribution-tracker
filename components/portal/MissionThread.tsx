@@ -17,6 +17,7 @@ import {
   type MissionThreadData as Thread,
   type ThreadMsg,
 } from "@/lib/mission-thread";
+import { emojiSeul } from "@/convex/emojiModel";
 import { useConvexError } from "@/lib/use-convex-error";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,10 @@ import { cn } from "@/lib/utils";
  *    l'équipe (le motif d'un refus en premier), ce qu'elle a écrit depuis, les
  *    réponses rapides et le champ « Écrire à l'équipe ». L'en-tête ouvre le fil.
  *  - `MissionThreadView` (maquette A2) : le fil en plein écran, jour par jour.
+ *
+ * L'équipe peut réagir à ses messages avec un emoji (messagerie de l'admin) :
+ * la réaction s'affiche sous la bulle, sans e-mail. Un message fait seulement
+ * d'emojis s'affiche en grand, des deux côtés (maquette du 14/12/2026).
  *
  * Textes rendus en TEXTE BRUT (saisie libre d'un rôle à l'autre). En lecture
  * seule (admin « voir comme »), ni réponses rapides ni champ : l'observation
@@ -178,6 +183,23 @@ function Composer({
 }
 
 function Bubble({ m, size }: { m: ThreadMsg; size: "lg" | "md" }) {
+  if (emojiSeul(m.text)) {
+    return (
+      <p
+        data-testid={m.from === "team" ? "thread-team" : "thread-me"}
+        data-kind={m.kind}
+        data-big="true"
+        className={cn(
+          "relative px-0.5 text-[46px] leading-[1.1]",
+          m.from === "team" ? "self-start" : "self-end",
+          m.reactions?.length && "mb-3",
+        )}
+      >
+        {m.text}
+        {m.from === "creator" && <Reactions m={m} />}
+      </p>
+    );
+  }
   return m.from === "team" ? (
     <p
       data-testid="thread-team"
@@ -192,10 +214,39 @@ function Bubble({ m, size }: { m: ThreadMsg; size: "lg" | "md" }) {
   ) : (
     <p
       data-testid="thread-me"
-      className="max-w-[260px] self-end rounded-[18px_4px_18px_18px] bg-[#111114] px-3.5 py-3 text-base leading-[1.45] break-words whitespace-pre-wrap text-white"
+      className={cn(
+        "relative max-w-[260px] self-end rounded-[18px_4px_18px_18px] bg-[#111114] px-3.5 py-3 text-base leading-[1.45] break-words whitespace-pre-wrap text-white",
+        m.reactions?.length && "mb-3",
+      )}
     >
       {m.text}
+      <Reactions m={m} />
     </p>
+  );
+}
+
+/**
+ * Les réactions de l'équipe, posées en bas à gauche de sa bulle. Le liseré
+ * prend la couleur du fond (`--fil-fond`) : gris dans le fil, blanc sur la fiche.
+ */
+function Reactions({ m }: { m: ThreadMsg }) {
+  const t = useTranslations("portal.thread");
+  if (!m.reactions?.length) return null;
+  return (
+    <span className="absolute -bottom-[15px] -left-2.5 flex gap-1">
+      {m.reactions.map((r) => (
+        <span
+          key={r.emoji}
+          role="img"
+          aria-label={t("reactionAria", { emoji: r.emoji })}
+          data-testid="thread-reaction"
+          className="inline-flex h-7 min-w-[30px] items-center justify-center gap-1 rounded-full bg-white px-[7px] text-base leading-none text-slate-900 shadow-[0_0_0_3px_var(--fil-fond,#f7f7f8),inset_0_0_0_1px_#e7e7ea]"
+        >
+          {r.emoji}
+          {r.n > 1 && <b className="text-xs font-semibold text-slate-500">{r.n}</b>}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -228,7 +279,11 @@ export function MissionThreadBlock({
   const last = thread.messages[thread.messages.length - 1];
   if (readOnly && !last) return null;
   return (
-    <section aria-label={t("aria")} data-testid="mission-thread" className={cn("flex flex-col", className)}>
+    <section
+      aria-label={t("aria")}
+      data-testid="mission-thread"
+      className={cn("flex flex-col [--fil-fond:var(--card)]", className)}
+    >
       {last && (
         <>
           <Link
