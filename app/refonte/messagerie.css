@@ -5,7 +5,7 @@
 
 @layer components {
   /* ── Bouton ── */
-  .jv .jvm-fab{position:fixed;right:28px;bottom:28px;z-index:60;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;
+  .jv .jvm-fab{position:fixed;right:28px;bottom:28px;z-index:40;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;
     background:var(--jvm-orb);color:#fff;box-shadow:inset 0 0 0 1px var(--jvm-orb-bd),inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -14px rgba(0,0,0,.7);
     transition:transform .15s ease}
   .jv .jvm-fab:hover{transform:translateY(-1px)}
@@ -24,7 +24,7 @@
   @media (prefers-reduced-motion:reduce){.jv .jvm-fab[data-attente="true"]::before{animation:none}}
 
   /* ── Aperçu d'un message qui arrive ── */
-  .jv .jvm-apercu{position:fixed;right:28px;bottom:108px;z-index:60;width:340px;border-radius:24px;background:var(--jv-card-solid);box-shadow:var(--jvm-sh);
+  .jv .jvm-apercu{position:fixed;right:28px;bottom:108px;z-index:40;width:340px;border-radius:24px;background:var(--jv-card-solid);box-shadow:var(--jvm-sh);
     padding:16px 18px 16px 16px;display:flex;gap:12px;text-align:left;animation:jvm-entre .22s ease-out}
   .jv .jvm-apercu .jvm-qui{display:flex;align-items:center;gap:8px;min-width:0}
   .jv .jvm-apercu .jvm-qui b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -32,7 +32,7 @@
   @keyframes jvm-entre{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 
   /* ── Panneau ── */
-  .jv .jvm-panneau{position:fixed;right:28px;bottom:108px;z-index:60;width:448px;height:min(720px,calc(100dvh - 140px));border-radius:30px;
+  .jv .jvm-panneau{position:fixed;right:28px;bottom:108px;z-index:40;width:448px;height:min(720px,calc(100dvh - 140px));border-radius:30px;
     background:var(--jv-card-solid);box-shadow:var(--jvm-sh);display:flex;flex-direction:column;overflow:hidden;animation:jvm-entre .18s ease-out}
   .jv .jvm-panneau::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;pointer-events:none;background:radial-gradient(420px 140px at 80% -30%,rgba(157,127,232,.22),transparent 70%)}
   .jv .jvm-tete{padding:22px 22px 14px;position:relative}
@@ -127,6 +127,25 @@
     .jv .jvm-saisie{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   }
 }
+
+/* ── La messagerie ne cache rien ──
+   z-index 40 : SOUS les fenêtres, panneaux et menus (z-50), qui la recouvrent.
+   Les barres d'action collées en bas de page (Réglages, Pilote) s'arrêtent avant
+   le bouton, qui se pose à côté d'elles ; le bas de page laisse la place de
+   remonter la dernière ligne au-dessus du bouton. `:has` : seulement quand le
+   bouton est là (une personne qui ne lit pas les créateurs ne l'a pas). */
+@layer components {
+  body:has(.jvm-fab) .jv .jv-reglages-save[data-dirty],
+  body:has(.jvm-fab) .jv .jv-missions-dock{margin-right:84px}
+  @media (max-width:767px){
+    body:has(.jvm-fab) .jv .jv-reglages-save[data-dirty],
+    body:has(.jvm-fab) .jv .jv-missions-dock{margin-right:72px}
+  }
+}
+/* Hors couche : le `p-3 sm:p-4` posé sur le conteneur (couche utilities)
+   l'emporterait sur une règle de la couche components. */
+body:has(.jvm-fab) .jv.jv-page{padding-bottom:104px}
+@media (max-width:767px){body:has(.jvm-fab) .jv.jv-page{padding-bottom:88px}}
 
 /* Jetons propres à la messagerie, sur les deux thèmes. */
 html.jv-admin{

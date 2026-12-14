@@ -35,7 +35,7 @@ export default async function AdminProjectLayout({
       <SidebarLayout>
         <SnapshotAgeProvider key={projectSlug} storageSuffix={projectSlug}>
           {/* `.jv` : typographie et classes de la refonte (app/admin-jarvia.css). */}
-          <div className="jv mx-auto w-full max-w-[1720px] p-3 sm:p-4">{children}</div>
+          <div className="jv jv-page mx-auto w-full max-w-[1720px] p-3 sm:p-4">{children}</div>
         </SnapshotAgeProvider>
         <Messagerie />
       </SidebarLayout>
