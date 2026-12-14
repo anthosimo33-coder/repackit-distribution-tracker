@@ -2160,6 +2160,14 @@ export default defineSchema({
     /** Écrit par Claude (outil MCP) plutôt qu'à l'écran. */
     via: v.optional(v.literal("claude")),
     at: v.number(),
+    /**
+     * Les réactions de l'équipe sur un message du créateur (une par personne).
+     * Une réaction compte comme une réponse (convex/inboxModel) ; elle s'affiche
+     * sur la mission du créateur, sans e-mail.
+     */
+    reactions: v.optional(
+      v.array(v.object({ userId: v.id("users"), emoji: v.string(), at: v.number() })),
+    ),
   })
     .index("by_assignment", ["assignmentId", "at"])
     .index("by_project_at", ["projectId", "at"]),

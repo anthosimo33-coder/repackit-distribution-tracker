@@ -18,12 +18,19 @@ import type { QueryCtx } from "./_generated/server";
 import { authedQuery, creatorScopeFor, hasPermission } from "./functions";
 import { isInCreatorScope } from "./creatorScope";
 import {
+  derniereReaction,
   etatDuFil,
   INBOX_FENETRE_MS,
   plafonner,
   trierFils,
 } from "./inboxModel";
-import { filOuvertALEquipe, missionLabel, photoDuCreateur, teamThreadMessages } from "./missionThread";
+import {
+  filOuvertALEquipe,
+  missionLabel,
+  photoDuCreateur,
+  teamFirstName,
+  teamThreadMessages,
+} from "./missionThread";
 
 /** Les projets de la personne : tous pour un superadmin, sinon ses memberships. */
 async function mesProjets(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"projects">[]> {
@@ -70,6 +77,8 @@ export const listInbox = authedQuery({
         const messages = await teamThreadMessages(ctx, a);
         const dernier = messages[messages.length - 1];
         if (!dernier) continue;
+        // Une réaction plus récente que le dernier message : la ligne la montre.
+        const r = derniereReaction(messages);
         let c = createurs.get(a.creatorId);
         if (!c) {
           c = {
@@ -100,6 +109,15 @@ export const listInbox = authedQuery({
             mine: dernier.authorUserId !== null && dernier.authorUserId === ctx.userId,
             via: dernier.via,
           },
+          reaction: r
+            ? {
+                emoji: r.reaction.emoji,
+                mine: r.reaction.userId === ctx.userId,
+                author: teamFirstName((await ctx.db.get(r.reaction.userId))?.name),
+                /** Le message auquel elle répond. */
+                text: r.message.text,
+              }
+            : null,
           canReply: peutRepondre && filOuvertALEquipe(a, c.doc),
         });
       }

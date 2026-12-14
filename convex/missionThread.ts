@@ -7,8 +7,11 @@
  *  - la créatrice répond depuis sa fiche, en un tap (réponses rapides) ou en
  *    écrivant ; l'équipe en est prévenue dans son groupe Telegram (événement
  *    « Message d'une créatrice ») ;
- *  - l'équipe répond par Claude (outil MCP `repondre_mission`) ; chaque réponse
- *    part aussi par email à la créatrice.
+ *  - l'équipe répond par Claude (outil MCP `repondre_mission`) ou depuis la
+ *    messagerie de l'admin ; chaque réponse part aussi par email à la créatrice ;
+ *  - l'équipe peut aussi RÉAGIR à un message de la créatrice avec un emoji
+ *    (`reactToMessage`) : la réaction s'affiche sur sa mission, sans email, et
+ *    compte comme une réponse (convex/inboxModel).
  *
  * Un refus d'AVANT le fil n'a pas de ligne ici : son motif n'était écrit que sur
  * la mission (`videoReviewFeedback`). Il est rendu comme un message de l'équipe
@@ -37,6 +40,7 @@ import { isInCreatorScope } from "./creatorScope";
 import { roleForKind } from "./roles";
 import { faceUrlsByCreator } from "./compteAvatar";
 import { etatDuFil } from "./inboxModel";
+import { avecReaction, cleanReaction, grouperReactions, type Reaction } from "./emojiModel";
 
 import { BURST_MAX, BURST_WINDOW_MS, cleanMissionMessage, MISSION_MESSAGE_MAX, teamFirstName } from "./missionThreadModel";
 
@@ -50,6 +54,8 @@ export type ThreadMessage = {
   at: number;
   /** Prénom de qui a écrit côté équipe ; `null` = inconnu (signé « l'équipe »). */
   author: string | null;
+  /** Les réactions de l'équipe, par emoji — ni qui, ni quand. */
+  reactions: { emoji: string; n: number }[];
 };
 
 async function rowsOf(ctx: QueryCtx | MutationCtx, assignmentId: Id<"assignments">) {
@@ -60,10 +66,12 @@ async function rowsOf(ctx: QueryCtx | MutationCtx, assignmentId: Id<"assignments
 }
 
 /** Un message vu par l'ÉQUIPE : qui a écrit, et s'il est passé par Claude. */
-export type TeamThreadMessage = ThreadMessage & {
+export type TeamThreadMessage = Omit<ThreadMessage, "reactions"> & {
   /** `null` pour le créateur, et pour un refus d'avant le fil sans décision connue. */
   authorUserId: Id<"users"> | null;
   via: "claude" | null;
+  /** Les réactions telles que stockées : qui, quel emoji, quand. */
+  reactions: Reaction<Id<"users">>[];
 };
 
 /**
@@ -101,6 +109,7 @@ export async function teamThreadMessages(
       author: await nameOf(refus?.by),
       authorUserId: refus?.by ?? null,
       via: null,
+      reactions: [],
     });
   }
   for (const r of rows) {
@@ -113,6 +122,7 @@ export async function teamThreadMessages(
       author: r.from === "team" ? await nameOf(r.authorUserId) : null,
       authorUserId: r.from === "team" ? (r.authorUserId ?? null) : null,
       via: r.via ?? null,
+      reactions: r.reactions ?? [],
     });
   }
   return out.sort((x, y) => x.at - y.at);
@@ -133,6 +143,7 @@ export async function threadMessages(
     text: m.text,
     at: m.at,
     author: m.author,
+    reactions: grouperReactions(m.reactions).map((g) => ({ emoji: g.emoji, n: g.n })),
   }));
 }
 
@@ -211,6 +222,40 @@ export const getTeamThread = permissionQuery("creators.read")({
     const creator = await ctx.db.get(a.creatorId);
     const project = await ctx.db.get(a.projectId);
     const messages = await teamThreadMessages(ctx, a);
+    const prenoms = new Map<Id<"users">, string | null>();
+    const prenomDe = async (userId: Id<"users">) => {
+      if (!prenoms.has(userId)) prenoms.set(userId, teamFirstName((await ctx.db.get(userId))?.name));
+      return prenoms.get(userId) ?? null;
+    };
+    const reactionsDe = async (m: TeamThreadMessage) => {
+      const groupes = [];
+      for (const g of grouperReactions(m.reactions)) {
+        const noms = [];
+        for (const id of g.userIds) noms.push(id === ctx.userId ? null : await prenomDe(id));
+        groupes.push({
+          emoji: g.emoji,
+          n: g.n,
+          mine: g.userIds.includes(ctx.userId),
+          /** Les autres membres de l'équipe qui l'ont posée (`null` = sans nom). */
+          autres: noms.filter((_, i) => g.userIds[i] !== ctx.userId),
+        });
+      }
+      return groupes;
+    };
+    const rendus = [];
+    for (const m of messages) {
+      rendus.push({
+        id: m.id,
+        from: m.from,
+        kind: m.kind,
+        text: m.text,
+        at: m.at,
+        author: m.author,
+        via: m.via,
+        mine: m.authorUserId !== null && m.authorUserId === ctx.userId,
+        reactions: await reactionsDe(m),
+      });
+    }
     return {
       projectSlug: project?.slug ?? "",
       projectName: project?.name ?? "",
@@ -221,16 +266,7 @@ export const getTeamThread = permissionQuery("creators.read")({
         photoUrl: await photoDuCreateur(ctx, a.projectId, a.creatorId),
       },
       mission: await missionLabel(ctx, a),
-      messages: messages.map((m) => ({
-        id: m.id,
-        from: m.from,
-        kind: m.kind,
-        text: m.text,
-        at: m.at,
-        author: m.author,
-        via: m.via,
-        mine: m.authorUserId !== null && m.authorUserId === ctx.userId,
-      })),
+      messages: rendus,
       etat: etatDuFil(messages),
       canReply:
         filOuvertALEquipe(a, creator) &&
@@ -255,6 +291,38 @@ export const sendTeamReply = permissionMutation("creators.manage")({
       throw err(ERR.ASSIGNMENT_NOT_FOUND, "Ce fil n'est plus ouvert : mission abandonnée, ou personne sans espace créateur.");
     }
     return await addTeamReply(ctx, a, text, { userId: ctx.userId });
+  },
+});
+
+/**
+ * MESSAGERIE DE L'ADMIN — l'équipe réagit au message d'un créateur avec un
+ * emoji. Une réaction par personne et par message : en choisir une autre la
+ * remplace, `emoji: null` la retire. Elle s'affiche sur la mission du créateur,
+ * SANS email (décision du 14/12/2026), et compte comme une réponse.
+ */
+export const reactToMessage = permissionMutation("creators.manage")({
+  args: { messageId: v.id("missionMessages"), emoji: v.union(v.string(), v.null()) },
+  handler: async (ctx, { messageId, emoji }) => {
+    const m = await ctx.db.get(messageId);
+    const a = m ? await ctx.db.get(m.assignmentId) : null;
+    if (!m || !a || m.projectId !== ctx.projectId || a.projectId !== ctx.projectId) {
+      throw err(ERR.ASSIGNMENT_NOT_FOUND, "Message introuvable.");
+    }
+    await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, a.creatorId);
+    if (m.from !== "creator") {
+      throw err(ERR.REACTION_INVALID, "On ne réagit qu'aux messages du créateur.");
+    }
+    if (!filOuvertALEquipe(a, await ctx.db.get(a.creatorId))) {
+      throw err(ERR.ASSIGNMENT_NOT_FOUND, "Ce fil n'est plus ouvert : mission abandonnée, ou personne sans espace créateur.");
+    }
+    const propre = emoji === null ? null : cleanReaction(emoji);
+    if (emoji !== null && propre === null) {
+      throw err(ERR.REACTION_INVALID, "Une réaction est un seul emoji.");
+    }
+    await ctx.db.patch(m._id, {
+      reactions: avecReaction(m.reactions ?? [], ctx.userId, propre, Date.now()),
+    });
+    return null;
   },
 });
 

@@ -35,7 +35,8 @@ import {
 } from "./mcpWriteCommon";
 import { designationDepuis, designationValidator, STATUTS, trouverMission } from "./mcpWritesMissions";
 import { plannedDayKey } from "./calendarStatus";
-import { addTeamReply, MISSION_MESSAGE_MAX, threadMessages } from "./missionThread";
+import { addTeamReply, MISSION_MESSAGE_MAX, teamFirstName, teamThreadMessages } from "./missionThread";
+import { etatDuFil } from "./inboxModel";
 import { roleForKind } from "./roles";
 
 const LANGUES: Record<string, string> = { fr: "français", en: "anglais", es: "espagnol", pt: "portugais" };
@@ -52,13 +53,13 @@ export const OUTIL_FILS: McpTool = {
   name: "fils_missions",
   title: "Fils des missions",
   description:
-    "Les messages que les créateurs écrivent sur leurs missions (le fil de la mission, où le motif d'un refus arrive aussi comme premier message de l'équipe). Par défaut, seulement les fils qui ATTENDENT une réponse (le dernier message est de lui), des 14 derniers jours, le plus récent d'abord. Chaque fil donne la mission (jour prévu, campagne, hook, statut), SA LANGUE (réponds dans cette langue), les messages (le plus ancien d'abord, heure de Paris) et `pourRepondre` : les arguments à passer à `repondre_mission`.",
+    "Les messages que les créateurs écrivent sur leurs missions (le fil de la mission, où le motif d'un refus arrive aussi comme premier message de l'équipe). Par défaut, seulement les fils qui ATTENDENT une réponse (un message de lui n'a eu ni réponse ni réaction emoji de l'équipe), des 14 derniers jours, le plus récent d'abord. Chaque fil donne la mission (jour prévu, campagne, hook, statut), SA LANGUE (réponds dans cette langue), les messages (le plus ancien d'abord, heure de Paris, avec les réactions emoji de l'équipe) et `pourRepondre` : les arguments à passer à `repondre_mission`.",
   inputSchema: {
     type: "object",
     properties: {
       projet: ARG_PROJET,
       createatrice: { type: "string", description: "Seulement ses fils (nom, comme dans `createatrices`)." },
-      tous: { type: "boolean", description: "true = aussi les fils où l'équipe a eu le dernier mot." },
+      tous: { type: "boolean", description: "true = aussi les fils où l'équipe a répondu (message ou réaction emoji)." },
       jours: { type: "number", description: `Fenêtre en jours (défaut ${JOURS_DEFAUT}, ${JOURS_MAX} au plus).` },
     },
     additionalProperties: false,
@@ -138,10 +139,12 @@ export const lireFils = mcpPermissionQuery("creators.read")({
       const mission = await ctx.db.get(id);
       if (!mission) continue;
       const c = parId.get(mission.creatorId)!;
-      const messages = await threadMessages(ctx, mission);
-      const dernier = messages[messages.length - 1];
-      if (!dernier) continue;
-      const aRepondre = dernier.from === "creator";
+      const messages = await teamThreadMessages(ctx, mission);
+      const etat = etatDuFil(messages);
+      if (etat.dernierLe === null) continue;
+      // La règle de la messagerie de l'admin : une réaction de l'équipe compte
+      // comme une réponse.
+      const aRepondre = etat.aRepondre;
       if (!aRepondre && !a.tous) continue;
       const campagne = mission.scriptCombo
         ? ((await ctx.db.get(mission.scriptCombo.campaignId))?.name ?? null)
@@ -149,8 +152,19 @@ export const lireFils = mcpPermissionQuery("creators.read")({
           ? ((await ctx.db.get(mission.formatId))?.name ?? null)
           : null;
       const jour = mission.postDate == null ? null : plannedDayKey(mission.postDate);
+      const montres = messages.slice(-MESSAGES_PAR_FIL);
+      const reactionsDe = new Map<string, string[]>();
+      for (const m of montres) {
+        if (m.reactions.length === 0) continue;
+        const lignes = [];
+        for (const r of m.reactions) {
+          const prenom = teamFirstName((await ctx.db.get(r.userId))?.name);
+          lignes.push(prenom ? `${r.emoji} (${prenom})` : r.emoji);
+        }
+        reactionsDe.set(m.id, lignes);
+      }
       fils.push({
-        dernierLe: dernier.at,
+        dernierLe: etat.dernierLe,
         fil: {
           createatrice: c.name,
           langue: LANGUES[c.locale ?? "fr"] ?? "français",
@@ -161,7 +175,7 @@ export const lireFils = mcpPermissionQuery("creators.read")({
             hook: mission.scriptHook ?? null,
             statut: STATUTS[mission.status] ?? mission.status,
           },
-          messages: messages.slice(-MESSAGES_PAR_FIL).map((m) => ({
+          messages: montres.map((m) => ({
             de:
               m.from === "creator"
                 ? "lui"
@@ -170,6 +184,7 @@ export const lireFils = mcpPermissionQuery("creators.read")({
                   : `équipe${m.author ? ` (${m.author})` : ""}`,
             le: quandParis(m.at),
             texte: m.text,
+            ...(reactionsDe.has(m.id) ? { reactionsEquipe: reactionsDe.get(m.id) } : {}),
           })),
           pourRepondre: {
             createatrice: c.name,
@@ -218,7 +233,7 @@ export async function appelerFils(
         lecture: [
           tous
             ? "Tous les fils de la fenêtre, le plus récent d'abord."
-            : "Seulement les fils qui attendent une réponse (le dernier message est de lui).",
+            : "Seulement les fils qui attendent une réponse (un message de lui sans réponse ni réaction de l'équipe).",
           "Pour répondre : `repondre_mission` avec les arguments de `pourRepondre` et le message, dans SA langue. Il part aussi par email : montre-le et attends l'accord.",
         ],
       },

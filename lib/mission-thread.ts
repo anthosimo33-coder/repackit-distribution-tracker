@@ -12,6 +12,8 @@ export type ThreadMsg = {
   text: string;
   at: number;
   author: string | null;
+  /** Les réactions de l'équipe sur SES messages, par emoji (sans qui ni quand). */
+  reactions?: { emoji: string; n: number }[];
 };
 
 /** Le fil tel que le serveur le rend (`getMyMissionThread`). */

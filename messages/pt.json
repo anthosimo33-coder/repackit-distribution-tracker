@@ -1243,7 +1243,8 @@
       "empty": "Escreva para a equipe sobre esta missão.",
       "redoAria": "Para refazer",
       "yourScript": "Seu roteiro",
-      "refusedVideo": "Seu vídeo recusado"
+      "refusedVideo": "Seu vídeo recusado",
+      "reactionAria": "Reação da equipe: {emoji}"
     },
     "welcome": {
       "progress": "{done} de 3",
@@ -2069,6 +2070,7 @@
     "ERR_VIDEO_REVIEW_SKIP_PARTNER_ONLY": "{name} não é um criador parceiro: publicar sem validação é só para eles.",
     "ERR_MISSION_MESSAGE_INVALID": "Uma mensagem de 1 a {max} caracteres.",
     "ERR_MISSION_MESSAGE_TOO_MANY": "No máximo {max} mensagens em 10 minutos numa missão. Tente de novo daqui a pouco.",
+    "ERR_REACTION_INVALID": "Uma reação é um único emoji, numa mensagem do criador.",
     "ERR_EXTRA_VIDEO_PARTNER_ONLY": "Os vídeos extras são para criadores com contrato.",
     "ERR_EXTRA_VIDEO_HOOK_REQUIRED": "Escreva o hook do seu vídeo.",
     "ERR_EXTRA_VIDEO_HOOK_TOO_LONG": "Seu hook passa de {max} caracteres.",
