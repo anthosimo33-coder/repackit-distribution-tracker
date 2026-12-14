@@ -31,8 +31,9 @@ async function seConnecter(browser: Browser, email: string, password: string): P
  * Le portail ne recalcule plus le classement : il lit `leaderboardCache`,
  * recalculé toutes les 10 minutes (convex/leaderboardCache.ts). C'était 45 % de
  * la facture Convex. Le risque de l'opération, c'est de l'ARGENT affiché faux :
- * cette spec compare, créatrice par créatrice, ce que le portail sert à ce que
- * le calcul direct (classement admin) rend.
+ * cette spec compare ce que le portail sert à ce que le calcul direct du cycle
+ * (`getCreatorCurrentCycle`) rend. Le classement admin lit le même cache depuis
+ * le 14/12/2026 : il est vérifié périmé lui aussi en phase 4.
  *
  * Elle prouve aussi que le cache est VRAIMENT lu. Sans la phase « périmé », une
  * query qui recalculerait encore tout passerait l'égalité — et la facture ne
@@ -154,8 +155,13 @@ test.describe("Classement du portail — servi par le cache", () => {
     expect(second.changed).toBe(false);
 
     // 3. ÉGALITÉ avec le calcul direct, du point de vue de la gagnante : SA
-    //    ligne, telle que le portail la lui sert.
-    const direct = await admin.query(api.payments.leaderboard, {});
+    //    ligne, telle que le portail la lui sert. Le classement ADMIN lit le
+    //    même cache depuis le 14/12/2026 : il donne la forme de la ligne, et le
+    //    calcul direct du cycle (`getCreatorCurrentCycle`) donne l'argent.
+    const admin14 = await admin.query(api.payments.leaderboard, {});
+    const cycleDirect = await admin.query(api.payments.getCreatorCurrentCycle, {
+      creatorId: gagnante.creatorId,
+    });
     const servi = await gagnante.client.query(api.payments.projectLeaderboard, {
       projectId,
     });
@@ -167,11 +173,23 @@ test.describe("Classement du portail — servi par le cache", () => {
     expect(gapToAhead === null || gapToAhead >= 0).toBe(true);
     expect(sansRang([sansEcart])).toEqual(
       sansRang(
-        direct
+        admin14
           .filter((r) => r.creatorId === gagnante.creatorId)
           .map((r) => ({ ...r, isMe: true })),
       ),
     );
+    expect(cycleDirect).not.toBeNull();
+    expect({
+      totalDue: ligneGagnante.totalDue,
+      currency: ligneGagnante.currency,
+      cycleStart: ligneGagnante.cycleStart,
+      cycleEnd: ligneGagnante.cycleEnd,
+    }).toEqual({
+      totalDue: cycleDirect!.totalDue,
+      currency: cycleDirect!.currency,
+      cycleStart: cycleDirect!.cycleStart,
+      cycleEnd: cycleDirect!.cycleEnd,
+    });
 
     // JAMAIS TOUT LE CLASSEMENT (règle du 04/12/2026) : le portail ne sert
     // que le top 5, SA ligne et le nombre de classées — rien d'autre.
@@ -214,7 +232,7 @@ test.describe("Classement du portail — servi par le cache", () => {
     await page.context().close();
 
     // 4. LE CACHE EST LU : de nouvelles vues changent le calcul direct, pas ce
-    //    que le portail sert — jusqu'au recalcul suivant.
+    //    que le portail — ni l'admin — sert, jusqu'au recalcul suivant.
     // Vues choisies SOUS le plafond de 150 $ par vidéo : au-delà, les deux
     // montants seraient plafonnés et égaux, et la phase ne prouverait rien.
     await admin.mutation(api.metricSnapshots.createSnapshot, {
@@ -223,14 +241,18 @@ test.describe("Classement du portail — servi par le cache", () => {
       vues: 33_907,
       likes: 5_380,
     });
-    const directApres = (await admin.query(api.payments.leaderboard, {})).find(
-      (r) => r.creatorId === gagnante.creatorId,
-    );
+    const directApres = await admin.query(api.payments.getCreatorCurrentCycle, {
+      creatorId: gagnante.creatorId,
+    });
     expect(directApres!.totalDue).toBeGreaterThan(ligneGagnante!.totalDue);
     const perime = (
       await gagnante.client.query(api.payments.projectLeaderboard, { projectId })
     ).me;
     expect(perime!.totalDue).toBe(ligneGagnante!.totalDue);
+    const perimeAdmin = (await admin.query(api.payments.leaderboard, {})).find(
+      (r) => r.creatorId === gagnante.creatorId,
+    );
+    expect(perimeAdmin!.totalDue).toBe(ligneGagnante!.totalDue);
 
     const troisieme = await admin.mutation(
       api.leaderboardCache.e2eRefreshLeaderboardCache,

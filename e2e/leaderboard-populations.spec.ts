@@ -52,6 +52,12 @@ test.describe("Classement du cycle — partenaires uniquement", () => {
       });
     }
 
+    // Le classement admin lit le cache depuis le 14/12/2026 : on le recalcule
+    // d'abord, sinon il ne connaîtrait pas encore ces trois fiches.
+    await admin.mutation(api.leaderboardCache.e2eRefreshLeaderboardCache, {
+      secret: E2E_SECRET,
+      projectId: await admin.getProjectId(),
+    });
     const classement = await admin.query(api.payments.leaderboard, {});
     const presents = classement.map((l) => l.creatorId as string);
     for (const { kind, attendu } of populations) {
@@ -157,6 +163,13 @@ test.describe("Classement — le cycle calculé seul vaut le cycle calculé en l
       });
     }
 
+    // Cache recalculé maintenant (le classement admin le lit depuis le
+    // 14/12/2026) : c'est CE calcul-là, celui que le cron range, qui doit
+    // valoir l'écran Paiements au centime.
+    await admin.mutation(api.leaderboardCache.e2eRefreshLeaderboardCache, {
+      secret: E2E_SECRET,
+      projectId: await admin.getProjectId(),
+    });
     const classement = await admin.query(api.payments.leaderboard, {});
     const paiements = await admin.query(api.payments.listPayments, {});
     const miennes = classement.filter((l) =>

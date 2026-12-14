@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useViewAs } from "@/components/portal/ViewAsContext";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
-import { useMyProgression } from "@/components/portal/creator-data";
 import { rewardEmoji } from "@/lib/progression";
 import { formatMoney, formatViews } from "@/lib/format-rate";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -19,8 +18,9 @@ import { haptic } from "@/lib/haptics";
 /**
  * Overlay GLOBAL de célébration de palier — monté dans le shell créateur, donc
  * visible où que soit la créatrice (en pratique à sa prochaine ouverture après
- * la traversée d'un palier). Trigger = `pendingCelebrations` (unlocks non vus ET
- * récents) renvoyé par la progression : montré UNE fois, puis marqué vu
+ * la traversée d'un palier). Trigger = les unlocks non vus ET récents
+ * (`getMyPendingCelebrations`, la seule part de la progression qu'il lit) :
+ * montré UNE fois, puis marqué vu
  * (markCelebrationsSeen). S'adapte cash (« ajouté à ton paiement ») vs physique
  * (« on te contacte »). Jamais actif en view-as (shell créateur uniquement +
  * garde useViewAs).
@@ -66,7 +66,13 @@ function CelebrationOverlay({
   // Devise de la paie créatrices ($ Snytch ; null → sans symbole) — le shell
   // créateur monte cet overlay sous le CreatorProjectProvider.
   const payCurrency = useCreatorProject().current.payCurrency;
-  const raw = useMyProgression(projectId);
+  // Ses SEULES célébrations en attente (14/12/2026) — pas toute la progression,
+  // qui relit ses assignations et leurs vues : cet overlay est monté sur TOUS
+  // ses écrans. Rien n'est lu en observation, où il ne s'affiche jamais.
+  const pending = useQuery(
+    api.progression.getMyPendingCelebrations,
+    va ? "skip" : { projectId },
+  );
   const markSeen = useMutation(api.progression.markCelebrationsSeen);
   const [queue, setQueue] = useState<Celebration[]>([]);
   const [open, setOpen] = useState(false);
@@ -74,7 +80,6 @@ function CelebrationOverlay({
 
   useEffect(() => {
     if (va) return; // View-as : ne JAMAIS déclencher le marqueur du créateur.
-    const pending = raw?.pendingCelebrations;
     if (!pending || pending.length === 0) return;
     if (firedRef.current) return;
     firedRef.current = true;
@@ -100,7 +105,7 @@ function CelebrationOverlay({
     setOpen(true);
     haptic("celebrate");
     void markSeen({ projectId }).catch(() => {});
-  }, [raw, va, projectId, markSeen]);
+  }, [pending, va, projectId, markSeen]);
 
   if (va || !open || queue.length === 0) return null;
   const headline = queue[0];

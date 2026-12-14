@@ -76,6 +76,12 @@ test.describe("Listes admin à 390 px — cartes, pas de tableau qui défile", (
       creatorId,
       firstPostAt: ts - 3 * 86_400_000,
     });
+    // Le bandeau lit le classement RANGÉ (cache, 14/12/2026) : on le range
+    // maintenant, sinon un cache d'avant cette fiche pourrait être vide.
+    await admin.mutation(api.leaderboardCache.e2eRefreshLeaderboardCache, {
+      secret: E2E_SECRET,
+      projectId: await admin.getProjectId(),
+    });
 
     await page.goto(adminPath("/createurs"));
     await expect(page.getByRole("link", { name })).toBeVisible({

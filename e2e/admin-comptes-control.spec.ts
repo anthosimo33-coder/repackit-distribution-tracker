@@ -62,7 +62,11 @@ test.describe("Admin — contrôle des comptes", () => {
     expect(after.plateforme).toBe("TikTok");
     expect(after.warmupProtocol?.targetDays).toBe(7);
     expect(after.warmupProtocol?.dailyChecks.length).toBe(0);
-    expect(after.inUse).toBe(false);
+    // L'usage n'est plus servi par la liste (14/12/2026) : le dialogue
+    // d'édition le lit ici, à l'ouverture.
+    expect(
+      (await admin.query(api.comptes.getCompteUsage, { id: viergeId })).inUse,
+    ).toBe(false);
 
     // ── Compte UTILISÉ : cible d'un assignment. ──────────────────────────────
     const used = await availableTarget({
