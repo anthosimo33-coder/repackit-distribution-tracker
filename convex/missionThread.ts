@@ -22,8 +22,21 @@ import { v } from "convex/values";
 import { internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { adminViewAsQuery, creatorMutation, creatorQuery } from "./functions";
+import {
+  adminViewAsQuery,
+  creatorMutation,
+  creatorQuery,
+  creatorScopeFor,
+  hasPermission,
+  permissionMutation,
+  permissionQuery,
+  requireCreatorInScope,
+} from "./functions";
 import { ERR, err } from "./errorCodes";
+import { isInCreatorScope } from "./creatorScope";
+import { roleForKind } from "./roles";
+import { faceUrlsByCreator } from "./compteAvatar";
+import { etatDuFil } from "./inboxModel";
 
 import { BURST_MAX, BURST_WINDOW_MS, cleanMissionMessage, MISSION_MESSAGE_MAX, teamFirstName } from "./missionThreadModel";
 
@@ -46,14 +59,21 @@ async function rowsOf(ctx: QueryCtx | MutationCtx, assignmentId: Id<"assignments
     .collect();
 }
 
+/** Un message vu par l'ÉQUIPE : qui a écrit, et s'il est passé par Claude. */
+export type TeamThreadMessage = ThreadMessage & {
+  /** `null` pour le créateur, et pour un refus d'avant le fil sans décision connue. */
+  authorUserId: Id<"users"> | null;
+  via: "claude" | null;
+};
+
 /**
  * Les messages d'une mission, du plus ancien au plus récent, avec le motif d'un
- * refus d'avant le fil quand la mission le porte encore.
+ * refus d'avant le fil quand la mission le porte encore — vus par l'équipe.
  */
-export async function threadMessages(
+export async function teamThreadMessages(
   ctx: QueryCtx,
   a: Doc<"assignments">,
-): Promise<ThreadMessage[]> {
+): Promise<TeamThreadMessage[]> {
   const rows = await rowsOf(ctx, a._id);
   const names = new Map<string, string | null>();
   const nameOf = async (userId: Id<"users"> | undefined) => {
@@ -61,7 +81,7 @@ export async function threadMessages(
     if (!names.has(userId)) names.set(userId, teamFirstName((await ctx.db.get(userId))?.name));
     return names.get(userId) ?? null;
   };
-  const out: ThreadMessage[] = [];
+  const out: TeamThreadMessage[] = [];
   const feedback = a.videoReviewFeedback?.trim();
   if (feedback && !rows.some((r) => r.kind === "rejection")) {
     // La décision de la Validation dit QUI a refusé (mesurée depuis octobre).
@@ -79,6 +99,8 @@ export async function threadMessages(
       text: feedback,
       at: a.videoRejectedAt ?? refus?.decidedAt ?? a._creationTime,
       author: await nameOf(refus?.by),
+      authorUserId: refus?.by ?? null,
+      via: null,
     });
   }
   for (const r of rows) {
@@ -89,9 +111,29 @@ export async function threadMessages(
       text: r.text,
       at: r.at,
       author: r.from === "team" ? await nameOf(r.authorUserId) : null,
+      authorUserId: r.from === "team" ? (r.authorUserId ?? null) : null,
+      via: r.via ?? null,
     });
   }
   return out.sort((x, y) => x.at - y.at);
+}
+
+/**
+ * Le même fil, tel que le CRÉATEUR le reçoit : ni l'identifiant de qui a écrit,
+ * ni le passage par Claude ne sortent vers son espace.
+ */
+export async function threadMessages(
+  ctx: QueryCtx,
+  a: Doc<"assignments">,
+): Promise<ThreadMessage[]> {
+  return (await teamThreadMessages(ctx, a)).map((m) => ({
+    id: m.id,
+    from: m.from,
+    kind: m.kind,
+    text: m.text,
+    at: m.at,
+    author: m.author,
+  }));
 }
 
 async function threadFor(
@@ -122,6 +164,98 @@ export const getMyMissionThread = creatorQuery({
 export const getMissionThreadAsAdmin = adminViewAsQuery({
   args: { id: v.id("assignments") },
   handler: (ctx, { id }) => threadFor(ctx, ctx.projectId, ctx.creatorId, id),
+});
+
+/**
+ * La mission telle que la messagerie de l'admin la nomme : le hook du script,
+ * à défaut la campagne ou le format ; le jour prévu ; le statut.
+ */
+export async function missionLabel(ctx: QueryCtx, a: Doc<"assignments">) {
+  const campagne = a.scriptCombo ? await ctx.db.get(a.scriptCombo.campaignId) : null;
+  const format = !campagne && a.formatId ? await ctx.db.get(a.formatId) : null;
+  return {
+    titre: a.scriptHook?.trim() || campagne?.name || format?.name || null,
+    postDate: a.postDate ?? null,
+    status: a.status,
+  };
+}
+
+/** Peut-on écrire sur ce fil depuis l'écran ? (bloc vérifié à part) */
+export function filOuvertALEquipe(a: Doc<"assignments">, creator: Doc<"creators"> | null): boolean {
+  return a.status !== "cancelled" && roleForKind(creator?.kind) === "creator";
+}
+
+/** La photo du créateur (celle de l'écran Créateurs), ou `null`. */
+export async function photoDuCreateur(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  creatorId: Id<"creators">,
+): Promise<string | null> {
+  const comptes = await ctx.db
+    .query("comptes")
+    .withIndex("by_project_creator", (q) => q.eq("projectId", projectId).eq("creatorId", creatorId))
+    .collect();
+  return (await faceUrlsByCreator(ctx, comptes)).get(creatorId) ?? null;
+}
+
+/**
+ * MESSAGERIE DE L'ADMIN — un fil, vu par l'équipe. Hors périmètre ou mission
+ * d'un autre projet : `null` (une lecture ne lève pas, cf. page-meurt).
+ */
+export const getTeamThread = permissionQuery("creators.read")({
+  args: { id: v.id("assignments") },
+  handler: async (ctx, { id }) => {
+    const a = await ctx.db.get(id);
+    if (!a || a.projectId !== ctx.projectId) return null;
+    if (!isInCreatorScope(await creatorScopeFor(ctx, ctx.userId, ctx.projectId), a.creatorId)) return null;
+    const creator = await ctx.db.get(a.creatorId);
+    const project = await ctx.db.get(a.projectId);
+    const messages = await teamThreadMessages(ctx, a);
+    return {
+      projectSlug: project?.slug ?? "",
+      projectName: project?.name ?? "",
+      creator: {
+        id: a.creatorId,
+        name: creator?.name ?? a.creatorNameSnapshot ?? "—",
+        locale: creator?.locale ?? null,
+        photoUrl: await photoDuCreateur(ctx, a.projectId, a.creatorId),
+      },
+      mission: await missionLabel(ctx, a),
+      messages: messages.map((m) => ({
+        id: m.id,
+        from: m.from,
+        kind: m.kind,
+        text: m.text,
+        at: m.at,
+        author: m.author,
+        via: m.via,
+        mine: m.authorUserId !== null && m.authorUserId === ctx.userId,
+      })),
+      etat: etatDuFil(messages),
+      canReply:
+        filOuvertALEquipe(a, creator) &&
+        (await hasPermission(ctx, ctx.userId, ctx.projectId, "creators.manage")),
+    };
+  },
+});
+
+/**
+ * MESSAGERIE DE L'ADMIN — l'équipe répond sur le fil. Comme `repondre_mission`
+ * (Claude) : la réponse s'affiche sur la mission du créateur et part par email.
+ */
+export const sendTeamReply = permissionMutation("creators.manage")({
+  args: { id: v.id("assignments"), text: v.string() },
+  handler: async (ctx, { id, text }) => {
+    const a = await ctx.db.get(id);
+    if (!a || a.projectId !== ctx.projectId) {
+      throw err(ERR.ASSIGNMENT_NOT_FOUND, "Mission introuvable.");
+    }
+    await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, a.creatorId);
+    if (!filOuvertALEquipe(a, await ctx.db.get(a.creatorId))) {
+      throw err(ERR.ASSIGNMENT_NOT_FOUND, "Ce fil n'est plus ouvert : mission abandonnée, ou personne sans espace créateur.");
+    }
+    return await addTeamReply(ctx, a, text, { userId: ctx.userId });
+  },
 });
 
 /**

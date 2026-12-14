@@ -127,6 +127,8 @@ import type * as http from "../http.js";
 import type * as i18n from "../i18n.js";
 import type * as icps from "../icps.js";
 import type * as imageSize from "../imageSize.js";
+import type * as inbox from "../inbox.js";
+import type * as inboxModel from "../inboxModel.js";
 import type * as inspirationThumbnails from "../inspirationThumbnails.js";
 import type * as inspirations from "../inspirations.js";
 import type * as instaConvImages from "../instaConvImages.js";
@@ -475,6 +477,8 @@ declare const fullApi: ApiFromModules<{
   i18n: typeof i18n;
   icps: typeof icps;
   imageSize: typeof imageSize;
+  inbox: typeof inbox;
+  inboxModel: typeof inboxModel;
   inspirationThumbnails: typeof inspirationThumbnails;
   inspirations: typeof inspirations;
   instaConvImages: typeof instaConvImages;

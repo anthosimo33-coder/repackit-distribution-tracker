@@ -197,6 +197,37 @@ export async function requirePermission(
 }
 
 /**
+ * La même cascade que `requirePermission`, en réponse oui / non, pour un écran
+ * qui parcourt PLUSIEURS projets (la messagerie de l'admin) : un projet où le
+ * bloc manque est sauté, il ne fait pas tomber les autres.
+ *
+ * Seuls les refus de la cascade valent « non » : toute autre erreur remonte.
+ */
+export async function hasPermission(
+  ctx: QueryCtx | MutationCtx,
+  userId: Id<"users">,
+  projectId: Id<"projects">,
+  permission: PermissionId,
+): Promise<boolean> {
+  try {
+    await requirePermission(ctx, userId, projectId, permission);
+    return true;
+  } catch (e) {
+    if (e instanceof ConvexError && REFUS_DE_DROIT.has((e.data as { code?: string } | undefined)?.code ?? "")) {
+      return false;
+    }
+    throw e;
+  }
+}
+
+const REFUS_DE_DROIT = new Set<string>([
+  ERR.PERMISSION_DENIED,
+  ERR.PROJECT_NOT_FOUND,
+  ERR.PROJECT_ACCESS_DENIED,
+  ERR.ADMIN_ONLY,
+]);
+
+/**
  * PÉRIMÈTRE DE CRÉATRICES — sur QUI un manager exerce ses blocs.
  *
  * Seconde couche, APRÈS `requirePermission` : le bloc ouvre le geste, le
