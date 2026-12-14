@@ -242,10 +242,13 @@ crons.hourly(
 );
 
 // ACCUEIL ADMIN PRÉ-CALCULÉ (décisions + total dû), CLASSEMENT DU PORTAIL et
-// ÉCRAN PAIEMENTS (lignes + carte Rentabilité) — toutes les HEURES (30 min
-// jusqu'au 2026-11-20 : le fondateur a choisi l'heure pour la facture, ~0,6 Go
-// de lectures en moins par jour ; une mutation d'argent, elle, fait recalculer
-// la paie dans les 20 s, cf `invalidatePayCaches`). Ces vues
+// ÉCRAN PAIEMENTS (lignes + carte Rentabilité) — le cron tourne toutes les
+// HEURES (30 min jusqu'au 2026-11-20 : le fondateur a choisi l'heure pour la
+// facture, ~0,6 Go de lectures en moins par jour) ; depuis le 2026-12-14, il ne
+// recalcule la paie et la rentabilité que toutes les 3 h (heures de Paris de
+// PAY_REFRESH_HOURS_PARIS, cf convex/dashboardCache.ts), les décisions restant
+// horaires. Une mutation d'argent, elle, fait recalculer la paie dans les 20 s,
+// cf `invalidatePayCaches`. Ces vues
 // relisaient tout le projet à chaque affichage et à chaque écriture de la
 // journée. Le total dû et le classement sortent d'UN passage de paie (ils
 // avaient chacun leur cron jusqu'au 2026-11-20). Intervalle, pas heure fixe :
