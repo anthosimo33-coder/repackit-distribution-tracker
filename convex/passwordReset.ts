@@ -149,7 +149,8 @@ function newResetToken(): string {
  * passwordResetRequest.planResetRequest ; ici on ne fait que lire et écrire.
  *
  * Le nouveau lien remplace tout lien actif du même user, y compris un lien
- * généré par l'admin : un seul lien valide à la fois.
+ * généré par l'admin : un seul lien valide à la fois. Le délai entre deux
+ * envois ne compte que les liens partis par email (`sentByEmail`).
  */
 export const requestPasswordReset = publicMutation({
   args: { email: v.string() },
@@ -165,7 +166,6 @@ export const requestPasswordReset = publicMutation({
     const user = account ? await ctx.db.get(account.userId) : null;
 
     let projectId: Id<"projects"> | null = null;
-    let lastTokenCreatedAt: number | null = null;
     let previous: Doc<"passwordResetTokens">[] = [];
     if (user !== null) {
       const fiche = await ctx.db
@@ -183,14 +183,14 @@ export const requestPasswordReset = publicMutation({
         .query("passwordResetTokens")
         .withIndex("by_user", (q) => q.eq("userId", user._id))
         .collect();
-      lastTokenCreatedAt = previous.reduce<number | null>(
-        (max, t) => (max === null || t._creationTime > max ? t._creationTime : max),
-        null,
-      );
     }
 
     const now = Date.now();
-    const plan = planResetRequest({ user, projectId, lastTokenCreatedAt, now });
+    const tokens = previous.map((t) => ({
+      createdAt: t._creationTime,
+      sentByEmail: t.sentByEmail === true,
+    }));
+    const plan = planResetRequest({ user, projectId, tokens, now });
     if (plan !== "send" || user === null || projectId === null) {
       return { ok: true };
     }
@@ -202,6 +202,7 @@ export const requestPasswordReset = publicMutation({
       userId: user._id,
       projectId,
       expiresAt: now + RESET_EMAIL_TTL_MS,
+      sentByEmail: true,
     });
     // Hors transaction, comme tous les emails : un Resend en panne ne doit pas
     // faire échouer la demande (cf convex/emails.ts).
