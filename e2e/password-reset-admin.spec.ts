@@ -1,6 +1,7 @@
 import { test, expect, adminPath } from "./fixtures/auth-fixture";
 import { createE2eClient, E2E_SECRET } from "./helpers/authed-client";
 import { api } from "../convex/_generated/api";
+import { ConvexHttpClient } from "convex/browser";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
@@ -144,6 +145,24 @@ test.describe("Reset mot de passe admin (Voie B)", () => {
       timeout: 10_000,
     });
     await expiredCtx.close();
+
+    // ── 4. Un lien admin ne retient pas « Mot de passe oublié ? » : la
+    // créatrice qui le demande juste après reçoit son lien par email (1 h), qui
+    // remplace le lien admin. Cas du 14/12/2026 : 102 s d'écart, aucun mail.
+    const adminToken = await generateResetToken();
+    // Client sans session ni projet, comme la page de connexion.
+    await new ConvexHttpClient(convexUrl!).mutation(
+      api.passwordReset.requestPasswordReset,
+      { email },
+    );
+    const parMail = await convex.mutation(
+      api.passwordReset.e2eLatestPasswordResetToken,
+      { secret: E2E_SECRET, email },
+    );
+    expect(parMail).not.toBeNull();
+    expect(parMail!.token).not.toBe(adminToken);
+    expect(Math.round(parMail!.ttlMs / 60_000)).toBe(60);
+    expect(parMail!.count).toBe(1);
 
     // ── Teardown. ──
     await convex.mutation(api.creators.cleanupTestCreators, {

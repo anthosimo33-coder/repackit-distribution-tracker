@@ -1937,6 +1937,10 @@ export default defineSchema({
     projectId: v.id("projects"),
     expiresAt: v.number(),
     usedAt: v.optional(v.number()),
+    // Posé par « Mot de passe oublié ? » (lien parti par email). Absent = lien
+    // admin, transmis à la main. Seuls les liens email comptent dans le délai
+    // entre deux envois (passwordResetRequest.planResetRequest).
+    sentByEmail: v.optional(v.boolean()),
   })
     .index("by_token", ["token"])
     .index("by_user", ["userId"]),

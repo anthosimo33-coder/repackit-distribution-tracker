@@ -11,8 +11,10 @@
  *  transmis à la main) : une boîte mail se fait relire, une conversation moins. */
 export const RESET_EMAIL_TTL_MS = 60 * 60 * 1000;
 
-/** Délai minimal entre deux liens pour un même compte : sans lui, quiconque
- *  connaît un email peut en remplir la boîte en cliquant. */
+/** Délai minimal entre deux liens ENVOYÉS PAR EMAIL à un même compte : sans
+ *  lui, quiconque connaît un email peut en remplir la boîte en cliquant. Un
+ *  lien admin n'envoie rien : il ne compte pas (le 14/12/2026, un lien admin
+ *  généré 1 min 42 plus tôt a bloqué en silence la demande d'une créatrice). */
 export const RESET_EMAIL_COOLDOWN_MS = 2 * 60 * 1000;
 
 export type ResetRequestFacts = {
@@ -20,8 +22,8 @@ export type ResetRequestFacts = {
   user: { role?: string } | null;
   /** Projet qui porte le lien (fiche créatrice, sinon membership) ; null = aucun. */
   projectId: string | null;
-  /** Création du dernier lien de ce user, quelle que soit sa source. */
-  lastTokenCreatedAt: number | null;
+  /** Liens encore en base pour ce user, admin comme email. */
+  tokens: { createdAt: number; sentByEmail: boolean }[];
   now: number;
 };
 
@@ -33,11 +35,9 @@ export function planResetRequest(f: ResetRequestFacts): ResetRequestPlan {
   // consommation du token : un superadmin ne se réinitialise pas par ce biais.
   if (f.user.role === "superadmin") return "ignore";
   if (f.projectId === null) return "ignore";
-  if (
-    f.lastTokenCreatedAt !== null &&
-    f.now - f.lastTokenCreatedAt < RESET_EMAIL_COOLDOWN_MS
-  ) {
-    return "throttled";
-  }
+  const recentEmail = f.tokens.some(
+    (t) => t.sentByEmail && f.now - t.createdAt < RESET_EMAIL_COOLDOWN_MS,
+  );
+  if (recentEmail) return "throttled";
   return "send";
 }
