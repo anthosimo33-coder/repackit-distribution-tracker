@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import { useProjectQueryEnVeille } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -34,7 +34,7 @@ export function CreatorComptesSection({
 }) {
   const loc = useIntlLocale();
   const tr = useTranslations("admin.creators.CreatorComptesSection");
-  const comptes = useProjectQuery(api.comptes.listComptes, {});
+  const comptes = useProjectQueryEnVeille(api.comptes.listComptes, {});
   const projectPath = useProjectPath();
   const mine = (comptes ?? []).filter((c) => c.creatorId === creatorId);
   const [editTarget, setEditTarget] = useState<Compte | null>(null);

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  useProjectQuerySafe,
+  useProjectQuerySafeEnVeille,
   useProjectMutation,
 } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
@@ -103,14 +103,53 @@ function AnalyticsPageContenu() {
   // agrégat manquant sur neuf. La variante `Safe` rend l'échec sous forme de
   // valeur (cf useProjectQuerySafe) : la page se rend, l'agrégat absent est
   // NOMMÉ, et le reste continue de servir.
-  const analyticsQ = useProjectQuerySafe(api.posthogSync.getProductAnalytics, {});
-  const attributionQ = useProjectQuerySafe(api.analyticsHub.getAttribution, {});
-  const revenueQ = useProjectQuerySafe(api.analyticsHub.getRevenueBreakdown, {});
-  const reliabilityQ = useProjectQuerySafe(api.analyticsHub.getReliability, {});
-  const viewCountersQ = useProjectQuerySafe(api.analyticsHub.getViewCounters, {});
-  const natureRewardsQ = useProjectQuerySafe(api.analyticsHub.getNatureRewards, {});
-  const dayDetailQ = useProjectQuerySafe(api.analyticsHub.getDayDetail, {});
-  const billingQ = useProjectQuerySafe(api.analyticsHub.getBillingCountries, {});
+  //
+  // ── EN VEILLE, ET SEULEMENT SUR LES ONGLETS QUI LES AFFICHENT ─────────────
+  // Chaque agrégat lit des tables entières, et chaque écriture dans ces tables
+  // le relance tant qu'il est abonné : le 25/11, un hub resté ouvert a fait
+  // ~800 exécutions de chaque query (getReliability 7,7 Gio). Un agrégat ne
+  // tourne donc que si un onglet qui l'affiche est ouvert (`sur(...)`), et tout
+  // s'arrête quand l'onglet du navigateur est caché depuis une minute (cf
+  // useProjectQuerySafeEnVeille). La valeur déjà lue reste affichée au retour.
+  // ⚠️ Un onglet qui se met à lire un agrégat doit être ajouté à sa liste.
+  const sur = (...onglets: string[]) => ({ actif: onglets.includes(onglet) });
+  // L'agrégat produit porte la structure de la page : tous les onglets.
+  const analyticsQ = useProjectQuerySafeEnVeille(api.posthogSync.getProductAnalytics, {});
+  const attributionQ = useProjectQuerySafeEnVeille(
+    api.analyticsHub.getAttribution,
+    {},
+    sur("overview", "acquisition", "offres", "retention"),
+  );
+  const revenueQ = useProjectQuerySafeEnVeille(
+    api.analyticsHub.getRevenueBreakdown,
+    {},
+    sur("overview", "acquisition", "offres"),
+  );
+  const reliabilityQ = useProjectQuerySafeEnVeille(
+    api.analyticsHub.getReliability,
+    {},
+    sur("overview", "parcours", "fiabilite"),
+  );
+  const viewCountersQ = useProjectQuerySafeEnVeille(
+    api.analyticsHub.getViewCounters,
+    {},
+    sur("overview", "acquisition"),
+  );
+  const natureRewardsQ = useProjectQuerySafeEnVeille(
+    api.analyticsHub.getNatureRewards,
+    {},
+    sur("acquisition"),
+  );
+  const dayDetailQ = useProjectQuerySafeEnVeille(
+    api.analyticsHub.getDayDetail,
+    {},
+    sur("overview"),
+  );
+  const billingQ = useProjectQuerySafeEnVeille(
+    api.analyticsHub.getBillingCountries,
+    {},
+    sur("parcours"),
+  );
   /**
    * Les agrégats qui ont ÉCHOUÉ, nommés. Sans cette liste, la page se rendrait
    * avec des tirets partout et on croirait à une absence de données — alors que
@@ -169,9 +208,10 @@ function AnalyticsPageContenu() {
   // Rétention : la période réduit les clients à leur COHORTE D'ACQUISITION,
   // côté serveur. C'est une requête Convex (notre base), pas PostHog : elle est
   // réactive et coûte une lecture, aucune latence à masquer.
-  const churnQ = useProjectQuerySafe(
+  const churnQ = useProjectQuerySafeEnVeille(
     api.analyticsHub.getChurn,
     window ? { from: window.from, to: window.to } : {},
+    sur("retention"),
   );
   const churn = churnQ.data;
   // L'attribution FENÊTRÉE, dérivée UNE fois pour tous les onglets qui la lisent
@@ -227,9 +267,10 @@ function AnalyticsPageContenu() {
     () => fenetreUnitaire(effectiveWindow, dataRange),
     [effectiveWindow, dataRange],
   );
-  const unitCohortQ = useProjectQuerySafe(
+  const unitCohortQ = useProjectQuerySafeEnVeille(
     api.analyticsHub.getChurn,
     unitWindow ? { from: unitWindow.from, to: unitWindow.to } : "skip",
+    sur("overview"),
   );
   // Nommée avec les autres : sans elle, la valeur d'un client tomberait à « — »
   // sans que rien ne dise que c'est la lecture qui a échoué.
@@ -261,21 +302,30 @@ function AnalyticsPageContenu() {
   // sans données produit, sauter la requête laissait l'onglet sur « Chargement… »
   // pour toujours — vu à l'écran avant d'être vu dans un test. Sans bornes, la
   // query rend toute la profondeur.
-  const marketPnlQ = useProjectQuerySafe(
+  const marketPnlQ = useProjectQuerySafeEnVeille(
     api.marketPnl.getMarketPnl,
     marketBounds ? { from: marketBounds.from, to: marketBounds.to } : {},
+    sur("pays"),
   );
   // Les marchés composés (« Serbie + Croatie »). Query à part et non un champ de
   // `getMarketPnl` : ils changent au rythme des gens, pas de la période, et une
   // création ne doit pas faire recalculer tout l'agrégat de rentabilité.
   // `Safe` comme ses voisines : un échec de lecture des marchés ferait au pire
   // retomber l'onglet sur la maille par pays, jamais disparaître la page.
-  const marketGroupsQ = useProjectQuerySafe(api.marketGroups.listMarketGroups, {});
+  const marketGroupsQ = useProjectQuerySafeEnVeille(
+    api.marketGroups.listMarketGroups,
+    {},
+    sur("overview", "pays"),
+  );
   // Vues gagnées de la période (cartes « Vues gagnées » et « Vues par pays »).
   const vues = useVuesGagnees(effectiveWindow);
   // Le lien de parrainage de chaque créateur (all-time) — colonne de la table
   // « Efficacité promo par créateur ».
-  const conversionsQ = useProjectQuerySafe(api.conversionSync.readConversionAllTime, {});
+  const conversionsQ = useProjectQuerySafeEnVeille(
+    api.conversionSync.readConversionAllTime,
+    {},
+    sur("overview"),
+  );
 
   const onSync = async () => {
     setSyncing(true);

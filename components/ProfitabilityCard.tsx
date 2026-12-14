@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { useProjectQuerySafe } from "@/components/project/use-project-convex";
+import { useProjectQuerySafeEnVeille } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { MixedCurrencyNotice } from "@/components/MixedCurrencyNotice";
 import { VentesParJourPanel } from "@/components/VentesParJourPanel";
@@ -84,12 +84,12 @@ function Metric({
  */
 export function ProfitabilityCard() {
   const loc = useIntlLocale();
-  const revenueQ = useProjectQuerySafe(api.profitability.getProfitabilityRevenue, {});
+  const revenueQ = useProjectQuerySafeEnVeille(api.profitability.getProfitabilityRevenue, {});
   // Deux lots : chacun relit les publications et les assignations du projet
   // (~0,1 s fixe), un troisième ne gagnait presque plus rien (mesuré sur la
   // prod Snytch du 2026-10-20).
-  const lot1Q = useProjectQuerySafe(api.profitability.getProfitabilityCosts, { lot: 0, lots: 2 });
-  const lot2Q = useProjectQuerySafe(api.profitability.getProfitabilityCosts, { lot: 1, lots: 2 });
+  const lot1Q = useProjectQuerySafeEnVeille(api.profitability.getProfitabilityCosts, { lot: 0, lots: 2 });
+  const lot2Q = useProjectQuerySafeEnVeille(api.profitability.getProfitabilityCosts, { lot: 1, lots: 2 });
   // Défaut = vues RÉMUNÉRÉES seules → le VRAI RPM business. « Non rémunéré » n'est
   // pas « warmup » : un post retiré de la paie à la main en fait partie, et un post
   // warmup explicitement payé n'en fait PAS partie (cf lib/profitability ViewsSplit).

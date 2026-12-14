@@ -3,7 +3,7 @@
 import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
-import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
+import { useProjectQueryEnVeille, useProjectMutation } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import { CompteDetailView } from "@/components/comptes/detail/CompteDetailView";
@@ -26,7 +26,7 @@ export default function CompteDetailPage({
   const { compteId } = use(params);
   const router = useRouter();
   const projectPath = useProjectPath();
-  const comptes = useProjectQuery(api.comptes.listComptes, {});
+  const comptes = useProjectQueryEnVeille(api.comptes.listComptes, {});
   const compte = comptes?.find((c) => c._id === compteId);
 
   useEffect(() => {

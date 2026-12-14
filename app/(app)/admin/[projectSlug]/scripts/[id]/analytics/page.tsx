@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import {
+  useProjectQuery,
+  useProjectQueryEnVeille,
+} from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -88,15 +91,15 @@ export default function ScriptAnalyticsPage() {
   const [window, setWindow] = useState<Window>("j7");
 
   const campaign = useProjectQuery(api.scripts.getCampaign, { id: campaignId });
-  const bricks = useProjectQuery(api.scriptAnalytics.perfByBrick, {
+  const bricks = useProjectQueryEnVeille(api.scriptAnalytics.perfByBrick, {
     campaignId,
     window,
   });
-  const combos = useProjectQuery(api.scriptAnalytics.perfByCombo, {
+  const combos = useProjectQueryEnVeille(api.scriptAnalytics.perfByCombo, {
     campaignId,
     window,
   });
-  const decisions = useProjectQuery(api.scriptDecision.campaignDecisions, {
+  const decisions = useProjectQueryEnVeille(api.scriptDecision.campaignDecisions, {
     campaignId,
     window,
   });

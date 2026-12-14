@@ -1,17 +1,19 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   useAction,
   useMutation,
   useQuery,
   useQuery_experimental,
 } from "convex/react";
-import type {
-  FunctionArgs,
-  FunctionReference,
-  FunctionReturnType,
+import {
+  getFunctionName,
+  type FunctionArgs,
+  type FunctionReference,
+  type FunctionReturnType,
 } from "convex/server";
+import { convexToJson } from "convex/values";
 import { useProjectId } from "./ProjectProvider";
 
 /**
@@ -105,17 +107,193 @@ export function useProjectQuerySafe<Query extends FunctionReference<"query">>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     args: (args === "skip" ? "skip" : { ...args, projectId }) as any,
   });
+  return versSafe(state as EtatQuery<FunctionReturnType<Query>>);
+}
+
+/** L'état brut de `useQuery_experimental`, typé ici : son type est interne à convex. */
+type EtatQuery<T> =
+  | { status: "pending" }
+  | { status: "success"; data: T }
+  | { status: "error"; error: Error };
+
+// i18n-exempt: faux positif du détecteur : générique TypeScript, pas du texte
+function versSafe<T>(state: EtatQuery<T>): SafeQueryResult<T> {
   if (state.status === "error") {
     return { status: "error", data: undefined, error: messageCourt(state.error) };
   }
   if (state.status === "pending") {
     return { status: "loading", data: undefined, error: null };
   }
-  return {
-    status: "ok",
-    data: state.data as FunctionReturnType<Query>,
-    error: null,
-  };
+  return { status: "ok", data: state.data, error: null };
+}
+
+/**
+ * Délai d'onglet caché au-delà duquel une query « en veille » coupe son
+ * abonnement.
+ *
+ * POURQUOI CE HOOK. Le client `convex` (1.37) ne réagit pas à
+ * `visibilitychange` : un onglet admin oublié en arrière-plan reste abonné, et
+ * chaque écriture dans `publications`, `assignments` ou `comptes` relance les
+ * queries lourdes de l'écran ouvert. Mesuré en prod : hub Analytics ~800
+ * exécutions de chaque query le 25/11 (getReliability 7,7 Gio à elle seule),
+ * `listComptes` 704 le 10/12, `listTrackerPosts` 464 le 12/12.
+ *
+ * POURQUOI 60 s. Couper puis reprendre coûte UNE relecture complète au retour.
+ * Ça ne rapporte que si, pendant l'absence, au moins une écriture aurait
+ * relancé la query. Aux rythmes mesurés (464 à 800 relances par jour, soit une
+ * toutes les 2-3 min en moyenne), un aller-retour de moins d'une minute (lire
+ * un message, copier un lien) n'en évite le plus souvent aucune : couper
+ * coûterait la relecture du retour pour rien. Au-delà d'une minute, chaque
+ * relance évitée est un gain net.
+ */
+export const DELAI_VEILLE_MS = 60_000;
+
+/**
+ * Vrai quand l'onglet du navigateur est caché depuis au moins `delaiMs`.
+ * Repasse à faux dès qu'il redevient visible.
+ */
+export function useOngletEnVeille(delaiMs: number = DELAI_VEILLE_MS): boolean {
+  const [enVeille, setEnVeille] = useState(false);
+  useEffect(() => {
+    let minuteur: ReturnType<typeof setTimeout> | null = null;
+    const armer = () => {
+      if (minuteur !== null) return;
+      minuteur = setTimeout(() => {
+        minuteur = null;
+        setEnVeille(true);
+      }, delaiMs);
+    };
+    const desarmer = () => {
+      if (minuteur === null) return;
+      clearTimeout(minuteur);
+      minuteur = null;
+    };
+    const surChangement = () => {
+      if (document.visibilityState === "hidden") {
+        armer();
+      } else {
+        desarmer();
+        setEnVeille(false);
+      }
+    };
+    // Page ouverte d'emblée en arrière-plan (clic molette) : le délai part du
+    // montage, la première lecture a donc lieu.
+    if (document.visibilityState === "hidden") armer();
+    document.addEventListener("visibilitychange", surChangement);
+    return () => {
+      document.removeEventListener("visibilitychange", surChangement);
+      desarmer();
+    };
+  }, [delaiMs]);
+  return enVeille;
+}
+
+/** Options des queries en veille. */
+export interface OptionsVeille {
+  /**
+   * `false` : l'écran qui affiche cette donnée n'est pas ouvert (onglet du hub
+   * Analytics). La query est coupée tout de suite, sa dernière valeur gardée.
+   * Défaut `true`.
+   */
+  actif?: boolean;
+}
+
+/**
+ * Le cœur des queries en veille : passe `"skip"` à Convex quand l'onglet est
+ * caché depuis `DELAI_VEILLE_MS` ou que l'écran n'est pas `actif`, et rend
+ * alors la DERNIÈRE valeur reçue. Au retour, l'abonnement reprend (une seule
+ * relecture) et l'écran garde l'ancienne valeur jusqu'à la nouvelle : pas de
+ * squelette, pas de clignotement.
+ *
+ * La valeur gardée est liée à SES arguments : si la période a changé pendant
+ * la coupure, on ne montre pas les chiffres de l'ancienne sous le libellé de la
+ * nouvelle, on rend « en chargement » comme le ferait `useQuery`.
+ */
+function useQueryEnVeille<Query extends FunctionReference<"query">>(
+  query: Query,
+  args: FunctionArgs<Query> | "skip",
+  actif: boolean,
+): EtatQuery<FunctionReturnType<Query>> {
+  const enVeille = useOngletEnVeille();
+  const coupee = enVeille || !actif;
+  const etat = useQuery_experimental({
+    query,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    args: (coupee ? "skip" : args) as any,
+  }) as EtatQuery<FunctionReturnType<Query>>;
+  const cle =
+    args === "skip"
+      ? null
+      : `${getFunctionName(query)}|${JSON.stringify(convexToJson(args))}`;
+  const [gardee, setGardee] = useState<{
+    cle: string;
+    etat: Exclude<EtatQuery<FunctionReturnType<Query>>, { status: "pending" }>;
+  } | null>(null);
+  // Mémoriser la dernière réponse pendant le rendu (et non dans un effet) :
+  // c'est le motif React « garder une info du rendu précédent ». Gardé par une
+  // comparaison d'identité, il ne boucle pas : convex rend le même objet tant
+  // que le résultat ne change pas.
+  if (
+    etat.status !== "pending" &&
+    cle !== null &&
+    (gardee === null || gardee.cle !== cle || !memeEtat(gardee.etat, etat))
+  ) {
+    setGardee({ cle, etat });
+  }
+  if (etat.status !== "pending") return etat;
+  if (gardee !== null && gardee.cle === cle) return gardee.etat;
+  return etat;
+}
+
+function memeEtat<T>(
+  a: Exclude<EtatQuery<T>, { status: "pending" }>,
+  b: Exclude<EtatQuery<T>, { status: "pending" }>,
+): boolean {
+  if (a.status === "success" && b.status === "success") return a.data === b.data;
+  if (a.status === "error" && b.status === "error") {
+    return a.error.message === b.error.message;
+  }
+  return false;
+}
+
+/**
+ * `useProjectQuery` pour les queries LOURDES (tables entières du projet) d'un
+ * écran admin : coupée quand l'onglet du navigateur est caché depuis
+ * `DELAI_VEILLE_MS` ou quand `actif` vaut `false`, sans rien changer à l'écran.
+ * Même contrat que `useProjectQuery` : `undefined` en chargement, l'échec
+ * LANCE.
+ */
+export function useProjectQueryEnVeille<Query extends FunctionReference<"query">>(
+  query: Query,
+  args: WithoutProject<FunctionArgs<Query>> | "skip",
+  options: OptionsVeille = {},
+): FunctionReturnType<Query> | undefined {
+  const projectId = useProjectId();
+  const etat = useQueryEnVeille(
+    query,
+    args === "skip" ? "skip" : ({ ...args, projectId } as FunctionArgs<Query>),
+    options.actif ?? true,
+  );
+  if (etat.status === "error") throw etat.error;
+  return etat.status === "success" ? etat.data : undefined;
+}
+
+/** `useProjectQuerySafe` en veille : mêmes règles que `useProjectQueryEnVeille`. */
+export function useProjectQuerySafeEnVeille<
+  Query extends FunctionReference<"query">,
+>(
+  query: Query,
+  args: WithoutProject<FunctionArgs<Query>> | "skip",
+  options: OptionsVeille = {},
+): SafeQueryResult<FunctionReturnType<Query>> {
+  const projectId = useProjectId();
+  return versSafe(
+    useQueryEnVeille(
+      query,
+      args === "skip" ? "skip" : ({ ...args, projectId } as FunctionArgs<Query>),
+      options.actif ?? true,
+    ),
+  );
 }
 
 export function useProjectMutation<

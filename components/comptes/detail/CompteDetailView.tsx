@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useProjectQuery } from "@/components/project/use-project-convex";
+import { useProjectQueryEnVeille } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import {
@@ -35,7 +35,7 @@ import { ManagedAccountAdminPanel } from "./ManagedAccountAdminPanel";
  */
 export function CompteDetailView({ compte }: { compte: Compte }) {
   const { age, customDay } = useSnapshotAge();
-  const allPubs = useProjectQuery(
+  const allPubs = useProjectQueryEnVeille(
     api.publications.listPublications,
     snapshotQueryArgs({ age, customDay }),
   );
