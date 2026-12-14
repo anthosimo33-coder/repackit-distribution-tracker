@@ -167,8 +167,9 @@ export function ActionDashboard({
     droits.skipUnless("assignments.manage", {}),
   );
   // Version LÉGÈRE (table `comptes` seule) : cet écran ne compte que des
-  // warmups. `listComptes` relit publications et assignations pour la perf et
-  // l'usage — 586 MB le 2026-09-19, relancés à chaque écriture de la journée.
+  // warmups. `listComptes` relit les publications pour la perf (les
+  // assignations, pour l'usage, jusqu'au 14/12/2026) — 586 MB le 2026-09-19,
+  // relancés à chaque écriture de la journée.
   const comptes = useProjectQuery(
     api.comptes.listComptesSuivi,
     droits.skipUnless("accounts.manage", {}),
