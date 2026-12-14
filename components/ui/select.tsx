@@ -12,7 +12,7 @@ function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
-      className={cn("scroll-my-1 p-1", className)}
+      className={cn("scroll-my-1 py-1", className)}
       {...props}
     />
   )
@@ -57,7 +57,7 @@ function SelectTrigger({
 }
 
 /**
- * ⚠️ QUATRE RÉGLAGES qui étaient faux, et qui ne se voient qu'À L'ŒIL — aucun
+ * ⚠️ SIX RÉGLAGES qui étaient faux, et qui ne se voient qu'À L'ŒIL — aucun
  * test ne les attrape. Diagnostiqués en lisant les STYLES CALCULÉS du DOM,
  * après plusieurs tentatives à l'aveugle qui n'avaient rien corrigé.
  *
@@ -83,11 +83,18 @@ function SelectTrigger({
  *    DESSUS le champ (comportement « menu natif iOS ») : il recouvrait le label
  *    et les champs voisins. Reste surchargeable au cas par cas.
  *
- * ⚠️ `min-w-(--anchor-width)` et `min-w-36` sont EN CONFLIT — Tailwind n'en
- * garde qu'un, et c'est `min-w-36` qui gagne. Le menu n'a donc pas de plancher à
- * la largeur du champ ; en pratique il s'élargit au contenu, ce qui couvre le
- * cas utile. À reprendre le jour où un menu paraîtra trop étroit sous un champ
- * large — la classe est laissée là pour que la question reste visible.
+ * 5. PLANCHER. Le menu fait AU MOINS la largeur de son champ : un menu plus
+ *    étroit que le champ laisse dépasser à sa droite le texte de la page, et
+ *    les deux se lisent ensemble (Statut d'une fiche créateur, 12/2026). Le
+ *    plancher tient dans UNE classe, `min-w-[max(9rem,var(--anchor-width))]` :
+ *    écrit `min-w-(--anchor-width) min-w-36`, Tailwind n'en gardait qu'un, et
+ *    c'était `min-w-36` qui gagnait. Sous un champ plus large que 28rem,
+ *    `min-width` l'emporte sur `max-width` (règle CSS) : le menu suit le champ.
+ *
+ * 6. AIR. Les options touchaient le bord du menu (fond de survol collé au
+ *    cadre, coche contre le bord droit) : 4 px de marge dans le menu (`p-1`
+ *    sur le Popup, pour qu'un `p-1.5` passé par l'appelant le remplace),
+ *    lignes de 32 px, 10 px de retrait à gauche comme à droite de la coche.
  */
 function SelectContent({
   className,
@@ -116,7 +123,7 @@ function SelectContent({
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
-          className={cn("relative isolate z-50 max-h-(--available-height) min-w-(--anchor-width) max-w-[min(28rem,calc(100vw-2rem))] min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
+          className={cn("relative isolate z-50 max-h-(--available-height) min-w-[max(9rem,var(--anchor-width))] max-w-[min(28rem,calc(100vw-2rem))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
           {...props}
         >
           <SelectScrollUpButton />
@@ -150,7 +157,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-9 pl-2.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       {...props}
@@ -160,7 +167,7 @@ function SelectItem({
       </SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator
         render={
-          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
+          <span className="pointer-events-none absolute right-2.5 flex size-4 items-center justify-center" />
         }
       >
         <CheckIcon className="pointer-events-none" />
