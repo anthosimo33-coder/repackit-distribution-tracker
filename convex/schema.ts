@@ -1001,6 +1001,10 @@ export default defineSchema({
     .index("by_project_plateforme", ["projectId", "plateforme"])
     .index("by_project_hookId", ["projectId", "hookId"])
     .index("by_project_parentCarouselId", ["projectId", "parentCarouselId"])
+    // Les publications d'UN compte (rapprochées par handle, comme partout) : le
+    // dialogue d'un compte sait s'il est utilisé sans relire tout le projet
+    // (comptes.compteInUse, facture Convex du 15/12/2026).
+    .index("by_project_compte", ["projectId", "compte"])
     // Analytics d'une campagne de scripts : ses seules publications.
     .index("by_project_scriptCampaign", ["projectId", "scriptCombo.campaignId"])
     .index("by_project_postKey", ["projectId", "postKey"])
