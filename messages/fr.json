@@ -2361,6 +2361,22 @@
             "11": "il ne faut jamais hésiter à les contacter.",
             "12": "Franchement, bah, j’ai rien à dire."
           }
+        },
+        "lorena": {
+          "title": "{amount} son premier mois",
+          "quote": "« Ça fait bientôt 3 mois que je travaille avec Jarvia Creator Studio, et franchement, c’est génial. Dès que j’ai une question, on me répond super vite. »",
+          "cues": {
+            "1": "Alors, ça fait bientôt 3 mois que je travaille avec Jarvia Creator Studio",
+            "2": "et franchement, c’est génial.",
+            "3": "Merci beaucoup à toute l’équipe,",
+            "4": "ça se passe super bien, honnêtement.",
+            "5": "L’équipe, elle est super à l’écoute,",
+            "6": "dès que j’ai une question,",
+            "7": "on me répond super vite.",
+            "8": "Même sur le site, c’est super bien détaillé,",
+            "9": "on comprend tout.",
+            "10": "Franchement, rien à dire."
+          }
         }
       }
     },

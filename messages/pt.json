@@ -2361,6 +2361,22 @@
             "11": "nunca hesite em falar com eles.",
             "12": "Sinceramente, não tenho nada a reclamar."
           }
+        },
+        "lorena": {
+          "title": "{amount} no primeiro mês",
+          "quote": "“Já faz quase 3 meses que eu trabalho com a Jarvia Creator Studio e, sinceramente, é incrível. Sempre que eu tenho uma dúvida, me respondem super rápido.”",
+          "cues": {
+            "1": "Então, já faz quase 3 meses que eu trabalho com a Jarvia Creator Studio",
+            "2": "e sinceramente, é incrível.",
+            "3": "Muito obrigada a toda a equipe,",
+            "4": "está sendo ótimo, sério.",
+            "5": "A equipe escuta de verdade,",
+            "6": "sempre que eu tenho uma dúvida,",
+            "7": "me respondem super rápido.",
+            "8": "Até no site está tudo muito bem explicado,",
+            "9": "dá pra entender tudo.",
+            "10": "Sinceramente, nada a reclamar."
+          }
         }
       }
     },

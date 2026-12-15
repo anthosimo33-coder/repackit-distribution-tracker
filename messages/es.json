@@ -2361,6 +2361,22 @@
             "11": "no dudes nunca en contactarlos.",
             "12": "La verdad, no tengo ninguna queja."
           }
+        },
+        "lorena": {
+          "title": "{amount} en su primer mes",
+          "quote": "«Ya llevo casi 3 meses trabajando con Jarvia Creator Studio y, la verdad, es genial. En cuanto tengo una pregunta, me responden súper rápido.»",
+          "cues": {
+            "1": "Pues ya llevo casi 3 meses trabajando con Jarvia Creator Studio",
+            "2": "y la verdad, es genial.",
+            "3": "Muchas gracias a todo el equipo,",
+            "4": "va súper bien, de verdad.",
+            "5": "El equipo te escucha de verdad,",
+            "6": "en cuanto tengo una pregunta,",
+            "7": "me responden súper rápido.",
+            "8": "Hasta en la web está todo súper bien explicado,",
+            "9": "se entiende todo.",
+            "10": "La verdad, nada que reprochar."
+          }
         }
       }
     },

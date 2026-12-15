@@ -8,7 +8,7 @@
  * un sous-titre par repère.
  */
 
-export const PAID_VIDEO_IDS = ["kelly", "juliette"] as const;
+export const PAID_VIDEO_IDS = ["kelly", "juliette", "lorena"] as const;
 export type PaidVideoId = (typeof PAID_VIDEO_IDS)[number];
 
 /** Repère : [début, fin[ en secondes. */
@@ -17,6 +17,7 @@ export type Cue = readonly [number, number];
 export const PAID_VIDEO_FILES: Record<PaidVideoId, { src: string; seconds: number; duration: string }> = {
   kelly: { src: "/landing/temoignages/kelly.mp4", seconds: 15.1, duration: "0:15" },
   juliette: { src: "/landing/temoignages/juliette.mp4", seconds: 20.6, duration: "0:20" },
+  lorena: { src: "/landing/temoignages/lorena.mp4", seconds: 19.2, duration: "0:19" },
 };
 
 export const PAID_VIDEO_CUES: Record<PaidVideoId, readonly Cue[]> = {
@@ -44,6 +45,18 @@ export const PAID_VIDEO_CUES: Record<PaidVideoId, readonly Cue[]> = {
     [14.86, 16.42],
     [16.42, 18.4],
     [18.4, 20.7],
+  ],
+  lorena: [
+    [0, 3.58],
+    [3.58, 5.53],
+    [5.53, 6.78],
+    [6.78, 8.6],
+    [8.6, 10.44],
+    [10.44, 11.92],
+    [11.92, 13.56],
+    [13.56, 16.13],
+    [16.13, 17.15],
+    [17.15, 19.2],
   ],
 };
 

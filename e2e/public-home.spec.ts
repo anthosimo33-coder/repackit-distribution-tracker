@@ -129,8 +129,9 @@ test.describe("Accueil — public sans session, routage par rôle connecté", ()
     const page = await context.newPage();
     await page.goto("/");
     const ledger = page.getByRole("listitem").getByRole("button", { name: "Écouter le témoignage de Kelly" });
-    // Seules Kelly et Juliette ont une vidéo : la ligne de Lorena reste une ligne.
-    await expect(page.getByRole("listitem").getByRole("button", { name: /Lorena/ })).toHaveCount(0);
+    // Seules Kelly, Juliette et Lorena ont une vidéo : la ligne de Sarah reste une ligne.
+    await expect(page.getByRole("listitem").getByRole("button", { name: /Sarah/ })).toHaveCount(0);
+    await expect(page.getByRole("listitem").getByRole("button", { name: "Écouter le témoignage de Lorena" })).toHaveCount(1);
     // Le mur a sa propre carte, hors de la copie qui boucle le défilement.
     await expect(page.getByRole("button", { name: "Écouter le témoignage de Juliette" })).toHaveCount(2);
 

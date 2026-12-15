@@ -2361,6 +2361,22 @@
             "11": "never hesitate to reach out to them.",
             "12": "Honestly, I’ve got nothing bad to say."
           }
+        },
+        "lorena": {
+          "title": "{amount} in her first month",
+          "quote": "“I’ve been working with Jarvia Creator Studio for almost 3 months now, and honestly, it’s amazing. Whenever I have a question, they get back to me super fast.”",
+          "cues": {
+            "1": "So, I’ve been working with Jarvia Creator Studio for almost 3 months now",
+            "2": "and honestly, it’s amazing.",
+            "3": "Thanks so much to the whole team,",
+            "4": "it’s going really well, honestly.",
+            "5": "The team really listens,",
+            "6": "whenever I have a question,",
+            "7": "they get back to me super fast.",
+            "8": "Even the site explains everything really well,",
+            "9": "you understand it all.",
+            "10": "Honestly, no complaints."
+          }
         }
       }
     },
