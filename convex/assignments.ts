@@ -119,6 +119,7 @@ import {
   texteDeMission,
   texteDuCombo,
 } from "./assignmentScriptText";
+import { delierPublicationsDe } from "./publicationLinks";
 
 /**
  * P7 Portail créateur — assignments. ISOLATION serveur non négociable : toutes
@@ -1473,6 +1474,8 @@ export async function archiveAndDeleteAssignment(
   await deleteStorageBestEffort(ctx, a.retouchStorageId);
   await supprimerTexteDuCombo(ctx, a._id);
   await deleteStatusEvents(ctx, a._id);
+  // Ses posts éventuels ne sont plus cités par personne (cf convex/publicationLinks).
+  await delierPublicationsDe(ctx, a);
   await ctx.db.delete(a._id);
 }
 
@@ -1507,6 +1510,9 @@ export async function purgeAndDeleteAssignment(
   }
   await supprimerTexteDuCombo(ctx, a._id);
   await deleteStatusEvents(ctx, a._id);
+  // Pas de `delierPublicationsDe` ici : la purge d'un projet efface aussi ses
+  // publications, et un lien qui ne mène plus nulle part ne se vérifie pas — la
+  // lecture reprend alors l'ancien chemin (cf convex/publicationLinks).
   await ctx.db.delete(a._id);
 }
 
@@ -2090,6 +2096,7 @@ async function materializeScriptPublication(
   }
   return await ctx.runMutation(internal.publications.createFromAssignment, {
     projectId,
+    assignmentId: a._id,
     mediaType: "short",
     plateforme: opts.platform,
     compte,
@@ -2155,6 +2162,7 @@ async function materializeTargetPublication(
     }
     return await ctx.runMutation(internal.publications.createFromAssignment, {
       projectId,
+      assignmentId: a._id,
       mediaType: "short",
       plateforme: target.platform,
       compte,
@@ -2183,6 +2191,7 @@ async function materializeTargetPublication(
   if ((a.freeScript !== undefined || a.initiative === "creator") && a.formatId === undefined) {
     return await ctx.runMutation(internal.publications.createFromAssignment, {
       projectId,
+      assignmentId: a._id,
       mediaType: "short",
       plateforme: target.platform,
       compte,
@@ -2196,6 +2205,7 @@ async function materializeTargetPublication(
   if (format.type === "custom") return null; // custom = pas de publication trackée.
   return await ctx.runMutation(internal.publications.createFromAssignment, {
     projectId,
+    assignmentId: a._id,
     mediaType: format.type,
     plateforme: target.platform,
     compte,

@@ -75,6 +75,7 @@ const keyValidator = v.union(
   v.literal("profitCosts:1/2"),
   v.literal("showcaseResults"),
   v.literal("showcasePulse"),
+  v.literal("showcaseStats"),
 );
 
 export type DashboardCacheKey = Infer<typeof keyValidator>;
@@ -420,7 +421,8 @@ function etapesIsolees(source: string) {
 }
 
 /**
- * Cron horaire : recalcule l'accueil admin de chaque projet ; aux heures de
+ * Cron horaire : recalcule l'accueil admin de chaque projet (et, pour le projet
+ * en vitrine, les compteurs de la page d'accueil publique) ; aux heures de
  * PAY_REFRESH_HOURS_PARIS, aussi le classement du portail, les lignes de
  * l'écran Paiements et la carte Rentabilité.
  */
@@ -439,7 +441,7 @@ export const refreshAll = internalAction({
     const { etape, finir } = etapesIsolees("dashboardCache.refreshAll");
     for (const projectId of projectIds) {
       await etape(projectId)("decisions", async () => {
-        const json = await ctx.runQuery(
+        const { decisions, showcaseStats } = await ctx.runQuery(
           internal.dashboardDecisions.computeDecisionsJson,
           { projectId },
         );
@@ -448,10 +450,26 @@ export const refreshAll = internalAction({
             await ctx.runMutation(internal.dashboardCache.writeJson, {
               projectId,
               key: "decisions",
-              json,
+              json: decisions,
             })
           ).changed,
         );
+        // Les compteurs de la vitrine publique, pour son seul projet (cf
+        // convex/showcase `getShowcaseStats`). Pas sur un déploiement DE TEST
+        // (E2E_SECRET n'existe jamais en prod) : une ligne rangée avant que les
+        // specs ne sèment leurs publications y masquerait le bloc de chiffres
+        // que `e2e/public-home.spec.ts` vérifie — le calcul direct y reste.
+        if (typeof showcaseStats === "string" && !process.env.E2E_SECRET) {
+          compter(
+            (
+              await ctx.runMutation(internal.dashboardCache.writeJson, {
+                projectId,
+                key: "showcaseStats",
+                json: showcaseStats,
+              })
+            ).changed,
+          );
+        }
       });
       if (paie) await refreshPayViews(ctx, projectId, etape(projectId), compter);
     }
