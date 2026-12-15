@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatMoney, formatViews } from "@/lib/format-rate";
-import { publishedAgo } from "@/lib/video-tracking";
+import { publishedAgo, videoGainShown } from "@/lib/video-tracking";
 import {
   PLATFORM_STYLE,
   PLATFORM_STYLE_FALLBACK,
@@ -165,6 +165,7 @@ function OnlineMetrics({
   const tv = useTranslations("portal.videos");
   const loc = useIntlLocale();
   const windowClosed = v.payWindowClosed;
+  const gain = videoGainShown(v.gain, v.bonus.amount, extraFixed);
   return (
     <div className="flex items-end justify-between gap-3">
       <div>
@@ -176,14 +177,13 @@ function OnlineMetrics({
       <div className="text-right">
         <p className="text-xs text-slate-400">{tv("gain")}</p>
         <p
+          data-testid="video-gain"
           className={cn(
             "text-lg font-semibold tabular-nums",
             v.capped ? "text-emerald-600" : "text-slate-900",
           )}
         >
-          {v.gain === null
-            ? "—"
-            : formatMoney(Math.round((v.gain + extraFixed) * 100) / 100, v.currency ?? currency, loc)}
+          {gain === null ? "—" : formatMoney(gain, v.currency ?? currency, loc)}
         </p>
         {v.capped && (
           <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-emerald-600">{tv("maxGain")}</span>

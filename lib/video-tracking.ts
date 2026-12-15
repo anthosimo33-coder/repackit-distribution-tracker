@@ -53,6 +53,22 @@ export function aggregateVideoStats(
 }
 
 /**
+ * Gain AFFICHÉ d'une vidéo en ligne : `gain` (fixe + vues, plafonné à 150 $)
+ * PLUS son bonus par vidéo, qui est hors plafond — ce que la paie du cycle
+ * compte pour elle. Sans le bonus, une vidéo à 20 k vues lisait 10 € alors que
+ * son cycle lui comptait 10 € de bonus en plus (Rainourou, 15/12/2026).
+ * `extraFixed` : part de fixe qu'une vidéo EN PLUS prend à une mission sous le
+ * minimum. `null` tant que la vidéo n'a pas de gain (pas encore en ligne).
+ */
+export function videoGainShown(
+  gain: number | null,
+  bonus: number,
+  extraFixed = 0,
+): number | null {
+  return gain === null ? null : round2(gain + bonus + extraFixed);
+}
+
+/**
  * Ancienneté d'une publication, calculée par rapport à `now`. Pur et
  * déterministe (les deux timestamps sont fournis) → testable.
  *

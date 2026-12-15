@@ -175,6 +175,16 @@ test("grille par vidéo : rétroactive sur le non-payé, promo seule, gelée au 
     "href",
     promo.postUrl,
   );
+  // ÉCRAN « Mes vidéos » : le gain de chaque vidéo compte SON bonus, comme le
+  // cycle. Vidéo promo : 135,80 de CPM + 20 de bonus = 155,80 (la carte
+  // lisait 135,80). Vidéo de chauffe : 150 plafonnés, sans bonus.
+  await page.goto(`/admin/voir/e2e-test/${creator.creatorId}/videos`);
+  const gains = page.getByTestId("video-gain");
+  await expect(gains).toHaveCount(2);
+  await expect(gains.filter({ hasText: /155[,.]80/ })).toHaveCount(1);
+  await expect(gains.filter({ hasText: /150[,.]00/ })).toHaveCount(1);
+  await expect(gains.filter({ hasText: /135[,.]80/ })).toHaveCount(0);
+
   // Le bonus S'AJOUTE : le CPM ne bouge pas, le dû prend 20.
   expect(nonCumul.pricingBreakdown.cpmTotal).toBeCloseTo(sans.pricingBreakdown.cpmTotal, 2);
   expect(nonCumul.totalDue).toBeCloseTo(sans.totalDue + 20, 2);
