@@ -23,6 +23,7 @@ import avatarSarah from "@/public/landing/videos/sarah-121k.jpg";
 import avatarKelly from "@/public/landing/videos/kelly-582k.jpg";
 import posterKelly from "@/public/landing/temoignages/kelly.webp";
 import posterJuliette from "@/public/landing/temoignages/juliette.webp";
+import posterLorena from "@/public/landing/temoignages/lorena.webp";
 import { PAID_VIDEO_CUES, PAID_VIDEO_FILES, PAID_VIDEO_IDS, cueTexts, type PaidVideoId } from "@/lib/paid-videos";
 import { PaidLedgerVideo, PaidVideosProvider, PaidWallVideo, type PaidVideo } from "./PaidVideos";
 
@@ -39,6 +40,8 @@ type Shot =
   | { kind: "video"; id: PaidVideoId };
 
 // i18n-exempt: prénoms, montants et dates lus sur les captures (données, pas interface)
+const PAY_LORENA_1080: Payment = { kind: "payment", src: payLorena1080, bg: BANK, name: "Lorena", amount: 1080, date: "2026-11-10" };
+// i18n-exempt: prénoms, montants et dates lus sur les captures (données, pas interface)
 const PAY_KELLY_956: Payment = { kind: "payment", src: payKelly956, bg: BANK, name: "Kelly", amount: 956, date: "2026-10-06" };
 // i18n-exempt: prénoms, montants et dates lus sur les captures (données, pas interface)
 const PAY_JULIETTE_1008: Payment = { kind: "payment", src: payJuliette1008, bg: BANK, name: "Juliette", amount: 1008.33, date: "2026-11-05" };
@@ -47,10 +50,11 @@ const PAY_JULIETTE_1008: Payment = { kind: "payment", src: payJuliette1008, bg: 
 const COLUMNS: { down: boolean; seconds: number; shots: Shot[] }[] = [
   {
     down: false,
-    seconds: 140,
+    seconds: 164,
     shots: [
       { kind: "payment", src: payClara277, bg: BANK_DARK, name: "Clara", amount: 276.67, date: "2026-12-04" },
-      { kind: "payment", src: payLorena1080, bg: BANK, name: "Lorena", amount: 1080, date: "2026-11-10" },
+      { kind: "video", id: "lorena" },
+      PAY_LORENA_1080,
       { kind: "list", src: payRegle1 },
       { kind: "payment", src: payKelly235, bg: BANK_DARK, name: "Kelly", amount: 235.29, date: "2026-12-03" },
       { kind: "payment", src: payQuentin320, bg: BANK, name: "Quentin", amount: 320, date: "2026-10-21" },
@@ -85,7 +89,7 @@ const LEDGER: {
   face: string;
   video?: PaidVideoId;
 }[] = [
-  { name: "Lorena", age: 19, amount: 1080, period: "first", avatar: avatarLorena, face: "50% 40%" },
+  { name: "Lorena", age: 19, amount: 1080, period: "first", avatar: avatarLorena, face: "50% 40%", video: "lorena" },
   { name: "Juliette", age: null, amount: 1008, period: "second", avatar: avatarJuliette, face: "50% 35%", video: "juliette" },
   { name: "Sarah", age: 19, amount: 768, period: "first", avatar: avatarSarah, face: "50% 30%" },
   { name: "Kelly", age: 21, amount: 956, period: "september", avatar: avatarKelly, face: "45% 40%", video: "kelly" },
@@ -93,8 +97,10 @@ const LEDGER: {
 
 /** Chaque témoignage vidéo : son affiche, son virement, et celui qu'on propose ensuite. */
 const VIDEOS: Record<PaidVideoId, { poster: StaticImageData; payment: Payment; next: PaidVideoId }> = {
-  kelly: { poster: posterKelly, payment: PAY_KELLY_956, next: "juliette" },
+  // Dans l'ordre de la liste : Lorena, Juliette, puis Kelly, qui renvoie à Lorena.
+  lorena: { poster: posterLorena, payment: PAY_LORENA_1080, next: "juliette" },
   juliette: { poster: posterJuliette, payment: PAY_JULIETTE_1008, next: "kelly" },
+  kelly: { poster: posterKelly, payment: PAY_KELLY_956, next: "lorena" },
 };
 
 const FACTS = ["delay", "transfer", "start"] as const;

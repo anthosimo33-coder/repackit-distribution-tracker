@@ -245,7 +245,10 @@ export function PaidVideosProvider({
             )}
             {item && (
               <div aria-hidden className="pointer-events-none absolute inset-x-5 bottom-[max(40px,calc(env(safe-area-inset-bottom)+24px))] z-[1] lg:hidden">
-                <div className={cn(styles.display, "text-[28px] leading-[1.05] text-balance text-white")}>{item.title}</div>
+                {/* L'espace de Clash fait 0,15 em : sans `word-spacing`, « 1 080 € » se lit « 1080 € ». */}
+                <div className={cn(styles.display, "text-[28px] leading-[1.05] text-balance text-white [word-spacing:.12em]")}>
+                  {item.title}
+                </div>
               </div>
             )}
 
