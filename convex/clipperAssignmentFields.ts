@@ -73,6 +73,17 @@ export const NON_CLIPPER_ASSIGNMENT_FIELDS = [
   "challengeScriptId",
   // VIDÉO EN PLUS — réservée aux créateurs partenaires, comme les défis.
   "initiative",
+  // RETOUCHE en Validation (convex/videoRetouch) : l'écran « à publier » du
+  // clippeur ne l'explique pas. Une version retouchée validée devient quand
+  // même SA vidéo soumise (`submittedVideoStorageId`), c'est elle qu'il reçoit.
+  "retouchMode",
+  "retouchStatus",
+  "retouchStartedAt",
+  "retouchStorageId",
+  "retouchSourceSec",
+  "retouchOutputSec",
+  "retouchBlanksRemoved",
+  "retouchNoBlanks",
 
   // ─── QUALIFICATION STRATÉGIQUE — TAXONOMIE INTERNE, JAMAIS EXPOSÉE ────────
   // Savoir qu'une vidéo est du « warmup » ou qu'elle n'est pas rémunérée est une

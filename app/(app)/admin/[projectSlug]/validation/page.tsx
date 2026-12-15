@@ -34,6 +34,15 @@ import {
 } from "@/components/admin/ReviewDelayCard";
 import { VideoSendFailures } from "@/components/admin/VideoSendFailures";
 import { StreamPlayer } from "@/components/formats/StreamPlayer";
+import {
+  RetouchModeBar,
+  RetouchPick,
+  RetouchTiles,
+  useRetouchApproveLabel,
+  useRetouchLabel,
+  useVideoRetouch,
+} from "@/components/admin/VideoRetouch";
+import { streamThumbnailUrl } from "@/lib/cloudflare-stream";
 import { ListPager } from "@/components/admin/ListPager";
 import { listPage } from "@/lib/list-page";
 import { SimpleMarkdown } from "@/components/ui/SimpleMarkdown";
@@ -407,6 +416,7 @@ function VideoReviewCard({
   const showError = useConvexError();
   const loc = useIntlLocale();
   const tr = useTranslations("admin.validation.VideoReviewCard");
+  const trt = useTranslations("admin.validation.VideoRetouch");
   const duree = useFormatDuree();
   const approve = useProjectMutation(api.assignments.reviewVideoApprove);
   const reject = useProjectMutation(api.assignments.reviewVideoReject);
@@ -438,14 +448,37 @@ function VideoReviewCard({
     tr("telechargementDirectImpossibleOuvertDans"),
   );
 
+  // RETOUCHE (couper les blancs, accélérer ×1,25, les deux) — cf VideoRetouch.
+  // Dès qu'un calcul part, la carte s'élargit pour montrer les deux versions ;
+  // prêtes, la version retouchée est choisie d'office.
+  const retouch = useVideoRetouch(a._id, a.retouch, now);
+  // Le choix vaut pour UNE retouche : une nouvelle (autre mode) revient sur
+  // la version retouchée, sinon « Originale » cochée avant resterait cochée
+  // sans que l'admin l'ait choisie pour celle-ci.
+  const [picked, setPicked] = useState<{ at?: number | null; v: "original" | "retouch" }>({ v: "retouch" });
+  const choice = picked.at === a.retouch?.startedAt ? picked.v : "retouch";
+  const setChoice = (v: "original" | "retouch") => setPicked({ at: a.retouch?.startedAt, v });
+  const wide = retouch.running || retouch.ready;
+  const sendsRetouch = retouch.ready && choice === "retouch";
+  const retouchLabel = useRetouchLabel();
+  const approveLabel = useRetouchApproveLabel();
+
   async function onApprove() {
     setBusy(true);
     try {
-      const r = await approve({ id: a._id });
+      const r = await approve({
+        id: a._id,
+        version: sendsRetouch ? "retouch" : "original",
+      });
       toast.success(
         r.alreadyApproved
           ? tr("dejaValidee")
-          : tr("videoValideeLeCreateurPeut"),
+          : sendsRetouch
+            ? trt("valideePublieraLaVersion", {
+                name: a.creatorName,
+                version: retouchLabel(retouch.mode).toLowerCase(),
+              })
+            : tr("videoValideeLeCreateurPeut"),
       );
     } catch (e) {
       toast.error(showError(e, tr("echecDeLaValidationDe")));
@@ -486,15 +519,9 @@ function VideoReviewCard({
   const lecteurFichier = !lecteurStream && a.videoUrl !== null && a.videoStorageId !== null;
   const attente = a.inReviewSince === null ? null : now - a.inReviewSince;
 
-  return (
-    <article
-      ref={cardRef}
-      data-testid={highlighted ? "submission-highlighted" : undefined}
-      className={cn("jv-validation-item", highlighted && "on")}
-    >
-      <div className="jv-validation-side">
-        {/* Conteneur scopé à l'assignment (testid par id) : plusieurs cartes
-            cohabitent dans la file, les assertions e2e doivent viser LA bonne. */}
+  const player = (
+        // Conteneur scopé à l'assignment (testid par id) : plusieurs cartes
+        // cohabitent dans la file, les assertions e2e doivent viser LA bonne.
         <div
           data-testid={`submission-media-${a._id}`}
           className={cn("jv-validation-player", !lecteurStream && !lecteurFichier && "off")}
@@ -521,6 +548,53 @@ function VideoReviewCard({
             tr("videoIndisponible")
           )}
         </div>
+  );
+
+  return (
+    <article
+      ref={cardRef}
+      data-testid={highlighted ? "submission-highlighted" : undefined}
+      className={cn("jv-validation-item", highlighted && "on", wide && "wide")}
+    >
+      {wide ? (
+        <RetouchTiles
+          id={a._id}
+          state={retouch}
+          choice={choice}
+          onChoose={setChoice}
+          original={player}
+          originalDownload={
+            a.videoUrl && (
+              <a
+                href={a.videoUrl}
+                download={downloadName}
+                onClick={onDownload}
+                data-testid={`download-${a._id}`}
+                aria-label={trt("telechargerLOriginale")}
+                aria-disabled={downloading}
+                className="dl"
+              >
+                {downloading ? (
+                  <Loader2Icon className="animate-spin" aria-hidden />
+                ) : (
+                  <DownloadIcon aria-hidden />
+                )}
+              </a>
+            )
+          }
+          poster={
+            a.streamUid !== null && a.streamStatus === "ready" ? streamThumbnailUrl(a.streamUid, 1) : null
+          }
+          retouchFilename={submittedVideoFilename({
+            creatorName: a.creatorName,
+            label: `${a.label} ${retouchLabel(retouch.mode)}`,
+            mimeType: "video/mp4",
+          })}
+        />
+      ) : (
+      <div className="jv-validation-side">
+        {player}
+        {a.videoUrl && a.videoStorageId && <RetouchPick state={retouch} id={a._id} />}
         {a.videoUrl && (
           <a
             href={a.videoUrl}
@@ -539,6 +613,7 @@ function VideoReviewCard({
           </a>
         )}
       </div>
+      )}
 
       <div className="jv-validation-body">
         <div className="jv-validation-head">
@@ -595,6 +670,8 @@ function VideoReviewCard({
           )}
         </div>
 
+        {wide && <RetouchModeBar id={a._id} state={retouch} />}
+
         {unreadable && (
           <p className="jv-validation-warn">
             <FilmIcon aria-hidden />
@@ -642,7 +719,8 @@ function VideoReviewCard({
             type="button"
             className="wp pp"
             onClick={onApprove}
-            disabled={busy}
+            // Pendant le calcul, on ne sait pas encore quelle version partira.
+            disabled={busy || retouch.running}
             data-testid={`approve-${a._id}`}
           >
             {busy ? (
@@ -650,7 +728,11 @@ function VideoReviewCard({
             ) : (
               <CheckIcon className="i s" aria-hidden />
             )}
-            {tr("validerLaVideo")}
+            {!retouch.ready
+              ? tr("validerLaVideo")
+              : choice === "retouch"
+                ? approveLabel(retouch.mode)
+                : trt("validerLOriginale")}
           </button>
           <button
             type="button"

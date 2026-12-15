@@ -41,6 +41,8 @@ import { usePostLinkResolver } from "@/lib/use-post-link-resolver";
 import type { Plateforme } from "@/convex/platforms";
 import { WithdrawExtraVideo } from "@/components/portal/ExtraVideoFlow";
 import { sendFailureKind, useReportSendFailure } from "@/components/portal/use-report-send-failure";
+import { RetouchedVideoSave } from "@/components/portal/RetouchedVideoSave";
+import { submittedVideoFilename } from "@/lib/video-download";
 
 /**
  * Workflow EN DEUX TEMPS côté créateur :
@@ -503,8 +505,36 @@ export function AssignmentActions({
     const allFilled = pendingTargets.every(
       (t) => (urls[t.platform] ?? "").trim().length > 0,
     );
+    // RETOUCHÉE par l'équipe (blancs coupés, accélérée) : c'est CE fichier qu'il
+    // faut publier — on le lui donne avant de lui demander ses liens.
+    const retouched =
+      assignment.retouchStatus === "applied" &&
+      assignment.retouchMode !== undefined &&
+      assignment.retouchSourceSec !== undefined &&
+      assignment.retouchOutputSec !== undefined &&
+      submittedVideoUrl
+        ? {
+            url: submittedVideoUrl,
+            mode: assignment.retouchMode,
+            sourceSec: assignment.retouchSourceSec,
+            outputSec: assignment.retouchOutputSec,
+          }
+        : null;
     return (
       <form onSubmit={handleConfirm} className="space-y-4">
+        {retouched && (
+          <>
+            <RetouchedVideoSave
+              {...retouched}
+              filename={submittedVideoFilename({
+                creatorName: "",
+                label: missionName ?? "",
+                mimeType: "video/mp4",
+              })}
+            />
+            <div className="h-px bg-slate-200" />
+          </>
+        )}
         <div
           data-testid={noReview ? "publish-no-review" : undefined}
           className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"

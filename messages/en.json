@@ -1204,6 +1204,22 @@
         "seeMission": "See mission"
       }
     },
+    "retouch": {
+      "titleBoth": "Pauses cut, video sped up",
+      "titleCut": "Pauses cut",
+      "titleSpeed": "Video sped up",
+      "bodyPhone": "Your video goes from {from} to {to}. Post this version, not the one in your gallery.",
+      "bodyDesktop": "Your video goes from {from} to {to}. Post this version, not your original file.",
+      "preparing": "Preparing the video… {pct}%",
+      "preparingNoPct": "Preparing the video…",
+      "save": "Save the video",
+      "savedToPhotos": "Saved to Photos",
+      "download": "Download the video",
+      "downloaded": "Video downloaded",
+      "downloadAgain": "Download again",
+      "watch": "Watch the video",
+      "preparationFailed": "The video couldn't be prepared. Try again."
+    },
     "missionResult": {
       "aria": "What the video did",
       "viewsPending": "Views are being counted",
@@ -1988,6 +2004,10 @@
     "ERR_VIDEO_NOT_IN_CHALLENGE": "This video isn't part of any challenge.",
     "ERR_VIDEO_NOT_IN_REVIEW_APPROVE": "Only videos under review can be approved.",
     "ERR_VIDEO_NOT_IN_REVIEW_REJECT": "Only videos under review can be rejected.",
+    "ERR_RETOUCH_RUNNING": "This video is already being retouched.",
+    "ERR_RETOUCH_NOT_READY": "The retouched version isn't ready.",
+    "ERR_RETOUCH_NO_VIDEO": "There's no video to retouch.",
+    "ERR_RETOUCH_NO_BLANKS": "This video has no pauses to cut.",
     "ERR_VIDEO_SUBMIT_WRONG_STATE": "You can't submit a video in this state.",
     "ERR_VIEW_COUNT_INVALID": "Invalid view count.",
     "ERR_WARMUP_ALREADY_DONE": "Warm-up already complete — waiting for admin approval.",

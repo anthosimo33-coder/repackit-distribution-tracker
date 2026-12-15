@@ -2865,6 +2865,32 @@ export default defineSchema({
         v.literal("error"),
       ),
     ),
+    // ─── RETOUCHE en Validation (convex/videoRetouch.ts, lib/video-retouch.ts) ──
+    // L'équipe coupe les blancs, accélère ×1,25, ou les deux. Le fichier retouché
+    // attend à côté de l'original (`retouchStorageId`) jusqu'à la décision :
+    // validé, il DEVIENT la vidéo soumise (retouchStatus "applied", le créateur
+    // le récupère) ; l'originale validée, un refus ou un renvoi l'effacent.
+    // `retouchStartedAt` identifie le passage : un résultat qui arrive pour un
+    // passage remplacé est jeté. Optional → 0 migration.
+    retouchMode: v.optional(
+      v.union(v.literal("cut"), v.literal("speed"), v.literal("both")),
+    ),
+    retouchStatus: v.optional(
+      v.union(
+        v.literal("processing"),
+        v.literal("ready"),
+        v.literal("failed"),
+        v.literal("applied"),
+      ),
+    ),
+    retouchStartedAt: v.optional(v.number()),
+    retouchStorageId: v.optional(v.id("_storage")),
+    retouchSourceSec: v.optional(v.number()),
+    retouchOutputSec: v.optional(v.number()),
+    retouchBlanksRemoved: v.optional(v.number()),
+    // La vidéo n'a aucun blanc à couper (mesuré par un passage « couper ») :
+    // « Couper » et « Les deux » sont grisés, « Accélérer » reste possible.
+    retouchNoBlanks: v.optional(v.boolean()),
     // Feedback admin au REFUS d'une vidéo (visible créateur). Remplace le rôle de
     // l'ancien adminFeedback (migré).
     videoReviewFeedback: v.optional(v.string()),

@@ -1204,6 +1204,22 @@
         "seeMission": "Ver la misión"
       }
     },
+    "retouch": {
+      "titleBoth": "Silencios cortados, vídeo acelerado",
+      "titleCut": "Silencios cortados",
+      "titleSpeed": "Vídeo acelerado",
+      "bodyPhone": "Tu vídeo pasa de {from} a {to}. Publica esta versión, no la de tu galería.",
+      "bodyDesktop": "Tu vídeo pasa de {from} a {to}. Publica esta versión, no tu archivo original.",
+      "preparing": "Preparando el vídeo… {pct} %",
+      "preparingNoPct": "Preparando el vídeo…",
+      "save": "Guardar el vídeo",
+      "savedToPhotos": "Guardado en Fotos",
+      "download": "Descargar el vídeo",
+      "downloaded": "Vídeo descargado",
+      "downloadAgain": "Descargar de nuevo",
+      "watch": "Ver el vídeo",
+      "preparationFailed": "No se pudo preparar el vídeo. Inténtalo de nuevo."
+    },
     "missionResult": {
       "aria": "Lo que hizo el video",
       "viewsPending": "Vistas en recuento",
@@ -1988,6 +2004,10 @@
     "ERR_VIDEO_NOT_IN_CHALLENGE": "Este vídeo no pertenece a ningún reto.",
     "ERR_VIDEO_NOT_IN_REVIEW_APPROVE": "Solo se pueden validar los vídeos en revisión.",
     "ERR_VIDEO_NOT_IN_REVIEW_REJECT": "Solo se pueden rechazar los vídeos en revisión.",
+    "ERR_RETOUCH_RUNNING": "Ya se está retocando este vídeo.",
+    "ERR_RETOUCH_NOT_READY": "La versión retocada no está lista.",
+    "ERR_RETOUCH_NO_VIDEO": "No hay ningún vídeo que retocar.",
+    "ERR_RETOUCH_NO_BLANKS": "Este vídeo no tiene silencios que cortar.",
     "ERR_VIDEO_SUBMIT_WRONG_STATE": "No se puede enviar un vídeo en este estado.",
     "ERR_VIEW_COUNT_INVALID": "Número de vistas no válido.",
     "ERR_WARMUP_ALREADY_DONE": "Calentamiento ya terminado: pendiente de validación del admin.",

@@ -118,6 +118,7 @@
     "components/admin/SyncButton.tsx",
     "components/admin/TalentPayCard.tsx",
     "components/admin/TeamPermissions.tsx",
+    "components/admin/VideoRetouch.tsx",
     "components/admin/VideoSendFailures.tsx",
     "components/admin/YouTubeSyncButton.tsx",
     "components/admin/insta-conv/BlushArt.tsx",
@@ -522,7 +523,6 @@
     "lib/tracker-filters.ts",
     "lib/use-format-labels.ts",
     "lib/use-media-query.ts",
-    "lib/video-download.ts",
     "lib/view-as-access.ts",
     "lib/warmup-mode.ts"
   ]

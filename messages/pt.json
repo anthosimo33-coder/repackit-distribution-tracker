@@ -1204,6 +1204,22 @@
         "seeMission": "Ver a missão"
       }
     },
+    "retouch": {
+      "titleBoth": "Pausas cortadas, vídeo acelerado",
+      "titleCut": "Pausas cortadas",
+      "titleSpeed": "Vídeo acelerado",
+      "bodyPhone": "Seu vídeo passa de {from} para {to}. Publique esta versão, não a da sua galeria.",
+      "bodyDesktop": "Seu vídeo passa de {from} para {to}. Publique esta versão, não o seu arquivo original.",
+      "preparing": "Preparando o vídeo… {pct}%",
+      "preparingNoPct": "Preparando o vídeo…",
+      "save": "Salvar o vídeo",
+      "savedToPhotos": "Salvo em Fotos",
+      "download": "Baixar o vídeo",
+      "downloaded": "Vídeo baixado",
+      "downloadAgain": "Baixar de novo",
+      "watch": "Ver o vídeo",
+      "preparationFailed": "Não foi possível preparar o vídeo. Tente de novo."
+    },
     "missionResult": {
       "aria": "O que o vídeo fez",
       "viewsPending": "Visualizações em contagem",
@@ -1988,6 +2004,10 @@
     "ERR_VIDEO_NOT_IN_CHALLENGE": "Este vídeo não faz parte de nenhum desafio.",
     "ERR_VIDEO_NOT_IN_REVIEW_APPROVE": "Só vídeos em análise podem ser validados.",
     "ERR_VIDEO_NOT_IN_REVIEW_REJECT": "Só vídeos em análise podem ser recusados.",
+    "ERR_RETOUCH_RUNNING": "Este vídeo já está sendo retocado.",
+    "ERR_RETOUCH_NOT_READY": "A versão retocada não está pronta.",
+    "ERR_RETOUCH_NO_VIDEO": "Não há vídeo para retocar.",
+    "ERR_RETOUCH_NO_BLANKS": "Este vídeo não tem pausas para cortar.",
     "ERR_VIDEO_SUBMIT_WRONG_STATE": "Não é possível enviar um vídeo neste estado.",
     "ERR_VIEW_COUNT_INVALID": "Número de visualizações inválido.",
     "ERR_WARMUP_ALREADY_DONE": "Aquecimento já concluído: aguardando validação do admin.",

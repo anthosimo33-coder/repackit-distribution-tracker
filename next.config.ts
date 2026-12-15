@@ -26,6 +26,18 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
  * doit matcher AVANT la règle /tracker générique.
  */
 const nextConfig: NextConfig = {
+  /**
+   * RETOUCHE VIDÉO (app/(app)/api/video-retouch) : ffmpeg est lancé comme
+   * binaire, jamais importé — le traçage de Next ne peut pas le deviner. On
+   * l'embarque dans la seule fonction qui s'en sert (~80 Mo, sous la limite de
+   * 250 Mo d'une fonction Vercel). Deux chemins : le lien pnpm et sa cible.
+   */
+  outputFileTracingIncludes: {
+    "/api/video-retouch": [
+      "./node_modules/ffmpeg-static/ffmpeg",
+      "./node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg",
+    ],
+  },
   async redirects() {
     return [
       // ── Routes internes legacy → /admin/repackit/… ──────────────────────
