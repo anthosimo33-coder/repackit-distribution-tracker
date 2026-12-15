@@ -3,23 +3,19 @@ import { getProjectBySlug } from "./projects";
 import { readDashboardCache } from "./dashboardCache";
 import { parseShowcaseResults, type ShowcaseResults } from "./showcaseResultsMath";
 import { parseShowcasePulse, type ShowcasePulse } from "./showcasePulseMath";
+import { parseShowcaseStats, showcaseStatsOf, type ShowcaseStats } from "./showcaseStats";
 
 /**
  * Chiffres de la page d'accueil publique (`/`, visiteur non connecté) : la
- * vitrine d'UNE app du studio, lue en direct.
+ * vitrine d'UNE app du studio, rangés chaque heure (cf `getShowcaseStats`).
  *
  * Endpoint PUBLIC (pré-session) : il ne renvoie que des TOTAUX — aucun nom,
  * aucun handle, aucun montant. Le slug est figé ici, jamais reçu du client :
  * la page ne peut pas s'en servir pour interroger un autre projet.
  *
- * Périmètre :
- *   - videos   : publications du projet, warmup compris (ce sont des vidéos
- *                réellement en ligne) ;
- *   - views    : somme des dernières vues relevées (`vuesLatest`) ;
- *   - accounts : comptes distincts qui ont publié ;
- *   - creators : fiches créateurs au statut « active ».
- * `null` si le projet n'existe pas (déploiement de dev, e2e) : la page masque
- * alors le bloc de chiffres au lieu d'afficher des zéros.
+ * Périmètre et calcul : convex/showcaseStats. `null` si le projet n'existe pas
+ * (déploiement de dev, e2e) : la page masque alors le bloc de chiffres au lieu
+ * d'afficher des zéros.
  */
 /**
  * Quel projet est en vitrine sur la page d'accueil. Réglage du DÉPLOIEMENT
@@ -40,40 +36,30 @@ export function showcaseSlug(): string {
 
 export const getShowcaseStats = publicQuery({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<ShowcaseStats | null> => {
     const project = await getProjectBySlug(ctx, showcaseSlug());
     if (project === null) return null;
+
+    // LU DANS LE CACHE, rangé chaque heure par la passe des décisions (cf
+    // convex/dashboardDecisions `computeDecisionsJson`), qui lit déjà ces
+    // publications et ces fiches. Le calcul direct relisait toutes les
+    // publications de Snytch (≈ 3,7 Mio) à chaque visite qui suivait une
+    // écriture — 0,22 Gio par jour le 15/12/2026. Jusqu'à 1 h de retard sur ces
+    // compteurs, validé par le fondateur. Sans ligne (projet neuf, déploiement
+    // de test) : calcul direct, par la même fonction.
+    const json = await readDashboardCache(ctx, project._id, "showcaseStats");
+    const cached = json === null ? null : parseShowcaseStats(json);
+    if (cached !== null) return cached;
 
     const publications = await ctx.db
       .query("publications")
       .withIndex("by_project", (q) => q.eq("projectId", project._id))
       .collect();
-    let views = 0;
-    const accounts = new Set<string>();
-    let firstPublishedAt: number | null = null;
-    for (const p of publications) {
-      if (typeof p.vuesLatest === "number") views += p.vuesLatest;
-      if (p.compte) accounts.add(p.compte.toLowerCase());
-      if (typeof p.datePubli === "number") {
-        firstPublishedAt =
-          firstPublishedAt === null
-            ? p.datePubli
-            : Math.min(firstPublishedAt, p.datePubli);
-      }
-    }
-
     const creators = await ctx.db
       .query("creators")
       .withIndex("by_project", (q) => q.eq("projectId", project._id))
       .collect();
-
-    return {
-      videos: publications.length,
-      views,
-      accounts: accounts.size,
-      creators: creators.filter((c) => c.status === "active").length,
-      firstPublishedAt,
-    };
+    return showcaseStatsOf(publications, creators);
   },
 });
 

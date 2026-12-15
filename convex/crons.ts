@@ -306,4 +306,17 @@ crons.hourly(
   {},
 );
 
+// LIEN PUBLICATION → MISSION (`publications.assignmentId`) des publications qui
+// ne l'ont pas — toutes les heures, minute 41. Rattrape celles d'avant le champ
+// (≈ 3 200 au déploiement, par lots de 1 000 qui s'enchaînent, un projet à la
+// fois) puis tout chemin qui l'oublierait. Lit l'index des lignes SANS lien :
+// vide, elle ne coûte rien. :41 — clair des crons posés à :05/:35, :15, :17,
+// :20, :30, :45 et :50. Cf convex/publicationLinks.ts.
+crons.hourly(
+  "backfill-publication-assignments",
+  { minuteUTC: 41 },
+  internal.publicationLinks.remplir,
+  {},
+);
+
 export default crons;

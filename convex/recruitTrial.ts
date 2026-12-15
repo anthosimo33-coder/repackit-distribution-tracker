@@ -161,6 +161,19 @@ export type RecruitPublicationInput = {
 const STATUTS_EN_TEST = new Set(["invited", "onboarding", "active"]);
 
 /**
+ * La fiche peut-elle encore être tranchée ? Seules ses missions comptent pour
+ * la règle : le dashboard ne lit que celles-là (cf dashboardDecisions).
+ */
+export function enTest(c: { status: string; decided: boolean }): boolean {
+  return !c.decided && STATUTS_EN_TEST.has(c.status);
+}
+
+/** La même question sur un document de fiche (`trialDecision` posé = tranchée). */
+export function ficheEnTest(c: Pick<RecruitCreatorDoc, "status" | "trialDecision">): boolean {
+  return enTest({ status: c.status, decided: c.trialDecision !== undefined });
+}
+
+/**
  * Les créatrices à trancher ce soir : « garder » d'abord, puis « arrêter »,
  * puis « mesure incomplète » ; par nom dans chaque groupe.
  */
@@ -194,7 +207,7 @@ export function recruitsToDecide(input: {
 
   const out: RecruitToDecide[] = [];
   for (const c of input.creators) {
-    if (c.decided || !STATUTS_EN_TEST.has(c.status)) continue;
+    if (!enTest(c)) continue;
     const verdict = judgeRecruitTrial(videosByCreator.get(c.id) ?? [], input.now);
     if (verdict === null) continue;
     out.push({ creatorId: c.id, creatorName: c.name, ...verdict });

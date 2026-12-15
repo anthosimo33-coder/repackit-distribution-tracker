@@ -11,8 +11,10 @@ import { internalQuery } from "./_generated/server";
 import { e2eMutation } from "./functions";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { loadPublicationAssignmentIndex, postLabel } from "./trackerData";
-import { recruitsFromDocs } from "./recruitTrial";
+import { loadPublicationAssignmentIndex, postLabel, refsParLiens } from "./trackerData";
+import { ficheEnTest, recruitsFromDocs } from "./recruitTrial";
+import { showcaseSlug } from "./showcase";
+import { showcaseStatsOf } from "./showcaseStats";
 import {
   detectOpenDoor,
   detectDeadHooks,
@@ -101,13 +103,33 @@ export async function computeDecisionDashboard(
   projectId: Id<"projects">,
   now: number,
 ) {
+  return (await decisionsEtDocs(ctx, projectId, now)).dashboard;
+}
 
-    const [pubs, index, campaigns, comptes] = await Promise.all([
+/**
+ * Les décisions, et les documents qu'elles ont lus pour les faire : la passe
+ * horaire en tire aussi les compteurs de la vitrine (cf `computeDecisionsJson`),
+ * sans les relire.
+ */
+async function decisionsEtDocs(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+  now: number,
+) {
+
+    const [pubs, creators, formats, campaigns, comptes] = await Promise.all([
       ctx.db
         .query("publications")
         .withIndex("by_project", (q) => q.eq("projectId", projectId))
         .collect(),
-      loadPublicationAssignmentIndex({ ...ctx, projectId }),
+      ctx.db
+        .query("creators")
+        .withIndex("by_project", (q) => q.eq("projectId", projectId))
+        .collect(),
+      ctx.db
+        .query("formats")
+        .withIndex("by_project", (q) => q.eq("projectId", projectId))
+        .collect(),
       ctx.db
         .query("scriptCampaigns")
         .withIndex("by_project", (q) => q.eq("projectId", projectId))
@@ -118,7 +140,6 @@ export async function computeDecisionDashboard(
         .collect(),
     ]);
 
-    const refs = index.refs;
     const campaignById = new Map(campaigns.map((c) => [c._id as string, c]));
     const compteByHandle = new Map(comptes.map((c) => [c.handle, c]));
     const lab = campaigns.find((c) =>
@@ -131,6 +152,49 @@ export async function computeDecisionDashboard(
     const published = pubs.filter(
       (p) => typeof p.postUrl === "string" && p.postUrl.length > 0,
     );
+    const settled = published
+      .filter((p) => now - p.datePubli >= PENDING_POST_MAX_AGE_MS)
+      .sort((a, b) => b.datePubli - a.datePubli);
+
+    // ── Les créatrices à nommer, et les missions des recrues ─────────────────
+    // L'écran ne nomme que les posts des 48 h et, par compte, le DERNIER post
+    // de la série d'alarme (`detectAccountAlarms` ne lit le nom que de la tête
+    // de série). Leurs missions se lisent par le lien de chaque publication
+    // (cf convex/publicationLinks) ; les recrues, par les missions des seules
+    // fiches encore en test. Toutes les missions du projet (3,5 Mo sur Snytch,
+    // chaque heure) ne se relisent plus que si un lien manque ou ne se vérifie
+    // pas — même résultat, au coût d'avant.
+    const aNommer = new Map<string, Doc<"publications">>();
+    for (const p of published) {
+      if (now - p.datePubli <= RECENT_WINDOW_MS) aNommer.set(p._id as string, p);
+    }
+    const tetes = new Set<string>();
+    for (const p of settled) {
+      if (tetes.has(p.compte)) continue;
+      tetes.add(p.compte);
+      aNommer.set(p._id as string, p);
+    }
+    const parLiens = await refsParLiens(ctx, projectId, [...aNommer.values()], creators, formats);
+    const index =
+      parLiens === null
+        ? await loadPublicationAssignmentIndex({ ...ctx, projectId }, { creators, formats })
+        : {
+            refs: parLiens,
+            assignments: (
+              await Promise.all(
+                creators.filter(ficheEnTest).map((c) =>
+                  ctx.db
+                    .query("assignments")
+                    .withIndex("by_creator", (q) => q.eq("creatorId", c._id))
+                    .collect(),
+                ),
+              )
+            )
+              .flat()
+              .filter((a) => a.projectId === projectId),
+            creators,
+          };
+    const refs = index.refs;
 
     // ── Deltas d'abonnés PAR COMPTE (un chargement par compte concerné) ──────
     // Seuls les comptes ayant publié dans la fenêtre en ont besoin : le tableau
@@ -296,10 +360,10 @@ export async function computeDecisionDashboard(
       .filter((d): d is NonNullable<typeof d> => d !== null);
 
     // ── ALARME — série des derniers posts par compte, hors « en attente » ────
+    // Le nom n'est résolu que pour la tête de chaque série (cf `aNommer`) : les
+    // autres posts n'en ont pas besoin, `detectAccountAlarms` ne lit que celui
+    // de la tête.
     const byCompteDesc = new Map<string, PostSignal[]>();
-    const settled = published
-      .filter((p) => now - p.datePubli >= PENDING_POST_MAX_AGE_MS)
-      .sort((a, b) => b.datePubli - a.datePubli);
     for (const p of settled) {
       const arr = byCompteDesc.get(p.compte) ?? [];
       if (arr.length >= ACCOUNT_ALARM_RUN_LENGTH + 3) continue;
@@ -438,7 +502,7 @@ export async function computeDecisionDashboard(
       now,
     });
 
-    return {
+    const dashboard = {
       posts48h,
       openDoors,
       alarms,
@@ -451,13 +515,35 @@ export async function computeDecisionDashboard(
         ? { id: proven._id as Id<"scriptCampaigns">, name: proven.name }
         : null,
     };
+    return { dashboard, publications: pubs, creators };
 }
 
-/** Le JSON rangé par le cron dans `dashboardCache` (cf convex/dashboardCache). */
+/**
+ * Les JSON rangés par le cron dans `dashboardCache` (cf convex/dashboardCache) :
+ * les décisions, et — pour le projet en vitrine seulement — les compteurs de la
+ * page d'accueil publique (`showcase.getShowcaseStats`), tirés des mêmes
+ * publications et fiches que celles que les décisions viennent de lire.
+ */
 export const computeDecisionsJson = internalQuery({
   args: { projectId: v.id("projects") },
-  handler: async (ctx, { projectId }): Promise<string> =>
-    JSON.stringify(await computeDecisionDashboard(ctx, projectId, Date.now())),
+  handler: async (
+    ctx,
+    { projectId },
+  ): Promise<{ decisions: string; showcaseStats: string | null }> => {
+    const { dashboard, publications, creators } = await decisionsEtDocs(
+      ctx,
+      projectId,
+      Date.now(),
+    );
+    const project = await ctx.db.get(projectId);
+    return {
+      decisions: JSON.stringify(dashboard),
+      showcaseStats:
+        project !== null && project.slug === showcaseSlug()
+          ? JSON.stringify(showcaseStatsOf(publications, creators))
+          : null,
+    };
+  },
 });
 
 /** E2E — recalcul immédiat des décisions, sans attendre le cron. */

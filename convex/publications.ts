@@ -333,6 +333,8 @@ export const createPublication = permissionMutation("tracker.manage")({
         projectId: ctx.projectId,
         // Brouillon : pas de lien, donc pas de vidéo — clé « calculée, vide ».
         postKey: "",
+        // Saisie à la main : aucune mission ne la cite (cf convex/publicationLinks).
+        assignmentId: null,
         carouselId: args.carouselId,
         hookId: args.hookId,
         hookText: args.hookText,
@@ -427,6 +429,10 @@ export const createFromAssignment = internalMutation({
     // ne fait que la pré-remplir. Absents → publication normale, inchangée.
     isWarmup: v.optional(v.boolean()),
     remunere: v.optional(v.boolean()),
+    // La mission qui publie ce post : posée sur la publication
+    // (`assignmentId`, cf convex/publicationLinks). Absente (graines de démo qui
+    // lient la mission après coup) : la tâche horaire de remplissage la trouve.
+    assignmentId: v.optional(v.id("assignments")),
   },
   handler: async (ctx, args) => {
     // Defense-in-depth : carousel interdit YouTube (la garde primaire est à la
@@ -478,6 +484,7 @@ export const createFromAssignment = internalMutation({
       postKey: storedPostKey(args.postUrl),
       // S3 — undefined (format) → champ omis ; objet (script) → join analytics.
       scriptCombo: args.scriptCombo,
+      ...(args.assignmentId !== undefined ? { assignmentId: args.assignmentId } : {}),
     });
     // Résolution shortlink TikTok → canonique (async, action), pour que la sync
     // métriques rapproche le post. No-op si non-TikTok / non-shortlink.
@@ -1542,6 +1549,8 @@ export const duplicateCarousel = permissionMutation("legacy.access")({
       projectId: ctx.projectId,
       // Duplicat = brouillon sans lien (cf createPublication).
       postKey: "",
+      // Neuve : aucune mission ne la cite (cf convex/publicationLinks).
+      assignmentId: null,
       carouselId: nextCarouselId,
       hookId: source.hookId,
       hookText: source.hookText,

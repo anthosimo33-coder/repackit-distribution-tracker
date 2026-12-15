@@ -21,6 +21,7 @@ import { savesAvailability } from "./decisionThresholds";
 import { collectAvailability } from "./collectAvailability";
 import { qualificationOf } from "./quadrant";
 import { plateformeValidator, type Plateforme } from "./platforms";
+import { missionsParLiens } from "./publicationLinks";
 
 /**
  * Vue TRACKER (refonte) — data des posts publiés. Deux queries scopées projet :
@@ -91,7 +92,7 @@ export type FilterArgs = {
   warmup?: WarmupFilter;
 };
 
-type AssignmentRef = {
+export type AssignmentRef = {
   creatorId: Id<"creators"> | null;
   creatorName: string;
   formatId: Id<"formats"> | null;
@@ -123,6 +124,8 @@ export async function buildPublicationAssignmentMap(
  */
 export async function loadPublicationAssignmentIndex(
   ctx: QueryCtx & { projectId: Id<"projects"> },
+  /** Fiches et formats du projet déjà lus par l'appelant (index by_project). */
+  dejaLus?: { creators: Doc<"creators">[]; formats: Doc<"formats">[] },
 ): Promise<{
   refs: Map<string, AssignmentRef>;
   assignments: Doc<"assignments">[];
@@ -133,52 +136,90 @@ export async function loadPublicationAssignmentIndex(
       .query("assignments")
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
       .collect(),
-    ctx.db
-      .query("creators")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect(),
-    ctx.db
-      .query("formats")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect(),
+    dejaLus?.creators ??
+      ctx.db
+        .query("creators")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+    dejaLus?.formats ??
+      ctx.db
+        .query("formats")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
   ]);
 
-  const creatorNameById = new Map(creators.map((c) => [c._id as string, c.name]));
-  const formatNameById = new Map(formats.map((f) => [f._id as string, f.name]));
+  const noms = nomsDuProjet(creators, formats);
 
-  const raw = new Map<
-    string,
-    {
-      creatorId: Id<"creators">;
-      snapshot: string | undefined;
-      formatId: Id<"formats"> | null;
-    }
-  >();
+  const raw = new Map<string, Doc<"assignments">>();
   for (const a of assignments) {
-    const rec = {
-      creatorId: a.creatorId,
-      snapshot: a.creatorNameSnapshot,
-      formatId: a.formatId ?? null,
-    };
-    if (a.publicationId) raw.set(a.publicationId as string, rec);
+    if (a.publicationId) raw.set(a.publicationId as string, a);
     for (const t of a.targets ?? []) {
-      if (t.publicationId) raw.set(t.publicationId as string, rec);
+      if (t.publicationId) raw.set(t.publicationId as string, a);
     }
   }
 
   const resolved = new Map<string, AssignmentRef>();
-  for (const [pubId, rec] of raw) {
-    const liveName = creatorNameById.get(rec.creatorId as string);
-    resolved.set(pubId, {
-      creatorId: rec.creatorId,
-      creatorName: liveName ?? rec.snapshot ?? "Créateur supprimé",
-      formatId: rec.formatId,
-      formatName: rec.formatId
-        ? (formatNameById.get(rec.formatId as string) ?? "Format supprimé")
-        : null,
-    });
-  }
+  for (const [pubId, a] of raw) resolved.set(pubId, refDe(a, noms));
   return { refs: resolved, assignments, creators };
+}
+
+type NomsDuProjet = {
+  creatorNameById: Map<string, string>;
+  formatNameById: Map<string, string>;
+};
+
+/** Les noms VIVANTS des fiches et des formats du projet. */
+function nomsDuProjet(
+  creators: readonly Doc<"creators">[],
+  formats: readonly Doc<"formats">[],
+): NomsDuProjet {
+  return {
+    creatorNameById: new Map(creators.map((c) => [c._id as string, c.name])),
+    formatNameById: new Map(formats.map((f) => [f._id as string, f.name])),
+  };
+}
+
+/**
+ * La ref d'une publication depuis la mission qui la cite : le nom vivant prime,
+ * puis le nom figé à la suppression de la fiche, puis un libellé neutre. UNE
+ * règle pour les deux chemins (toutes les missions, ou les liens).
+ */
+function refDe(a: Doc<"assignments">, noms: NomsDuProjet): AssignmentRef {
+  const formatId = a.formatId ?? null;
+  return {
+    creatorId: a.creatorId,
+    creatorName:
+      noms.creatorNameById.get(a.creatorId as string) ??
+      a.creatorNameSnapshot ??
+      "Créateur supprimé",
+    formatId,
+    formatName: formatId
+      ? (noms.formatNameById.get(formatId as string) ?? "Format supprimé")
+      : null,
+  };
+}
+
+/**
+ * Les refs de QUELQUES publications, par leur lien vers la mission
+ * (`publications.assignmentId`, cf convex/publicationLinks) — sans relire
+ * toutes les missions du projet. Mêmes refs que `loadPublicationAssignmentIndex`
+ * pour ces publications, ou `null` si un lien manque ou ne se vérifie pas :
+ * l'appelant reprend alors la lecture complète. `creators` et `formats` : ceux
+ * du PROJET (index by_project), comme la lecture complète.
+ */
+export async function refsParLiens(
+  ctx: { db: QueryCtx["db"] },
+  projectId: Id<"projects">,
+  pubs: readonly Doc<"publications">[],
+  creators: readonly Doc<"creators">[],
+  formats: readonly Doc<"formats">[],
+): Promise<Map<string, AssignmentRef> | null> {
+  const missions = await missionsParLiens(ctx, projectId, pubs);
+  if (missions === null) return null;
+  const noms = nomsDuProjet(creators, formats);
+  const refs = new Map<string, AssignmentRef>();
+  for (const [pubId, a] of missions) refs.set(pubId, refDe(a, noms));
+  return refs;
 }
 
 // ─── Matching des filtres de dimension (multi-select) ────────────────────────
@@ -830,7 +871,14 @@ export async function postsVuesCore(
 ): Promise<PostVues[]> {
   const plier = (s: string) =>
     s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-  const refs = await buildPublicationAssignmentMap(ctx);
+  // Les missions ne servent qu'à NOMMER la créatrice d'un post : pour une
+  // répartition par compte, pays ou plateforme sans filtre de créatrice, aucune
+  // ligne ne la lit (les filtres de dimension de l'appel n'en portent pas) — et
+  // l'outil relisait toutes les missions du projet (3,5 Mo sur Snytch) pour rien.
+  const refs: Map<string, AssignmentRef> =
+    args.par === "createatrice" || Boolean(args.createatrice)
+      ? await buildPublicationAssignmentMap(ctx)
+      : new Map();
   const pubs = await ctx.db
     .query("publications")
     .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))

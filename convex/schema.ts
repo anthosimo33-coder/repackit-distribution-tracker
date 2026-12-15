@@ -966,6 +966,19 @@ export default defineSchema({
     // relevé, pas stockée dans les snapshots. undefined tant qu'aucun relevé n'a
     // abouti → l'affichage retombe sur hookText/titre puis « (sans titre) ».
     postTitle: v.optional(v.string()),
+    // ─── MISSION D'ORIGINE — lien inverse de `assignments.targets[].publicationId`
+    // Une publication ne savait pas de quelle mission elle sortait : pour nommer
+    // la créatrice de quelques posts, l'accueil relisait toutes les missions du
+    // projet (3,5 Mo sur Snytch, chaque heure). Ce champ est un RACCOURCI, jamais
+    // une source de vérité : il n'est cru que si la mission qu'il désigne cite
+    // bien cette publication en retour (cf convex/publicationLinks). Sinon, la
+    // lecture reprend l'ancien chemin.
+    //   - id  : la mission qui a matérialisé le post (createFromAssignment) ;
+    //   - null : aucune mission ne la cite (post saisi à la main, mission
+    //            supprimée) — vu, rien à lier ;
+    //   - absent : pas encore examinée. La tâche horaire `publicationLinks:remplir`
+    //            les examine par l'index ci-dessous, puis n'a plus rien à lire.
+    assignmentId: v.optional(v.union(v.id("assignments"), v.null())),
     // LEGACY (vuesJ1/J3/J7 ci-dessus + saves/likes/subsGained/commentsTotal/
     // commentsAudit/profileVisits) : conservés temporairement. Les vues J1/J3/J7
     // sont migrées en metricSnapshots puis supprimées dans un commit séparé
@@ -990,7 +1003,10 @@ export default defineSchema({
     .index("by_project_parentCarouselId", ["projectId", "parentCarouselId"])
     // Analytics d'une campagne de scripts : ses seules publications.
     .index("by_project_scriptCampaign", ["projectId", "scriptCombo.campaignId"])
-    .index("by_project_postKey", ["projectId", "postKey"]),
+    .index("by_project_postKey", ["projectId", "postKey"])
+    // Les publications pas encore examinées (`assignmentId` absent), projet par
+    // projet : la tâche de remplissage ne lit qu'elles, et rien une fois finie.
+    .index("by_project_assignmentId", ["projectId", "assignmentId"]),
 
   // ─── Refactor métriques temporelles — historique de mesures par row ──────
   // Greenfield. 1 metricSnapshot = une relève de métriques à une date donnée
@@ -3394,6 +3410,10 @@ export default defineSchema({
       // Les deux séries vivantes de la page carrières (vues par jour, changements
       // livrés par jour — cf convex/showcasePulse), pour le même projet.
       v.literal("showcasePulse"),
+      // Les compteurs de la vitrine publique (vidéos, vues, comptes, créateurs —
+      // cf convex/showcase `getShowcaseStats`), rangés chaque heure par la passe
+      // des décisions, qui lit déjà les mêmes publications et fiches.
+      v.literal("showcaseStats"),
     ),
     json: v.string(),
     changedAt: v.number(),
