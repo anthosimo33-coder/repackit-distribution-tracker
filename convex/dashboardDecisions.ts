@@ -102,16 +102,12 @@ export async function computeDecisionDashboard(
   now: number,
 ) {
 
-    const [pubs, index, bricks, campaigns, comptes] = await Promise.all([
+    const [pubs, index, campaigns, comptes] = await Promise.all([
       ctx.db
         .query("publications")
         .withIndex("by_project", (q) => q.eq("projectId", projectId))
         .collect(),
       loadPublicationAssignmentIndex({ ...ctx, projectId }),
-      ctx.db
-        .query("scriptBricks")
-        .withIndex("by_project", (q) => q.eq("projectId", projectId))
-        .collect(),
       ctx.db
         .query("scriptCampaigns")
         .withIndex("by_project", (q) => q.eq("projectId", projectId))
@@ -123,7 +119,6 @@ export async function computeDecisionDashboard(
     ]);
 
     const refs = index.refs;
-    const brickById = new Map(bricks.map((b) => [b._id as string, b]));
     const campaignById = new Map(campaigns.map((c) => [c._id as string, c]));
     const compteByHandle = new Map(comptes.map((c) => [c.handle, c]));
     const lab = campaigns.find((c) =>
@@ -348,6 +343,18 @@ export async function computeDecisionDashboard(
         hookBrickId: p.scriptCombo?.hookBrickId as string,
       })),
     );
+    // BRIQUES LUES PAR ID — celles des seuls hooks candidats (et, plus bas, les
+    // hooks du LAB par l'index de leur campagne) : le passage horaire relisait
+    // toutes les briques du projet, 0,85 Mo sur Snytch, 24 fois par jour. Une
+    // brique d'un autre projet reste écartée, comme avec la lecture par projet.
+    const brickById = new Map<string, Doc<"scriptBricks">>();
+    for (const b of await Promise.all(
+      [...new Set(deadCandidates.map((d) => d.hookBrickId))].map((id) =>
+        ctx.db.get(id as Id<"scriptBricks">),
+      ),
+    )) {
+      if (b !== null && b.projectId === projectId) brickById.set(b._id as string, b);
+    }
     const deadHooks = deadCandidates.flatMap((d) => {
       const brick = brickById.get(d.hookBrickId);
       if (!brick || !brick.active) return [];
@@ -385,11 +392,22 @@ export async function computeDecisionDashboard(
       });
       runsByHook.set(h, arr);
     }
+    // Les hooks du LAB, par l'index de leur campagne : même ensemble, même
+    // ordre (création) que le filtre sur toutes les briques du projet.
+    const labHooks =
+      lab === undefined
+        ? []
+        : await ctx.db
+            .query("scriptBricks")
+            .withIndex("by_campaign_kind", (q) =>
+              q.eq("campaignId", lab._id).eq("kind", "hook"),
+            )
+            .collect();
     const graduations =
       lab === undefined
         ? []
-        : bricks.flatMap((b) => {
-            if (b.campaignId !== lab._id || b.kind !== "hook" || !b.active) {
+        : labHooks.flatMap((b) => {
+            if (b.projectId !== projectId || !b.active) {
               return [];
             }
             const runs = runsByHook.get(b._id as string) ?? [];
