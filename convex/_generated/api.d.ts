@@ -253,6 +253,7 @@ import type * as pricing from "../pricing.js";
 import type * as pricingReassign from "../pricingReassign.js";
 import type * as pricingReassignPlan from "../pricingReassignPlan.js";
 import type * as pricingSnapshotMigration from "../pricingSnapshotMigration.js";
+import type * as pricingUsage from "../pricingUsage.js";
 import type * as profitability from "../profitability.js";
 import type * as profitabilityMath from "../profitabilityMath.js";
 import type * as progression from "../progression.js";
@@ -615,6 +616,7 @@ declare const fullApi: ApiFromModules<{
   pricingReassign: typeof pricingReassign;
   pricingReassignPlan: typeof pricingReassignPlan;
   pricingSnapshotMigration: typeof pricingSnapshotMigration;
+  pricingUsage: typeof pricingUsage;
   profitability: typeof profitability;
   profitabilityMath: typeof profitabilityMath;
   progression: typeof progression;

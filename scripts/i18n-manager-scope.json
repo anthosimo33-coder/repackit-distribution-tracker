@@ -406,6 +406,7 @@
     "convex/posthogSync.ts",
     "convex/posthogSyncStatus.ts",
     "convex/pricing.ts",
+    "convex/pricingUsage.ts",
     "convex/profitabilityMath.ts",
     "convex/projectLifecycleRules.ts",
     "convex/publicShare.ts",
