@@ -228,7 +228,10 @@
     },
     "createurCol": "Creator",
     "aucunCreateurPourLInstant": "No creators yet",
-    "inviteTonPremierCreateur": "Invite your first creator: they get a link to set up their space."
+    "inviteTonPremierCreateur": "Invite your first creator: they get a link to set up their space.",
+    "invitation": "Invitation",
+    "annulerLeChangement": "Undo",
+    "statutChange": "{name} is now {status, select, active {active} paused {paused} churned {gone} invited {invited} onboarding {onboarding} other {{status}}}"
   },
   "EnteteGroupe": {
     "createur": "{effectif} {effectif, plural, one {creator} other {creators}}",

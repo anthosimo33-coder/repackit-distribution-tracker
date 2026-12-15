@@ -325,6 +325,7 @@
     "tracker.quadrant.tooltip.distribution",
     "tracker.quadrant.tooltip.saveRate",
     "tracker.quadrant.tooltip.saves",
-    "admin.validation.VideoRetouch.gainSecondes"
+    "admin.validation.VideoRetouch.gainSecondes",
+    "admin.creators.CreatorsDirectory.invitation"
   ]
 }

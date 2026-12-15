@@ -493,6 +493,15 @@
   .jv .jv-createurs-statut.ok{background:var(--jv-pos-bg);color:var(--jv-pos)}
   .jv .jv-createurs-statut.w{background:var(--jv-warn-bg);color:var(--jv-warn)}
   .jv .jv-createurs-statut.r{background:var(--jv-neg-bg);color:var(--jv-neg)}
+  /* Point de statut du menu « … » d'une ligne. Le menu est rendu dans <body>,
+     HORS de `.jv` et de `.jv-createurs` : il lit les jetons posés sur <html>,
+     et la teinte « info » (bleu) y est donc redite. */
+  html.jv-admin .jv-createurs-point{flex:none;width:8px;height:8px;border-radius:50%;background:var(--jv-tx3)}
+  html.jv-admin .jv-createurs-point.ok{background:var(--jv-pos)}
+  html.jv-admin .jv-createurs-point.w{background:var(--jv-warn)}
+  html.jv-admin .jv-createurs-point.r{background:var(--jv-neg)}
+  html.jv-admin .jv-createurs-point.i{background:#0369A1}
+  html.jv-admin.dark .jv-createurs-point.i{background:#7CC4FF}
   .jv .jv-createurs-statut.n{background:var(--jv-ctl);color:var(--jv-tx2);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd)}
   .jv .jv-createurs-statut.i{background:var(--jv-createurs-info-bg);color:var(--jv-createurs-info)}
   /* Heure locale (`.hl`) : pastille ambre = fuseau à confirmer. */

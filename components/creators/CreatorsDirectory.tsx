@@ -18,7 +18,11 @@ import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -30,9 +34,11 @@ import {
   ChevronDownIcon,
   DownloadIcon,
   LayoutGridIcon,
+  Link2Icon,
   ListIcon,
   MailIcon,
   PlusIcon,
+  RefreshCwIcon,
   SearchIcon,
   Trash2Icon,
   UsersIcon,
@@ -237,6 +243,11 @@ export function CreatorsDirectory({
     droits.skipUnless("payments.manage", {}),
   );
   const regenerate = useProjectMutation(api.creators.regenerateInvitation);
+  // Raccourci de STATUT du menu « … » : la même écriture que la fiche
+  // (`updateCreator`, gardée par `creators.manage`), donc les mêmes effets —
+  // ancre de cycle à la première activation, fin de paie d'un talent qui sort.
+  const updateCreator = useProjectMutation(api.creators.updateCreator);
+  const peutChangerStatut = droits.has("creators.manage");
 
   const [recherche, setRecherche] = useState("");
   const [groupe, setGroupe] = useState<Groupe>("region");
@@ -586,6 +597,45 @@ export function CreatorsDirectory({
       toast.success(tr("lienCopie"));
     } catch {
       toast.error(tr("copieImpossible"));
+    }
+  }
+
+  /**
+   * Un clic, sans fenêtre de confirmation : le geste se défait depuis le
+   * message qui suit (« Annuler » remet le statut d'avant). Le statut d'avant
+   * est celui de la LIGNE au moment du clic, pas une relecture : c'est ce que
+   * l'utilisateur voyait quand il a choisi.
+   */
+  async function changerStatut(
+    l: { _id: Id<"creators">; name: string; status: CreatorStatus },
+    status: CreatorStatus,
+  ) {
+    if (status === l.status) return;
+    const avant = l.status;
+    try {
+      await updateCreator({ id: l._id, status });
+      toast(tr("statutChange", { name: l.name, status }), {
+        duration: 8000,
+        action: {
+          label: tr("annulerLeChangement"),
+          onClick: () => void retablirStatut(l._id, l.name, avant),
+        },
+      });
+    } catch (e) {
+      toast.error(showError(e, tr("uneErreurEstSurvenue")));
+    }
+  }
+
+  async function retablirStatut(
+    id: Id<"creators">,
+    name: string,
+    status: CreatorStatus,
+  ) {
+    try {
+      await updateCreator({ id, status });
+      toast.success(tr("statutChange", { name, status }));
+    } catch (e) {
+      toast.error(showError(e, tr("uneErreurEstSurvenue")));
     }
   }
 
@@ -940,6 +990,9 @@ export function CreatorsDirectory({
                         <td className="nu">
                           <ActionsLigne
                             ligne={l}
+                            onStatut={
+                              peutChangerStatut ? (st) => void changerStatut(l, st) : null
+                            }
                             onCopier={copierLien}
                             onRegenerer={regenerer}
                             onDelete={onDelete}
@@ -1035,19 +1088,34 @@ function MenuPilule({
   );
 }
 
-/** Menu « … » d'une ligne : lien d'invitation, suppression. */
+const MENU_TITRE =
+  "px-3 pt-2.5 pb-1 text-[11.5px] font-semibold tracking-[.08em] uppercase text-[var(--jv-tx3)]";
+const MENU_LIGNE =
+  "h-10 gap-2.5 rounded-xl px-3 text-[14.5px] font-medium whitespace-nowrap focus:bg-[var(--jv-ctl)]";
+
+/**
+ * Menu « … » d'une ligne : statut, lien d'invitation, suppression.
+ *
+ * Le menu prenait la LARGEUR DU BOUTON (`w-(--anchor-width)` du composant,
+ * plancher de 128 px) : « Supprimer le créateur » s'y cassait sur trois
+ * lignes. Il a désormais sa propre largeur, et chaque entrée tient sur une.
+ */
 function ActionsLigne({
   ligne: l,
+  onStatut,
   onCopier,
   onRegenerer,
   onDelete,
 }: {
   ligne: Ligne;
+  /** null = pas le droit `creators.manage` : le groupe Statut n'existe pas. */
+  onStatut: ((status: CreatorStatus) => void) | null;
   onCopier: (token: string) => void;
   onRegenerer: (id: Id<"creators">) => void;
   onDelete: (cible: { id: Id<"creators">; name: string }) => void;
 }) {
   const tr = useTranslations("admin.creators.CreatorsDirectory");
+  const tStatus = useTranslations("admin.creators.status");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -1066,23 +1134,61 @@ function ActionsLigne({
           </button>
         }
       />
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-auto min-w-64 rounded-[18px] p-1.5">
+        {onStatut && (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className={MENU_TITRE}>{tr("statut")}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={l.status}
+                onValueChange={(v) => onStatut(v as CreatorStatus)}
+              >
+                {CREATOR_STATUS_ORDER.map((s) => (
+                  <DropdownMenuRadioItem
+                    key={s}
+                    value={s}
+                    closeOnClick
+                    data-testid={`row-status-${s}`}
+                    className={cn(MENU_LIGNE, "pr-10 data-[checked]:font-semibold")}
+                  >
+                    {/* Teinte de sa pilule et de l'anneau du visage. */}
+                    <i aria-hidden className={cn("jv-createurs-point", TEINTE_STATUT[s])} />
+                    {tStatus(creatorStatusBadge(s).key)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator className="mx-1.5 my-1.5" />
+          </>
+        )}
         {l.invitation ? (
           <>
-            <DropdownMenuItem onClick={() => onCopier(l.invitation!.token)}>
-              {tr("copierLeLien")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onRegenerer(l._id)}>
-              {tr("regenererLeLien")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className={MENU_TITRE}>{tr("invitation")}</DropdownMenuLabel>
+              <DropdownMenuItem
+                className={MENU_LIGNE}
+                onClick={() => onCopier(l.invitation!.token)}
+              >
+                <Link2Icon className="text-[var(--jv-tx2)]" aria-hidden />
+                {tr("copierLeLien")}
+              </DropdownMenuItem>
+              <DropdownMenuItem className={MENU_LIGNE} onClick={() => onRegenerer(l._id)}>
+                <RefreshCwIcon className="text-[var(--jv-tx2)]" aria-hidden />
+                {tr("regenererLeLien")}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator className="mx-1.5 my-1.5" />
           </>
         ) : null}
         <DropdownMenuItem
           onClick={() => onDelete({ id: l._id, name: l.name })}
-          className="text-[var(--jv-neg)] focus:bg-[var(--jv-neg-bg)] focus:text-[var(--jv-neg)]"
+          data-testid="row-delete"
+          className={cn(
+            MENU_LIGNE,
+            "text-[var(--jv-neg)] focus:bg-[var(--jv-neg-bg)] focus:text-[var(--jv-neg)]",
+          )}
         >
-          <Trash2Icon className="mr-2 size-4" />
+          <Trash2Icon className="size-[17px] text-[var(--jv-neg)]" aria-hidden />
           {tr("supprimerLeCreateur")}
         </DropdownMenuItem>
       </DropdownMenuContent>

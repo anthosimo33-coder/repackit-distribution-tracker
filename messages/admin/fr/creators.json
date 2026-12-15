@@ -228,7 +228,10 @@
     },
     "createurCol": "Créateur",
     "aucunCreateurPourLInstant": "Aucun créateur pour l’instant",
-    "inviteTonPremierCreateur": "Invite ton premier créateur : il reçoit un lien pour créer son espace."
+    "inviteTonPremierCreateur": "Invite ton premier créateur : il reçoit un lien pour créer son espace.",
+    "invitation": "Invitation",
+    "annulerLeChangement": "Annuler",
+    "statutChange": "{name} est {status, select, active {actif} paused {en pause} churned {parti} invited {invité} onboarding {en onboarding} other {{status}}}"
   },
   "EnteteGroupe": {
     "createur": "{effectif} {effectif, plural, one {créateur} other {créateurs}}",
