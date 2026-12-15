@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Id } from "../convex/_generated/dataModel";
+import type { Doc, Id } from "../convex/_generated/dataModel";
 import type { ProjectQueryCtx } from "../convex/functions";
 import { getReliabilityCore } from "../convex/analyticsHub";
-import { getCompteUsage, listComptesCore } from "../convex/comptes";
+import { compteInUse, getCompteInUse, getCompteUsage, listComptesCore } from "../convex/comptes";
 import {
   computePayrollCaches,
   computeProjectLeaderboard,
@@ -274,6 +274,123 @@ describe("écran Comptes : la liste ne relit plus les assignations", () => {
     expect((await usage(vierge._id)).inUse).toBe(false);
     expect((await usage(cible._id)).inUse).toBe(true);
     expect((await usage(t.comptes[0]._id)).inUse).toBe(true);
+  });
+});
+
+/**
+ * LE DIALOGUE D'UN COMPTE (facture Convex, 15/12/2026). `getCompteUsage`
+ * relisait toutes les assignations, publications et paiements du projet pour
+ * un seul booléen : 7,8 Mo par ouverture en prod le 15/12, relancé à chaque
+ * écriture tant que le dialogue restait ouvert (0,64 Gio/j au rythme de
+ * l'après-midi). `getCompteInUse` rend le même booléen en s'arrêtant à la
+ * première référence trouvée.
+ */
+describe("dialogue d'un compte : « utilisé » sans relire tout le projet", () => {
+  const P2 = "projects_voisin";
+  /** Le monde, plus un compte par cas de bord du rapprochement. */
+  function mondeDesCas() {
+    const t = monde();
+    const [a, b] = t.creators;
+    const c = (handle: string, creatorId?: string) => {
+      const d = doc("comptes", { projectId: P, ...(creatorId ? { creatorId } : {}), handle, plateforme: "YouTube", notes: "", status: "actif" });
+      t.comptes.push(d);
+      return d;
+    };
+    const mission = (creatorId: string, champs: Record<string, unknown>, projectId = P) =>
+      t.assignments.push(doc("assignments", { projectId, creatorId, status: "assigned", createdAt: NOW, ...champs }));
+    const cas = {
+      vierge: c("@cas.vierge", a._id),
+      cible: c("@cas.cible", a._id),
+      cibleSeconde: c("@cas.cible.seconde", a._id),
+      legacy: c("@cas.legacy", a._id),
+      reassigne: c("@cas.reassigne", b._id),
+      interne: c("@cas.interne"),
+      interneVierge: c("@cas.interne.vierge"),
+      publieSeul: c("@cas.publie.seul", a._id),
+      autreProjet: c("@cas.autre.projet", a._id),
+    };
+    mission(a._id, { targets: [{ accountId: cas.cible._id, platform: "YouTube" }] });
+    // Mission à deux cibles : le compte n'est que la SECONDE.
+    mission(a._id, { targets: [{ accountId: t.comptes[0]._id, platform: "TikTok" }, { accountId: cas.cibleSeconde._id, platform: "YouTube" }] });
+    // Ligne d'avant les cibles : le seul champ `accountId`.
+    mission(a._id, { accountId: cas.legacy._id });
+    // Compte passé de A à B : sa mission est restée à A.
+    mission(a._id, { targets: [{ accountId: cas.reassigne._id, platform: "YouTube" }] });
+    // Compte de l'équipe, sans créatrice, visé par une mission de B.
+    mission(b._id, { targets: [{ accountId: cas.interne._id, platform: "YouTube" }] });
+    t.publications.push(doc("publications", { projectId: P, compte: cas.publieSeul.handle, plateforme: "YouTube", datePubli: "2026-12-01", vuesLatest: 10 }));
+    // Références dans un AUTRE projet : ni comptées avant, ni maintenant.
+    mission(a._id, { targets: [{ accountId: cas.autreProjet._id, platform: "YouTube" }] }, P2);
+    t.publications.push(doc("publications", { projectId: P2, compte: cas.autreProjet.handle, plateforme: "YouTube", datePubli: "2026-12-01" }));
+    t.publications.push(doc("publications", { projectId: P2, compte: cas.vierge.handle, plateforme: "YouTube", datePubli: "2026-12-01" }));
+    return { t, cas };
+  }
+
+  async function lire(t: Record<string, MemoryDoc[]>, f: unknown, id: string) {
+    const { mem, ctx } = contexte(t);
+    const r = (await handler(f)(ctx, { projectId: P, id })) as { inUse: boolean };
+    return { inUse: r.inUse, octets: mem.bytes(), parTable: mem.bytesByTable() };
+  }
+
+  it("rend le même « utilisé » que getCompteUsage, pour chaque compte et chaque cas de bord", async () => {
+    const { t, cas } = mondeDesCas();
+    const attendu = {
+      vierge: false, cible: true, cibleSeconde: true, legacy: true, reassigne: true,
+      interne: true, interneVierge: false, publieSeul: true, autreProjet: false,
+    };
+    for (const [nom, compte] of Object.entries(cas)) {
+      const avant = await lire(t, getCompteUsage, compte._id);
+      const apres = await lire(t, getCompteInUse, compte._id);
+      expect({ nom, inUse: avant.inUse }).toEqual({ nom, inUse: attendu[nom as keyof typeof attendu] });
+      expect({ nom, inUse: apres.inUse }).toEqual({ nom, inUse: avant.inUse });
+    }
+    // Et les comptes du monde, publiés ou non.
+    const comptesDuMonde = t.comptes.filter((c) => !Object.values(cas).includes(c));
+    expect(comptesDuMonde.length).toBeGreaterThan(40);
+    for (const compte of comptesDuMonde) {
+      const avant = await lire(t, getCompteUsage, compte._id);
+      const apres = await lire(t, getCompteInUse, compte._id);
+      expect({ handle: compte.handle, inUse: apres.inUse }).toEqual({ handle: compte.handle, inUse: avant.inUse });
+    }
+  });
+
+  it("un compte publié se lit en une publication, un compte visé par sa créatrice dans ses seules missions", async () => {
+    const { t, cas } = mondeDesCas();
+    const publie = t.comptes.find((c) => t.publications.some((p) => p.projectId === P && p.compte === c.handle))!;
+    const avant = await lire(t, getCompteUsage, publie._id);
+    const apres = await lire(t, getCompteInUse, publie._id);
+    expect(apres.inUse).toBe(true);
+    expect(apres.parTable.assignments ?? 0).toBe(0);
+    expect(apres.parTable.payments ?? 0).toBe(0);
+    expect(apres.parTable.metricSnapshots ?? 0).toBe(0);
+    expect(apres.parTable.publications ?? 0).toBeLessThan(2_000);
+    // Le compte pas encore publié : les missions de SA créatrice, pas celles du projet.
+    const cible = await lire(t, getCompteInUse, cas.cible._id);
+    const sesMissions = t.assignments.filter((a) => a.creatorId === cas.cible.creatorId);
+    expect(cible.inUse).toBe(true);
+    expect(cible.parTable.assignments ?? 0).toBeLessThanOrEqual(poids(sesMissions));
+    expect(cible.parTable.assignments ?? 0).toBeLessThan(poids(t.assignments) / 10);
+    // Le compte vierge : toutes les missions du projet, et rien d'autre de lourd.
+    const vierge = await lire(t, getCompteInUse, cas.vierge._id);
+    const avantVierge = await lire(t, getCompteUsage, cas.vierge._id);
+    expect(vierge.inUse).toBe(false);
+    expect(vierge.parTable.payments ?? 0).toBe(0);
+    expect(vierge.parTable.metricSnapshots ?? 0).toBe(0);
+    expect(vierge.parTable.publications ?? 0).toBe(0);
+    expect(vierge.octets).toBeLessThan(avantVierge.octets / 2);
+    console.log(
+      `[getCompteInUse] compte publié ${Math.round(avant.octets / 1024)} → ${Math.round(apres.octets / 1024)} Ko ; ` +
+        `visé, pas publié → ${Math.round(cible.octets / 1024)} Ko ; vierge ${Math.round(avantVierge.octets / 1024)} → ${Math.round(vierge.octets / 1024)} Ko`,
+    );
+  });
+
+  it("la garde du changement de plateforme suit la même règle (compteInUse)", async () => {
+    const { t, cas } = mondeDesCas();
+    for (const compte of Object.values(cas)) {
+      const { ctx } = contexte(t);
+      const avant = await lire(t, getCompteUsage, compte._id);
+      expect(await compteInUse(ctx, P as Id<"projects">, compte as unknown as Doc<"comptes">)).toBe(avant.inUse);
+    }
   });
 });
 

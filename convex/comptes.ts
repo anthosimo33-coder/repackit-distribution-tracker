@@ -254,6 +254,74 @@ async function compteUsage(
 }
 
 /**
+ * Le compte est-il UTILISÉ ? Même règle que `compteUsage(...).inUse`, sans en
+ * compter les références (facture Convex, 15/12/2026 : le dialogue d'un compte
+ * relisait toutes les assignations, publications et paiements du projet,
+ * 7,8 Mo par ouverture, relancé à chaque écriture tant qu'il restait ouvert).
+ *
+ * Pourquoi c'est la même règle : `inUse` = une assignation qui le cite OU une
+ * publication sous son handle. Les deux autres références de `compteUsage` en
+ * découlent : ses relevés ne sont comptés que sur ses publications, ses lignes
+ * de paiement que sur les assignations qui le citent.
+ *
+ * Lectures, du moins cher au plus cher, chacune arrêtée au premier trouvé :
+ *   1. une publication sous son handle (index `by_project_compte`) ;
+ *   2. les assignations de sa créatrice, le cas courant d'un compte pas encore
+ *      publié ;
+ *   3. toutes les assignations du projet, seulement si rien n'a été trouvé :
+ *      un compte réassigné (ses anciennes missions sont à l'ancienne
+ *      créatrice), un compte interne, un compte vierge.
+ */
+export async function compteInUse(
+  ctx: QueryCtx | MutationCtx,
+  projectId: Id<"projects">,
+  compte: Doc<"comptes">,
+): Promise<boolean> {
+  const publication = await ctx.db
+    .query("publications")
+    .withIndex("by_project_compte", (q) =>
+      q.eq("projectId", projectId).eq("compte", compte.handle),
+    )
+    .first();
+  if (publication) return true;
+  const cite = (a: Doc<"assignments">) =>
+    a.projectId === projectId &&
+    (a.accountId === compte._id ||
+      (a.targets ?? []).some((t) => t.accountId === compte._id));
+  if (compte.creatorId) {
+    const creatorId = compte.creatorId;
+    for await (const a of ctx.db
+      .query("assignments")
+      .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))) {
+      if (cite(a)) return true;
+    }
+  }
+  for await (const a of ctx.db
+    .query("assignments")
+    .withIndex("by_project", (q) => q.eq("projectId", projectId))) {
+    if (cite(a)) return true;
+  }
+  return false;
+}
+
+/**
+ * « Compte utilisé » pour le dialogue d'un compte : il fige la plateforme d'un
+ * compte utilisé (même garde que `updateCompte`). Les écrans qui affichent le
+ * RÉCAP (suppression, réassignation) lisent `getCompteUsage`.
+ */
+export const getCompteInUse = permissionQuery("accounts.manage")({
+  args: { id: v.id("comptes") },
+  handler: async (ctx, { id }) => {
+    const compte = await ctx.db.get(id);
+    if (!compte || compte.projectId !== ctx.projectId) {
+      throw err(ERR.ACCOUNT_NOT_FOUND, "Compte introuvable.");
+    }
+    await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, compte.creatorId);
+    return { inUse: await compteInUse(ctx, ctx.projectId, compte) };
+  },
+});
+
+/**
  * Détail des références d'un compte : arbitre l'UI admin (supprimer vs archiver)
  * et alimente le RÉCAP obligatoire avant action destructive / réassignation
  * (handle + publications + vues + missions en cours). Le serveur re-vérifie de
@@ -364,8 +432,8 @@ export async function listComptesCore(
   // assignations du projet (~2 Mo sur le plus gros projet, près de la moitié
   // des 4,3 Mo de chaque appel) pour une seule décision : la plateforme
   // est-elle modifiable dans le dialogue d'édition. Et chaque écriture sur une
-  // assignation, de la journée entière, relançait la liste. Le dialogue lit `getCompteUsage` à
-  // l'ouverture — même règle (cf compteUsage), seulement quand il sert.
+  // assignation, de la journée entière, relançait la liste. Le dialogue lit `getCompteInUse` à
+  // l'ouverture — même règle (cf compteInUse), seulement quand il sert.
   //
   // SOURCE UNIQUE de la durée : elle est résolue ICI (barème du projet +
   // surcharge du compte) et servie telle quelle. Les écrans la LISENT, ils ne
@@ -875,8 +943,7 @@ export const updateCompte = permissionMutation("accounts.manage")({
     // proprement (dailyChecks vidés, targetDays = défaut de la NOUVELLE
     // plateforme ; warmupStartedAt re-amorcé si le compte est en warmup).
     if (args.plateforme !== undefined && args.plateforme !== compte.plateforme) {
-      const usage = await compteUsage(ctx, ctx.projectId, compte);
-      if (usage.inUse) {
+      if (await compteInUse(ctx, ctx.projectId, compte)) {
         throw err(
           ERR.ACCOUNT_PLATFORM_LOCKED,
           "Impossible de changer la plateforme d'un compte déjà utilisé — archive-le et le créateur en déclare un nouveau.",

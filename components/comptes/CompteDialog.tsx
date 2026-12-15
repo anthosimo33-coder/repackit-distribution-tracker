@@ -63,7 +63,7 @@ export type Compte = Doc<"comptes"> & {
   // Chantier D — « le compte est-il référencé » n'est PLUS servi par
   // listComptes (14/12/2026) : il coûtait la relecture de toutes les
   // assignations du projet à chaque affichage de la liste. Le dialogue le lit
-  // lui-même à l'ouverture (`getCompteUsage`, cf plus bas).
+  // lui-même à l'ouverture (`getCompteInUse`, cf plus bas).
   /**
    * Durée de warmup RÉSOLUE PAR LE SERVEUR (barème du projet + surcharge du
    * compte) et warmup terminé. Servis par `listComptes` : les écrans les
@@ -227,11 +227,11 @@ export default function CompteDialog({
   // Chantier D — plateforme éditable à la création (add) OU en édition SI le
   // compte est VIERGE (inUse === false). Sinon read-only (changer la plateforme
   // d'un compte utilisé fausserait le tracking ; le serveur le refuse aussi).
-  // L'usage est lu ICI, dialogue ouvert seulement : c'est la même règle que la
-  // garde serveur (`compteUsage`), et la liste n'a plus à relire toutes les
-  // assignations pour une décision qui ne sert qu'à ce dialogue.
+  // L'usage est lu ICI, dialogue ouvert seulement : c'est la garde serveur
+  // elle-même (`compteInUse`), qui s'arrête à la première référence trouvée ;
+  // ni la liste ni ce dialogue ne relisent tout le projet pour cette décision.
   const usage = useProjectQuery(
-    api.comptes.getCompteUsage,
+    api.comptes.getCompteInUse,
     isEdit && open && compte ? { id: compte._id } : "skip",
   );
   const usageCharge = !isEdit || usage !== undefined;
