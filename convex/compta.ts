@@ -1894,6 +1894,39 @@ export const syncStateOf = internalQuery({
 });
 
 /**
+ * Les devises DISTINCTES des paiements Whop du projet, telles qu'écrites (casse
+ * comprise), dans l'ordre de l'index.
+ *
+ * UN paiement lu par devise : l'index (projet, devise) range les paiements par
+ * devise, on lit le premier, puis le premier dont la devise vient APRÈS, et
+ * ainsi de suite. La fin de chaque passage compta (toutes les heures, sur
+ * chaque projet) relisait TOUS les paiements pour en tirer ces quelques
+ * valeurs : 2,6 Mo sur Snytch, 0,07 Gio/jour au total le 15/12/2026. Même
+ * ensemble de devises, donc même devise de référence.
+ */
+export async function whopCurrenciesOf(
+  ctx: QueryCtx,
+  projectId: Id<"projects">,
+): Promise<string[]> {
+  const out: string[] = [];
+  let p = await ctx.db
+    .query("whopPayments")
+    .withIndex("by_project_currency", (q) => q.eq("projectId", projectId))
+    .first();
+  while (p !== null) {
+    const after = p.currency;
+    out.push(after);
+    p = await ctx.db
+      .query("whopPayments")
+      .withIndex("by_project_currency", (q) =>
+        q.eq("projectId", projectId).gt("currency", after),
+      )
+      .first();
+  }
+  return out;
+}
+
+/**
  * Fin d'un passage : date, erreur, curseur, et devises rencontrées (grand
  * livre + paiements Whop) pour la devise de référence.
  */
@@ -1911,11 +1944,7 @@ export const finishComptaSync = internalMutation({
     const project = await ctx.db.get(a.projectId);
     const seen = new Set<string>();
     for (const m of await allMonths(ctx, a.projectId)) for (const c of m.days) seen.add(c.currency);
-    const payments = await ctx.db
-      .query("whopPayments")
-      .withIndex("by_project", (q) => q.eq("projectId", a.projectId))
-      .collect();
-    for (const p of payments) if (p.currency) seen.add(p.currency.toLowerCase());
+    for (const c of await whopCurrenciesOf(ctx, a.projectId)) if (c) seen.add(c.toLowerCase());
     const ref = referenceCurrency(seen, projectFx(project));
     await ctx.db.patch(state._id, {
       lastSyncAt: a.at,

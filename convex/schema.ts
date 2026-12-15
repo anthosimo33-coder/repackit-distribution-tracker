@@ -3631,7 +3631,11 @@ export default defineSchema({
   })
     .index("by_project", ["projectId"])
     .index("by_whopId", ["whopId"])
-    .index("by_project_paidAt", ["projectId", "paidAt"]),
+    .index("by_project_paidAt", ["projectId", "paidAt"])
+    // Les DEVISES d'un projet, lues une par une en sautant d'une valeur à la
+    // suivante (cf convex/compta `whopCurrenciesOf`) : la fin de chaque passage
+    // compta relisait tous les paiements pour en tirer trois devises.
+    .index("by_project_currency", ["projectId", "currency"]),
 
   // Libellés des offres Whop (cache d'un appel /plans). L'ID `plan_22OfkN5xAE13m`
   // ne dit rien ; « Hebdo 3 cibles » oui. Récupéré au cron whopSync, tolérant à

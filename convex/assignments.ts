@@ -2385,6 +2385,19 @@ export async function listVideoSubmittedCore(ctx: ProjectQueryCtx) {
       (a) => a.creatorId,
       await creatorScopeFor(ctx, ctx.userId, ctx.projectId),
     );
+    // Les briques des SEULES vidéos en attente (hook, flux, CTA de chacune),
+    // lues par id : la file relisait toutes les briques du projet (0,85 Mo sur
+    // Snytch, 85 % de sa lecture) pour en nommer une poignée. Une brique d'un
+    // autre projet reste hors de la carte, comme avec la lecture par projet.
+    const brickIds = [
+      ...new Set(
+        subs.flatMap((a) =>
+          a.scriptCombo
+            ? [a.scriptCombo.hookBrickId, a.scriptCombo.fluxBrickId, a.scriptCombo.ctaBrickId]
+            : [],
+        ),
+      ),
+    ];
     const [creators, formats, campaigns, comptes, scriptBricks, challenges] =
       await Promise.all([
         ctx.db
@@ -2403,10 +2416,11 @@ export async function listVideoSubmittedCore(ctx: ProjectQueryCtx) {
           .query("comptes")
           .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
           .collect(),
-        ctx.db
-          .query("scriptBricks")
-          .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-          .collect(),
+        Promise.all(brickIds.map((id) => ctx.db.get(id))).then((bs) =>
+          bs.filter(
+            (b): b is Doc<"scriptBricks"> => b !== null && b.projectId === ctx.projectId,
+          ),
+        ),
         ctx.db
           .query("challenges")
           .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))

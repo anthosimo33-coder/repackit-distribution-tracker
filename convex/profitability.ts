@@ -595,7 +595,24 @@ export async function profitabilityBase(ctx: ProjectQueryCtx, periode?: PeriodeL
   return loadBase(ctx, project, projectPubs, periode);
 }
 
-/** Le coût d'un lot de créatrices (cf `ProfitabilityCreatorsPart`). */
+/**
+ * Le coût d'un lot de créatrices (cf `ProfitabilityCreatorsPart`) — l'outil MCP
+ * `rentabilite`, un lot de quatre créatrices par query.
+ *
+ * SES SEULES PUBLICATIONS (facture Convex, 15/12/2026). Chaque lot relisait
+ * TOUTES les publications du projet pour n'en consulter que celles de ses
+ * quatre créatrices : 14 lots sur Snytch, soit 14 fois 3,7 Mo par appel de
+ * l'outil — 0,21 Gio/jour le 15/12. Le lot lit maintenant les assignations de
+ * ses créatrices (le même index, le même filtre que le moteur quand on ne les
+ * lui donne pas), puis les publications qu'elles citent, une par une.
+ *
+ * MÊME RÉSULTAT, par construction : le moteur ne fait que CHERCHER une
+ * publication par son id dans la carte (`cache.pubs.get(id) ?? db.get(id)`),
+ * et `videosFacturables` ne cherche que celles des assignations de la
+ * créatrice. Une publication absente de la carte est relue par `db.get` — le
+ * même document. Seules celles du projet y entrent, comme dans la carte
+ * complète (une publication d'un autre projet n'y était pas non plus).
+ */
 export async function profitabilityCreatorsPart(
   ctx: ProjectQueryCtx,
   creatorIds: readonly Id<"creators">[],
@@ -603,8 +620,57 @@ export async function profitabilityCreatorsPart(
 ): Promise<ProfitabilityCreatorsPart> {
   const project = await ctx.db.get(ctx.projectId);
   if (project === null) return { creators: [], videos: [] };
-  const projectPubs = await loadProjectPublications(ctx, ctx.projectId);
-  return loadCreatorsPart(ctx, project, creatorIds, projectPubs, withVideos);
+  const assignmentsOf = new Map<Id<"creators">, Doc<"assignments">[]>();
+  for (const c of creatorIds) {
+    assignmentsOf.set(
+      c,
+      (
+        await ctx.db
+          .query("assignments")
+          .withIndex("by_creator", (q) => q.eq("creatorId", c))
+          .collect()
+      ).filter((a) => a.projectId === ctx.projectId),
+    );
+  }
+  const lotPubs = await loadPublicationsOf(
+    ctx,
+    ctx.projectId,
+    [...assignmentsOf.values()].flat(),
+  );
+  return loadCreatorsPart(ctx, project, creatorIds, lotPubs, withVideos, assignmentsOf);
+}
+
+/**
+ * Lues ENSEMBLE, par paquets (cf `CUMUL_VUES_LOT` de convex/pricing) : une à une,
+ * la créatrice aux 569 publications enchaînait des centaines d'allers-retours.
+ */
+const PUBS_DU_LOT_PAQUET = 100;
+
+/** Les publications DU PROJET citées par ces assignations (cible ou champ legacy), par id. */
+async function loadPublicationsOf(
+  ctx: ProjectReadCtx,
+  projectId: Id<"projects">,
+  assignments: readonly Doc<"assignments">[],
+): Promise<Map<string, Doc<"publications">>> {
+  const ids = [
+    ...new Set(
+      assignments.flatMap((a) =>
+        [...(a.targets ?? []).map((t) => t.publicationId), a.publicationId].filter(
+          (p): p is Id<"publications"> => p !== undefined,
+        ),
+      ),
+    ),
+  ];
+  const out = new Map<string, Doc<"publications">>();
+  for (let i = 0; i < ids.length; i += PUBS_DU_LOT_PAQUET) {
+    const lus = await Promise.all(
+      ids.slice(i, i + PUBS_DU_LOT_PAQUET).map((id) => ctx.db.get(id)),
+    );
+    for (const p of lus) {
+      if (p !== null && p.projectId === projectId) out.set(p._id as string, p);
+    }
+  }
+  return out;
 }
 
 /**
