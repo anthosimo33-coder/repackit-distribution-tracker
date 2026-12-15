@@ -120,6 +120,46 @@
   .jv .jv-reglages-unit{display:block;margin-top:3px;font-size:13px;color:var(--jv-tx3)}
   .jv .jv-reglages-drift{display:inline-flex;margin-top:8px;padding:4px 10px;border-radius:8px;background:var(--jv-warn-bg);color:var(--jv-warn);font-size:13px;font-weight:500;text-align:left;cursor:pointer;transition:opacity .15s}
   .jv .jv-reglages-drift:hover{opacity:.8}
+  /* Onglets d'usage sous l'en-tête de la carte (la bascule de vue est dans l'en-tête). */
+  .jv .jv-reglages-tabs{margin-top:-4px}
+  /* Section d'un onglet « Tous » ou d'une recherche : En service, Dormants… */
+  .jv .jv-reglages-bt tr.jv-reglages-grp>th{padding-top:20px;padding-bottom:8px;min-width:0;white-space:normal;font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-reglages-bt tr.jv-reglages-grp:hover{background:transparent}
+  .jv .jv-reglages-grp b{font-size:15px;font-weight:600;color:var(--jv-tx)}
+  .jv .jv-reglages-grp span{margin-left:8px;font-weight:600;color:var(--jv-tx2)}
+  .jv .jv-reglages-grp em{margin-left:10px;font-style:normal}
+  /* Créateurs d'un barème : pastilles photo + prénom. Pleine = missions sur
+     30 jours ou à venir ; pointillés = sur sa fiche sans mission ; grisée =
+     en pause ou arrêté. */
+  .jv .jv-reglages-bt td.jv-reglages-who{min-width:250px;white-space:normal}
+  /* Avec la colonne Créateurs, le résumé du bonus passe à la ligne plutôt que
+     de pousser le menu « ••• » hors de la carte. */
+  .jv .jv-reglages-bt td.jv-reglages-bonus{white-space:normal;min-width:210px}
+  .jv .jv-reglages-bt td.jv-reglages-bonus .jv-reglages-lad{align-items:flex-start}
+  /* Recherche des barèmes : le texte d'aide nomme aussi les créateurs. */
+  .jv .jv-reglages-srch.jv-reglages-srchw{flex-basis:auto;width:340px;max-width:100%}
+  .jv .jv-reglages-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .jv .jv-reglages-chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px 0 3px;border-radius:999px;background:var(--jv-ctl);box-shadow:inset 0 0 0 1px var(--jv-ctl-bd);font-size:13.5px;font-weight:500;color:var(--jv-tx);white-space:nowrap;cursor:default;outline:0}
+  .jv .jv-reglages-chip:focus-visible{box-shadow:inset 0 0 0 1.5px var(--jv-v-tx)}
+  .jv .jv-reglages-chip[data-state="fiche"]{background:transparent;box-shadow:none;border:1.5px dashed var(--jv-ol-bd);padding:0 10px 0 2px;color:var(--jv-tx2)}
+  .jv .jv-reglages-chip[data-off]{color:var(--jv-tx3)}
+  .jv .jv-reglages-chip[data-off] .av{opacity:.45;filter:grayscale(.8)}
+  .jv .jv-reglages-chip .av{box-shadow:none}
+  .jv .jv-reglages-more{padding:0 4px;font-size:13.5px;font-weight:500;color:var(--jv-tx2);cursor:default}
+  .jv .jv-reglages-nobody{font-size:13.5px;color:var(--jv-tx3)}
+  .jv .jv-reglages-last{flex-basis:100%;font-size:13px;color:var(--jv-tx2)}
+  .jv .jv-reglages-defi{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:var(--jv-v-bg);color:var(--jv-v-tx);font-size:13.5px;font-weight:500;white-space:nowrap}
+  /* Vue « Par créateur » : photo, nom, statut et tarif en clair sur une ligne. */
+  .jv .jv-reglages-ct tbody th{min-width:420px}
+  .jv .jv-reglages-ct tbody th,.jv .jv-reglages-ct tbody td{vertical-align:middle;padding-top:10px;padding-bottom:10px}
+  .jv .jv-reglages-cr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .jv .jv-reglages-tarif{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;background:var(--jv-sub);box-shadow:inset 0 0 0 1px var(--jv-sub-bd);font-size:13.5px;font-weight:500;color:var(--jv-tx);white-space:nowrap}
+  .jv .jv-reglages-ct tr.jv-reglages-off .jv-reglages-tarif{color:var(--jv-tx2)}
+  .jv .jv-reglages-bdot{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:500;color:var(--jv-tx);white-space:normal}
+  .jv .jv-reglages-bdot::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:var(--jv-pos)}
+  .jv .jv-reglages-bdot[data-usage="dormant"],.jv .jv-reglages-bdot[data-usage="archived"]{color:var(--jv-tx2)}
+  .jv .jv-reglages-bdot[data-usage="dormant"]::before,.jv .jv-reglages-bdot[data-usage="archived"]::before{background:var(--jv-tx3)}
+  .jv .jv-reglages-bdot[data-usage="jamais"]::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--jv-tx3)}
   /* Échelle de paliers : micro-histogramme + sommet. */
   .jv .jv-reglages-lad{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--jv-tx2)}
   .jv .jv-reglages-lad b{font-weight:600;color:var(--jv-tx)}
@@ -214,6 +254,7 @@
     .jv .jv-reglages-g2,.jv .jv-reglages-g3{grid-template-columns:minmax(0,1fr)}
     .jv .jv-reglages-defbar .jv-reglages-hint{text-align:left}
     .jv .jv-reglages-srch{flex:1 1 100%}
+    .jv .jv-reglages-srch.jv-reglages-srchw{flex:1 1 100%;width:auto}
     .jv .jv-reglages-caw{margin-left:0;width:100%}
     .jv .jv-reglages-bt tbody th{min-width:230px}
     .jv .jv-reglages-mx td.jv-reglages-mxt{display:none}

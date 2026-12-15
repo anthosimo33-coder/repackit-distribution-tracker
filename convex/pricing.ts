@@ -9,6 +9,7 @@ import {
   type ProjectMutationCtx,
 } from "./functions";
 import { isInCreatorScope } from "./creatorScope";
+import { missionDay, summarizePricingUsage } from "./pricingUsage";
 import { collectAvailability } from "./collectAvailability";
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -3163,6 +3164,67 @@ export const listPricings = permissionQuery("pricing.manage")({
         bonusCreatorCount: bonusCounts.get(p._id) ?? 0,
         isDefaultBonus: p._id === defaultBonusId,
       }));
+  },
+});
+
+/**
+ * QUI UTILISE QUEL BARÈME — onglets « En service / Dormants / Jamais servis »,
+ * pastilles de créateurs et vue « Par créateur » de l'écran Barèmes.
+ *
+ * À part de `listPricings` parce que ce dernier sert aussi la fiche créateur,
+ * qui n'a que faire de la liste des créateurs de chaque barème. Le calcul vit
+ * dans `pricingUsage.ts` (pur, testé) ; ici, seulement les lectures.
+ *
+ * `Date.now()` fixe la fenêtre des 30 jours au moment du calcul : le résultat
+ * reste en cache jusqu'à la prochaine écriture lue (une mission qui bouge),
+ * donc un barème peut basculer « dormant » avec quelques heures de retard. Sur
+ * un écran qu'on ouvre pour faire le tri, c'est sans conséquence.
+ *
+ * Le périmètre du lecteur s'applique aux NOMS : un créateur hors périmètre fait
+ * vivre un barème (l'usage reste juste) mais n'y est jamais nommé.
+ */
+export const listPricingUsage = permissionQuery("pricing.manage")({
+  args: {},
+  handler: async (ctx) => {
+    const [pricings, assignments, creators, challenges] = await Promise.all([
+      ctx.db
+        .query("pricings")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+      ctx.db
+        .query("assignments")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+      ctx.db
+        .query("creators")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+      ctx.db
+        .query("challenges")
+        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+        .collect(),
+    ]);
+    const scope = await creatorScopeFor(ctx, ctx.userId, ctx.projectId);
+    return summarizePricingUsage({
+      pricingIds: pricings.map((p) => p._id),
+      assignments: assignments.map((a) => ({
+        pricingId: a.pricingSnapshot?.pricingId ?? null,
+        creatorId: a.creatorId,
+        status: a.status,
+        day: missionDay(a),
+      })),
+      creators: creators.map((c) => ({
+        _id: c._id,
+        name: c.name,
+        status: c.status,
+        bonusPricingId: c.bonusPricingId ?? null,
+      })),
+      activeChallenges: challenges
+        .filter((c) => c.status === "active")
+        .map((c) => ({ name: c.name, pricingId: c.pricingId })),
+      now: Date.now(),
+      inScope: (id) => isInCreatorScope(scope, id),
+    });
   },
 });
 

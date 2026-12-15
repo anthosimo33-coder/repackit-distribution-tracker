@@ -1,12 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useProjectQuery,
   useProjectMutation,
   useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
-import { useProject } from "@/components/project/ProjectProvider";
+import { useProject, useProjectPath } from "@/components/project/ProjectProvider";
+import { CreatorAvatarDe } from "@/components/creators/VisageAv";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { PricingCreatorsDialog } from "@/components/pricing/PricingCreatorsDialog";
 import { ApplyPricingDialog } from "@/components/pricing/ApplyPricingDialog";
 import { usePermissions } from "@/components/project/use-permissions";
@@ -54,7 +62,7 @@ import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { formatMoney } from "@/lib/format-rate";
+import { formatMoney, formatMoneyWhole } from "@/lib/format-rate";
 import { formatDate } from "@/lib/format";
 import { PAY_CURRENCY_CHOICES, currencySymbol } from "@/lib/currency";
 import {
@@ -91,8 +99,64 @@ import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PermissionGate } from "@/components/project/PermissionGate";
 import { useIntlLocale } from "@/lib/use-intl-locale";
+import {
+  compareCreatorRows,
+  creatorTab,
+  termParts,
+  searchKey,
+  wholeOrCents,
+  type CreatorTab,
+  type CreatorUsageRow,
+  type PricingPerson,
+  type PricingUsage,
+  type PricingUsageRow,
+} from "@/convex/pricingUsage";
 
 type Pricing = FunctionReturnType<typeof api.pricing.listPricings>[number];
+
+/**
+ * Onglets de la vue « Par barème » : l'USAGE d'abord (sert-il encore, et à
+ * qui ?), l'archivage ensuite. Un barème archivé sort des trois onglets
+ * d'usage : il ne s'attribue plus, quoi qu'en disent ses vieilles missions.
+ */
+type UsageTab = PricingUsage | "tous" | "archived";
+type Section = PricingUsage | "archived";
+const SECTIONS: readonly Section[] = ["service", "dormant", "jamais", "archived"];
+const SECTION_LABEL: Record<Section, string> = {
+  service: "En service",
+  dormant: "Dormants",
+  jamais: "Jamais servis",
+  archived: "Archivés",
+};
+const SECTION_HINT: Record<Section, string> = {
+  service: "missions dans les 30 derniers jours, à venir, ou défi ouvert",
+  dormant: "ont servi, plus rien depuis 30 jours",
+  jamais: "aucune mission, jamais",
+  archived: "ne s'attribuent plus",
+};
+const SECTION_EMPTY: Record<Section, string> = {
+  service: "Aucun barème en service.",
+  dormant: "Aucun barème dormant.",
+  jamais: "Tous les barèmes ont déjà servi.",
+  archived: "Aucun barème archivé.",
+};
+
+const CREATOR_TABS: readonly CreatorTab[] = ["actifs", "pause", "sans", "arretes"];
+const CREATOR_TAB_LABEL: Record<CreatorTab, string> = {
+  actifs: "Actifs",
+  pause: "En pause",
+  sans: "Sans barème",
+  arretes: "Arrêtés",
+};
+
+/** Statut écrit à côté du nom — l'actif n'en porte pas, c'est le cas normal. */
+const STATUT_LABEL: Record<PricingPerson["status"], string | null> = {
+  active: null,
+  onboarding: "En démarrage",
+  invited: "Invité",
+  paused: "En pause",
+  churned: "Arrêté",
+};
 type Template = FunctionReturnType<
   typeof api.pricing.listBonusTemplates
 >[number];
@@ -259,8 +323,12 @@ function PricingsPageContenu() {
   // barème FIGÉ de vidéos existantes (nouveau contrat d'une créatrice).
   const [applyFor, setApplyFor] = useState<Pricing | null>(null);
 
+  // Qui utilise quel barème : onglets d'usage, pastilles, vue « Par créateur ».
+  const usage = useProjectQueryEnVeille(api.pricing.listPricingUsage, {});
+  const [view, setView] = useState<"bareme" | "createur">("bareme");
   const [query, setQuery] = useState("");
-  const [scope, setScope] = useState<"active" | "archived" | "all">("active");
+  const [tab, setTab] = useState<UsageTab>("service");
+  const [creatorTabSel, setCreatorTabSel] = useState<CreatorTab>("actifs");
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Pricing | null>(null);
@@ -279,19 +347,83 @@ function PricingsPageContenu() {
 
   const defaultPricing = pricings?.find((p) => p.isDefaultBonus) ?? null;
 
-  const visible = useMemo(() => {
-    if (!pricings) return [];
-    const q = query.trim().toLowerCase();
-    return pricings.filter((p) => {
-      if (scope === "active" && p.status !== "active") return false;
-      if (scope === "archived" && p.status !== "archived") return false;
-      return q === "" || p.name.toLowerCase().includes(q);
-    });
-  }, [pricings, query, scope]);
+  const usageById = useMemo(
+    () => new Map((usage?.pricings ?? []).map((u) => [u.pricingId as string, u])),
+    [usage],
+  );
+  const ficheOf = useMemo(() => {
+    const m = new Map((usage?.creators ?? []).map((c) => [c.creatorId as string, c.bonusPricingId]));
+    return (creatorId: string) => m.get(creatorId) ?? null;
+  }, [usage]);
 
-  const activeCount = pricings?.filter((p) => p.status === "active").length ?? 0;
-  const archivedCount =
-    pricings?.filter((p) => p.status === "archived").length ?? 0;
+  // Une recherche porte sur TOUS les barèmes, quel que soit l'onglet : on
+  // cherche un nom, pas un état — « Juliette » doit trouver ses barèmes
+  // dormants comme celui qui sert.
+  const q = searchKey(query);
+  const searching = q !== "";
+  const effectiveTab: UsageTab = searching ? "tous" : tab;
+
+  const counts = useMemo(() => {
+    const c: Record<Section, number> = { service: 0, dormant: 0, jamais: 0, archived: 0 };
+    for (const p of pricings ?? []) {
+      c[p.status === "archived" ? "archived" : (usageById.get(p._id)?.usage ?? "jamais")] += 1;
+    }
+    return c;
+  }, [pricings, usageById]);
+
+  const sections = useMemo(() => {
+    if (!pricings || !usage) return null;
+    const matches = (p: Pricing) => {
+      if (!searching) return true;
+      if (searchKey(p.name).includes(q)) return true;
+      const u = usageById.get(p._id);
+      return (
+        !!u &&
+        (u.people.some((x) => searchKey(x.name).includes(q)) ||
+          (u.lastCreatorName !== null && searchKey(u.lastCreatorName).includes(q)))
+      );
+    };
+    const charge = (p: Pricing) => {
+      const u = usageById.get(p._id);
+      return (u?.missions30 ?? 0) + (u?.upcoming ?? 0);
+    };
+    const wanted = effectiveTab === "tous" ? SECTIONS : [effectiveTab];
+    return wanted
+      .map((section) => {
+        const rows = pricings.filter(
+          (p) =>
+            (p.status === "archived" ? "archived" : (usageById.get(p._id)?.usage ?? "jamais")) ===
+              section && matches(p),
+        );
+        // En service : les plus chargés en haut. Dormants : le plus récemment
+        // quitté d'abord. Le reste garde l'ordre alphabétique du serveur.
+        if (section === "service") {
+          rows.sort((a, b) => charge(b) - charge(a) || a.name.localeCompare(b.name, "fr"));
+        } else if (section === "dormant") {
+          rows.sort(
+            (a, b) =>
+              (usageById.get(b._id)?.lastMissionAt ?? 0) -
+              (usageById.get(a._id)?.lastMissionAt ?? 0),
+          );
+        }
+        return { section, rows };
+      })
+      .filter((x) => effectiveTab !== "tous" || x.rows.length > 0);
+  }, [pricings, usage, usageById, effectiveTab, searching, q]);
+  const visibleCount = sections?.reduce((n, x) => n + x.rows.length, 0) ?? 0;
+  const pricingTabs: [UsageTab, string, number][] = [
+    ["service", "En service", counts.service],
+    ["dormant", "Dormants", counts.dormant],
+    ["jamais", "Jamais servis", counts.jamais],
+    ["tous", "Tous", pricings?.length ?? 0],
+    ...(counts.archived > 0 ? [["archived", "Archivés", counts.archived] as [UsageTab, string, number]] : []),
+  ];
+
+  /** « Voir son barème » depuis la vue Par créateur : la ligne, retrouvée par son nom. */
+  function showPricing(name: string) {
+    setView("bareme");
+    setQuery(name);
+  }
 
   function openCreate() {
     setEditing(null);
@@ -376,7 +508,14 @@ function PricingsPageContenu() {
     setBusy(true);
     try {
       if (editing) await update({ id: editing._id, ...args });
-      else await create(args);
+      else {
+        await create(args);
+        // Un barème neuf n'a encore servi à personne : sans ça, il naîtrait
+        // dans un onglet qu'on ne regarde pas.
+        setView("bareme");
+        setQuery("");
+        setTab("jamais");
+      }
       toast.success(editing ? "Barème mis à jour" : "Barème créé");
       setOpen(false);
     } catch (err) {
@@ -471,141 +610,194 @@ function PricingsPageContenu() {
           <h2 id="pricings-baremes" className="cti">
             {t("baremes")}
           </h2>
-          <div className="chips">
+          <div className="jv-reglages-seg" role="group" aria-label="Vue">
             {(
               [
-                ["active", "Actifs", activeCount],
-                ["archived", "Archivés", archivedCount],
-                ["all", "Tous", 0],
+                ["bareme", "Par barème"],
+                ["createur", "Par créateur"],
               ] as const
-            ).map(([key, label, count]) => (
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setScope(key)}
-                aria-pressed={scope === key}
-                className="fc jv-reglages-fc"
+                aria-pressed={view === key}
+                onClick={() => setView(key)}
               >
                 {label}
-                {count ? (
-                  <>
-                    {" · "}
-                    <b>{count}</b>
-                  </>
-                ) : null}
               </button>
             ))}
           </div>
           <div className="ca jv-reglages-caw">
-            <label className="jv-reglages-srch">
+            <label className="jv-reglages-srch jv-reglages-srchw">
               <SearchIcon aria-hidden />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Rechercher un barème…"
-                aria-label="Rechercher un barème"
+                placeholder="Rechercher un barème ou un créateur…"
+                aria-label="Rechercher un barème ou un créateur"
               />
             </label>
           </div>
         </div>
 
-        {/* Grille de bonus par défaut — UNE ligne, sur la même surface que ce
-            qu'elle désigne. C'était une carte de 200 px avec quatre lignes
-            d'explication, qui repoussait la liste sous la ligne de flottaison. */}
-        {grillesDispo.length > 0 && (
-          <div className="jv-reglages-defbar">
-            <span className="mut text-[14.5px] font-medium">Grille de bonus par défaut</span>
-            <Select
-              value={defaultPricing?._id ?? "none"}
-              onValueChange={handleSetDefaultBonus}
-              items={[
-                { value: "none", label: "Aucune (grille par créateur)" },
-                ...grillesDispo.map((p) => ({ value: p._id, label: p.name })),
-              ]}
-            >
-              <SelectTrigger
-                className={cn(SELECT, "w-full min-w-0 sm:w-80")}
-                aria-label="Grille de bonus par défaut du projet"
-              >
-                {/* Sans SelectValue, le déclencheur ne rend RIEN ; sans `items`
-                    sur la racine, il rend la valeur brute (un id Convex). */}
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Aucune (grille par créateur)</SelectItem>
-                {grillesDispo.map((p) => (
-                  <SelectItem key={p._id} value={p._id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="jv-reglages-hint">
-              {defaultPricing
-                ? `${defaultPricing.bonusCreatorCount} créateur${defaultPricing.bonusCreatorCount > 1 ? "s" : ""} en héritent · une grille perso prime${
-                    plusieursDevises && defaultPricing.currency
-                      ? ` · seulement les créateurs payés en ${defaultPricing.currency.toUpperCase()}`
-                      : ""
-                  }`
-                : "Chaque créateur n'a que sa grille perso, s'il y en a une"}
-            </span>
-          </div>
-        )}
+        {view === "bareme" ? (
+          <>
+            <div className="chips jv-reglages-tabs" role="group" aria-label="Usage des barèmes">
+              {pricingTabs.map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setTab(key);
+                    setQuery("");
+                  }}
+                  aria-pressed={effectiveTab === key}
+                  className="fc jv-reglages-fc"
+                >
+                  {label}
+                  {pricings !== undefined && usage !== undefined && (
+                    <>
+                      {" · "}
+                      <b>{count}</b>
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
 
-        {pricings === undefined ? (
-          <Skeleton className="h-56 w-full rounded-[18px]" />
-        ) : visible.length === 0 ? (
-          <div className="jv-reglages-empty">
-            <Layers3Icon aria-hidden />
-            {pricings.length === 0
-              ? "Aucun barème. Crée ton premier barème de paie."
-              : "Aucun barème ne correspond."}
-          </div>
+            {/* Grille de bonus par défaut — UNE ligne, sur la même surface que ce
+                qu'elle désigne. C'était une carte de 200 px avec quatre lignes
+                d'explication, qui repoussait la liste sous la ligne de flottaison. */}
+            {grillesDispo.length > 0 && (
+              <div className="jv-reglages-defbar">
+                <span className="mut text-[14.5px] font-medium">Grille de bonus par défaut</span>
+                <Select
+                  value={defaultPricing?._id ?? "none"}
+                  onValueChange={handleSetDefaultBonus}
+                  items={[
+                    { value: "none", label: "Aucune (grille par créateur)" },
+                    ...grillesDispo.map((p) => ({ value: p._id, label: p.name })),
+                  ]}
+                >
+                  <SelectTrigger
+                    className={cn(SELECT, "w-full min-w-0 sm:w-80")}
+                    aria-label="Grille de bonus par défaut du projet"
+                  >
+                    {/* Sans SelectValue, le déclencheur ne rend RIEN ; sans `items`
+                        sur la racine, il rend la valeur brute (un id Convex). */}
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Aucune (grille par créateur)</SelectItem>
+                    {grillesDispo.map((p) => (
+                      <SelectItem key={p._id} value={p._id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="jv-reglages-hint">
+                  {defaultPricing
+                    ? `${defaultPricing.bonusCreatorCount} créateur${defaultPricing.bonusCreatorCount > 1 ? "s" : ""} en héritent · une grille perso prime${
+                        plusieursDevises && defaultPricing.currency
+                          ? ` · seulement les créateurs payés en ${defaultPricing.currency.toUpperCase()}`
+                          : ""
+                      }`
+                    : "Chaque créateur n'a que sa grille perso, s'il y en a une"}
+                </span>
+              </div>
+            )}
+
+            {sections === null ? (
+              <Skeleton className="h-56 w-full rounded-[18px]" />
+            ) : visibleCount === 0 ? (
+              <div className="jv-reglages-empty">
+                <Layers3Icon aria-hidden />
+                {pricings!.length === 0
+                  ? "Aucun barème. Crée ton premier barème de paie."
+                  : searching
+                    ? "Aucun barème ne correspond."
+                    : effectiveTab === "tous"
+                      ? "Aucun barème."
+                      : SECTION_EMPTY[effectiveTab]}
+              </div>
+            ) : (
+              <div className="tw">
+                <table className="tb jv-reglages-bt">
+                  <thead>
+                    <tr>
+                      <th scope="col">Barème</th>
+                      <th scope="col">Créateurs</th>
+                      <th scope="col" className="nu">
+                        Fixe / vidéo
+                      </th>
+                      <th scope="col" className="nu">
+                        CPM
+                      </th>
+                      <th scope="col">Bonus</th>
+                      <th scope="col">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sections.map(({ section, rows }) => (
+                      <Fragment key={section}>
+                        {effectiveTab === "tous" && (
+                          <tr className="jv-reglages-grp" data-testid="pricing-section">
+                            <th scope="colgroup" colSpan={6}>
+                              <b>{SECTION_LABEL[section]}</b>
+                              <span>{rows.length}</span>
+                              <em>{SECTION_HINT[section]}</em>
+                            </th>
+                          </tr>
+                        )}
+                        {rows.map((p) => (
+                          <PricingRow
+                            key={p._id}
+                            pricing={p}
+                            usage={usageById.get(p._id) ?? null}
+                            ficheOf={ficheOf}
+                            money={moneyIn(p.currency)}
+                            isDefaultRow={p.isDefaultBonus}
+                            templates={templates ?? []}
+                            driftCount={
+                              drift?.find((x) => x.pricingId === p._id)?.driftCount ?? 0
+                            }
+                            onEdit={() => openEdit(p)}
+                            onDuplicate={() => openDuplicate(p)}
+                            onShowDrift={() => setDriftFor(p._id)}
+                            onSetDefault={() => handleSetDefaultBonus(p._id)}
+                            onEditCreators={
+                              peutPoserLesGrilles ? () => setCreatorsFor(p) : null
+                            }
+                            onApplyToVideos={() => setApplyFor(p)}
+                            onSaveAsTemplate={() => saveAsTemplate(p)}
+                            onArchive={() => toggleArchive(p)}
+                            onDelete={() => handleDelete(p)}
+                          />
+                        ))}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         ) : (
-          <div className="tw">
-            <table className="tb jv-reglages-bt">
-              <thead>
-                <tr>
-                  <th scope="col">Barème</th>
-                  <th scope="col" className="nu">
-                    Fixe / vidéo
-                  </th>
-                  <th scope="col" className="nu">
-                    CPM
-                  </th>
-                  <th scope="col">Bonus</th>
-                  <th scope="col">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((p) => (
-                  <PricingRow
-                    key={p._id}
-                    pricing={p}
-                    money={moneyIn(p.currency)}
-                    isDefaultRow={p.isDefaultBonus}
-                    templates={templates ?? []}
-                    driftCount={
-                      drift?.find((x) => x.pricingId === p._id)?.driftCount ?? 0
-                    }
-                    onEdit={() => openEdit(p)}
-                    onDuplicate={() => openDuplicate(p)}
-                    onShowDrift={() => setDriftFor(p._id)}
-                    onSetDefault={() => handleSetDefaultBonus(p._id)}
-                    onEditCreators={
-                      peutPoserLesGrilles ? () => setCreatorsFor(p) : null
-                    }
-                    onApplyToVideos={() => setApplyFor(p)}
-                    onSaveAsTemplate={() => saveAsTemplate(p)}
-                    onArchive={() => toggleArchive(p)}
-                    onDelete={() => handleDelete(p)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <CreatorsView
+            creators={usage?.creators}
+            pricings={pricings}
+            usageById={usageById}
+            q={q}
+            tab={creatorTabSel}
+            onTab={(k) => {
+              setCreatorTabSel(k);
+              setQuery("");
+            }}
+            payCurrency={payCurrency}
+            onShowPricing={showPricing}
+          />
         )}
       </section>
 
@@ -754,6 +946,8 @@ function PricingsPageContenu() {
 /** Une ligne de barème : nom + nature à gauche, termes alignés, échelle, menu. */
 function PricingRow({
   pricing: p,
+  usage,
+  ficheOf,
   money,
   isDefaultRow,
   templates,
@@ -769,6 +963,10 @@ function PricingRow({
   onDelete,
 }: {
   pricing: Pricing;
+  /** Qui l'utilise — null tant que la lecture n'est pas arrivée. */
+  usage: PricingUsageRow | null;
+  /** Barème posé sur la fiche d'un créateur (pour l'infobulle de sa pastille). */
+  ficheOf: (creatorId: string) => string | null;
   money: (n: number) => string;
   isDefaultRow: boolean;
   templates: Template[];
@@ -792,6 +990,9 @@ function PricingRow({
 
   return (
     <tr
+      data-testid="pricing-row"
+      data-pricing={p.name}
+      data-usage={p.status === "archived" ? "archived" : (usage?.usage ?? undefined)}
       className={cn(
         p.status === "archived" && "jv-reglages-off",
         isDefaultRow && "jv-reglages-def",
@@ -835,13 +1036,9 @@ function PricingRow({
               min. {formatSeuil(p.minVuesParVideo, loc)} vues / vidéo
             </span>
           )}
-          <span>{p.nbVideosCible} vidéos</span>
-          {p.bonusCreatorCount > 0 && (
-            <span>
-              · {p.bonusCreatorCount} créateur
-              {p.bonusCreatorCount > 1 ? "s" : ""} sur cette grille
-            </span>
-          )}
+          <span>
+            {p.nbVideosCible} vidéo{p.nbVideosCible > 1 ? "s" : ""}
+          </span>
         </span>
         {driftCount > 0 && (
           <button type="button" onClick={onShowDrift} className="jv-reglages-drift">
@@ -850,6 +1047,10 @@ function PricingRow({
           </button>
         )}
       </th>
+
+      <td className="jv-reglages-who">
+        <CreatorChips usage={usage} ficheOf={ficheOf} />
+      </td>
 
       <NumCell
         value={kind === "cpm" || kind === "aucun" ? null : money(perVideo)}
@@ -864,7 +1065,7 @@ function PricingRow({
         unit={kind === "fixe" || kind === "aucun" ? "pas de CPM" : "/ 1 000 vues"}
       />
 
-      <td>
+      <td className="jv-reglages-bonus">
         <LadderCell
           tiers={tiers}
           money={money}
@@ -951,6 +1152,374 @@ function PricingRow({
       </DropdownMenu>
       </td>
     </tr>
+  );
+}
+
+/** Jour court dans le fuseau de l'équipe : « 9 nov. ». */
+function useJourCourt() {
+  const loc = useIntlLocale();
+  return useMemo(() => {
+    const f = new Intl.DateTimeFormat(loc, {
+      day: "numeric",
+      month: "short",
+      timeZone: "Europe/Paris",
+    });
+    return (ms: number) => f.format(ms);
+  }, [loc]);
+}
+
+/**
+ * À QUI sert un barème : une pastille par créateur, trois au plus.
+ *   - pleine : il a des missions sur ce barème (30 derniers jours ou à venir) ;
+ *   - en pointillés : le barème est sur sa fiche, sans aucune mission dessus ;
+ *   - grisée : il est en pause ou arrêté.
+ */
+function CreatorChips({
+  usage,
+  ficheOf,
+}: {
+  usage: PricingUsageRow | null;
+  ficheOf: (creatorId: string) => string | null;
+}) {
+  const jour = useJourCourt();
+  if (!usage) return null;
+  const shown = usage.people.slice(0, 3);
+  const rest = usage.people.slice(3);
+  const nobody = usage.people.length === 0;
+  const last =
+    usage.usage === "dormant" && usage.lastMissionAt !== null ? (
+      <span className="jv-reglages-last">
+        Dernière mission le {jour(usage.lastMissionAt)}
+        {nobody && usage.lastCreatorName ? ` · ${usage.lastCreatorName}` : ""}
+      </span>
+    ) : null;
+
+  return (
+    <div className="jv-reglages-chips">
+      {nobody &&
+        (usage.challengeName ? (
+          <span className="jv-reglages-defi">{usage.challengeName}</span>
+        ) : (
+          <span className="jv-reglages-nobody">
+            {usage.usage === "dormant"
+              ? "Plus personne"
+              : usage.usage === "jamais"
+                ? "Personne"
+                : "—"}
+          </span>
+        ))}
+      {shown.map((person) => (
+        <CreatorChip key={person.creatorId} person={person} fiche={ficheOf(person.creatorId)} />
+      ))}
+      {rest.length > 0 && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span className="jv-reglages-more" tabIndex={0}>
+                +{rest.length}
+              </span>
+            }
+          />
+          <TooltipContent className="max-w-72">
+            {rest.map((x) => x.name).join(", ")}
+          </TooltipContent>
+        </Tooltip>
+      )}
+      {last}
+    </div>
+  );
+}
+
+function CreatorChip({ person, fiche }: { person: PricingPerson; fiche: string | null }) {
+  const active = person.missions30 > 0 || person.upcoming > 0;
+  const off = person.status === "paused" || person.status === "churned";
+  // Un prénom suffit dans une pastille ; le nom complet est dans l'infobulle.
+  const label = person.name.length > 12 ? person.name.split(/\s+/)[0] : person.name;
+  const statut = STATUT_LABEL[person.status];
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            className="jv-reglages-chip"
+            data-testid="pricing-creator-chip"
+            data-creator={person.name}
+            data-state={active ? "missions" : "fiche"}
+            data-off={off ? "" : undefined}
+            tabIndex={0}
+          >
+            <CreatorAvatarDe
+              creatorId={person.creatorId}
+              name={person.name}
+              jv
+              className="size-6 text-[10px]"
+            />
+            {label}
+          </span>
+        }
+      />
+      <TooltipContent className="flex-col items-start gap-0.5 rounded-[12px] px-3.5 py-2.5 text-[13px]">
+        <b className="text-[13.5px] font-semibold">
+          {person.name}
+          {statut ? ` · ${statut.toLowerCase()}` : ""}
+        </b>
+        <span className="opacity-75">
+          {person.missions30} mission{person.missions30 > 1 ? "s" : ""} sur 30 jours ·{" "}
+          {person.upcoming} à venir
+        </span>
+        <span className="opacity-75">
+          {person.onFiche
+            ? "Barème de sa fiche"
+            : fiche
+              ? "Autre barème sur sa fiche"
+              : "Aucun barème sur sa fiche"}
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * La même question à l'envers : chaque créateur, le barème de sa fiche et son
+ * tarif en une phrase, à côté de son nom.
+ */
+function CreatorsView({
+  creators,
+  pricings,
+  usageById,
+  q,
+  tab,
+  onTab,
+  payCurrency,
+  onShowPricing,
+}: {
+  creators: CreatorUsageRow[] | undefined;
+  pricings: Pricing[] | undefined;
+  usageById: Map<string, PricingUsageRow>;
+  q: string;
+  tab: CreatorTab;
+  onTab: (tab: CreatorTab) => void;
+  payCurrency: string | null | undefined;
+  onShowPricing: (name: string) => void;
+}) {
+  const loc = useIntlLocale();
+  const projectPath = useProjectPath();
+  const router = useRouter();
+  const pricingById = useMemo(
+    () => new Map((pricings ?? []).map((p) => [p._id as string, p])),
+    [pricings],
+  );
+  const searching = q !== "";
+
+  const counts = useMemo(() => {
+    const c: Record<CreatorTab, number> = { actifs: 0, pause: 0, sans: 0, arretes: 0 };
+    for (const r of creators ?? []) c[creatorTab(r)] += 1;
+    return c;
+  }, [creators]);
+
+  const groups = useMemo(() => {
+    if (!creators) return null;
+    const matches = (r: CreatorUsageRow) => {
+      if (!searching) return true;
+      if (searchKey(r.name).includes(q)) return true;
+      const p = r.bonusPricingId ? pricingById.get(r.bonusPricingId) : undefined;
+      return !!p && searchKey(p.name).includes(q);
+    };
+    const wanted = searching ? CREATOR_TABS : [tab];
+    return wanted
+      .map((k) => ({
+        tab: k,
+        rows: creators.filter((r) => creatorTab(r) === k && matches(r)).sort(compareCreatorRows),
+      }))
+      .filter((g) => !searching || g.rows.length > 0);
+  }, [creators, pricingById, searching, q, tab]);
+  const total = groups?.reduce((n, g) => n + g.rows.length, 0) ?? 0;
+
+  function tarif(p: Pricing): string {
+    const cur = p.currency ?? payCurrency;
+    const amount = (n: number) =>
+      wholeOrCents(
+        n,
+        (x) => formatMoneyWhole(x, cur, loc),
+        (x) => formatMoney(x, cur, loc),
+      );
+    const parts = termParts({
+      montantFixe: p.montantFixe,
+      nbVideosCible: p.nbVideosCible,
+      tauxCPM: p.tauxCPM,
+      hasVideoBonus: (p.videoBonus?.tiers.length ?? 0) > 0,
+      hasTiers: tiersOf(p).length > 0,
+    }).map((part) => {
+      switch (part.kind) {
+        case "fixe":
+          return `${amount(part.amount)} pour ${part.videos} vidéo${part.videos > 1 ? "s" : ""}`;
+        case "cpm":
+          return `${amount(part.amount)} CPM`;
+        case "videoBonus":
+          return "bonus de vues";
+        case "tiers":
+          return "paliers de vues";
+      }
+    });
+    return parts.length > 0 ? parts.join(" + ") : "Rien de payé";
+  }
+
+  return (
+    <>
+      <div className="chips jv-reglages-tabs" role="group" aria-label="Statut des créateurs">
+        {CREATOR_TABS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => onTab(k)}
+            aria-pressed={!searching && tab === k}
+            className="fc jv-reglages-fc"
+          >
+            {CREATOR_TAB_LABEL[k]}
+            {creators !== undefined && (
+              <>
+                {" · "}
+                <b>{counts[k]}</b>
+              </>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {groups === null || pricings === undefined ? (
+        <Skeleton className="h-56 w-full rounded-[18px]" />
+      ) : total === 0 ? (
+        <div className="jv-reglages-empty">
+          <Layers3Icon aria-hidden />
+          {searching ? "Aucun créateur ne correspond." : "Aucun créateur ici."}
+        </div>
+      ) : (
+        <div className="tw">
+          <table className="tb jv-reglages-bt jv-reglages-ct">
+            <thead>
+              <tr>
+                <th scope="col">Créateur</th>
+                <th scope="col">Barème de sa fiche</th>
+                <th scope="col" className="nu">
+                  Missions 30 j
+                </th>
+                <th scope="col" className="nu">
+                  À venir
+                </th>
+                <th scope="col">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <Fragment key={g.tab}>
+                  {searching && (
+                    <tr className="jv-reglages-grp">
+                      <th scope="colgroup" colSpan={5}>
+                        <b>{CREATOR_TAB_LABEL[g.tab]}</b>
+                        <span>{g.rows.length}</span>
+                      </th>
+                    </tr>
+                  )}
+                  {g.rows.map((r) => {
+                    const p = r.bonusPricingId ? pricingById.get(r.bonusPricingId) : undefined;
+                    const statut = STATUT_LABEL[r.status];
+                    const etat = p
+                      ? p.status === "archived"
+                        ? "archived"
+                        : (usageById.get(p._id)?.usage ?? "jamais")
+                      : null;
+                    return (
+                      <tr
+                        key={r.creatorId}
+                        data-testid="pricing-creator-row"
+                        data-creator={r.name}
+                        className={cn(
+                          (r.status === "paused" || r.status === "churned") && "jv-reglages-off",
+                        )}
+                      >
+                        <th scope="row">
+                          <span className="jv-reglages-cr">
+                            <CreatorAvatarDe
+                              creatorId={r.creatorId}
+                              name={r.name}
+                              jv
+                              className="size-8 text-[12px]"
+                            />
+                            <Link
+                              href={projectPath(`/createurs/${r.creatorId}`)}
+                              prefetch={false}
+                              className="jv-reglages-nm"
+                            >
+                              {r.name}
+                            </Link>
+                            {statut && (
+                              <span className="tg jv-reglages-tg0 jv-reglages-tgs">{statut}</span>
+                            )}
+                            {p && (
+                              <span className="jv-reglages-tarif" data-testid="pricing-creator-terms">
+                                {tarif(p)}
+                              </span>
+                            )}
+                          </span>
+                        </th>
+                        <td>
+                          {p ? (
+                            <span className="jv-reglages-bdot" data-usage={etat ?? undefined}>
+                              {p.name}
+                            </span>
+                          ) : (
+                            <span className="tg a jv-reglages-tgs">Aucun barème sur sa fiche</span>
+                          )}
+                        </td>
+                        <td className="nu">
+                          <span className={cn("jv-reglages-amt", r.missions30 === 0 && "x")}>
+                            {r.missions30 || "—"}
+                          </span>
+                        </td>
+                        <td className="nu">
+                          <span className={cn("jv-reglages-amt", r.upcoming === 0 && "x")}>
+                            {r.upcoming || "—"}
+                          </span>
+                        </td>
+                        <td className="nu">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <button
+                                  type="button"
+                                  aria-label={`Actions pour ${r.name}`}
+                                  className="ib sm jv-reglages-i"
+                                >
+                                  <MoreHorizontalIcon aria-hidden />
+                                </button>
+                              }
+                            />
+                            <DropdownMenuContent align="end" className="w-52">
+                              <DropdownMenuItem
+                                onClick={() => router.push(projectPath(`/createurs/${r.creatorId}`))}
+                              >
+                                Ouvrir sa fiche
+                              </DropdownMenuItem>
+                              {p && (
+                                <DropdownMenuItem onClick={() => onShowPricing(p.name)}>
+                                  Voir son barème
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }
 

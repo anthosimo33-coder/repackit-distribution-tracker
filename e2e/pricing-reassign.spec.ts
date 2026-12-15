@@ -230,6 +230,9 @@ test.describe("Barèmes — changer le barème de vidéos déjà attribuées", (
     expect((await d.snapshotDe(v))?.pricingId).toBe(d.ancien);
 
     await page.goto(adminPath("/pricings"));
+    // Le nouveau barème n'a encore aucune mission : il n'est pas dans l'onglet
+    // « En service » ouvert par défaut. La recherche le trouve dans tous les états.
+    await page.getByLabel("Rechercher un barème ou un créateur").fill(`[E2E_TEST] ${d.nouveauNom}`);
     await page.getByRole("button", { name: `Actions du barème [E2E_TEST] ${d.nouveauNom}` }).click();
     await page.getByRole("menuitem", { name: "Appliquer à des vidéos déjà attribuées…" }).click();
     const dialog = page.getByRole("dialog");
