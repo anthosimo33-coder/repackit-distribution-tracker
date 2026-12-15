@@ -14,7 +14,12 @@
  * Un barème sur la fiche sans aucune mission dessus se dessine en pointillés.
  */
 
-/** Fenêtre de « récent » : une mission plus vieille ne fait plus vivre un barème. */
+/**
+ * Fenêtre de « récent » : une mission plus vieille ne fait plus vivre un barème.
+ * Elle regarde le PASSÉ seul — une mission datée de demain compte dans « à
+ * venir », jamais aussi dans « sur 30 jours » (sinon 3 faites + 6 à venir se
+ * lisaient « 9 sur 30 jours · 6 à venir »).
+ */
 export const USAGE_WINDOW_DAYS = 30;
 const DAY_MS = 86_400_000;
 
@@ -43,10 +48,16 @@ export type PricingPerson = {
   status: UsageCreatorStatus;
   /** Ce barème est celui posé sur sa fiche. */
   onFiche: boolean;
-  /** Missions (non annulées) sur ce barème, datées des 30 derniers jours ou à venir. */
+  /** Missions (non annulées) sur ce barème, datées des 30 derniers jours (passé seul). */
   missions30: number;
   /** Missions sur ce barème pas encore publiées (à tourner ou à publier). */
   upcoming: number;
+  /**
+   * Il a au moins une mission vivante sur ce barème : datée des 30 derniers
+   * jours OU d'après (une vidéo en validation pour demain compte), ou à venir.
+   * C'est ce qui rend sa pastille pleine — les deux chiffres ne suffisent pas.
+   */
+  hasMissions: boolean;
 };
 
 export type PricingUsageRow = {
@@ -58,7 +69,7 @@ export type PricingUsageRow = {
   lastCreatorName: string | null;
   /** Défi OUVERT qui paie avec ce barème : il le garde en service sans mission. */
   challengeName: string | null;
-  /** Missions du barème sur 30 jours / à venir, TOUS créateurs (même non nommés). */
+  /** Missions du barème sur les 30 derniers jours / à venir, TOUS créateurs (même non nommés). */
   missions30: number;
   upcoming: number;
   people: PricingPerson[];
@@ -121,16 +132,19 @@ export function summarizePricingUsage({
   type Acc = {
     recent: number;
     upcoming: number;
+    /** Missions datées de la fenêtre ou d'après : ce qui garde le barème en service. */
+    live: number;
     last: number | null;
     lastCreatorId: string | null;
-    perCreator: Map<string, { missions30: number; upcoming: number }>;
+    perCreator: Map<string, { missions30: number; upcoming: number; live: number }>;
   };
   const acc = new Map<string, Acc>();
   const perCreatorTotal = new Map<string, { missions30: number; upcoming: number }>();
 
   for (const a of assignments) {
     if (a.status === "cancelled") continue;
-    const recent = a.day >= since ? 1 : 0;
+    const live = a.day >= since ? 1 : 0;
+    const recent = live && a.day <= now ? 1 : 0;
     const up = isUpcoming(a.status) ? 1 : 0;
     const tot = perCreatorTotal.get(a.creatorId) ?? { missions30: 0, upcoming: 0 };
     tot.missions30 += recent;
@@ -141,19 +155,22 @@ export function summarizePricingUsage({
     const row: Acc = acc.get(a.pricingId) ?? {
       recent: 0,
       upcoming: 0,
+      live: 0,
       last: null,
       lastCreatorId: null,
       perCreator: new Map(),
     };
     row.recent += recent;
     row.upcoming += up;
+    row.live += live;
     if (row.last === null || a.day > row.last) {
       row.last = a.day;
       row.lastCreatorId = a.creatorId;
     }
-    const mine = row.perCreator.get(a.creatorId) ?? { missions30: 0, upcoming: 0 };
+    const mine = row.perCreator.get(a.creatorId) ?? { missions30: 0, upcoming: 0, live: 0 };
     mine.missions30 += recent;
     mine.upcoming += up;
+    mine.live += live;
     row.perCreator.set(a.creatorId, mine);
     acc.set(a.pricingId, row);
   }
@@ -175,6 +192,7 @@ export function summarizePricingUsage({
         onFiche: true,
         missions30: 0,
         upcoming: 0,
+        hasMissions: false,
       });
     }
     for (const [creatorId, n] of row?.perCreator ?? []) {
@@ -183,10 +201,12 @@ export function summarizePricingUsage({
       // l'usage du barème, mais on ne le nomme pas.
       if (!c || !inScope(creatorId)) continue;
       const known = people.get(creatorId);
+      const hasMissions = n.live > 0 || n.upcoming > 0;
       if (known) {
         known.missions30 = n.missions30;
         known.upcoming = n.upcoming;
-      } else if (n.missions30 > 0 || n.upcoming > 0) {
+        known.hasMissions = hasMissions;
+      } else if (hasMissions) {
         people.set(creatorId, {
           creatorId,
           name: c.name,
@@ -194,12 +214,13 @@ export function summarizePricingUsage({
           onFiche: false,
           missions30: n.missions30,
           upcoming: n.upcoming,
+          hasMissions,
         });
       }
     }
     const challengeName = challengeOf.get(pricingId) ?? null;
     const usage: PricingUsage =
-      (row && (row.recent > 0 || row.upcoming > 0)) || challengeName
+      (row && (row.live > 0 || row.upcoming > 0)) || challengeName
         ? "service"
         : row?.last != null
           ? "dormant"
