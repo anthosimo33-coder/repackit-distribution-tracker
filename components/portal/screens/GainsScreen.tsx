@@ -30,6 +30,7 @@ import { formatMoney, formatMoneyWhole, formatViews } from "@/lib/format-rate";
 import { maxVideoBonus } from "@/lib/creator-terms";
 import { formatMoneyDate } from "@/lib/format";
 import { formatCycleRange } from "@/lib/pay-cycle";
+import { videoGainShown } from "@/lib/video-tracking";
 import { portalHref } from "@/lib/view-as";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useLabel } from "@/lib/use-label";
@@ -363,6 +364,8 @@ function VideosCard() {
   const pulse = useMyViewsPulse(current.projectId);
   const yesterdayOf = (assignmentId: string) =>
     pulse?.perAssignment.find((p) => p.assignmentId === assignmentId)?.views ?? 0;
+  const formatGain = (gain: number | null, currency: string | null) =>
+    gain === null ? "—" : formatMoney(gain, currency ?? current.payCurrency, loc);
   if (videos === undefined) return <Skeleton className="h-48 w-full rounded-xl" />;
   const online = videos
     .filter((v) => v.publishedAt !== null && (v.status === "published" || v.status === "paid"))
@@ -394,7 +397,7 @@ function VideosCard() {
             </div>
             <div className="shrink-0 text-right">
               <p className="text-sm font-semibold tabular-nums text-slate-900">
-                {v.gain === null ? "—" : formatMoney(v.gain, v.currency ?? current.payCurrency, loc)}
+                {formatGain(videoGainShown(v.gain, v.bonus.amount), v.currency)}
               </p>
               <p className="text-xs tabular-nums text-slate-500">
                 {v.views === null ? "—" : t("gains.views", { views: formatViews(v.views, loc) })}

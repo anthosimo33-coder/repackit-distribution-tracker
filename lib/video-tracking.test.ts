@@ -6,8 +6,27 @@ import {
   videoTrackingStatus,
   aggregateVideoStats,
   publishedAgo,
+  videoGainShown,
   type TrackedVideoLike,
 } from "./video-tracking";
+
+describe("videoGainShown — le gain d'une vidéo compte son bonus", () => {
+  it("forfait à 10 € + bonus de 10 € à 20 k vues : 20 €", () => {
+    expect(videoGainShown(10, 10)).toBe(20);
+  });
+  it("sans bonus, le gain reste celui du moteur", () => {
+    expect(videoGainShown(10, 0)).toBe(10);
+  });
+  it("le bonus passe au-dessus du plafond de 150 $", () => {
+    expect(videoGainShown(150, 40)).toBe(190);
+  });
+  it("une vidéo en plus garde la part de fixe qu'elle reprend", () => {
+    expect(videoGainShown(3.5, 10, 6.67)).toBe(20.17);
+  });
+  it("pas de gain (pas en ligne) : rien, même avec un bonus", () => {
+    expect(videoGainShown(null, 10)).toBeNull();
+  });
+});
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 6, 15); // 2026-07-15
