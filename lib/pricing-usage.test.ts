@@ -56,6 +56,27 @@ describe("summarizePricingUsage — usage d'un barème", () => {
     expect(row(r, "p-b").people[0]).toMatchObject({ creatorId: "c-cyd", upcoming: 1, missions30: 0 });
   });
 
+  it("« 30 jours » = le passé seul : une mission à venir n'y compte pas deux fois", () => {
+    const r = run([
+      { pricingId: "p-a", creatorId: "c-alix", status: "published", day: ago(3) },
+      { pricingId: "p-a", creatorId: "c-alix", status: "todo", day: ago(-4) },
+      { pricingId: "p-a", creatorId: "c-alix", status: "paid", day: ago(10) },
+    ]);
+    expect(row(r, "p-a")).toMatchObject({ usage: "service", missions30: 2, upcoming: 1 });
+    expect(row(r, "p-a").people[0]).toMatchObject({ creatorId: "c-alix", missions30: 2, upcoming: 1 });
+  });
+
+  it("une vidéo en cours datée de demain garde le barème en service et sa créatrice nommée", () => {
+    const r = run([{ pricingId: "p-b", creatorId: "c-cyd", status: "video_submitted", day: ago(-2) }]);
+    expect(row(r, "p-b").usage).toBe("service");
+    expect(row(r, "p-b").people[0]).toMatchObject({
+      creatorId: "c-cyd",
+      hasMissions: true,
+      missions30: 0,
+      upcoming: 0,
+    });
+  });
+
   it("les missions annulées ne comptent pas", () => {
     const r = run([{ pricingId: "p-c", creatorId: "c-alix", status: "cancelled", day: ago(1) }]);
     expect(row(r, "p-c").usage).toBe("jamais");
@@ -81,7 +102,7 @@ describe("summarizePricingUsage — à qui sert un barème", () => {
   it("des missions sur un autre barème que la fiche le font apparaître, hors fiche", () => {
     const r = run([{ pricingId: "p-c", creatorId: "c-cyd", status: "to_publish", day: ago(0) }]);
     expect(row(r, "p-c").people).toEqual([
-      { creatorId: "c-cyd", name: "Cyd", status: "active", onFiche: false, missions30: 1, upcoming: 1 },
+      { creatorId: "c-cyd", name: "Cyd", status: "active", onFiche: false, missions30: 1, upcoming: 1, hasMissions: true },
     ]);
   });
 
@@ -132,8 +153,9 @@ describe("summarizePricingUsage — vue Par créateur", () => {
       { pricingId: null, creatorId: "c-alix", status: "todo", day: ago(-2) },
       { pricingId: "p-a", creatorId: "c-alix", status: "cancelled", day: ago(1) },
     ]);
+    // La mission à venir compte dans « à venir », pas dans les 30 derniers jours.
     expect(r.creators.find((c) => c.creatorId === "c-alix")).toMatchObject({
-      missions30: 2,
+      missions30: 1,
       upcoming: 1,
       bonusPricingId: "p-a",
     });

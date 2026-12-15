@@ -1231,7 +1231,7 @@ function CreatorChips({
 }
 
 function CreatorChip({ person, fiche }: { person: PricingPerson; fiche: string | null }) {
-  const active = person.missions30 > 0 || person.upcoming > 0;
+  const active = person.hasMissions;
   const off = person.status === "paused" || person.status === "churned";
   // Un prénom suffit dans une pastille ; le nom complet est dans l'infobulle.
   const label = person.name.length > 12 ? person.name.split(/\s+/)[0] : person.name;

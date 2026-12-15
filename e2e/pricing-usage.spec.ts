@@ -125,7 +125,8 @@ test("onglets d'usage, pastilles des créateurs, recherche par créateur, vue Pa
   await expect(pastille("Berenice")).toHaveAttribute("data-state", "fiche");
   await pastille("Alix").hover();
   const bulle = page.locator('[data-slot="tooltip-content"]');
-  await expect(bulle).toContainText("1 mission sur 30 jours · 1 à venir");
+  // Sa seule mission est à venir : elle ne compte pas dans les 30 derniers jours.
+  await expect(bulle).toContainText("0 mission sur 30 jours · 1 à venir");
   await expect(bulle).toContainText("Barème de sa fiche");
 
   // ── Dormants : plus personne, mais on dit qui était là et quand ──────────
