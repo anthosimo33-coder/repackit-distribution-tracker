@@ -78,6 +78,7 @@ import { statutARetablir } from "./missionAbandon";
 import { hasSubmittedVideo } from "./assignmentVideo";
 import { archiveSubmittedVideo } from "./deletedVideos";
 import { poserVideoSoumise } from "./videoSubmission";
+import { applyRetouch, clearRetouch } from "./videoRetouch";
 import { enregistrerDecision, supprimerDecisionsDe } from "./videoReviews";
 import { supprimerEchecsDe } from "./videoSendFailures";
 import { addRejectionMessage, deleteThreadOf } from "./missionThread";
@@ -1467,6 +1468,9 @@ export async function archiveAndDeleteAssignment(
   a: Doc<"assignments">,
 ): Promise<void> {
   await archiveSubmittedVideo(ctx, a, ctx.userId);
+  // Une retouche en attente n'est pas archivée : l'original l'est, et c'est lui
+  // qu'on rattache si la mission revient.
+  await deleteStorageBestEffort(ctx, a.retouchStorageId);
   await supprimerTexteDuCombo(ctx, a._id);
   await deleteStatusEvents(ctx, a._id);
   await ctx.db.delete(a._id);
@@ -1493,6 +1497,7 @@ export async function purgeAndDeleteAssignment(
   a: Doc<"assignments">,
 ): Promise<void> {
   await deleteStorageBestEffort(ctx, a.submittedVideoStorageId);
+  await deleteStorageBestEffort(ctx, a.retouchStorageId);
   if (a.submittedVideoStreamUid) {
     await ctx.scheduler.runAfter(
       0,
@@ -2205,15 +2210,21 @@ async function materializeTargetPublication(
 /** video_submitted → to_publish. Approuve la vidéo ; le paiement attend la
  *  publication (published). Idempotent. */
 export const reviewVideoApprove = permissionMutation("review.manage")({
-  args: { id: v.id("assignments") },
-  handler: (ctx, { id }) => reviewVideoApproveCore(ctx, id),
+  args: {
+    id: v.id("assignments"),
+    // RETOUCHE (convex/videoRetouch) : « retouch » valide le fichier coupé ou
+    // accéléré, qui devient la vidéo du créateur. Absent = l'originale (l'outil
+    // MCP `valider_video`, une carte sans retouche).
+    version: v.optional(v.union(v.literal("original"), v.literal("retouch"))),
+  },
+  handler: (ctx, { id, version }) => reviewVideoApproveCore(ctx, id, { version }),
 });
 
 /** Cœur de « Valider » — l'écran Validation et l'outil MCP `valider_video`. */
 export async function reviewVideoApproveCore(
   ctx: ProjectMutationCtx,
   id: Id<"assignments">,
-  opts: { via?: "claude" } = {},
+  opts: { via?: "claude"; version?: "original" | "retouch" } = {},
 ) {
   const a = await requireProjectAssignmentInScope(ctx, id);
   if (a.status === "to_publish") return { ok: true, alreadyApproved: true };
@@ -2222,8 +2233,12 @@ export async function reviewVideoApproveCore(
   }
   // Temps de réponse : la décision est notée AVANT que la mission quitte la
   // file (l'entrée dans la file est lue sur la mission telle qu'elle était).
+  // La version retouchée devient LA vidéo ; l'originale validée efface la
+  // retouche (un passage encore en calcul verra son fichier jeté à l'arrivée).
+  const retouche =
+    opts.version === "retouch" ? await applyRetouch(ctx, a) : await clearRetouch(ctx, a);
   await enregistrerDecision(ctx, a, "approved", { userId: ctx.userId, via: opts.via });
-  await ctx.db.patch(id, { status: "to_publish", inReviewSince: undefined });
+  await ctx.db.patch(id, { ...retouche, status: "to_publish", inReviewSince: undefined });
   // Notification créateur — hors transaction : un échec d'email ne remet pas
   // en cause la validation. Non atteint sur le retour idempotent ci-dessus,
   // donc re-valider n'envoie pas de second mail.
@@ -2265,6 +2280,8 @@ export async function reviewVideoRejectCore(
   // Le motif est le premier message de l'équipe sur le fil de la mission.
   await addRejectionMessage(ctx, a, fb, { userId: ctx.userId, via: opts.via });
   await ctx.db.patch(id, {
+    // Refusée : la retouche n'a plus d'objet, le créateur renverra une vidéo.
+    ...(await clearRetouch(ctx, a)),
     status: "video_rejected",
     videoReviewFeedback: fb,
     // Horodate le refus → la file « à traiter » peut repérer ceux qui stagnent.
@@ -2488,6 +2505,18 @@ export async function listVideoSubmittedCore(ctx: ProjectQueryCtx) {
             // projet), UID exposé au seul admin du projet.
             streamUid: a.submittedVideoStreamUid ?? null,
             streamStatus: a.submittedVideoStreamStatus ?? null,
+            // RETOUCHE (convex/videoRetouch) : le choix en cours, son état et,
+            // une fois prête, le fichier retouché à comparer à l'original.
+            retouch: {
+              mode: a.retouchMode ?? null,
+              status: a.retouchStatus ?? null,
+              startedAt: a.retouchStartedAt ?? null,
+              url: a.retouchStorageId ? await ctx.storage.getUrl(a.retouchStorageId) : null,
+              sourceSec: a.retouchSourceSec ?? null,
+              outputSec: a.retouchOutputSec ?? null,
+              blanksRemoved: a.retouchBlanksRemoved ?? null,
+              noBlanks: a.retouchNoBlanks === true,
+            },
             // SCRIPT MONTÉ FIGÉ (labels:false, sans titres ##) : on l'AFFICHE
             // tel quel pour comparer vidéo ↔ script attendu. JAMAIS re-dérivé —
             // cohérent avec AssignmentScriptDialog. Null hors origine script.
@@ -4216,6 +4245,8 @@ async function confirmPublicationCore(
   }
 
   await ctx.db.patch(a._id, {
+    // Publiée : la retouche a servi (ou pas), il n'en reste rien à montrer.
+    ...(await clearRetouch(ctx, a)),
     status: "published",
     targets: newTargets,
     // Traçabilité : qui a saisi le lien (créatrice normalement, admin en secours).

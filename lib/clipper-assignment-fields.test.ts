@@ -135,6 +135,12 @@ describe("clipperAssignmentFields — allowlist anti-fuite clippeur", () => {
       // VIDÉOS EN PLUS : réservées aux créateurs partenaires (convex/extraVideos),
       // jamais une mission de clippeur.
       "initiative",
+      // RETOUCHE validée : l'écran « à publier » du créateur dit ce qui a été
+      // coupé ou accéléré ; celui du clippeur ne l'affiche pas.
+      "retouchMode",
+      "retouchStatus",
+      "retouchSourceSec",
+      "retouchOutputSec",
     ]);
     expect(onlyClipper).toEqual([]);
   });

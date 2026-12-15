@@ -39,3 +39,11 @@ export function mapStreamState(state: string | null | undefined): StreamStatus {
 export function streamIframeUrl(uid: string): string {
   return `https://iframe.videodelivery.net/${encodeURIComponent(uid)}`;
 }
+
+/**
+ * Vignette publique d'une vidéo Stream à un instant (la carte Validation la
+ * floute derrière le pourcentage d'une retouche en cours).
+ */
+export function streamThumbnailUrl(uid: string, seconds: number, height = 640): string {
+  return `https://videodelivery.net/${encodeURIComponent(uid)}/thumbnails/thumbnail.jpg?time=${seconds}s&height=${height}`;
+}

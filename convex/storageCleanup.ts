@@ -96,7 +96,7 @@ export async function purgeAssetBlobs(
  * Garde-fou : lib/storage-fields.test.ts compte les `v.id("_storage")` de
  * schema.ts et échoue dès que le compte diverge de cette constante.
  */
-export const STORAGE_FIELD_COUNT = 12;
+export const STORAGE_FIELD_COUNT = 13;
 
 async function collecterStorageIdsReferences(
   ctx: MutationCtx,
@@ -120,6 +120,8 @@ async function collecterStorageIdsReferences(
   }
   for (const a of await ctx.db.query("assignments").collect()) {
     ajouter(a.submittedVideoStorageId);
+    // Version retouchée en attente de décision (convex/videoRetouch).
+    ajouter(a.retouchStorageId);
   }
   // Vidéo d'une mission SUPPRIMÉE, gardée 30 jours en archive : sa mission n'est
   // plus là pour la référencer — sans cette ligne, ce cron l'effacerait au bout

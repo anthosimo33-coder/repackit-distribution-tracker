@@ -11,6 +11,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { ERR, err } from "./errorCodes";
 import { deleteStorageBestEffort } from "./storageCleanup";
+import { clearRetouch } from "./videoRetouch";
 
 /** Statuts depuis lesquels une vidéo s'envoie (re-soumission après refus comprise). */
 export const VIDEO_SUBMITTABLE_STATUSES: ReadonlySet<string> = new Set([
@@ -44,6 +45,9 @@ export async function poserVideoSoumise(
     });
   }
   await ctx.db.patch(a._id, {
+    // Nouvelle vidéo : une retouche de l'ancienne n'a plus d'objet (son fichier
+    // est effacé), et « aucun blanc » ne vaut que pour l'ancienne.
+    ...(await clearRetouch(ctx, a)),
     status: "video_submitted",
     submittedVideoStorageId: storageId,
     submittedVideoMimeType: mimeType ?? "video/mp4",

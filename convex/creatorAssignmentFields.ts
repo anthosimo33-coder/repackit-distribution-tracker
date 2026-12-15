@@ -58,6 +58,13 @@ export const CREATOR_ASSIGNMENT_FIELDS = [
   // VIDÉO EN PLUS — c'est lui qui l'a postée, à son initiative : son espace la
   // marque « En plus » et ne lui promet pas le fixe d'une mission.
   "initiative",
+  // RETOUCHE validée (convex/videoRetouch) : son écran « à publier » lui dit
+  // que sa vidéo a été coupée ou accélérée, de combien, et qu'il doit publier
+  // CE fichier plutôt que celui de sa galerie.
+  "retouchMode",
+  "retouchStatus",
+  "retouchSourceSec",
+  "retouchOutputSec",
 ] as const;
 
 /** Champs DÉLIBÉRÉMENT retirés de la sortie créatrice (admin-only / interne /
@@ -110,6 +117,12 @@ export const NON_CREATOR_ASSIGNMENT_FIELDS = [
   "adminFeedback",
   // Entrée dans la file Validation : mesure du temps de réponse DE L'ÉQUIPE.
   "inReviewSince",
+  // Cuisine de la retouche : le passage en cours, le fichier en attente de
+  // décision (son URL n'a de sens que pour l'équipe), le détail des coupes.
+  "retouchStartedAt",
+  "retouchStorageId",
+  "retouchBlanksRemoved",
+  "retouchNoBlanks",
   // Legacy mono-cible : l'info vit désormais sur les cibles ENRICHIES.
   "accountId",
   "publishedUrl",

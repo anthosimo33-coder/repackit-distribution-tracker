@@ -335,6 +335,8 @@ import type * as ventesParJour from "../ventesParJour.js";
 import type * as ventesParJourMath from "../ventesParJourMath.js";
 import type * as videoBonusCarry from "../videoBonusCarry.js";
 import type * as videoDuration from "../videoDuration.js";
+import type * as videoRetouch from "../videoRetouch.js";
+import type * as videoRetouchPlan from "../videoRetouchPlan.js";
 import type * as videoReviewSkip from "../videoReviewSkip.js";
 import type * as videoReviews from "../videoReviews.js";
 import type * as videoSendFailureRules from "../videoSendFailureRules.js";
@@ -693,6 +695,8 @@ declare const fullApi: ApiFromModules<{
   ventesParJourMath: typeof ventesParJourMath;
   videoBonusCarry: typeof videoBonusCarry;
   videoDuration: typeof videoDuration;
+  videoRetouch: typeof videoRetouch;
+  videoRetouchPlan: typeof videoRetouchPlan;
   videoReviewSkip: typeof videoReviewSkip;
   videoReviews: typeof videoReviews;
   videoSendFailureRules: typeof videoSendFailureRules;

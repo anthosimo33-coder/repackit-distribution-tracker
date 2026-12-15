@@ -1204,6 +1204,22 @@
         "seeMission": "Voir la mission"
       }
     },
+    "retouch": {
+      "titleBoth": "Blancs coupés, vidéo accélérée",
+      "titleCut": "Blancs coupés",
+      "titleSpeed": "Vidéo accélérée",
+      "bodyPhone": "Ta vidéo passe de {from} à {to}. Publie cette version, pas celle de ta galerie.",
+      "bodyDesktop": "Ta vidéo passe de {from} à {to}. Publie cette version, pas ton fichier d'origine.",
+      "preparing": "Préparation de la vidéo… {pct} %",
+      "preparingNoPct": "Préparation de la vidéo…",
+      "save": "Enregistrer la vidéo",
+      "savedToPhotos": "Enregistrée dans Photos",
+      "download": "Télécharger la vidéo",
+      "downloaded": "Vidéo téléchargée",
+      "downloadAgain": "Télécharger à nouveau",
+      "watch": "Voir la vidéo",
+      "preparationFailed": "La vidéo n'a pas pu se préparer. Réessaie."
+    },
     "missionResult": {
       "aria": "Ce que la vidéo a fait",
       "viewsPending": "Vues en cours de relevé",
@@ -1988,6 +2004,10 @@
     "ERR_VIDEO_NOT_IN_CHALLENGE": "Cette vidéo ne relève d'aucun défi.",
     "ERR_VIDEO_NOT_IN_REVIEW_APPROVE": "Seules les vidéos en revue peuvent être validées.",
     "ERR_VIDEO_NOT_IN_REVIEW_REJECT": "Seules les vidéos en revue peuvent être refusées.",
+    "ERR_RETOUCH_RUNNING": "Une retouche est déjà en cours sur cette vidéo.",
+    "ERR_RETOUCH_NOT_READY": "La version retouchée n'est pas prête.",
+    "ERR_RETOUCH_NO_VIDEO": "Pas de vidéo à retoucher.",
+    "ERR_RETOUCH_NO_BLANKS": "Cette vidéo n'a aucun blanc à couper.",
     "ERR_VIDEO_SUBMIT_WRONG_STATE": "Soumission vidéo impossible dans cet état.",
     "ERR_VIEW_COUNT_INVALID": "Nombre de vues invalide.",
     "ERR_WARMUP_ALREADY_DONE": "Warmup déjà terminé — en attente de validation admin.",
