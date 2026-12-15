@@ -59,13 +59,25 @@ type RetouchRequest = {
  * système (poste de dev, où pnpm n'a pas forcément lancé le téléchargement).
  */
 function ffmpegBinary(): string {
-  const root = process.cwd();
-  const candidates = [
-    process.env.FFMPEG_PATH,
-    path.join(root, "node_modules", "ffmpeg-static", "ffmpeg"),
-    path.join(root, "node_modules", ".pnpm", "ffmpeg-static@5.3.0", "node_modules", "ffmpeg-static", "ffmpeg"),
-  ];
-  for (const c of candidates) if (c && existsSync(c)) return c;
+  // Turbopack trace le programme passé à `spawn` pour l'embarquer. Une valeur
+  // qu'il ne peut pas connaître au build (l'ancien `process.env.FFMPEG_PATH`)
+  // devient « n'importe quel fichier du projet » : TOUT le projet partait
+  // dans la fonction (2 116 fichiers au lieu de 159, avertissement
+  // « unexpected file in NFT list »). D'où des chemins à parties FIXES, et pas
+  // de variable d'environnement. Le binaire est inclus explicitement par
+  // `outputFileTracingIncludes` (next.config.ts).
+  const direct = path.join(process.cwd(), "node_modules", "ffmpeg-static", "ffmpeg");
+  if (existsSync(direct)) return direct;
+  const pnpm = path.join(
+    process.cwd(),
+    "node_modules",
+    ".pnpm",
+    "ffmpeg-static@5.3.0",
+    "node_modules",
+    "ffmpeg-static",
+    "ffmpeg",
+  );
+  if (existsSync(pnpm)) return pnpm;
   return "ffmpeg";
 }
 
