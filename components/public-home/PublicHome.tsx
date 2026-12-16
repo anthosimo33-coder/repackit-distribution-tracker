@@ -140,7 +140,9 @@ export async function PublicHome({
       {/* ── Hero : diamant, titre, mur de vidéos ───────────────────── */}
       <header className="relative flex flex-col items-center overflow-hidden px-[var(--gutter)] pt-10 pb-10 text-center md:pt-20 md:pb-14">
         <Rays />
-        <HeroDiamond className="pointer-events-none absolute top-[42%] left-1/2 z-0 size-[min(640px,86vw)] -translate-x-1/2 -translate-y-1/2" />
+        {/* Sur téléphone la pierre est plus petite que le bloc de texte : on la
+            remonte derrière le titre, sa pointe s'arrête avant les boutons. */}
+        <HeroDiamond className="pointer-events-none absolute top-[25%] left-1/2 sm:top-[42%] z-0 size-[min(640px,86vw)] -translate-x-1/2 -translate-y-1/2" />
         <div className="relative z-10 flex flex-col items-center gap-5 md:gap-7">
           <span
             className={cn(styles.mono, styles.entFade, "text-[#f4f4f5]/65")}
@@ -148,7 +150,15 @@ export async function PublicHome({
           >
             {t("hero.label")}
           </span>
-          <h1 className={cn(styles.display, "m-0 text-[length:var(--step4)] leading-[.92]")}>
+          {/* Voile sombre diffus derrière le titre : la pierre reste visible
+              autour, mais le titre garde tout son contraste. */}
+          <h1
+            className={cn(
+              styles.display,
+              "relative m-0 text-[length:var(--step4)] leading-[.92]",
+              "before:pointer-events-none before:absolute before:-inset-x-[12%] before:-inset-y-[30%] before:-z-10 before:bg-[radial-gradient(closest-side,rgba(10,10,11,0.82),rgba(10,10,11,0.55)_55%,rgba(10,10,11,0))] before:content-['']",
+            )}
+          >
             {/* Chaque ligne monte derrière son propre masque, l'une après l'autre. */}
             <span className={styles.entMask}>
               <span
@@ -167,8 +177,14 @@ export async function PublicHome({
               </span>
             </span>
           </h1>
+          {/* Même voile, plus dense : un texte courant se lit mal sur des
+              facettes. Plus le halo autour des lettres. */}
           <p
-            className={cn(styles.entFade, "m-0 max-w-[560px] text-[length:var(--step1)] leading-relaxed text-[#f4f4f5]/75")}
+            className={cn(
+              styles.entFade,
+              "relative m-0 max-w-[560px] text-[length:var(--step1)] leading-relaxed text-[#f4f4f5]/90 [text-shadow:0_0_10px_#0a0a0b,0_0_22px_#0a0a0b,0_0_36px_#0a0a0b]",
+              "before:pointer-events-none before:absolute before:-inset-x-[10%] before:-inset-y-[35%] before:-z-10 before:bg-[radial-gradient(closest-side,rgba(10,10,11,0.92),rgba(10,10,11,0.75)_60%,rgba(10,10,11,0))] before:content-['']",
+            )}
             style={{ "--d": "1.15s" } as React.CSSProperties}
           >
             {t("hero.body")}
@@ -571,7 +587,9 @@ function GhostLink({ href, children }: { href: string; children: React.ReactNode
       href={href}
       className={cn(
         styles.btn,
-        "inline-flex items-center justify-center gap-2.5 rounded-md border border-white/20 bg-white/[.04] px-6 py-3.5 text-[15px] font-medium text-[#f4f4f5] hover:bg-white/10",
+        // Verre sombre : sans effet sur fond noir, il éteint la pierre du hero
+        // derrière le libellé.
+        "inline-flex items-center justify-center gap-2.5 rounded-md border border-white/20 bg-white/[.04] px-6 py-3.5 text-[15px] font-medium text-[#f4f4f5] backdrop-blur-md backdrop-brightness-[.4] hover:bg-white/10",
       )}
     >
       {children}
