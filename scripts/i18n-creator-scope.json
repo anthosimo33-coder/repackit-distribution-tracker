@@ -132,6 +132,7 @@
     "components/public-home/Reveal.tsx",
     "components/public-home/ShowcaseFigures.tsx",
     "components/public-home/ShowcaseResults.tsx",
+    "components/public-home/gem-data.ts",
     "components/public-home/home.module.css",
     "components/public/LocaleSwitch.tsx",
     "components/scenarios/telechargement.ts",
