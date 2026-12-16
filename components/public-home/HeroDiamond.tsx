@@ -20,7 +20,8 @@ import { GEM_FACES, GEM_VERTS } from "./gem-data";
  *   - seuls les pixels de la pierre calculent (on dessine ses triangles, pas
  *     un plein écran) ;
  *   - densité de pixels plafonnée à 1,5, et rabaissée d'elle-même si la
- *     machine peine ;
+ *     machine peine vraiment (sous ~22 images/s ; un plafond à 30 i/s n'est
+ *     pas de la lenteur) ;
  *   - boucles à bornes uniformes : le compilateur ne les déroule pas
  *     (compilation instantanée, même sous Windows/ANGLE) ;
  *   - mise en place quand le navigateur souffle (`requestIdleCallback`) : la
@@ -404,6 +405,7 @@ export function HeroDiamond({ className }: { className?: string }) {
       let last = performance.now();
       let shown = false;
       let raf = 0;
+      let drawn = 0;
       let measured = 0;
       let slow = 0;
       const frame = () => {
@@ -418,10 +420,23 @@ export function HeroDiamond({ className }: { className?: string }) {
         // 60 images/s au plus, même sur un écran 120 Hz.
         if (elapsed < 15) return;
         last = now;
-        // Sur 40 images, plus de 24 sous ~36 i/s : on baisse la définition.
-        if (shown && scale > 0.5) {
+        drawn++;
+        // On baisse la définition seulement si la MACHINE peine :
+        //   - rien n'est mesuré pendant le chargement (90 premières images) :
+        //     l'hydratation et le mur de vidéos occupent alors la page ;
+        //   - 30 images/s n'est pas de la lenteur : c'est le plafond du mode
+        //     économie d'énergie (iPhone, MacBook sur batterie) ou d'une
+        //     fenêtre en arrière-plan. Lent = plus de 45 ms par image (sous
+        //     ~22 i/s) ;
+        //   - au-delà de 250 ms, c'est une pause (onglet en veille, page
+        //     occupée), pas le coût de la pierre : l'image ne compte pas.
+        // Vu en production le 16/12/2026 : l'ancien seuil (28 ms) prenait un
+        // plafond à 30 i/s pour de la lenteur et divisait la définition par 2.
+        // Sur 40 images mesurées, plus de 24 lentes : on baisse la définition.
+        const pause = elapsed >= 250;
+        if (!pause && drawn > 90 && scale > 0.5) {
           measured++;
-          if (elapsed > 28) slow++;
+          if (elapsed > 45) slow++;
           if (measured === 40) {
             if (slow > 24) {
               scale = Math.max(0.5, scale * 0.75);
