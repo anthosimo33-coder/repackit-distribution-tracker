@@ -27,6 +27,12 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<!-- Le champ d'envoi de vidéo du site propose « Prendre une vidéo » : sans ces
+	     deux textes, iOS ferme l'app dès qu'on le choisit. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Jarvia utilise l'appareil photo pour filmer les vidéos de tes missions.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Jarvia utilise le micro pour enregistrer le son de tes vidéos.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
