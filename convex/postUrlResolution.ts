@@ -15,6 +15,8 @@ import { markDuplicate } from "./postDuplicates";
 import { authedAction, e2eMutation } from "./functions";
 import { isVideoKey, needsLinkResolution, postKeyOf } from "./postUrlShape";
 import { isInstagramShareLink, resolveInstagramShareLink } from "./instagramShareLink";
+import { isSnapchatShortlink, snapchatSpotlightId } from "./snapchatPostUrl";
+import { resolveSnapchatShortlink } from "./snapchatPublicPage";
 import type { MutationCtx } from "./_generated/server";
 
 /**
@@ -39,12 +41,15 @@ import type { MutationCtx } from "./_generated/server";
  */
 
 /**
- * Suit un lien court TikTok ou un lien de partage Instagram jusqu'au post.
+ * Suit un lien court TikTok, un lien de partage Instagram ou un lien court
+ * Snapchat (depuis le 17/12/2026) jusqu'au post.
  * Chaque résolveur ne contacte QUE sa forme de lien et n'accepte qu'une cible
  * sur sa plateforme (anti-SSRF) ; `null` = rien de résolu.
  */
 function resolveShortlink(url: string): Promise<string | null> {
-  return isInstagramShareLink(url) ? resolveInstagramShareLink(url) : resolveTikTokShortlink(url);
+  if (isInstagramShareLink(url)) return resolveInstagramShareLink(url);
+  if (isSnapchatShortlink(url)) return resolveSnapchatShortlink(url);
+  return resolveTikTokShortlink(url);
 }
 
 /** URL + plateforme d'une publication (lecture ciblée pour la résolution). */
@@ -186,13 +191,21 @@ export const resolvePostLinks = authedAction({
     return Promise.all(
       urls.map(async (url, i) => {
         const lien = url.trim();
-        if (i >= MAX_LINKS_PER_CALL || !(isTikTokShortlink(lien) || isInstagramShareLink(lien))) {
+        if (
+          i >= MAX_LINKS_PER_CALL ||
+          !(isTikTokShortlink(lien) || isInstagramShareLink(lien) || isSnapchatShortlink(lien))
+        ) {
           return url;
         }
         const resolved = await resolveShortlink(lien);
         // Seule une URL qui porte l'id de la vidéo remplace le lien collé : un
         // lien court mort mène à l'accueil TikTok, qui n'est pas un post.
-        return resolved !== null && isVideoKey(postKeyOf(resolved)) ? resolved : url;
+        // Un Spotlight Snapchat se reconnaît à son identifiant (sa clé reste
+        // une adresse, cf `postKeyOf`).
+        return resolved !== null &&
+          (isVideoKey(postKeyOf(resolved)) || snapchatSpotlightId(resolved) !== null)
+          ? resolved
+          : url;
       }),
     );
   },

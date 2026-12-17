@@ -47,6 +47,7 @@ import { parisHour } from "./calendarStatus";
 import { comptesDesCibles } from "./nightlyRunRules";
 import { ownerIsPubHandle } from "./postOwner";
 import { needsLinkResolution, unmatchableUrlReason } from "./postUrlShape";
+import { shouldRetrySnapchatResolution } from "./snapchatPostUrl";
 import { deliver, resolveNotifyContext } from "./notifications";
 import { buildSyncFailureMessage } from "./notificationMessage";
 import {
@@ -375,6 +376,20 @@ export const runNightlySync = internalAction({
             );
           }
           continue;
+        }
+        // Lien court Snapchat RÉCENT encore non résolu (panne à la saisie) : il
+        // est relevé ce soir en suivant sa redirection, et sa résolution est
+        // retentée pour en garder l'identifiant. Les anciens ne sont pas
+        // réécrits (cf `shouldRetrySnapchatResolution`).
+        if (
+          plateforme === "Snapchat" &&
+          shouldRetrySnapchatResolution(p.postUrl, p.datePubli, now)
+        ) {
+          await ctx.scheduler.runAfter(
+            0,
+            internal.postUrlResolution.resolvePublicationShortlink,
+            { publicationId: p._id },
+          );
         }
         targets.push({
           publicationId: p._id,

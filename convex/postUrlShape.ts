@@ -27,6 +27,7 @@
 
 import { isTikTokShortlink, tiktokVideoIdFromUrl } from "./postUrlDate";
 import { isInstagramShareLink } from "./instagramShareLink";
+import { isSnapchatShortlink } from "./snapchatPostUrl";
 import type { Plateforme } from "./platforms";
 
 /** Plateformes d'un lien de post. */
@@ -273,16 +274,20 @@ export function unmatchableUrlReason(
 
 /**
  * Le lien doit-il être RÉSOLU (suivi de redirection) pour que le relevé
- * rapproche le post ? Un lien court TikTok (`vm.`, `vt.`, `tiktok.com/t/`) ou
- * un lien de partage Instagram (`instagram.com/share/…`) : ni l'un ni l'autre
- * ne porte l'identifiant de la vidéo. POINT DE DÉCISION UNIQUE des endroits qui
+ * rapproche le post ? Un lien court TikTok (`vm.`, `vt.`, `tiktok.com/t/`), un
+ * lien de partage Instagram (`instagram.com/share/…`) ou un lien court Snapchat
+ * (`snapchat.com/t/…`) : aucun ne porte l'identifiant de la vidéo. POINT DE DÉCISION UNIQUE des endroits qui
  * planifient `postUrlResolution.resolvePublicationShortlink` (saisie, relevé de
  * nuit, relevé Apify).
  */
 export function needsLinkResolution(platform: string, url: string): boolean {
   return (
     (platform === "TikTok" && isTikTokShortlink(url)) ||
-    (platform === "Instagram" && isInstagramShareLink(url))
+    (platform === "Instagram" && isInstagramShareLink(url)) ||
+    // Depuis le 17/12/2026 : le relevé savait suivre un lien court Snapchat à
+    // chaque passage, mais ces liens meurent (posts d'octobre relus
+    // « introuvables » alors qu'ils étaient en ligne). On stocke l'identifiant.
+    (platform === "Snapchat" && isSnapchatShortlink(url))
   );
 }
 
