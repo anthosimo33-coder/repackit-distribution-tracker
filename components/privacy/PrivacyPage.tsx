@@ -79,8 +79,9 @@ import styles from "./privacy.module.css";
  * Créateurs (section 07, suppression)
  *  - demande dans l'onglet Me, plus de mission, dernier paiement en fin de
  *    cycle, suppression sous 7 jours, annulation jusqu'au paiement →
- *    SPÉCIFICATION, tenue par la branche de la suppression en cours : PAS
- *    ENCORE dans le code ;
+ *    convex/accountDeletion.ts, convex/accountDeletionRules.ts
+ *    (`DELETION_GRACE_MS`, `canCancelDeletion`), garde
+ *    convex/accountDeletionGuard.ts, e2e/account-deletion.spec.ts ;
  *  - ce qui part et ce qui reste → `deleteCreator` (convex/creators.ts) :
  *    paiements au nom figé ; missions publiées, payées ou annulées
  *    (hors `DELETABLE_STATUSES`) avec leurs messages ; une mission annulée
