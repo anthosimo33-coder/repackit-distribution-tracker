@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ import {
   utcDayKey,
 } from "@/convex/accountPhase";
 import { PLATEFORMES, type Plateforme } from "@/convex/platforms";
+import { PlatformLogo } from "@/components/PlatformLogo";
 
 /**
  * ESPACE CLIPPEUR — une page qui défile, deux objets : SES COMPTES et SES CLIPS.
@@ -282,6 +283,7 @@ function MesComptes() {
                     {c.handle}
                   </span>
                   <Badge variant="outline" className="shrink-0">
+                    <PlatformLogo plateforme={c.plateforme} />
                     {c.plateforme}
                   </Badge>
                 </div>
@@ -347,13 +349,15 @@ function MesClips() {
                       <p className="truncate text-sm text-slate-600">
                         {c.targets.length === 0
                           ? tc("noTargetShort")
-                          : c.targets
-                              .map((t) =>
-                                t.accountHandle
+                          : c.targets.map((t, i) => (
+                              <Fragment key={`${t.platform}-${t.accountHandle ?? ""}`}>
+                                {i > 0 && ", "}
+                                <PlatformLogo plateforme={t.platform} className="mr-[0.4em]" />
+                                {t.accountHandle
                                   ? `${t.platform} · ${t.accountHandle}`
-                                  : t.platform,
-                              )
-                              .join(", ")}
+                                  : t.platform}
+                              </Fragment>
+                            ))}
                       </p>
                     </div>
                     <ChevronRightIcon className="size-4 shrink-0 text-slate-400" />

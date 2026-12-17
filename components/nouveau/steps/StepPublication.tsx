@@ -33,6 +33,7 @@ import {
   isSelectableForPublication,
 } from "@/lib/compte-status";
 import { cn } from "@/lib/utils";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import type { NouveauAction, NouveauData } from "../useNouveauState";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -151,7 +152,7 @@ export function StepPublication({
                     dispatch({ type: "TOGGLE_PLATEFORME", plateforme: p })
                   }
                 />
-                <span className="text-sm">{p}</span>
+                <PlatformLabel plateforme={p} className="text-sm" />
                 {blocked && (
                   <Badge className="border-transparent bg-[var(--jv-neg-bg)] text-[var(--jv-neg)]">
                     {tr("bloqueDejaPoste")}
@@ -214,9 +215,10 @@ export function StepPublication({
               {filteredComptes.map((c) => (
                 <SelectItem key={c._id} value={c.handle}>
                   <span className="font-mono">{c.handle}</span>
-                  <span className="ml-2 text-xs text-[var(--jv-tx2)]">
-                    {c.plateforme}
-                  </span>
+                  <PlatformLabel
+                    plateforme={c.plateforme}
+                    className="ml-2 text-xs text-[var(--jv-tx2)]"
+                  />
                 </SelectItem>
               ))}
             </SelectContent>

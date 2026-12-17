@@ -31,6 +31,7 @@ import { countryFlag, countryName, type CountryCode } from "@/lib/countries";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { cn } from "@/lib/utils";
 import { AudienceCountryPicker } from "./AudienceCountryPicker";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import {
   PLATEFORMES,
   PLATEFORME_KEY,
@@ -137,13 +138,15 @@ export function DeclareCompteDialog({
               onValueChange={(v) => v && setPlateforme(v as Plateforme)}
             >
               <SelectTrigger aria-label={td("platform")}>
-                <SelectValue>{plateforme}</SelectValue>
+                <SelectValue>
+                  <PlatformLabel plateforme={plateforme} />
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {/* i18n-exempt: le texte EST la valeur d'enum envoyée au serveur (plateforme, v.literal côté Convex) — et une marque ne se traduit pas. */}
                 {PLATEFORMES.map((p) => (
                   <SelectItem key={p} value={p}>
-                    {p}
+                    <PlatformLabel plateforme={p} />
                   </SelectItem>
                 ))}
               </SelectContent>

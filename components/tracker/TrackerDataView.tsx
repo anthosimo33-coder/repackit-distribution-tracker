@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
+import { PlatformLogo, platformFilterOptions } from "@/components/PlatformLogo";
 import {
   Select,
   SelectContent,
@@ -482,7 +483,7 @@ export function TrackerDataView({ filters }: { filters: TrackerFilterState }) {
             label={tr("plateforme")}
             selectedValues={plateformes}
             onChange={setPlateformes}
-            options={TRACKER_PLATFORMS.map((p) => ({ value: p, label: p }))}
+            options={platformFilterOptions(TRACKER_PLATFORMS)}
             allLabel={tr("toutes")}
             width="w-full"
           />
@@ -1162,6 +1163,7 @@ function PostCountCard({
                     className={cn("size-2 rounded-sm", PLATFORM_SWATCH[r.platform])}
                     aria-hidden="true"
                   />
+                  <PlatformLogo plateforme={r.platform} size={15} />
                   {r.platform}
                   <span className="tabular-nums text-[color:var(--jv-tx)]">
                     {formatNumber(r.count, loc)}

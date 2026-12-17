@@ -2,6 +2,7 @@
 
 import { formatDateFr } from "@/convex/dateFr";
 import type { HookAvailability } from "@/convex/hookAvailability";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 
@@ -43,7 +44,9 @@ export function HookAvailabilityBadge({
       className="tg jv-scripts-tg0 jv-scripts-tgs shrink-0"
       title={tr("dejaFaitParCetteCreatrice")}
     >
-      {availability.creatorName} · {availability.platform}
+      {availability.creatorName} ·{" "}
+      <PlatformLogo plateforme={availability.platform} className="mr-[0.4em]" />
+      {availability.platform}
       {availability.at !== null ? ` · ${formatDateFr(availability.at, loc)}` : ""}
     </span>
   );

@@ -28,6 +28,7 @@ import type { Plateforme } from "@/lib/compte-status";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 import { PLATEFORMES } from "@/convex/platforms";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 /**
  * Compte GÉRÉ PAR L'ÉQUIPE — l'admin déclare un compte social pour une créatrice
@@ -104,13 +105,15 @@ export function ManagedCompteDialog({
               onValueChange={(v) => v !== null && setPlateforme(v as Plateforme)}
             >
               <SelectTrigger aria-label={tr("plateforme")}>
-                <SelectValue>{plateforme}</SelectValue>
+                <SelectValue>
+                  <PlatformLabel plateforme={plateforme} />
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {/* i18n-exempt: le texte EST la valeur d'enum envoyée au serveur (plateforme, v.literal côté Convex) — et une marque ne se traduit pas. */}
                 {PLATEFORMES.map((p) => (
                   <SelectItem key={p} value={p}>
-                    {p}
+                    <PlatformLabel plateforme={p} />
                   </SelectItem>
                 ))}
               </SelectContent>

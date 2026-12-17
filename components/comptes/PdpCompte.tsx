@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api";
 import { useProjectQuery } from "@/components/project/use-project-convex";
 import { classeDrapeau } from "@/components/analytics/hub/marketVerdictUi";
 import { countryFlag } from "@/lib/countries";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,34 +40,6 @@ export function initialeDe(nom: string): string {
   const m = nom.match(/[\p{L}\p{N}]/u);
   return m ? m[0].toUpperCase() : "?";
 }
-
-/**
- * Logo d'une plateforme au trait, pour la pastille posée sur la photo (`.pb`).
- * Les tracés de la maquette des retouches ; une plateforme inconnue retombe
- * sur « @ ».
- */
-export function GlyphePlateforme({ plateforme }: { plateforme: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={TRACES[plateforme] ?? TRACE_AROBASE} />
-    </svg>
-  );
-}
-
-const TRACE_AROBASE =
-  "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8";
-
-const TRACES: Record<string, string> = {
-  TikTok: "M14 4v10.5a3.5 3.5 0 1 1-3-3.46M14 4c.5 2.5 2.2 4 5 4",
-  Instagram:
-    "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17.5 6.5h.01",
-  Snapchat:
-    "M12 3c3 0 5 2.2 5 5v2.5l2 .8-2 1.2c.5 1.5 2 2.5 3 3-1.5.8-3 .5-3.5 1.5S15 19 12 19s-3.5-1-4.5-2-2-.7-3.5-1.5c1-.5 2.5-1.5 3-3l-2-1.2 2-.8V8c0-2.8 2-5 5-5z",
-  Facebook:
-    "M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z",
-  YouTube:
-    "M3.5 8.5a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3zM10.5 9.5v5l4-2.5z",
-};
 
 /**
  * La photo ronde d'un COMPTE, avec le logo de sa plateforme en pastille.
@@ -110,9 +83,7 @@ export function PdpCompte({
           initialeDe(handle)
         )}
       </span>
-      <span className="pb">
-        <GlyphePlateforme plateforme={plateforme} />
-      </span>
+      <PlatformLogo plateforme={plateforme} size={18} className="pb" />
     </span>
   );
 }

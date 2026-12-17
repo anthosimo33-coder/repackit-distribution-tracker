@@ -11,6 +11,7 @@ import { Loader2Icon, TimerIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 /**
  * Durée de warmup DU PROJET, par plateforme.
@@ -115,7 +116,9 @@ export function WarmupSettingsCard() {
           const bad = Number.isNaN(parse(raw));
           return (
             <div key={key} className="space-y-1.5">
-              <Label htmlFor={`warmup-${key}`}>{label}</Label>
+              <Label htmlFor={`warmup-${key}`}>
+                <PlatformLabel plateforme={label} />
+              </Label>
               <Input
                 id={`warmup-${key}`}
                 inputMode="numeric"

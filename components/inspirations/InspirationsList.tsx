@@ -15,6 +15,7 @@ import type {
 } from "./InspirationCard";
 import { ArrowUpRightIcon, StarIcon } from "lucide-react";
 import { ThumbnailFallback } from "./ThumbnailFallback";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -174,7 +175,9 @@ export function InspirationsList({
                   </span>
                 </th>
                 <td className="mut">{tType(i.type)}</td>
-                <td>{i.plateforme}</td>
+                <td>
+                  <PlatformLabel plateforme={i.plateforme} />
+                </td>
                 <td>
                   {folder ? (
                     <span className="inline-flex max-w-[160px] items-center gap-2">

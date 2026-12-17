@@ -1,11 +1,13 @@
 "use client";
 
+import { Fragment } from "react";
 import { useQuery } from "convex/react";
 import { useProjectQuery, useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import { formatDate } from "@/lib/format";
 import { InfoIcon, TriangleAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 
@@ -52,12 +54,13 @@ export function SourceStatusBadge({ sourceId }: { sourceId: string }) {
     );
   }
 
-  const postedText = status.publications
-    .map(
-      (p) =>
-        `${p.plateforme} (${p.carouselId} ${p.compte} ${formatDate(p.datePubli, loc)})`,
-    )
-    .join(" + ");
+  const posted = status.publications.map((p, i) => (
+    <Fragment key={i}>
+      {i > 0 && " + "}
+      <PlatformLabel plateforme={p.plateforme} />
+      {` (${p.carouselId} ${p.compte} ${formatDate(p.datePubli, loc)})`}
+    </Fragment>
+  ));
 
   return (
     <div
@@ -69,12 +72,18 @@ export function SourceStatusBadge({ sourceId }: { sourceId: string }) {
       <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-[var(--jv-warn)]" />
       <div className="space-y-0.5">
         <div>
-          <span className="font-medium">{tr("dejaPosteSur")}</span> {postedText}.
+          <span className="font-medium">{tr("dejaPosteSur")}</span> {posted}.
         </div>
         {status.availablePlatforms.length > 0 ? (
           <div>
             <span className="font-medium">{tr("disponible")}</span>{" "}
-            {status.availablePlatforms.join(", ")}.
+            {status.availablePlatforms.map((p, i) => (
+              <Fragment key={p}>
+                {i > 0 && ", "}
+                <PlatformLabel plateforme={p} />
+              </Fragment>
+            ))}
+            .
           </div>
         ) : (
           <div className="font-medium">

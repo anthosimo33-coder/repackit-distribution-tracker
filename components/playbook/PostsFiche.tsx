@@ -12,6 +12,7 @@ import { useConvexError } from "@/lib/use-convex-error";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import type { FunctionReturnType } from "convex/server";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 type PostDeFiche = NonNullable<FunctionReturnType<typeof api.playbook.getFiche>>["posts"][number];
 
@@ -88,7 +89,10 @@ export function PostsFiche({ ficheId, posts }: { ficheId: Id<"playbookFiches">; 
             <li key={p.publicationId} className="tx items-start py-2.5" data-testid="playbook-post">
               <div className="txm">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="tg shrink-0 bg-[var(--jv-ctl)] font-medium text-[var(--jv-tx2)]">{p.plateforme}</span>
+                  <PlatformLabel
+                    plateforme={p.plateforme}
+                    className="tg shrink-0 bg-[var(--jv-ctl)] font-medium text-[var(--jv-tx2)]"
+                  />
                   <span className="n">{p.compte}</span>
                   <span className="shrink-0 text-[13px] text-[var(--jv-tx3)]">{formatDate(p.datePubli, loc)}</span>
                 </div>

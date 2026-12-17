@@ -78,13 +78,13 @@ import { CompteAdminActions } from "@/components/comptes/CompteAdminActions";
 import { ComptesAValiderSection } from "@/components/comptes/ComptesAValiderSection";
 import {
   Drapeau,
-  GlyphePlateforme,
   PdpCompte,
   initialeDe,
   teinteDe,
   usePhotosComptes,
 } from "@/components/comptes/PdpCompte";
 import { VisageAv } from "@/components/creators/VisageAv";
+import { PlatformLabel, PlatformLogo } from "@/components/PlatformLogo";
 import { useIsMobile } from "@/components/layout/use-is-mobile";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
@@ -633,13 +633,17 @@ function ComptesPageInner() {
             <SelectTrigger className={SELECT_FP} aria-label={tr("filtrerParPlateforme")}>
               <em>{tr("plateforme")}</em>
               <SelectValue>
-                {plateformeFilter === "all" ? tr("toutes") : plateformeFilter}
+                {plateformeFilter === "all" ? (
+                  tr("toutes")
+                ) : (
+                  <PlatformLabel plateforme={plateformeFilter} />
+                )}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {PLATEFORME_FILTER_OPTIONS.map((o) => (
                 <SelectItem key={o} value={o}>
-                  {o === "all" ? tr("toutes") : o}
+                  {o === "all" ? tr("toutes") : <PlatformLabel plateforme={o} />}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1384,9 +1388,7 @@ function AvatarGroupe({
   if (premier === undefined) return null;
   if (axe === "plateforme") {
     return (
-      <span className="pdp s32 ini neutre" aria-hidden="true">
-        <GlyphePlateforme plateforme={premier.plateforme} />
-      </span>
+      <PlatformLogo plateforme={premier.plateforme} size={32} className="rounded-[9px]" />
     );
   }
   if (axe !== "creator") return null;

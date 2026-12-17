@@ -26,6 +26,7 @@ import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 import { warmupProgress } from "@/lib/warmup";
 import { cn } from "@/lib/utils";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { WarmupKeywordsEditor } from "./WarmupKeywordsEditor";
 import { CountryChoice, useGroupesPaysVise } from "./CountryChoice";
 import { usePays } from "./use-pays";
@@ -225,9 +226,10 @@ export function WarmupKeywordsCard({
                         {c.handle}
                       </Link>
                       <span className="flex items-start gap-2 text-[13px] text-[var(--jv-tx2)]">
-                        <span className="shrink-0 whitespace-nowrap rounded-md bg-[var(--jv-ctl)] px-1.5 py-px text-xs font-semibold">
-                          {c.plateforme}
-                        </span>
+                        <PlatformLabel
+                          plateforme={c.plateforme}
+                          className="shrink-0 whitespace-nowrap rounded-md bg-[var(--jv-ctl)] px-1.5 py-px text-xs font-semibold"
+                        />
                         {c.country ? (
                           <span className="min-w-0 leading-snug">
                             {c.createur ? `${c.createur} · ` : ""}
@@ -386,7 +388,7 @@ export function WarmupKeywordsCard({
                   >
                     {c.handle}
                   </Link>{" "}
-                  <span className="text-[var(--jv-tx3)]">{c.plateforme}</span>
+                  <PlatformLabel plateforme={c.plateforme} className="text-[var(--jv-tx3)]" />
                 </li>
               ))}
             </ul>

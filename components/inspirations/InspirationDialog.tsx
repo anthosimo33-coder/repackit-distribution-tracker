@@ -37,6 +37,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ImageUploader } from "@/components/ImageUploader";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { FolderCombobox } from "./FolderCombobox";
 import { TagsInput } from "./TagsInput";
 import {
@@ -455,7 +456,10 @@ function InspirationDialogForm({
         {url.trim().length > 0 && !manualOverride && detected !== null && (
           <div className="flex items-center gap-2 text-xs text-[var(--jv-tx2)]">
             <span>{tr("detection")}</span>
-            <span className="rounded-[7px] bg-[var(--jv-ctl)] px-2 py-0.5 font-semibold text-[var(--jv-tx)]">{detected.plateforme}</span>
+            <PlatformLabel
+              plateforme={detected.plateforme}
+              className="rounded-[7px] bg-[var(--jv-ctl)] px-2 py-0.5 font-semibold text-[var(--jv-tx)]"
+            />
             <span className="rounded-[7px] bg-[var(--jv-ctl)] px-2 py-0.5 font-semibold text-[var(--jv-tx)]">
               {tType(detected.type)}
             </span>
@@ -490,12 +494,14 @@ function InspirationDialogForm({
                   }}
                 >
                   <SelectTrigger id="insp-manual-plateforme">
-                    <SelectValue />
+                    <SelectValue>
+                      <PlatformLabel plateforme={manualPlateforme} />
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {INSPIRATION_PLATFORMS.map((p) => (
                       <SelectItem key={p} value={p}>
-                        {p}
+                        <PlatformLabel plateforme={p} />
                       </SelectItem>
                     ))}
                   </SelectContent>

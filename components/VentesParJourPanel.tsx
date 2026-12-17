@@ -16,6 +16,7 @@ import { AlertTriangleIcon, ExternalLinkIcon, InfoIcon } from "lucide-react";
 
 import { useProjectAction } from "@/components/project/use-project-convex";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { api } from "@/convex/_generated/api";
 import type {
   JourVentesPosts,
@@ -404,12 +405,18 @@ export function VentesParJourPanel() {
                                   className="mut inline-flex items-center gap-1 text-[13.5px] hover:text-[var(--jv-tx)]"
                                   title={f.titre}
                                 >
-                                  {f.compte} · {f.plateforme}
+                                  {f.compte} · <PlatformLabel plateforme={f.plateforme} />
                                   <ExternalLinkIcon className="size-3" />
                                 </a>
                               ) : (
                                 <span className="mut text-[13.5px]">
-                                  {f ? `${f.compte} · ${f.plateforme}` : t("postSupprime")}
+                                  {f ? (
+                                    <>
+                                      {f.compte} · <PlatformLabel plateforme={f.plateforme} />
+                                    </>
+                                  ) : (
+                                    t("postSupprime")
+                                  )}
                                 </span>
                               )}
                               {/* Sur téléphone, le format passe sous le compte : sa colonne est masquée. */}

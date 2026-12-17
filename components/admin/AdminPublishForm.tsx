@@ -19,6 +19,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useConvexError } from "@/lib/use-convex-error";
 import { usePostLinkResolver } from "@/lib/use-post-link-resolver";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 /** Plateforme attendue par la mutation de publication (dérivée → toujours en phase). */
 type Plateforme =
@@ -176,7 +177,7 @@ export function AdminPublishForm({
                 htmlFor={`admin-url-${assignmentId}-${t.platform}`}
                 className="flex-wrap gap-x-1.5 pl-1 text-[13px] font-medium text-[var(--jv-tx2)]"
               >
-                <span className="shrink-0">{t.platform}</span>
+                <PlatformLabel plateforme={t.platform} className="shrink-0" />
                 {t.accountHandle ? (
                   <span className="min-w-0 font-normal text-[var(--jv-tx3)]">
                     {t.accountHandle}

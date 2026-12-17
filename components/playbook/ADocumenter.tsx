@@ -7,6 +7,7 @@ import { useProjectQuery } from "@/components/project/use-project-convex";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { A_DOCUMENTER_MIN_VUES } from "@/convex/playbookFiche";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 /** Initiales d'un compte (« @alice.demo » → « AL ») pour la pastille ronde. */
 const initiales = (compte: string) => compte.replace(/^@/, "").slice(0, 2).toUpperCase();
@@ -60,7 +61,10 @@ export function ADocumenter() {
                   </span>
                 </th>
                 <td>
-                  <span className="tg bg-[var(--jv-ctl)] font-medium text-[var(--jv-tx2)]">{p.plateforme}</span>
+                  <PlatformLabel
+                    plateforme={p.plateforme}
+                    className="tg bg-[var(--jv-ctl)] font-medium text-[var(--jv-tx2)]"
+                  />
                 </td>
                 <td className="max-w-[340px] truncate text-[var(--jv-tx2)]">{p.campagne ?? tr("sansCampagne")}</td>
                 <td className="cy">{formatDate(p.datePubli, loc)}</td>

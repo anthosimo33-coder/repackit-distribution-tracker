@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { VerdictBadge, PlatformBadge } from "@/components/VerdictBadge";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import {
   calculateAuditConversion,
   calculateSaveRate,
@@ -1304,12 +1305,14 @@ function DraftEditView({
                 }
               >
                 <SelectTrigger>
-                  <SelectValue>{plateforme}</SelectValue>
+                  <SelectValue>
+                    <PlatformLabel plateforme={plateforme} />
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {ALL_PLATFORMS.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {p}
+                      <PlatformLabel plateforme={p} />
                     </SelectItem>
                   ))}
                 </SelectContent>

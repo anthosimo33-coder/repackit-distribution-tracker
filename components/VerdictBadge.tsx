@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { useTranslations } from "next-intl";
 import type { Verdict } from "@/lib/verdict";
 
@@ -47,8 +48,10 @@ export function PlatformBadge({ plateforme }: { plateforme: string }) {
       className={cn(
         BASE,
         PLATFORM_STYLES[plateforme] ?? "bg-slate-50 text-slate-700 border-slate-200 admin:border-transparent admin:bg-[color:var(--jv-ctl)] admin:text-[color:var(--jv-tx2)]",
+        "gap-1.5 admin:gap-1.5",
       )}
     >
+      <PlatformLogo plateforme={plateforme} size={14} />
       {plateforme}
     </span>
   );

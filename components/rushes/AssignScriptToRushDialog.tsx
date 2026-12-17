@@ -30,6 +30,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { ConvexError } from "convex/values";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -228,7 +229,10 @@ export function AssignScriptToRushDialog({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
                         {c.handle}{" "}
-                        <span className="text-[var(--jv-tx3)]">({c.plateforme})</span>
+                        <span className="text-[var(--jv-tx3)]">
+                          (<PlatformLogo plateforme={c.plateforme} className="mr-[0.4em]" />
+                          {c.plateforme})
+                        </span>
                       </span>
                       {phaseHint(c) !== null && (
                         <span className="block text-xs text-[var(--jv-warn)]">

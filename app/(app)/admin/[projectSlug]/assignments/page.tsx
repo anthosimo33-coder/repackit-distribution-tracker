@@ -85,6 +85,7 @@ import {
 } from "@/components/admin/AssignmentMobileList";
 import { ImposedComboBadge } from "@/components/admin/ImposedComboBadge";
 import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { useProject } from "@/components/project/ProjectProvider";
 import { useIsCompact } from "@/lib/use-media-query";
@@ -1241,7 +1242,9 @@ const AssignmentTableRow = memo(function AssignmentTableRow({
           <div className="jv-missions-acc">
             {a.targets.map((t) => (
               <span key={t.platform}>
-                <em>{t.platform}</em>
+                <em>
+                  <PlatformLabel plateforme={t.platform} />
+                </em>
                 <b title={t.accountHandle ?? undefined}>
                   {t.accountHandle ?? "—"}
                 </b>

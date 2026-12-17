@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import {
   POST_WINDOW_PRESETS,
@@ -101,6 +101,7 @@ import { dayStartMs } from "@/components/admin/AssignmentPlanningCalendar";
 import { format as formatDay } from "date-fns";
 import { parisDayOf } from "@/convex/managerCpm";
 import { countryFlag } from "@/lib/countries";
+import { PlatformLabel, PlatformLogo } from "@/components/PlatformLogo";
 import { canCancelAssignment, canDeleteAssignment } from "@/lib/assignment-delete";
 import {
   AbandonMissionDialog,
@@ -322,7 +323,14 @@ export function AssignmentDetailSheet({
               </SheetTitle>
               <SheetDescription className="mt-1 text-[14px] text-[var(--jv-tx2)]">
                 {label}
-                {platforms.length > 0 ? ` · ${platforms.join(", ")}` : ""}
+                {platforms.length > 0 && " · "}
+                {platforms.map((p, i) => (
+                  <Fragment key={p}>
+                    {i > 0 && ", "}
+                    <PlatformLogo plateforme={p} className="mr-[0.4em]" />
+                    {p}
+                  </Fragment>
+                ))}
               </SheetDescription>
             </div>
           </div>
@@ -473,7 +481,9 @@ export function AssignmentDetailSheet({
                       );
                       return (
                         <div key={t.platform} className="jv-missions-tgt">
-                          <em>{t.platform}</em>
+                          <em>
+                            <PlatformLabel plateforme={t.platform} />
+                          </em>
                           {/* Changeable tant que le post n'est pas publié. En
                               chargement ou verrouillé : lecture seule, comme avant. */}
                           {choice && !choice.locked && choice.currentAccountId ? (
@@ -926,7 +936,9 @@ function AddTargetMenu({
                   onClick={() => void pick(o)}
                 >
                   <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-                    <span className="text-[11px] font-medium tracking-[.07em] text-[var(--jv-tx3)] uppercase">{o.platform}</span>
+                    <PlatformLabel plateforme={o.platform} size={14}>
+                      <span className="text-[11px] font-medium tracking-[.07em] text-[var(--jv-tx3)] uppercase">{o.platform}</span>
+                    </PlatformLabel>
                     {flag && <span aria-hidden>{flag}</span>}
                     <span className="break-all font-medium">{o.handle}</span>
                     {raison && (

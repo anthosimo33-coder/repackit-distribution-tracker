@@ -12,6 +12,7 @@ import type { PublicationWithImage } from "@/components/PublicationDetailDialog"
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useFormatLabels } from "@/lib/use-format-labels";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 type SortKey = "date" | "vues" | "likes";
 type SortDir = "asc" | "desc";
@@ -123,7 +124,7 @@ export function CompteFormatList({
                 </td>
                 <td className="max-w-xs truncate font-medium">{label}</td>
                 <td>
-                  <span className="tg jv-createurs-tn">{p.plateforme}</span>
+                  <PlatformLabel plateforme={p.plateforme} className="tg jv-createurs-tn" />
                 </td>
                 <td>
                   <StatusBadge pub={p} />

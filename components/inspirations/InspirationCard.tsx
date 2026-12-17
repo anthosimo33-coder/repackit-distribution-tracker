@@ -11,6 +11,7 @@ import { formatNumber } from "@/lib/format";
 import { formatOutlierRatio } from "@/lib/outlier";
 import { resolveOutlierRatio } from "@/lib/inspiration-stats";
 import { ThumbnailFallback } from "./ThumbnailFallback";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -181,9 +182,9 @@ export function InspirationCard({
           {inspiration.titre || <span className="mut3">{tr("sansTitre")}</span>}
         </p>
         <p className="jv-bibliotheque-vs">
-          <span className="shrink-0">
+          <PlatformLabel plateforme={inspiration.plateforme} className="shrink-0">
             {inspiration.plateforme} · {typeLabel}
-          </span>
+          </PlatformLabel>
           {folder && (
             <>
               <span aria-hidden className="shrink-0">

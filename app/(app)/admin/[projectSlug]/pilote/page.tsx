@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { CalendarRangeIcon, ChevronDownIcon, Loader2Icon, RotateCcwIcon, XIcon } from "lucide-react";
@@ -12,6 +12,7 @@ import { usePermissions } from "@/components/project/use-permissions";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { CreatorAvatar } from "@/components/creators/CreatorAvatar";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -370,18 +371,33 @@ function PlanDeCreatrice({
           <div className="min-w-0">
             <h2>{c.nom}</h2>
             <p className="meta">
-              {[
-                c.comptes.map((x) => `${x.handle} (${x.plateforme})`).join(" · ") || tr("sansCompte"),
-                c.bareme ?? tr("sansBareme"),
-                `${c.contenu.type === "promo" ? tr("promo") : tr("warmup")} · ${c.contenu.remuneree ? tr("remuneree") : tr("nonRemuneree")}`,
-              ].join(" — ")}
+              {c.comptes.length === 0
+                ? tr("sansCompte")
+                : c.comptes.map((x, i) => (
+                    <Fragment key={`${x.plateforme}-${x.handle}`}>
+                      {i > 0 && " · "}
+                      {x.handle} (
+                      <PlatformLogo plateforme={x.plateforme} className="mr-[0.4em]" />
+                      {x.plateforme})
+                    </Fragment>
+                  ))}
+              {" — "}
+              {c.bareme ?? tr("sansBareme")}
+              {" — "}
+              {`${c.contenu.type === "promo" ? tr("promo") : tr("warmup")} · ${c.contenu.remuneree ? tr("remuneree") : tr("nonRemuneree")}`}
             </p>
             {c.medianes.length > 0 && (
               <p className="med">
                 {tr("medianes")}{" "}
-                {c.medianes
-                  .map((m) => `${m.etage === "tofu" ? tr("parle") : tr("muet")} ${m.plateforme} ${m.valeur === null ? tr("pasAssez") : formatNumber(m.valeur, loc)}`)
-                  .join(" · ")}
+                {c.medianes.map((m, i) => (
+                  <Fragment key={`${m.etage}-${m.plateforme}`}>
+                    {i > 0 && " · "}
+                    {m.etage === "tofu" ? tr("parle") : tr("muet")}{" "}
+                    <PlatformLogo plateforme={m.plateforme} className="mr-[0.4em]" />
+                    {m.plateforme}{" "}
+                    {m.valeur === null ? tr("pasAssez") : formatNumber(m.valeur, loc)}
+                  </Fragment>
+                ))}
               </p>
             )}
           </div>
