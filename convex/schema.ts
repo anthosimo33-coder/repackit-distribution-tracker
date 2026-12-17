@@ -3118,6 +3118,11 @@ export default defineSchema({
     .index("by_creator", ["creatorId"])
     .index("by_format", ["formatId"])
     .index("by_project_status", ["projectId", "status"])
+    // Les missions SANS barème d'un statut : `pricingSnapshot.pricingId` est
+    // requis dans le snapshot, donc `undefined` ⇔ pas de `pricingSnapshot`
+    // (= `bonusManuelPossible`). L'écran Validation n'en propose que celles-là
+    // au bonus manuel, et relisait pour ça TOUTES les publiées du projet.
+    .index("by_project_status_pricing", ["projectId", "status", "pricingSnapshot.pricingId"])
     // S2 — anti-coordination : (créateur, signature de combo).
     .index("by_creator_combo", ["creatorId", "comboKey"])
     // Les missions d'une campagne, sans lire tout le projet.
