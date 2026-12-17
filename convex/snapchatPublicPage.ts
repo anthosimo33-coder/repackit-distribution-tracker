@@ -61,7 +61,9 @@ import { toCount } from "./apifyItem";
 import { SNAPCHAT_GONE_LABEL } from "./postUnavailable";
 import {
   isSnapchatHost,
+  isSnapchatShortlink,
   parseSnapchatUrl as parse,
+  snapchatCanonicalSpotlightUrl,
   snapchatSpotlightId,
 } from "./snapchatPostUrl";
 
@@ -495,6 +497,42 @@ export async function fetchSnapchatSpotlightStats(
   if (!page.ok) return page.result;
   const id = snapId ?? snapchatSpotlightId(page.finalUrl);
   return parseSnapchatSpotlightPage(page.html, id);
+}
+
+/**
+ * RÉSOUT un lien court `snapchat.com/t/<code>` en adresse canonique du Spotlight
+ * (cf `snapchatCanonicalSpotlightUrl`), pour la stocker À LA SAISIE : le relevé
+ * ne dépend plus ensuite d'un lien court qui peut mourir.
+ *
+ * Seule l'URL finale compte — la page n'est pas lue. Un Spotlight qui répond 404
+ * garde son identifiant (Snapchat l'a donné lui-même dans sa redirection) : c'est
+ * au relevé de dire « introuvable ». `null` si ce n'est pas un lien court
+ * Snapchat (rien n'est contacté), si la redirection ne mène pas à un Spotlight
+ * sur snapchat.com (lien court mort : il reste sur `/t/`), ou sur une panne.
+ * Jamais d'exception : l'appelant garde le lien d'origine.
+ */
+export async function resolveSnapchatShortlink(
+  url: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string | null> {
+  if (!isSnapchatShortlink(url)) return null;
+  const u = parse(url);
+  if (!u || !isSnapchatHost(u.hostname)) return null;
+  try {
+    const res = await fetchImpl(u.toString(), {
+      headers: SNAPCHAT_HEADERS,
+      redirect: "follow",
+      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+    });
+    try {
+      await res.body?.cancel();
+    } catch {
+      /* ignore */
+    }
+    return res.url ? snapchatCanonicalSpotlightUrl(res.url) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Abonnés d'un compte depuis son profil public. */
