@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { PlatformGlyph } from "@/components/portal/PlatformGlyph";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
@@ -13,6 +11,11 @@ import {
 import { usePortalBase, useReadOnly } from "@/components/portal/ViewAsContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstallAppRow } from "@/components/portal/InstallAppRow";
+import {
+  DeleteAccountRow,
+  DeletionPendingBanner,
+} from "@/components/portal/AccountDeletion";
+import { SignOutButton } from "@/components/portal/SignOutButton";
 import { needsPaymentInfo } from "@/lib/creator-payment";
 import { getCreatorTools } from "@/lib/creator-tools";
 import { portalHref } from "@/lib/view-as";
@@ -55,6 +58,8 @@ export default function MoiScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
+      {/* Suppression du compte demandée : rappelée en tête tant qu'elle court. */}
+      <DeletionPendingBanner projectId={current.projectId} />
       <header className="flex items-center gap-4">
         <span
           aria-hidden
@@ -149,7 +154,13 @@ export default function MoiScreen() {
         </ul>
       </section>
 
-      {!readOnly && <SignOutButton label={t("sidebar.logout")} />}
+      {!readOnly && (
+        <div className="space-y-2">
+          <SignOutButton label={t("sidebar.logout")} />
+          {/* Exigence App Store : fermer son compte depuis l'app. */}
+          <DeleteAccountRow />
+        </div>
+      )}
     </div>
   );
 }
@@ -243,19 +254,3 @@ function MoiRow({
   );
 }
 
-function SignOutButton({ label }: { label: string }) {
-  const { signOut } = useAuthActions();
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        await signOut();
-        router.push("/login");
-      }}
-      className="flex h-[52px] w-full items-center justify-center rounded-2xl border border-slate-300 bg-white text-[16px] font-semibold text-slate-900 transition-colors hover:bg-slate-50"
-    >
-      {label}
-    </button>
-  );
-}

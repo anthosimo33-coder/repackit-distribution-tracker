@@ -46,6 +46,7 @@ import {
   CHALLENGE_DAILY_LIMIT_MAX,
 } from "./challengeScriptRules";
 import type { Plateforme } from "./platforms";
+import { assertAcceptsNewMissions } from "./accountDeletionGuard";
 
 /**
  * DÉFIS — administration : création, matériel, ciblage nominatif, lecture.
@@ -965,6 +966,7 @@ export async function createChallengeAssignment(
   if (!participant || participant.projectId !== ctx.projectId) {
     throw err(ERR.CREATOR_NOT_IN_PROJECT, "Créateur introuvable dans le projet.");
   }
+  await assertAcceptsNewMissions(ctx, participant);
   const pricingSnapshot = await buildPricingSnapshotFor(
     ctx,
     ctx.projectId,

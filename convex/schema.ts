@@ -1965,6 +1965,28 @@ export default defineSchema({
     .index("by_token", ["token"])
     .index("by_user", ["userId"]),
 
+  // Une créatrice qui ferme son compte depuis l'app (exigence App Store). On lui
+  // paie d'abord ce qu'on lui doit, puis on efface : règles et dates dans
+  // convex/accountDeletionRules.ts, effacement par la tâche quotidienne de
+  // convex/accountDeletion.ts. La ligne reste après l'effacement (status
+  // "done", userId mort) : c'est la trace qu'on a bien fait ce qu'elle a demandé.
+  accountDeletionRequests: defineTable({
+    userId: v.id("users"),
+    requestedAt: v.number(),
+    // Date de son dernier paiement, figée à la demande : la fin du cycle en
+    // cours le plus tardif de ses fiches créatrice.
+    payoutAt: v.number(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("cancelled"),
+      v.literal("done"),
+    ),
+    cancelledAt: v.optional(v.number()),
+    doneAt: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"]),
+
   // Clés d'accès PERSONNELLES au serveur MCP (convex/mcpHttp.ts) : Claude
   // (Desktop, Code) interroge l'app au nom de la personne, avec SES droits.
   // Seule l'EMPREINTE SHA-256 est stockée — la clé en clair n'est montrée qu'une

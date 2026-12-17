@@ -4,11 +4,17 @@ import { PrivacyContents, type PrivacySection } from "./PrivacyContents";
 import styles from "./privacy.module.css";
 
 /**
- * `/privacy` — ce que deviennent les données d'un visiteur du site et d'un
- * candidat. Maquette : canevas « Privacy policy · maquette » (14/12/2026).
+ * `/privacy` — ce que deviennent les données d'un visiteur du site, d'un
+ * candidat, et d'un créateur dans son espace (`/app`, sur le web comme dans
+ * l'app mobile, qui charge la même page). Maquette : canevas « Privacy policy ·
+ * maquette » (14/12/2026). Sections créateur (05 à 07) ajoutées le 17/12/2026
+ * avec les mêmes composants ; leurs tableaux n'ont pas de ligne d'en-tête
+ * (`noHead`) pour que rien de nouveau ne descende sous 13 px.
  *
  * CE QUE LA PAGE AFFIRME, ET OÙ LE CODE LE TIENT — à relire à chaque changement
  * de ces fichiers :
+ *
+ * Visiteurs et candidats
  *  - champs du formulaire → `convex/careersMath.ts` (`APPLICATION_STEPS`) ;
  *  - base en Irlande → déploiement Convex (région aws-eu-west-1) ;
  *  - alerte Telegram sans e-mail ni téléphone → `buildJobApplicationMessage`
@@ -18,11 +24,77 @@ import styles from "./privacy.module.css";
  *  - aucun outil de mesure d'audience sur les pages publiques ; le cookie de
  *    langue (i18n/locale-cookie.ts, 1 an) et l'animation d'ouverture
  *    (sessionStorage, components/public-home/EntranceGate.tsx).
+ *
+ * Créateurs (section 05, ACCOUNT)
+ *  - nom et e-mail posés par l'équipe → table `creators` (convex/schema.ts),
+ *    copie `portal.profil.identityHint` (messages/en.json) ;
+ *  - mot de passe seulement haché → Convex Auth, fournisseur `Password`
+ *    (Scrypt, @convex-dev/auth/providers/Password) ;
+ *  - téléphone, moyen et coordonnées de paiement saisis par le créateur →
+ *    `updateMyProfile` (convex/creators.ts), components/portal/screens/
+ *    ProfilScreen.tsx ; vus par l'équipe → `getCreatorPayTerms`,
+ *    `getProfileAsAdmin` (convex/creators.ts), convex/paymentsView.ts ;
+ *  - langue et fuseau → `creators.locale` / `creators.timezone` ; rappels à
+ *    l'heure locale → convex/emails.ts ;
+ *  - comptes sociaux, photo de profil, warm-up → table `comptes` ;
+ *  - contrat PDF déposé par l'équipe → convex/creatorContracts.ts ;
+ *  - notes de l'équipe → `creators.adminNotes` ;
+ *  - statistiques publiques des posts, paie qui en dépend → convex/
+ *    tiktokInternal.ts, scrapeCreatorsViews.ts, apifyApi.ts
+ *    (`fetchInstagramProfiles`), youtubeApi.ts ; paliers sur le cumul des vues
+ *    (`creators.bonusPricingId`) ;
+ *  - envoi raté : nom, taille, type du fichier, navigateur → `videoSendFailures`
+ *    (convex/schema.ts), components/portal/use-report-send-failure.ts ;
+ *  - vidéo effacée une fois le post en ligne → `confirmPublicationCore`
+ *    (convex/assignments.ts) ; copie de lecture chez Cloudflare Stream →
+ *    convex/cloudflareStream.ts ;
+ *  - cookie de connexion de 90 jours → `SESSION_DURATION_MS` (convex/auth.ts)
+ *    et `SESSION_COOKIE_MAX_AGE_S` (proxy.ts) ; projet ouvert en localStorage
+ *    (components/portal/CreatorProjectProvider.tsx) ; aucun outil de mesure
+ *    d'audience ni pixel chargé dans le navigateur ;
+ *  - vidéos d'exemple lues au clic dans le lecteur de TikTok, Instagram ou
+ *    YouTube → components/portal/ModelVideoEmbed.tsx,
+ *    components/formats/VideoExample.tsx.
+ *
+ * Créateurs (section 06, CREATOR_SERVICES)
+ *  - e-mails envoyés par Resend → convex/emailApi.ts (`RESEND_ENDPOINT`) ;
+ *  - alerte Telegram : nom, missions, messages du créateur ; jamais d'e-mail ni
+ *    de montant → convex/notificationMessage.ts et
+ *    lib/notification-message.test.ts ;
+ *  - Claude : images clés des vidéos (convex/mcpVideo.ts), fils de mission
+ *    (convex/mcpFilMission.ts), messages du coach (convex/mcpCoach.ts) ; jamais
+ *    les coordonnées de paiement → convex/mcpTools.ts ne sort que le TYPE de
+ *    moyen ; « l'équipe relit avant envoi » → en-tête de mcpCoach.ts et
+ *    consigne de l'outil `repondre_mission` (une consigne, pas une garde) ;
+ *  - services de relevé : ils ne reçoivent que des liens publics →
+ *    scrapeCreatorsViews.ts (URL du post), apifyApi.ts (URL du profil) ;
+ *  - Google Drive pour le dépôt de fichiers, projet par projet →
+ *    `projects.fileDropEnabled` (convex/fileDrop.ts, convex/snytchDrive.ts) ;
+ *  - classement : le top 5, nom et gains du cycle ; hors du top 5, sa ligne ne
+ *    sort pas → `TOP_VISIBLE` (convex/leaderboardView.ts), `projectLeaderboard`
+ *    (convex/payments.ts) ;
+ *  - lien de résultats pour une marque, nom facultatif, aucun montant →
+ *    convex/publicShare.ts et lib/public-share.test.ts.
+ *
+ * Créateurs (section 07, suppression)
+ *  - demande dans l'onglet Me, plus de mission, dernier paiement en fin de
+ *    cycle, suppression sous 7 jours, annulation jusqu'au paiement →
+ *    convex/accountDeletion.ts, convex/accountDeletionRules.ts
+ *    (`DELETION_GRACE_MS`, `canCancelDeletion`), garde
+ *    convex/accountDeletionGuard.ts, e2e/account-deletion.spec.ts ;
+ *  - ce qui part et ce qui reste → `deleteCreator` (convex/creators.ts) :
+ *    paiements au nom figé ; missions publiées, payées ou annulées
+ *    (hors `DELETABLE_STATUSES`) avec leurs messages ; une mission annulée
+ *    garde sa vidéo (`cancelAssignmentCore`, convex/assignments.ts) ;
+ *    publications rattachées au pseudo ; connexion gardée si un autre projet
+ *    l'utilise ; vidéos des missions non publiées en archive 30 jours →
+ *    `DELETED_VIDEO_RETENTION_DAYS` (convex/assignmentVideo.ts).
+ *
  * Une affirmation qui cesse d'être vraie se corrige ICI, et `UPDATED` change.
  */
 
 /** Date de la dernière modification du texte. À changer avec lui. */
-const UPDATED = "14 December 2026";
+const UPDATED = "17 December 2026";
 
 /** L'adresse des demandes (accès, effacement…). */
 export const PRIVACY_EMAIL = "privacy@jarvia-creator-studio.com";
@@ -33,9 +105,17 @@ const SECTIONS: readonly PrivacySection[] = [
   { id: "apply", n: "02", title: "When you apply" },
   { id: "sees", n: "03", title: "Who else sees it" },
   { id: "keep", n: "04", title: "How long we keep it" },
-  { id: "visit", n: "05", title: "When you visit", heading: "When you visit the site" },
-  { id: "rights", n: "06", title: "Your rights" },
-  { id: "contact", n: "07", title: "Contact us" },
+  { id: "create", n: "05", title: "When you create", heading: "When you create with us" },
+  {
+    id: "handles",
+    n: "06",
+    title: "Who else handles it",
+    heading: "Who else handles your account",
+  },
+  { id: "delete", n: "07", title: "Deleting your account" },
+  { id: "visit", n: "08", title: "When you visit", heading: "When you visit the site" },
+  { id: "rights", n: "09", title: "Your rights" },
+  { id: "contact", n: "10", title: "Contact us" },
 ];
 
 const ASKED = [
@@ -55,6 +135,68 @@ const SERVICES = [
   ["Vercel", "Runs this website", "United States"],
   ["Telegram", "Sends the team alert", "United Arab Emirates"],
   ["Anthropic", "Runs Claude", "United States"],
+] as const;
+
+/** Ce que garde l'espace créateur, et pourquoi. */
+const ACCOUNT = [
+  ["Your name and email", "Set by our team when we invite you. To sign you in and write to you."],
+  ["Your password", "Stored only as a hash: nobody can read it, not even us."],
+  ["Your phone number, if you add it", "So our team can reach you."],
+  [
+    "Your language and time zone",
+    "To show the app in your language and send reminders at the right time of day.",
+  ],
+  [
+    "How you want to be paid",
+    "IBAN and account holder, PayPal email or wallet address. Our team sees them to pay you.",
+  ],
+  [
+    "Your social accounts",
+    "Handles, profile links and photos, and your warm-up progress. To plan your missions.",
+  ],
+  [
+    "Your missions",
+    "Scripts, dates, the videos you send, our feedback and your messages with us.",
+  ],
+  [
+    "Your posts and their public stats",
+    "Views, likes and other public counts, read from each platform. They set your pay and bonuses.",
+  ],
+  ["Your pay", "What you earn each cycle, and every payout we make."],
+  ["Your contract", "The signed PDF, if we add one to your space."],
+  ["Our notes", "Short notes our team keeps on your profile."],
+  [
+    "Uploads that fail",
+    "The file's name, size and type, and the browser and device you used. To fix the problem.",
+  ],
+] as const;
+
+const CREATOR_SERVICES = [
+  ["Convex", "Stores your account, videos and contract", "Ireland (EU)"],
+  ["Vercel", "Runs the site and your creator space", "United States"],
+  ["Cloudflare", "Prepares your videos for playback", "United States"],
+  ["Resend", "Sends our emails", "United States"],
+  ["Telegram", "Sends our team alerts", "United Arab Emirates"],
+  ["Anthropic", "Runs Claude", "United States"],
+  ["ScrapeCreators", "Reads the public stats of your posts", "United States"],
+  ["Apify", "Reads your public Instagram profile", "Czech Republic (EU)"],
+  ["Google", "YouTube stats, and file drops on projects that use them", "United States"],
+] as const;
+
+/** Ce qui reste après la suppression d'un compte (cf `deleteCreator`). */
+const KEPT = [
+  [
+    "Your payouts",
+    "Each payout and what it paid for, under your name. Accounting law requires us to keep them.",
+  ],
+  [
+    "Missions published, paid or cancelled",
+    "With their script and messages, under your name. A cancelled mission also keeps the video you sent for it.",
+  ],
+  [
+    "Your posts and their stats",
+    "They're public posts, and stay listed under the account's handle.",
+  ],
 ] as const;
 
 const STORED = [
@@ -94,9 +236,10 @@ const RIGHTS = [
 
 const SHORT = [
   "No trackers on this site.",
-  "Your application is stored in the EU.",
-  "A person reads it. Software never decides.",
-  "Ask, and we delete it.",
+  "Our database is in the EU.",
+  "A person reads every application. Software never decides.",
+  "Ask, and we delete your application.",
+  "Delete your creator account from the app.",
 ] as const;
 
 function Check() {
@@ -131,8 +274,22 @@ function Section({ s, children }: { s: PrivacySection; children: React.ReactNode
   );
 }
 
+/** Un tableau à deux colonnes, sans ligne d'en-tête : la donnée, puis pourquoi. */
+function Pairs({ rows }: { rows: readonly (readonly [string, string])[] }) {
+  return (
+    <dl className={cn(styles.tbl, styles.noHead)}>
+      {rows.map(([what, why]) => (
+        <div key={what} className={styles.row}>
+          <dt className={styles.k}>{what}</dt>
+          <dd className={styles.v}>{why}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function PrivacyPage() {
-  const [who, apply, sees, keep, visit, rights, contact] = SECTIONS;
+  const [who, apply, sees, keep, create, handles, del, visit, rights, contact] = SECTIONS;
   return (
     <div className={styles.page}>
       <div className={styles.wrap}>
@@ -161,8 +318,9 @@ export function PrivacyPage() {
             <Section s={who}>
               <p className={styles.txt}>
                 Jarvia is an app studio: we build apps and grow them with a network of creators.
-                This page covers what happens to your personal data when you visit this website or
-                apply for a job with us.
+                This page covers what happens to your personal data when you visit this website,
+                apply for a job with us, or create with us from your creator space, on the web or
+                in our mobile app.
               </p>
               <p className={styles.txt}>
                 The company responsible for it is <b>Jarvia Studio SAS</b>, registered in France.
@@ -274,6 +432,103 @@ export function PrivacyPage() {
               </p>
             </Section>
 
+            <Section s={create}>
+              <p className={styles.txt}>
+                Your creator space is where you get your missions, send your videos and follow your
+                pay. It works the same on the web and in our mobile app. Here is what it keeps, and
+                why.
+              </p>
+              <Pairs rows={ACCOUNT} />
+              <p className={styles.txt}>
+                Your video stays with us only until your post is live. Once it&apos;s published, we
+                delete the file: the public post is what counts.
+              </p>
+              <p className={styles.txt}>
+                On your phone or computer, we keep only what the app needs to work: a sign-in cookie
+                that lasts 90 days, your language, and the project you last opened.{" "}
+                <b>No analytics, no advertising trackers.</b> If you play an example video from
+                TikTok, Instagram or YouTube, it plays in that platform&apos;s own player, under
+                its own rules.
+              </p>
+              <p className={styles.txt}>
+                Legal basis: our agreement with you. We need this to give you missions and pay you
+                (GDPR, Article 6(1)(b)). Pay records are also kept because accounting law requires
+                it (Article 6(1)(c)).
+              </p>
+            </Section>
+
+            <Section s={handles}>
+              <p className={styles.txt}>
+                Your account lives in our database. A few services help us run it, and each gets
+                only what its job needs.
+              </p>
+              <dl className={cn(styles.tbl, styles.noHead)}>
+                {CREATOR_SERVICES.map(([name, does, where]) => (
+                  <div key={name} className={cn(styles.row, styles.c3)}>
+                    <dt className={styles.k}>{name}</dt>
+                    <dd className={styles.v}>{does}</dd>
+                    <dd className={cn(styles.v, styles.where)}>{where}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className={styles.txt}>
+                Telegram carries short alerts to our private team group: your name, your missions
+                and how they&apos;re going, and the messages you send us on a mission.{" "}
+                <b>Never your email or what you&apos;re paid.</b>
+              </p>
+              <p className={styles.txt}>
+                Claude, an AI assistant by Anthropic, helps us review your videos and messages and
+                draft our replies. <b>Our team reads every message before it goes out</b>, and
+                Claude never sees your payment details.
+              </p>
+              <p className={styles.txt}>
+                The services that read your stats only receive links to your public posts and
+                profiles. We never sell your data or use it for advertising.
+              </p>
+              <p className={styles.txt}>
+                Other creators on your project see a ranking for the current pay cycle: the top
+                five, with each name and what they earned. Below the top five, nobody else sees your
+                line. We may also show a brand we work for how its videos perform, through a private
+                link: the posts and their views, with or without your name.{" "}
+                <b>Never what you&apos;re paid.</b>
+              </p>
+            </Section>
+
+            <Section s={del}>
+              <p className={styles.txt}>
+                You can delete your account yourself, from the Me tab. Here&apos;s what happens.
+              </p>
+              <div className={styles.flow}>
+                <div className={styles.node}>
+                  <p className={styles.nt}>You ask</p>
+                  <p className={styles.ns}>In the Me tab</p>
+                </div>
+                <Arrow />
+                <div className={styles.node}>
+                  <p className={styles.nt}>Your last payout</p>
+                  <p className={styles.ns}>At the end of your pay cycle</p>
+                </div>
+                <Arrow />
+                <div className={cn(styles.node, styles.me)}>
+                  <p className={styles.nt}>Account deleted</p>
+                  <p className={styles.ns}>Within 7 days of that payout</p>
+                </div>
+              </div>
+              <p className={styles.txt}>
+                From the moment you ask, you get no new missions. We pay what you&apos;re owed at
+                the end of your current pay cycle, as usual. Changed your mind? You can cancel until
+                the day of that payout.
+              </p>
+              <p className={styles.txt}>
+                Then your account and your data are deleted: your profile, payment details, social
+                accounts, contract, and the missions you never published. Videos from those missions
+                are kept 30 days in case of a mistake, then deleted for good. If you also work on
+                another project with us, your login stays for that one.
+              </p>
+              <p className={styles.txt}>A few things stay, and here&apos;s why:</p>
+              <Pairs rows={KEPT} />
+            </Section>
+
             <Section s={visit}>
               <p className={styles.txt}>
                 No analytics, no ad pixels, no third-party cookies. Only three small things, all
@@ -311,9 +566,9 @@ export function PrivacyPage() {
                 ))}
               </ul>
               <p className={styles.txt}>
-                Write to us from the address you applied with, so we know it&apos;s you. We answer
-                within one month. You can also complain to the CNIL, the French data protection
-                authority, at{" "}
+                Write to us from the address you applied with, or the one on your creator account,
+                so we know it&apos;s you. We answer within one month. You can also complain to the
+                CNIL, the French data protection authority, at{" "}
                 <a className={styles.inline} href="https://www.cnil.fr" rel="noreferrer">
                   cnil.fr
                 </a>

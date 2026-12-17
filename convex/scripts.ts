@@ -74,6 +74,7 @@ import {
   ecrireTexteDuCombo,
   texteDuCombo,
 } from "./assignmentScriptText";
+import { assertAcceptsNewMissions } from "./accountDeletionGuard";
 
 /**
  * S1 — Système de scripts combinatoire (fondation). Refonte 3 briques : une
@@ -1813,6 +1814,7 @@ export async function assignScriptCampaignCore(
   ) {
     throw err(ERR.CREATOR_NOT_ASSIGNABLE, `Créateur non assignable (${creator.name} : non onboardé ou inactif).`, { name: creator.name });
   }
+  await assertAcceptsNewMissions(ctx, creator);
   // Chantier C — cibles multi-plateformes (1 vidéo de script → N posts).
   await validateTargets(ctx, ctx.projectId, args.creatorId, args.targets);
 

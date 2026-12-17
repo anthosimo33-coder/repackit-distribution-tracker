@@ -446,6 +446,10 @@ export const ERR = {
   EXTRA_VIDEO_NO_CONTRACT: "ERR_EXTRA_VIDEO_NO_CONTRACT",
   /** Vidéo en plus : déjà publiée (ou retirée), plus rien à retirer. */
   EXTRA_VIDEO_NOT_WITHDRAWABLE: "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE",
+  /** Elle a demandé la suppression de son compte : plus de nouvelle mission. */
+  CREATOR_DELETION_PENDING: "ERR_CREATOR_DELETION_PENDING",
+  /** Fermeture de compte : la date du dernier paiement est passée, trop tard pour annuler. */
+  ACCOUNT_DELETION_NOT_CANCELLABLE: "ERR_ACCOUNT_DELETION_NOT_CANCELLABLE",
 } as const;
 
 export type ErrCode = (typeof ERR)[keyof typeof ERR];

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Authenticated, AuthLoading, Unauthenticated } from "convex/react";
 import { Loader2Icon } from "lucide-react";
+import { NativeAppGate } from "@/components/layout/NativeAppGate";
 
 /**
  * Remédiation sécurité — shell applicatif gaté par l'état d'auth (risque B4
@@ -21,6 +22,10 @@ import { Loader2Icon } from "lucide-react";
  * actif dérive du segment d'URL). Les routes hors `/admin` rendues ici sous
  * <Authenticated> — `/` (resolver du projet par défaut) et `/p/[carouselId]`
  * (deeplink legacy) — n'ont pas de sidebar (transitoires/redirections).
+ *
+ * App iPhone / Android : <NativeAppGate> enveloppe toutes les pages connectées.
+ * Dans l'app, qui n'a pas de rôle créateur y est renvoyé vers le site ; dans un
+ * navigateur, il rend ses enfants tels quels.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -37,6 +42,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.endsWith("/login") ||
     pathname.startsWith("/join") ||
     pathname.startsWith("/reset-password") ||
+    // Fin d'une suppression de compte : la session vient de disparaître.
+    pathname === "/compte-supprime" ||
     // Lien public d'un dashboard : aucune session, par construction.
     pathname.startsWith("/s/")
   ) {
@@ -51,7 +58,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Unauthenticated>
         <FullPageLoader />
       </Unauthenticated>
-      <Authenticated>{children}</Authenticated>
+      <Authenticated>
+        <NativeAppGate loading={<FullPageLoader />}>{children}</NativeAppGate>
+      </Authenticated>
     </>
   );
 }

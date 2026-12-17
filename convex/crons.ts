@@ -286,6 +286,17 @@ crons.daily(
   {},
 );
 
+// FERMETURES DE COMPTE demandées depuis l'app : efface les créatrices dont le
+// dernier paiement est passé et qui n'ont plus rien à recevoir
+// (convex/accountDeletion.ts). Lit l'index des demandes en cours, rien d'autre
+// quand il n'y en a pas.
+crons.daily(
+  "account-deletions",
+  { hourUTC: 3, minuteUTC: 40 },
+  internal.accountDeletion.processDueDeletions,
+  {},
+);
+
 crons.interval(
   "admin-dashboard-cache-refresh",
   { minutes: 60 },

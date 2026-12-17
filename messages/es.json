@@ -830,6 +830,13 @@
       "title": "Ningún proyecto accesible",
       "body": "Tu cuenta no está vinculada a ningún proyecto. Pide a un administrador que te añada a uno."
     },
+    "nativeApp": {
+      "title": "Tu espacio está en la web",
+      "bodySafari": "La app es solo para creadores. Tu espacio se abre en Safari, con el mismo email y la misma contraseña.",
+      "bodyBrowser": "La app es solo para creadores. Tu espacio se abre en tu navegador, con el mismo email y la misma contraseña.",
+      "openSafari": "Abrir en Safari",
+      "openBrowser": "Abrir en el navegador"
+    },
     "noSpace": {
       "title": "Ningún espacio disponible",
       "body": "Tu cuenta no está vinculada a ningún proyecto. Contacta con un administrador.",
@@ -1123,7 +1130,35 @@
       "payment": "Datos de pago",
       "paymentTodo": "Por completar",
       "roleIn": "Creador de {project}",
-      "profile": "Mi perfil"
+      "profile": "Mi perfil",
+      "deletion": {
+        "back": "Yo",
+        "title": "Cerrar tu cuenta",
+        "sub": "Primero te pagamos lo que te debemos y luego lo borramos todo.",
+        "subNow": "Tu cuenta y tus datos se borrarán ahora mismo. No se puede deshacer.",
+        "today": "Hoy",
+        "noNewMissions": "No más misiones nuevas",
+        "lastPayout": "Último pago: {amount}",
+        "cycleEnd": "Fin de tu ciclo de pago",
+        "deleteBy": "{date} como muy tarde",
+        "erased": "Cuenta y datos eliminados",
+        "changeMind": "Puedes cambiar de opinión hasta el {date}, desde Yo.",
+        "confirm": "Solicitar la eliminación",
+        "confirmNow": "Eliminar mi cuenta",
+        "keep": "Mantener mi cuenta",
+        "error": "La solicitud no se envió. Inténtalo de nuevo.",
+        "alreadyRequested": "Tu solicitud de eliminación ya está registrada. La verás arriba en Yo.",
+        "bannerTitle": "Eliminación solicitada",
+        "bannerBody": "Tu cuenta se eliminará el {date} como muy tarde, después de tu último pago de {amount}.",
+        "bannerBodyNoAmount": "Tu cuenta se eliminará el {date} como muy tarde.",
+        "cancel": "Cancelar la solicitud",
+        "cancelled": "Solicitud cancelada. Tu cuenta sigue abierta.",
+        "tooLateToCancel": "Tu último pago está en curso: ya no se puede cancelar la solicitud.",
+        "row": "Eliminar mi cuenta",
+        "doneTitle": "Tu cuenta está eliminada",
+        "doneBody": "Ya puedes desinstalar la app.",
+        "doneClose": "Cerrar"
+      }
     },
     "mission": {
       "dueBefore": "Para enviar antes del {date}",
@@ -2097,6 +2132,8 @@
     "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "La cuenta {handle} la gestiona el equipo: elige una de tus cuentas.",
     "ERR_EXTRA_VIDEO_NO_CONTRACT": "Todavía no tienes contrato: el equipo tiene que ponerte uno primero.",
     "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Este vídeo ya no se puede retirar.",
+    "ERR_CREATOR_DELETION_PENDING": "Eliminación de la cuenta solicitada ({name}): no hay más misiones nuevas.",
+    "ERR_ACCOUNT_DELETION_NOT_CANCELLABLE": "La fecha de tu último pago ya pasó: la eliminación ya no se puede cancelar.",
     "ERR_COUNTRY_ALREADY_CHOSEN": "El país de esta cuenta ya está elegido: solo el equipo puede cambiarlo."
   },
   "calendar": {

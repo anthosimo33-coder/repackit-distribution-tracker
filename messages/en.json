@@ -830,6 +830,13 @@
       "title": "No project available",
       "body": "Your account isn't linked to any project. Ask an administrator to add you to one."
     },
+    "nativeApp": {
+      "title": "Your space is on the website",
+      "bodySafari": "The app is for creators only. Your space opens in Safari, with the same email and password.",
+      "bodyBrowser": "The app is for creators only. Your space opens in your browser, with the same email and password.",
+      "openSafari": "Open in Safari",
+      "openBrowser": "Open in browser"
+    },
     "noSpace": {
       "title": "No space available",
       "body": "Your account isn't linked to any project. Get in touch with an administrator.",
@@ -1123,7 +1130,35 @@
       "payment": "Payment details",
       "paymentTodo": "To complete",
       "roleIn": "{project} creator",
-      "profile": "My profile"
+      "profile": "My profile",
+      "deletion": {
+        "back": "Me",
+        "title": "Close your account",
+        "sub": "We pay you what we owe you first, then we erase everything.",
+        "subNow": "Your account and your data will be erased right away. This can't be undone.",
+        "today": "Today",
+        "noNewMissions": "No more new missions",
+        "lastPayout": "Last payment: {amount}",
+        "cycleEnd": "End of your pay cycle",
+        "deleteBy": "{date} at the latest",
+        "erased": "Account and data deleted",
+        "changeMind": "You can change your mind until {date}, from Me.",
+        "confirm": "Request deletion",
+        "confirmNow": "Delete my account",
+        "keep": "Keep my account",
+        "error": "The request didn't go through. Try again.",
+        "alreadyRequested": "Your deletion request is already in. You'll find it at the top of Me.",
+        "bannerTitle": "Deletion requested",
+        "bannerBody": "Your account will be deleted by {date} at the latest, after your last payment of {amount}.",
+        "bannerBodyNoAmount": "Your account will be deleted by {date} at the latest.",
+        "cancel": "Cancel the request",
+        "cancelled": "Request cancelled. Your account stays open.",
+        "tooLateToCancel": "Your last payment is under way: the request can no longer be cancelled.",
+        "row": "Delete my account",
+        "doneTitle": "Your account is deleted",
+        "doneBody": "You can uninstall the app.",
+        "doneClose": "Close"
+      }
     },
     "mission": {
       "dueBefore": "Send before {date}",
@@ -2097,6 +2132,8 @@
     "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "The account {handle} is managed by the team: pick one of your own accounts.",
     "ERR_EXTRA_VIDEO_NO_CONTRACT": "You don't have a contract yet: the team has to set one up first.",
     "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "This video can no longer be withdrawn.",
+    "ERR_CREATOR_DELETION_PENDING": "Account deletion requested ({name}): no new missions.",
+    "ERR_ACCOUNT_DELETION_NOT_CANCELLABLE": "Your last payment date has passed: the deletion can no longer be cancelled.",
     "ERR_COUNTRY_ALREADY_CHOSEN": "This account's country is already set: only the team can change it."
   },
   "calendar": {

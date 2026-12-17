@@ -156,7 +156,9 @@
     "heureChezElle": " · {heure} chez lui",
     "aucunCycle": "aucun cycle",
     "fuseauAConfirmer": "Fuseau à confirmer",
-    "heureLocale": "Heure locale"
+    "heureLocale": "Heure locale",
+    "suppressionDemandee": "Suppression du compte demandée le {requested} : plus de nouvelle mission. Dernier paiement le {payout}, puis la fiche s'efface seule, au plus tard le {deleteBy}.",
+    "suppressionDemandeeEnRetard": "Suppression du compte demandée le {requested}, prévue au plus tard le {deleteBy} : il reste un paiement à marquer payé. La fiche s'efface seule dès qu'il l'est."
   },
   "BonusGridSection": {
     "bonusPaliersSurCumulDe": "Bonus (paliers sur cumul de vues)",

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvia</title>
+<style>
+  * { box-sizing: border-box; }
+  /* Pas de viewport-fit=cover, comme le site : iOS (ios.contentInset) et
+     Android (SystemBars) tiennent déjà la page hors des barres système. */
+  html, body { height: 100%; margin: 0; background: #F7F7F8; }
+  body {
+    color: #111114;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    padding: 0 20px 16px;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 12px;
+  }
+  .ic {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: #FFF1EA;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0 0 10px; }
+  p { font-size: 17px; color: #3F3F46; line-height: 1.45; margin: 0; }
+  button {
+    width: 100%; height: 56px; border: 0; border-radius: 14px;
+    background: #FF5200; color: #FFF;
+    font: inherit; font-size: 19px; font-weight: 700;
+  }
+  button:active { opacity: 0.85; }
+</style>
+</head>
+<body>
+  <main>
+    <div class="ic" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.2-1.6M2 8.8a15 15 0 0 1 4.2-2.7M22 8.8A15 15 0 0 0 11 5M12 20h.01"/>
+      </svg>
+    </div>
+    <h1 id="t">Pas de connexion</h1>
+    <p id="b">Jarvia n'a pas pu s'ouvrir. Vérifie ta connexion internet, puis réessaie.</p>
+  </main>
+  <button id="r" type="button">Réessayer</button>
+<script>
+  // Page de secours : le site n'a pas répondu. Elle ne dépend de rien
+  // (ni police, ni script, ni réseau).
+  var SITE = "https://jarvia-creator-studio.com/app";
+  var TEXTS = {
+    en: ["No connection", "Jarvia couldn't open. Check your internet connection, then try again.", "Try again"],
+    es: ["Sin conexión", "Jarvia no pudo abrirse. Revisa tu conexión a internet y vuelve a intentarlo.", "Reintentar"],
+    pt: ["Sem conexão", "O Jarvia não conseguiu abrir. Verifique sua conexão com a internet e tente de novo.", "Tentar de novo"]
+  };
+  var lang = (navigator.language || "fr").slice(0, 2).toLowerCase();
+  if (TEXTS[lang]) {
+    document.documentElement.lang = lang;
+    document.getElementById("t").textContent = TEXTS[lang][0];
+    document.getElementById("b").textContent = TEXTS[lang][1];
+    document.getElementById("r").textContent = TEXTS[lang][2];
+  }
+  function retry() { location.href = SITE; }
+  document.getElementById("r").addEventListener("click", retry);
+  window.addEventListener("online", retry);
+</script>
+</body>
+</html>
