@@ -71,6 +71,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "join",
   "oauth",
   "reset-password",
+  "compte-supprime",
   "accueil",
   "voir",
   "_next",
