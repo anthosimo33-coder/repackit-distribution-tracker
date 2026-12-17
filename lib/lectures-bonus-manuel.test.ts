@@ -416,12 +416,24 @@ describe("Bonus de vues (listValidatedForBonus) : lu par l'index des publiées s
   });
 
   it("la règle de l'index est celle de bonusManuelPossible : un snapshot porte toujours son pricingId", () => {
-    const sans = { pricingSnapshot: undefined } as Pick<Doc<"assignments">, "pricingSnapshot">;
-    expect(bonusManuelPossible(sans)).toBe(true);
-    const { t } = monde({ avecBareme: 4, legacy: false });
-    for (const a of t.assignments) {
-      const snap = a.pricingSnapshot as { pricingId?: string } | undefined;
-      expect(bonusManuelPossible(a as unknown as Doc<"assignments">)).toBe(snap?.pricingId === undefined);
-    }
+    // L'index ne lit que `pricingSnapshot.pricingId` absent. Si la règle du bonus
+    // manuel s'ouvrait à une forme de barème, la liste la perdrait sans bruit.
+    const minimal = { pricingId: "pricings_000001", montantFixe: 0, nbVideosCible: 1, tauxCPM: 0, seuilBonusVues: 0, montantBonus: 0 };
+    const formes: Array<Record<string, unknown> | undefined> = [
+      undefined,
+      minimal,
+      { ...minimal, currency: "usd" },
+      { ...minimal, montantFixe: 412.5, nbVideosCible: 24, tauxCPM: 1.35, seuilBonusVues: 150_000, montantBonus: 75, seuilVuesFixe: 2_500, minVuesParVideo: 300 },
+    ];
+    const verdicts = formes.map((pricingSnapshot) => {
+      const a = { pricingSnapshot } as unknown as Doc<"assignments">;
+      return [bonusManuelPossible(a), (pricingSnapshot as { pricingId?: string } | undefined)?.pricingId === undefined];
+    });
+    expect(verdicts).toEqual([
+      [true, true],
+      [false, false],
+      [false, false],
+      [false, false],
+    ]);
   });
 });
