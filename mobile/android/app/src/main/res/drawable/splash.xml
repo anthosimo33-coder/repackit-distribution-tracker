@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Écran de lancement, maquette « Main » (Android 8 à 11) : fond #FF5200,
+     carré « J » + « Jarvia » au centre, « Creator Studio » à 48 dp du bas.
+     Images produites par mobile/scripts/images.mjs. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/splash_mark" />
+    </item>
+    <item android:bottom="48dp">
+        <bitmap android:gravity="bottom|center_horizontal" android:src="@drawable/splash_foot" />
+    </item>
+</layer-list>

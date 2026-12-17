@@ -67,3 +67,12 @@ e2e/.auth/
 dt-backup.zip
 dt-full-backup.zip
 dt-env-backup.txt
+
+# App mobile (Capacitor, cf mobile/README.md) : ses dépendances npm et les
+# compilations Xcode / Gradle. Les projets natifs ios/ et android/ ont en plus
+# leur propre .gitignore, généré par Capacitor.
+/mobile/node_modules/
+/mobile/ios/DerivedData/
+/mobile/android/.gradle/
+/mobile/android/app/build/
+/mobile/android/build/

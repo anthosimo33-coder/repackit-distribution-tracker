@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     "convex/_generated/**",
     "playwright-report/**",
     "test-results/**",
+    // App mobile Capacitor : projet npm à part (mobile/package.json), avec
+    // ses propres node_modules et des sources natives générées.
+    "mobile/**",
   ]),
 ]);
 
