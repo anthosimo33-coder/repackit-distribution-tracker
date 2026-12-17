@@ -251,6 +251,43 @@ describe("parseSnapchatProfilePage", () => {
   });
 });
 
+describe("parseSnapchatProfilePage — forme RSC (servie en décembre 2026)", () => {
+  /** Flux coupé au milieu de l'objet, comme en prod. */
+  const profilRsc = (profil: Record<string, unknown>) => {
+    const flux =
+      '0:{"P":null}\n5:["$","$L21",null,{"username":"f.drl10","variant":"public","publicProfile":' +
+      JSON.stringify(profil) +
+      ',"snapList":[]}]\n';
+    const coupe = Math.floor(flux.length / 2);
+    return (
+      "<html><body><script>(self.__next_f=self.__next_f||[]).push([0])</script>" +
+      [flux.slice(0, coupe), flux.slice(coupe)]
+        .map((m) => `<script>self.__next_f.push(${JSON.stringify([1, m])})</script>`)
+        .join("") +
+      "</body></html>"
+    );
+  };
+  const PHOTO = "https://cf-st.sc-cdn.net/aps/bolt/aHR0cHM6Ly9jZi1zdC5zYy1jZG4ubmV0.png";
+
+  it("abonnés (chaîne → nombre) et photo", () => {
+    const r = parseSnapchatProfilePage(
+      profilRsc({ username: "f.drl10", bio: "{pas} une accolade", profilePictureUrl: PHOTO, subscriberCount: "146900" }),
+    );
+    expect(r).toEqual({ kind: "profile", profile: { subscribers: 146_900, avatarUrl: PHOTO } });
+  });
+
+  it("compteur masqué (« $undefined ») : abonnés INCONNUS, pas zéro — la photo reste", () => {
+    const r = parseSnapchatProfilePage(
+      profilRsc({ username: "f.drl10", profilePictureUrl: PHOTO, subscriberCount: "$undefined" }),
+    );
+    expect(r).toEqual({ kind: "profile", profile: { subscribers: null, avatarUrl: PHOTO } });
+  });
+
+  it("ni __NEXT_DATA__ ni flux : illisible", () => {
+    expect(parseSnapchatProfilePage("<html>Forbidden</html>").kind).toBe("unreadable");
+  });
+});
+
 describe("snapchatProfileUrl", () => {
   it("l'URL collée prime, sans ses paramètres de partage", () => {
     expect(
@@ -293,6 +330,21 @@ describe("fetchSnapchatSpotlightStats", () => {
     );
     expect(r.kind).toBe("stats");
     expect(vus).toEqual([`https://www.snapchat.com/@f.drl10/spotlight/${ID_DRL}`]);
+  });
+
+  it("ne se fait PAS passer pour un navigateur (403 de Snapchat depuis le 12/12/2026)", async () => {
+    const vus: Record<string, string>[] = [];
+    const impl = (async (_u: string, init?: RequestInit) => {
+      vus.push(init?.headers as Record<string, string>);
+      return reponse(PAGE_DRL);
+    }) as unknown as typeof fetch;
+    await fetchSnapchatSpotlightStats(`https://www.snapchat.com/spotlight/${ID_DRL}`, ID_DRL, impl);
+    await fetchSnapchatProfile("https://www.snapchat.com/add/f.drl10", impl);
+    expect(vus).toHaveLength(2);
+    for (const h of vus) {
+      expect(h["User-Agent"]).toBe("Jarvia-releve/1.0");
+      expect(h["User-Agent"]).not.toMatch(/Mozilla|Chrome|Safari/);
+    }
   });
 
   it("404 → « introuvable », distinct d'une page illisible", async () => {

@@ -357,14 +357,26 @@ export type SnapchatProfileResult =
   | { kind: "unreadable"; reason: string };
 
 /**
- * Abonnés et photo d'un profil PUBLIC (`userProfile.publicProfileInfo`). Un
- * compte privé n'a pas cette section : on rend des compteurs `null` — absent
- * n'est pas zéro.
+ * Abonnés et photo d'un profil PUBLIC — `__NEXT_DATA__` (`userProfile.
+ * publicProfileInfo`, jusqu'en décembre 2026) ou flux RSC (`"publicProfile":
+ * {…}`, constaté le 17/12/2026). Un compte privé n'a pas cette section, et
+ * Snapchat masque parfois le compteur (`"$undefined"`) : on rend alors `null`
+ * — absent n'est pas zéro.
  */
 export function parseSnapchatProfilePage(html: string): SnapchatProfileResult {
-  const pp = pagePropsOf(html);
-  if (typeof pp === "string") return { kind: "unreadable", reason: pp };
-  const info = asRecord(asRecord(pp.userProfile).publicProfileInfo);
+  let info: Record<string, unknown>;
+  if (NEXT_DATA_RE.test(html)) {
+    const pp = pagePropsOf(html);
+    if (typeof pp === "string") return { kind: "unreadable", reason: pp };
+    info = asRecord(asRecord(pp.userProfile).publicProfileInfo);
+  } else {
+    const flight = flightOf(html);
+    if (flight === null) {
+      return { kind: "unreadable", reason: "payload absent (ni __NEXT_DATA__ ni flux __next_f)" };
+    }
+    const m = /"publicProfile":\{/.exec(flight);
+    info = (m && objectAt(flight, m.index + m[0].length - 1)) ?? {};
+  }
   const photo = info.profilePictureUrl;
   return {
     kind: "profile",
@@ -397,10 +409,17 @@ export function snapchatProfileUrl(
   return nomValide(nom) ? `https://www.snapchat.com/add/${nom}` : null;
 }
 
-const BROWSER_HEADERS: Record<string, string> = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
-    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+/**
+ * En-têtes des pages Snapchat. On NE se fait PAS passer pour un navigateur :
+ * depuis le 12/12/2026, Snapchat répond 403 (« Forbidden », 9 octets) à toute
+ * requête qui annonce un navigateur (Chrome 120 ou 143, Safari iPhone) sans en
+ * être un — vérifié le 17/12 depuis un poste ET constaté chaque nuit en prod
+ * (coupe-circuit « 5 pages illisibles d'affilée (dernière : HTTP 403) »). La
+ * même page, demandée par un client qui dit ce qu'il est, revient en 200 avec
+ * son flux RSC complet (vues, j'aime) — profil compris.
+ */
+export const SNAPCHAT_HEADERS: Record<string, string> = {
+  "User-Agent": "Jarvia-releve/1.0",
   "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
   Accept: "text/html,application/xhtml+xml",
 };
@@ -422,7 +441,7 @@ async function fetchPage(
   let res: Response;
   try {
     res = await fetchImpl(url, {
-      headers: BROWSER_HEADERS,
+      headers: SNAPCHAT_HEADERS,
       redirect: "follow",
       signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
     });
