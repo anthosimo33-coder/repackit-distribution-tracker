@@ -28,6 +28,7 @@ import {
   useProjectQueryEnVeille,
 } from "@/components/project/use-project-convex";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
+import { platformFilterOptions } from "@/components/PlatformLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -449,7 +450,7 @@ export function TrackerShareMode({
             label={t("platforms")}
             selectedValues={plateformes}
             onChange={setPlateformes}
-            options={PLATFORMS.map((p) => ({ value: p, label: p }))}
+            options={platformFilterOptions(PLATFORMS)}
             allLabel={t("all")}
             width="w-full"
           />

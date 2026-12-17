@@ -8,6 +8,7 @@ import { useProjectMutation } from "@/components/project/use-project-convex";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { Plateforme } from "@/convex/platforms";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -103,7 +104,7 @@ export function AddPublishedTargetDialog({
             </DialogHeader>
             <div className="space-y-1">
               <Label htmlFor={`add-published-url-${assignmentId}`} className="flex-wrap gap-x-1 text-xs">
-                <span className="shrink-0">{account.platform}</span>
+                <PlatformLabel plateforme={account.platform} className="shrink-0" />
                 <span className="min-w-0 font-mono break-all text-[var(--jv-tx3)]">
                   {account.handle}
                 </span>

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { detectInspirationType } from "@/lib/inspiration-url";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import type { ModelVideo } from "@/lib/model-videos";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -197,8 +198,8 @@ export function ModelVideosDialog({
           ) : (
             <ul className="space-y-2">
               {modelVideos.map((mv) => {
-                const platform =
-                  detectInspirationType(mv.url)?.plateforme ?? "Lien";
+                const detectee = detectInspirationType(mv.url)?.plateforme;
+                const platform = detectee ?? "Lien";
                 return (
                   <li
                     key={mv.id}
@@ -207,7 +208,7 @@ export function ModelVideosDialog({
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="shrink-0 rounded bg-[var(--jv-sub)] px-1.5 py-0.5 text-xs font-medium text-[var(--jv-tx2)]">
-                          {platform}
+                          {detectee ? <PlatformLabel plateforme={detectee} /> : platform}
                         </span>
                         <a
                           href={mv.url}
@@ -317,7 +318,9 @@ export function ModelVideosDialog({
                       <p className="truncate text-sm font-medium text-[var(--jv-tx)]">
                         {insp.titre ?? insp.url}
                       </p>
-                      <p className="text-xs text-[var(--jv-tx3)]">{insp.plateforme}</p>
+                      <p className="text-xs text-[var(--jv-tx3)]">
+                        <PlatformLabel plateforme={insp.plateforme} />
+                      </p>
                     </div>
                     <PlusIcon className="size-4 shrink-0 text-[var(--jv-tx3)]" />
                   </button>

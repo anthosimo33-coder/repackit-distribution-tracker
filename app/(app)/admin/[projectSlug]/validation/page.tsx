@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
 import { VideoExample } from "@/components/formats/VideoExample";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import {
   InitialAvatar,
   ReviewDelayCard,
@@ -803,13 +804,13 @@ function PublishedTableRow({ p, mobile = false }: { p: PublishedRow; mobile?: bo
               target="_blank"
               rel="noreferrer"
             >
-              {t.platform}
+              <PlatformLabel plateforme={t.platform} size={13} />
               {t.accountHandle ? <em>{t.accountHandle}</em> : null}
               <ArrowUpRightIcon aria-hidden />
             </a>
           ) : (
             <span key={t.platform} className="off">
-              {t.platform} —
+              <PlatformLabel plateforme={t.platform} size={13} /> —
             </span>
           ),
         )}

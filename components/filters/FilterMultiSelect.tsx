@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -34,6 +34,11 @@ export type FilterMultiSelectOption = {
   section?: string;
   /** Rendu atténué (option encore sélectionnable mais secondaire, ex. archivée). */
   muted?: boolean;
+  /**
+   * Visuel posé devant le libellé (ex. logo de plateforme), dans la liste ET
+   * dans le déclencheur pour les options cochées.
+   */
+  icon?: ReactNode;
 };
 
 /**
@@ -123,6 +128,16 @@ export function FilterMultiSelect({
     return tr("selectionnes", { size: selectedValues.size });
   }, [selectedValues, options, allLabel, triggerLabelOverride]);
 
+  // Les visuels des options cochées, repris dans le déclencheur (« [logo] TikTok »,
+  // « [logo][logo] 2 sélectionnés ») — seulement si TOUTES en ont un.
+  const triggerIcons = useMemo(() => {
+    if (triggerLabelOverride !== undefined || selectedValues.size === 0) return null;
+    const coches = options.filter((o) => selectedValues.has(o.value));
+    if (coches.length !== selectedValues.size || coches.some((o) => o.icon === undefined))
+      return null;
+    return coches.map((o) => <span key={o.value} className="inline-flex">{o.icon}</span>);
+  }, [options, selectedValues, triggerLabelOverride]);
+
   const allSelected =
     visibles.length > 0 && visibles.every((o) => selectedValues.has(o.value));
 
@@ -171,7 +186,12 @@ export function FilterMultiSelect({
                 width,
               )}
             >
-              <span className="truncate">{triggerLabel}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                {triggerIcons && (
+                  <span className="flex shrink-0 items-center gap-0.5">{triggerIcons}</span>
+                )}
+                <span className="truncate">{triggerLabel}</span>
+              </span>
               <ChevronDownIcon className="size-3.5 shrink-0 opacity-60 admin:size-4" />
             </Button>
           }
@@ -267,6 +287,9 @@ export function FilterMultiSelect({
                         className={cn("size-3", !checked && "opacity-0")}
                       />
                     </span>
+                    {o.icon !== undefined && (
+                      <span className="inline-flex shrink-0">{o.icon}</span>
+                    )}
                     <span
                       className={cn(
                         "flex-1 truncate",

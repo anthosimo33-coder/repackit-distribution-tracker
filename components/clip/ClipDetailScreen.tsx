@@ -15,6 +15,7 @@ import {
 } from "@/components/scripts/ScriptDestinationZones";
 import { ScriptNotifCard } from "@/components/scripts/ScriptNotifCard";
 import { ModelVideoEmbed } from "@/components/portal/ModelVideoEmbed";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { ClipPublishForm } from "@/components/clip/ClipPublishForm";
 import {
   VideoUploader,
@@ -164,6 +165,7 @@ export function ClipDetailScreen({ clipId }: { clipId: Id<"assignments"> }) {
                 {/* Un handle long passe à la ligne au lieu de pousser le lien
                     « voir le post » hors de la carte. */}
                 <span className="min-w-0 break-all text-slate-600">
+                  <PlatformLogo plateforme={t.platform} className="mr-[0.4em]" />
                   {t.platform}
                   {t.accountHandle ? (
                     <span className="ml-1 font-mono text-slate-400">

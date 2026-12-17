@@ -27,6 +27,7 @@ import { PublicationEditDialog } from "@/components/PublicationEditDialog";
 import { RenameSourceDialog } from "@/components/shorts/sources/RenameSourceDialog";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 type SourceRow = FunctionReturnType<typeof api.publications.listSources>[number];
 type PubLite = SourceRow["publications"][number];
@@ -92,9 +93,11 @@ export function ShortSourcesTable({ sources }: { sources: SourceRow[] }) {
           <TableHeader>
             <TableRow>
               <TableHead>Source</TableHead>
-              <TableHead>TikTok</TableHead>
-              <TableHead>Instagram</TableHead>
-              <TableHead>YouTube</TableHead>
+              {PLATFORMS.map((platform) => (
+                <TableHead key={platform}>
+                  <PlatformLabel plateforme={platform} />
+                </TableHead>
+              ))}
               <TableHead className="text-right">Couverture</TableHead>
               <TableHead></TableHead>
             </TableRow>

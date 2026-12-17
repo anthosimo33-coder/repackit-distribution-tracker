@@ -25,6 +25,7 @@ import {
   PLATFORM_STYLE,
   PLATFORM_STYLE_FALLBACK,
 } from "@/components/portal/platform-style";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useLabel } from "@/lib/use-label";
 import { useTranslations } from "next-intl";
@@ -73,10 +74,11 @@ function PlatformBadge({ platform }: { platform: string }) {
   return (
     <span
       className={cn(
-        "rounded px-1.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide",
+        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide",
         PLATFORM_STYLE[platform] ?? PLATFORM_STYLE_FALLBACK,
       )}
     >
+      <PlatformLogo plateforme={platform} />
       {platform}
     </span>
   );

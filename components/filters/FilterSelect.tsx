@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const FILTER_ALL = "all";
@@ -24,6 +25,7 @@ export function FilterSelect({
   options,
   allLabel,
   width,
+  icon,
 }: {
   label: string;
   value: string;
@@ -31,7 +33,18 @@ export function FilterSelect({
   options: string[];
   allLabel: string;
   width?: string;
+  /** Visuel devant une valeur (ex. logo de plateforme), dans la liste et le déclencheur. */
+  icon?: (value: string) => ReactNode;
 }) {
+  const libelle = (o: string) =>
+    icon ? (
+      <span className="inline-flex min-w-0 items-center gap-2">
+        {icon(o)}
+        <span className="truncate">{o}</span>
+      </span>
+    ) : (
+      o
+    );
   return (
     <div className="flex flex-col gap-1.5 admin:gap-[7px]">
       {/* App interne (`admin:`) : mêmes capitales et même pilule que
@@ -44,13 +57,13 @@ export function FilterSelect({
             width,
           )}
         >
-          <SelectValue>{value === FILTER_ALL ? allLabel : value}</SelectValue>
+          <SelectValue>{value === FILTER_ALL ? allLabel : libelle(value)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={FILTER_ALL}>{allLabel}</SelectItem>
           {options.map((o) => (
             <SelectItem key={o} value={o}>
-              {o}
+              {libelle(o)}
             </SelectItem>
           ))}
         </SelectContent>

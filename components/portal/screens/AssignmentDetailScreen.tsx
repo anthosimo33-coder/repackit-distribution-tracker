@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { AssetDownloadButton } from "@/components/portal/AssetDownloadButton";
 import { ModelVideoEmbed } from "@/components/portal/ModelVideoEmbed";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { FormatBriefPreview } from "@/components/formats/FormatBriefPreview";
 import { EarningsCalculator } from "@/components/portal/EarningsCalculator";
 import { PricingEstimator } from "@/components/portal/PricingEstimator";
@@ -124,8 +125,9 @@ export default function AssignmentDetailScreen({
                     {data.targets.map((t) => (
                       <span
                         key={t.platform}
-                        className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 font-mono text-xs text-slate-700"
+                        className="inline-flex h-7 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 font-mono text-xs text-slate-700"
                       >
+                        <PlatformLogo plateforme={t.platform} />
                         {t.platform}
                         {t.accountHandle ? ` ${t.accountHandle}` : ""}
                       </span>

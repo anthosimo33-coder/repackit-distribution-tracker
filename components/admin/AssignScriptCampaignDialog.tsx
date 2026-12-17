@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   useProjectQuery,
   useProjectMutation,
@@ -54,6 +54,7 @@ import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useConvexError } from "@/lib/use-convex-error";
 import type { Plateforme } from "@/convex/platforms";
+import { PlatformLabel, PlatformLogo } from "@/components/PlatformLogo";
 
 /**
  * Chantier C — assigne une campagne de scripts à UN créateur, sur 1 à 3 CIBLES
@@ -920,7 +921,7 @@ export function AssignScriptCampaignDialog({
                     <div key={p} className="space-y-1">
                       <div className="flex items-center gap-2">
                       <span className="w-24 shrink-0 text-sm font-medium text-[var(--jv-tx2)]">
-                        {p}
+                        <PlatformLabel plateforme={p} />
                       </span>
                       {opts.length === 0 ? (
                         <span className="text-xs text-[var(--jv-tx3)]">
@@ -988,7 +989,7 @@ export function AssignScriptCampaignDialog({
                         disabled={submitting}
                         aria-label={pf}
                       />
-                      {pf}
+                      <PlatformLabel plateforme={pf} />
                     </label>
                   ))}
                 </div>
@@ -1046,7 +1047,13 @@ export function AssignScriptCampaignDialog({
                           </span>
                           <span className="shrink-0 text-xs text-[var(--jv-tx2)]">
                             {r.eligible
-                              ? r.targets.map((t) => t.platform).join(" · ")
+                              ? r.targets.map((t, i) => (
+                                  <Fragment key={t.platform}>
+                                    {i > 0 && " · "}
+                                    <PlatformLogo plateforme={t.platform} className="mr-[0.4em]" />
+                                    {t.platform}
+                                  </Fragment>
+                                ))
                               : tr("noAccountAvailable")}
                           </span>
                         </label>
@@ -1566,7 +1573,11 @@ export function AssignScriptCampaignDialog({
                             {insp.titre ?? insp.url}
                           </span>
                           <span className="shrink-0 text-xs text-[var(--jv-tx3)]">
-                            {inCampaign ? tr("deLaCampagne") : insp.plateforme}
+                            {inCampaign ? (
+                              tr("deLaCampagne")
+                            ) : (
+                              <PlatformLabel plateforme={insp.plateforme} />
+                            )}
                           </span>
                         </label>
                       </li>

@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/filters/FilterSelect";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
+import { PlatformLabel, PlatformLogo } from "@/components/PlatformLogo";
 import {
   Select,
   SelectContent,
@@ -764,6 +765,7 @@ export function TrackerListSection({
           value={plateforme}
           onChange={setPlateforme}
           options={platformOptions}
+          icon={(p) => <PlatformLogo plateforme={p} size={16} />}
           allLabel="Toutes"
           width="w-[140px]"
         />
@@ -1817,13 +1819,13 @@ function DuplicateCarouselDialog({
             >
               <SelectTrigger id="dup-plateforme">
                 <SelectValue placeholder="Sélectionner...">
-                  {plateforme || "Sélectionner..."}
+                  {plateforme ? <PlatformLabel plateforme={plateforme} /> : "Sélectionner..."}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {allowedPlatforms.map((p) => (
                   <SelectItem key={p} value={p}>
-                    {p}
+                    <PlatformLabel plateforme={p} />
                   </SelectItem>
                 ))}
               </SelectContent>

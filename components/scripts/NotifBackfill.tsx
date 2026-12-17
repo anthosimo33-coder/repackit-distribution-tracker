@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { Loader2Icon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { ASSIGNMENT_STATUS, type AssignmentStatus } from "@/lib/assignment-status";
 import { formatPlannedDay } from "@/lib/calendar-status";
 import { useLabel } from "@/lib/use-label";
@@ -152,6 +153,7 @@ export function NotifBackfill({ campaignId }: { campaignId: Id<"scriptCampaigns"
                       <span className="font-medium text-[var(--jv-tx2)]">{c.creatorName}</span>
                       {c.accounts.map((a, i) => (
                         <span key={i} className="font-mono break-all">
+                          <PlatformLogo plateforme={a.platform} className="mr-[0.4em]" />
                           {a.platform} {a.handle ?? "—"}
                         </span>
                       ))}

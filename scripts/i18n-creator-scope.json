@@ -33,6 +33,7 @@
     "app/(public)/accueil/[locale]/layout.tsx",
     "app/(public)/accueil/[locale]/page.tsx",
     "app/ConvexClientProvider.tsx",
+    "components/PlatformLogo.tsx",
     "components/VerdictBadge.tsx",
     "components/VideoUploader.tsx",
     "components/auth/ForgotPasswordPanel.tsx",

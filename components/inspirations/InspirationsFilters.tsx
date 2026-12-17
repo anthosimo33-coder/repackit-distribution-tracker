@@ -5,6 +5,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { RotateCcwIcon, SearchIcon, StarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FilterMultiSelect } from "@/components/filters/FilterMultiSelect";
+import { platformFilterOptions } from "@/components/PlatformLogo";
 import {
   type InspirationFilters,
   isDefaultFilters,
@@ -20,7 +21,7 @@ import { useTranslations } from "next-intl";
 // Libellés : `admin.library.inspirationType.<type>`.
 const TYPE_VALUES = ["video", "account"] as const;
 
-const PLATFORM_OPTIONS = INSPIRATION_PLATFORMS.map((p) => ({ value: p, label: p }));
+const PLATFORM_OPTIONS = platformFilterOptions(INSPIRATION_PLATFORMS);
 
 /**
  * Batch G — panneau de filtres /inspirations. Tous les Sets vides = "tous"

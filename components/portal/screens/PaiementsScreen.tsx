@@ -21,6 +21,7 @@ import {
   PLATFORM_STYLE,
   PLATFORM_STYLE_FALLBACK,
 } from "@/components/portal/platform-style";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { ArrowRightIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -206,6 +207,7 @@ function BonusVideoRef({ video }: { video: BonusVideo | undefined }) {
             PLATFORM_STYLE[p.platform] ?? PLATFORM_STYLE_FALLBACK,
           )}
         >
+          <PlatformLogo plateforme={p.platform} />
           {p.platform}
           <ExternalLinkIcon className="size-3" />
         </a>

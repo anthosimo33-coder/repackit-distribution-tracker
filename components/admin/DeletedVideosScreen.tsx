@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -19,6 +19,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProjectMutation, useProjectQuery } from "@/components/project/use-project-convex";
 import { useProjectPath } from "@/components/project/ProjectProvider";
 import { AdminPageHeader } from "@/components/layout/AdminPageHeader";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -172,7 +173,16 @@ function DeletedVideoCard({ row, now, onAttach }: { row: DeletedVideo; now: numb
           <dd className="font-medium">{creatorName}</dd>
           <dt>{tr("compte")}</dt>
           <dd className="text-[var(--jv-tx2)]">
-            {row.comptes.length === 0 ? "—" : row.comptes.map((c) => `${c.handle} (${c.platform})`).join(", ")}
+            {row.comptes.length === 0
+              ? "—"
+              : row.comptes.map((c, i) => (
+                  <Fragment key={`${c.platform}-${c.handle}`}>
+                    {i > 0 && ", "}
+                    {c.handle} (
+                    <PlatformLogo plateforme={c.platform} className="mr-[0.4em]" />
+                    {c.platform})
+                  </Fragment>
+                ))}
           </dd>
           <dt>{tr("campagne")}</dt>
           <dd>{row.campaignName ?? "—"}</dd>

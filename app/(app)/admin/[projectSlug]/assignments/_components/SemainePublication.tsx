@@ -37,6 +37,7 @@ import { teinteAvatar } from "@/components/creators/CreatorAvatar";
 import { VisageAv } from "@/components/creators/VisageAv";
 import { classeDrapeau } from "@/components/analytics/hub/marketVerdictUi";
 import { CALENDAR_STATUS_META } from "@/components/calendar/calendar-status-meta";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { plannedDayKey } from "@/lib/calendar-status";
 import {
   bilanDuJour,
@@ -626,7 +627,7 @@ function CarteAujourdhui({ p, titre, onOpen }: { p: Planifie; titre: string; onO
       <span className="l2">
         {cible && <Drapeau country={cible.country} />}
         <b>
-          {cible ? (atHandle(cible.accountHandle) ?? cible.platform) : null}
+          {cible ? (atHandle(cible.accountHandle) ?? <PlatformLabel plateforme={cible.platform} />) : null}
           {autres > 0 && ` +${autres}`}
         </b>
         {marque}
@@ -708,7 +709,9 @@ function FicheSurvol({
         <div key={i} className="ln">
           <Drapeau country={t.country} />
           <span className="hd">{atHandle(t.accountHandle) ?? t.platform}</span>
-          <b>{t.platform}</b>
+          <b>
+            <PlatformLabel plateforme={t.platform} />
+          </b>
         </div>
       ))}
       <div className="ln">

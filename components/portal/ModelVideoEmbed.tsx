@@ -10,6 +10,7 @@ import { videoExamplePlatform } from "@/lib/model-video-embed";
 import { extractYouTubeId } from "@/lib/embed";
 import { buildYouTubeThumbnailUrl } from "@/lib/thumbnail";
 import { VideoExample } from "@/components/formats/VideoExample";
+import { PlatformLabel } from "@/components/PlatformLogo";
 
 /**
  * Vidéo « à reproduire » (assignment.modelVideos = un LIEN) rendue en LECTEUR
@@ -172,9 +173,10 @@ export function ModelVideoEmbed({
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-slate-800 to-slate-900 text-slate-300">
             <PlayIcon className="size-8" />
-            <span className="text-xs font-medium uppercase tracking-wide">
-              {platform}
-            </span>
+            <PlatformLabel
+              plateforme={platform}
+              className="text-xs font-medium uppercase tracking-wide"
+            />
           </div>
         )}
         {/* Pastille play + badge plateforme par-dessus la vignette. */}
@@ -183,9 +185,10 @@ export function ModelVideoEmbed({
             <PlayIcon className="size-6" />
           </span>
         </span>
-        <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white">
-          {platform}
-        </span>
+        <PlatformLabel
+          plateforme={platform}
+          className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white"
+        />
       </button>
       {(video.title || video.note) && (
         <div className="min-w-0">

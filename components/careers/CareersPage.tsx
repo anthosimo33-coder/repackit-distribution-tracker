@@ -1,6 +1,7 @@
 import type { ShowcasePulse } from "@/convex/showcasePulseMath";
 import type { ShowcaseResults } from "@/convex/showcaseResultsMath";
 import { cn } from "@/lib/utils";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import teamAppDesktop from "@/public/careers/team-app-desktop.webp";
 import teamAppPhone from "@/public/careers/team-app-phone.webp";
 import { CAREER_ROLES } from "./roles";
@@ -229,8 +230,8 @@ function AppCard({
       </div>
       <div className={styles.appFt}>
         <span className={styles.chips}>
-          <span className={styles.fc}>TikTok</span>
-          <span className={styles.fc}>Instagram</span>
+          <PlatformLabel plateforme="TikTok" className={styles.fc} />
+          <PlatformLabel plateforme="Instagram" className={styles.fc} />
         </span>
         <span className={cn(styles.st, styles.stFoot)}>
           <i aria-hidden="true" />

@@ -3,6 +3,7 @@ import { IBM_Plex_Mono } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRightIcon, EyeIcon } from "lucide-react";
 import { LocaleSwitch } from "@/components/public/LocaleSwitch";
+import { PlatformLabel } from "@/components/PlatformLogo";
 import { LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import { CAREER_ROLE_SLUGS } from "@/lib/careers-roles";
 import { clashDisplay, switzer } from "@/components/brand/fonts";
@@ -245,9 +246,10 @@ export async function PublicHome({
           {Array.from({ length: 4 }).flatMap((_, i) =>
             PLATFORMS.map((p) => (
               <span key={`${p}-${i}`} className="flex items-center">
-                <span className={cn(styles.display, "px-6 text-[26px] text-[#f4f4f5]/80 md:px-9 md:text-[40px]")}>
-                  {p}
-                </span>
+                <PlatformLabel
+                  plateforme={p}
+                  className={cn(styles.display, "px-6 text-[26px] text-[#f4f4f5]/80 md:px-9 md:text-[40px]")}
+                />
                 <span className="text-[#9d7fe8]">✦</span>
               </span>
             )),
