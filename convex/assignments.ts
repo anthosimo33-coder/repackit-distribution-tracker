@@ -2862,6 +2862,11 @@ export function bonusManuelPossible(
  * barème — l'écran listait 602 lignes dont aucune ne pouvait recevoir de bonus
  * (le serveur refusait), et relevait leurs vues pour rien (844 Mo lus en base
  * sur 7 jours).
+ *
+ * Lues PAR INDEX : seules les publiées sans barème (`pricingSnapshot.pricingId`
+ * absent ⇔ `pricingSnapshot` absent, cf schema). Relire toutes les publiées pour
+ * les écarter au filtre coûtait ~2,3 Mo par appel et relançait la query à
+ * chaque publication — pour rendre `[]`. Même ordre (création), même filtre.
  */
 export const listValidatedForBonus = permissionQuery("payments.manage")({
   args: {},
@@ -2869,8 +2874,11 @@ export const listValidatedForBonus = permissionQuery("payments.manage")({
     const validated = (
       await ctx.db
         .query("assignments")
-        .withIndex("by_project_status", (q) =>
-          q.eq("projectId", ctx.projectId).eq("status", "published"),
+        .withIndex("by_project_status_pricing", (q) =>
+          q
+            .eq("projectId", ctx.projectId)
+            .eq("status", "published")
+            .eq("pricingSnapshot.pricingId", undefined),
         )
         .collect()
     ).filter(
