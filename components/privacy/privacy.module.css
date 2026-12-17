@@ -288,6 +288,12 @@
   color: rgba(244, 244, 245, 0.68);
 }
 
+/* Tableau sans ligne d'en-tête (sections créateur : rien sous 13 px). La
+   colonne « où » se dit elle-même, comme au téléphone. */
+.noHead .where::before {
+  content: "Based in ";
+}
+
 /* ─── qui voit quoi ────────────────────────────────────────────────────── */
 
 .flow {
@@ -783,6 +789,11 @@
 
   .row:nth-child(2) {
     border-top: 0;
+  }
+
+  /* Sans ligne d'en-tête, la 2e ligne est une ligne de données : son trait reste. */
+  .noHead .row:nth-child(2) {
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
   }
 
   /* « Based in » rejoint « What it does » ; « How long » passe en étiquette */

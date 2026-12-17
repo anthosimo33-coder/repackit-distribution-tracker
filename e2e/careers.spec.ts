@@ -209,7 +209,7 @@ test.describe("Privacy — la page que le formulaire cite", () => {
     await sheet.getByRole("link", { name: /Your rights/ }).click();
     await expect(sheet).toBeHidden();
     await page.waitForURL("**/privacy#rights");
-    await expect(page.getByRole("button", { name: /Contents/ })).toContainText("06 · Your rights");
+    await expect(page.getByRole("button", { name: /Contents/ })).toContainText("09 · Your rights");
     await context.close();
   });
 });
