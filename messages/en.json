@@ -830,6 +830,13 @@
       "title": "No project available",
       "body": "Your account isn't linked to any project. Ask an administrator to add you to one."
     },
+    "nativeApp": {
+      "title": "Your space is on the website",
+      "bodySafari": "The app is for creators only. Your space opens in Safari, with the same email and password.",
+      "bodyBrowser": "The app is for creators only. Your space opens in your browser, with the same email and password.",
+      "openSafari": "Open in Safari",
+      "openBrowser": "Open in browser"
+    },
     "noSpace": {
       "title": "No space available",
       "body": "Your account isn't linked to any project. Get in touch with an administrator.",

@@ -830,6 +830,13 @@
       "title": "Nenhum projeto acessível",
       "body": "Sua conta não está vinculada a nenhum projeto. Peça a um administrador para adicionar você a um projeto."
     },
+    "nativeApp": {
+      "title": "Seu espaço está no site",
+      "bodySafari": "O app é só para criadores. Seu espaço abre no Safari, com o mesmo email e a mesma senha.",
+      "bodyBrowser": "O app é só para criadores. Seu espaço abre no seu navegador, com o mesmo email e a mesma senha.",
+      "openSafari": "Abrir no Safari",
+      "openBrowser": "Abrir no navegador"
+    },
     "noSpace": {
       "title": "Nenhum espaço disponível",
       "body": "Sua conta não está vinculada a nenhum projeto. Fale com um administrador.",

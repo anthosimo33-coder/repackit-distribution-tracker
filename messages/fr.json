@@ -830,6 +830,13 @@
       "title": "Aucun projet accessible",
       "body": "Ton compte n'est rattaché à aucun projet. Demande à un administrateur de t'ajouter à un projet."
     },
+    "nativeApp": {
+      "title": "Ton espace est sur le site",
+      "bodySafari": "L'app est réservée aux créateurs. Ton espace s'ouvre dans Safari, avec le même email et le même mot de passe.",
+      "bodyBrowser": "L'app est réservée aux créateurs. Ton espace s'ouvre dans ton navigateur, avec le même email et le même mot de passe.",
+      "openSafari": "Ouvrir dans Safari",
+      "openBrowser": "Ouvrir dans le navigateur"
+    },
     "noSpace": {
       "title": "Aucun espace disponible",
       "body": "Ton compte n'est rattaché à aucun projet. Contacte un administrateur.",

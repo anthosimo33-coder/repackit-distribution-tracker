@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { PlatformGlyph } from "@/components/portal/PlatformGlyph";
 import { useCreatorProject } from "@/components/portal/CreatorProjectProvider";
@@ -17,6 +15,7 @@ import {
   DeleteAccountRow,
   DeletionPendingBanner,
 } from "@/components/portal/AccountDeletion";
+import { SignOutButton } from "@/components/portal/SignOutButton";
 import { needsPaymentInfo } from "@/lib/creator-payment";
 import { getCreatorTools } from "@/lib/creator-tools";
 import { portalHref } from "@/lib/view-as";
@@ -255,19 +254,3 @@ function MoiRow({
   );
 }
 
-function SignOutButton({ label }: { label: string }) {
-  const { signOut } = useAuthActions();
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        await signOut();
-        router.push("/login");
-      }}
-      className="flex h-[52px] w-full items-center justify-center rounded-2xl border border-slate-300 bg-white text-[16px] font-semibold text-slate-900 transition-colors hover:bg-slate-50"
-    >
-      {label}
-    </button>
-  );
-}
