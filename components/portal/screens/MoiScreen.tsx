@@ -13,6 +13,10 @@ import {
 import { usePortalBase, useReadOnly } from "@/components/portal/ViewAsContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstallAppRow } from "@/components/portal/InstallAppRow";
+import {
+  DeleteAccountRow,
+  DeletionPendingBanner,
+} from "@/components/portal/AccountDeletion";
 import { needsPaymentInfo } from "@/lib/creator-payment";
 import { getCreatorTools } from "@/lib/creator-tools";
 import { portalHref } from "@/lib/view-as";
@@ -55,6 +59,8 @@ export default function MoiScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
+      {/* Suppression du compte demandée : rappelée en tête tant qu'elle court. */}
+      <DeletionPendingBanner projectId={current.projectId} />
       <header className="flex items-center gap-4">
         <span
           aria-hidden
@@ -149,7 +155,13 @@ export default function MoiScreen() {
         </ul>
       </section>
 
-      {!readOnly && <SignOutButton label={t("sidebar.logout")} />}
+      {!readOnly && (
+        <div className="space-y-2">
+          <SignOutButton label={t("sidebar.logout")} />
+          {/* Exigence App Store : fermer son compte depuis l'app. */}
+          <DeleteAccountRow />
+        </div>
+      )}
     </div>
   );
 }

@@ -1123,7 +1123,35 @@
       "payment": "Coordonnées de paiement",
       "paymentTodo": "À compléter",
       "roleIn": "Créateur {project}",
-      "profile": "Mon profil"
+      "profile": "Mon profil",
+      "deletion": {
+        "back": "Moi",
+        "title": "Fermer ton compte",
+        "sub": "On te paie d'abord ce qu'on te doit, puis on efface tout.",
+        "subNow": "Ton compte et tes données seront effacés tout de suite. Ça ne se défait pas.",
+        "today": "Aujourd'hui",
+        "noNewMissions": "Plus de nouvelles missions",
+        "lastPayout": "Dernier paiement : {amount}",
+        "cycleEnd": "Fin de ton cycle de paie",
+        "deleteBy": "{date} au plus tard",
+        "erased": "Compte et données supprimés",
+        "changeMind": "Tu peux changer d'avis jusqu'au {date}, depuis Moi.",
+        "confirm": "Demander la suppression",
+        "confirmNow": "Supprimer mon compte",
+        "keep": "Garder mon compte",
+        "error": "La demande n'est pas passée. Réessaie.",
+        "alreadyRequested": "Ta demande de suppression est déjà enregistrée. Tu la retrouves en haut de Moi.",
+        "bannerTitle": "Suppression demandée",
+        "bannerBody": "Ton compte sera supprimé le {date} au plus tard, après ton dernier paiement de {amount}.",
+        "bannerBodyNoAmount": "Ton compte sera supprimé le {date} au plus tard.",
+        "cancel": "Annuler la demande",
+        "cancelled": "Demande annulée. Ton compte reste ouvert.",
+        "tooLateToCancel": "Ton dernier paiement est en cours : la demande ne peut plus être annulée.",
+        "row": "Supprimer mon compte",
+        "doneTitle": "Ton compte est supprimé",
+        "doneBody": "Tu peux désinstaller l'app.",
+        "doneClose": "Fermer"
+      }
     },
     "mission": {
       "dueBefore": "À envoyer avant le {date}",
@@ -2097,6 +2125,8 @@
     "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "Le compte {handle} est géré par l'équipe : choisis un de tes comptes.",
     "ERR_EXTRA_VIDEO_NO_CONTRACT": "Tu n'as pas encore de contrat : l'équipe doit d'abord t'en poser un.",
     "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Cette vidéo ne peut plus être retirée.",
+    "ERR_CREATOR_DELETION_PENDING": "Suppression du compte demandée ({name}) : plus de nouvelle mission.",
+    "ERR_ACCOUNT_DELETION_NOT_CANCELLABLE": "La date de ton dernier paiement est passée : la suppression ne peut plus être annulée.",
     "ERR_COUNTRY_ALREADY_CHOSEN": "Le pays de ce compte est déjà choisi : seule l'équipe peut le changer."
   },
   "calendar": {

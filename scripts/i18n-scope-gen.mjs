@@ -63,6 +63,7 @@ const ENTRIES = [
   "app/(app)/[projectSlug]/login/page.tsx",
   "app/(app)/join/[token]/page.tsx",
   "app/(app)/reset-password/[token]/page.tsx",
+  "app/(app)/compte-supprime/page.tsx",
   // Portail partenaire
   "app/(app)/app/layout.tsx",
   "app/(app)/app/error.tsx",

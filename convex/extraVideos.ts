@@ -26,6 +26,7 @@ import { resolveCreatorPricing } from "./creatorPricing";
 import { buildPricingSnapshotFor, type PricingSnapshot } from "./pricing";
 import { poserVideoSoumise } from "./videoSubmission";
 import { deleteStorageBestEffort } from "./storageCleanup";
+import { assertAcceptsNewMissions } from "./accountDeletionGuard";
 
 /** Longueur maximale du hook tapé par le créateur. */
 export const EXTRA_VIDEO_HOOK_MAX = 200;
@@ -104,6 +105,7 @@ export const create = creatorMutation({
     if (resolveCreatorKind(creator.kind) !== "partner") {
       throw err(ERR.EXTRA_VIDEO_PARTNER_ONLY, "Les vidéos en plus sont réservées aux créateurs sous contrat.");
     }
+    await assertAcceptsNewMissions(ctx, creator);
     const hook = normaliserHook(args.hook);
     if (hook.length === 0) {
       throw err(ERR.EXTRA_VIDEO_HOOK_REQUIRED, "Écris le hook de ta vidéo.");

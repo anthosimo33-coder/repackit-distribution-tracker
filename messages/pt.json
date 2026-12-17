@@ -1123,7 +1123,35 @@
       "payment": "Dados de pagamento",
       "paymentTodo": "Para completar",
       "roleIn": "Criador de {project}",
-      "profile": "Meu perfil"
+      "profile": "Meu perfil",
+      "deletion": {
+        "back": "Eu",
+        "title": "Encerrar sua conta",
+        "sub": "Primeiro pagamos o que te devemos, depois apagamos tudo.",
+        "subNow": "Sua conta e seus dados serão apagados agora mesmo. Não dá para desfazer.",
+        "today": "Hoje",
+        "noNewMissions": "Sem novas missões",
+        "lastPayout": "Último pagamento: {amount}",
+        "cycleEnd": "Fim do seu ciclo de pagamento",
+        "deleteBy": "Até {date}, no máximo",
+        "erased": "Conta e dados apagados",
+        "changeMind": "Você pode mudar de ideia até {date}, em Eu.",
+        "confirm": "Pedir a exclusão",
+        "confirmNow": "Excluir minha conta",
+        "keep": "Manter minha conta",
+        "error": "O pedido não foi enviado. Tente de novo.",
+        "alreadyRequested": "Seu pedido de exclusão já foi registrado. Ele aparece no topo de Eu.",
+        "bannerTitle": "Exclusão pedida",
+        "bannerBody": "Sua conta será excluída até {date}, no máximo, depois do seu último pagamento de {amount}.",
+        "bannerBodyNoAmount": "Sua conta será excluída até {date}, no máximo.",
+        "cancel": "Cancelar o pedido",
+        "cancelled": "Pedido cancelado. Sua conta continua aberta.",
+        "tooLateToCancel": "Seu último pagamento está em andamento: o pedido não pode mais ser cancelado.",
+        "row": "Excluir minha conta",
+        "doneTitle": "Sua conta foi excluída",
+        "doneBody": "Você já pode desinstalar o app.",
+        "doneClose": "Fechar"
+      }
     },
     "mission": {
       "dueBefore": "Enviar até {date}",
@@ -2097,6 +2125,8 @@
     "ERR_EXTRA_VIDEO_MANAGED_ACCOUNT": "A conta {handle} é gerenciada pela equipe: escolha uma das suas contas.",
     "ERR_EXTRA_VIDEO_NO_CONTRACT": "Você ainda não tem contrato: a equipe precisa definir um primeiro.",
     "ERR_EXTRA_VIDEO_NOT_WITHDRAWABLE": "Este vídeo não pode mais ser retirado.",
+    "ERR_CREATOR_DELETION_PENDING": "Exclusão da conta solicitada ({name}): sem novas missões.",
+    "ERR_ACCOUNT_DELETION_NOT_CANCELLABLE": "A data do teu último pagamento já passou: a exclusão não pode mais ser cancelada.",
     "ERR_COUNTRY_ALREADY_CHOSEN": "O país desta conta já foi escolhido: só a equipe pode mudá-lo."
   },
   "calendar": {

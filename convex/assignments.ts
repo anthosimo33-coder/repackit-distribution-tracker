@@ -120,6 +120,7 @@ import {
   texteDuCombo,
 } from "./assignmentScriptText";
 import { delierPublicationsDe } from "./publicationLinks";
+import { assertAcceptsNewMissions } from "./accountDeletionGuard";
 
 /**
  * P7 Portail créateur — assignments. ISOLATION serveur non négociable : toutes
@@ -428,6 +429,7 @@ export const assignFormat = permissionMutation("assignments.manage")({
     ) {
       throw err(ERR.CREATOR_NOT_ASSIGNABLE, `Créateur non assignable (${creator.name} : non onboardé ou inactif).`, { name: creator.name });
     }
+    await assertAcceptsNewMissions(ctx, creator);
     await validateTargets(ctx, ctx.projectId, args.creatorId, args.targets);
     // Compat format/plateforme (non-custom) pour CHAQUE cible.
     if (format.type !== "custom") {

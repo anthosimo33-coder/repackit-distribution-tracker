@@ -156,7 +156,9 @@
     "heureChezElle": " · {heure} their time",
     "aucunCycle": "no cycle",
     "fuseauAConfirmer": "Time zone to confirm",
-    "heureLocale": "Local time"
+    "heureLocale": "Local time",
+    "suppressionDemandee": "Account deletion requested on {requested}: no more new missions. Last payment on {payout}, then the profile is erased automatically, by {deleteBy} at the latest.",
+    "suppressionDemandeeEnRetard": "Account deletion requested on {requested}, due by {deleteBy}: a payment still needs to be marked paid. The profile is erased automatically once it is."
   },
   "BonusGridSection": {
     "bonusPaliersSurCumulDe": "Bonus (tiers on total views)",

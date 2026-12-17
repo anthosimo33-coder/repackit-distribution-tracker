@@ -393,6 +393,10 @@ export function CreatorDetailView({
         }
       />
 
+      {creator.deletionRequest && (
+        <DeletionRequestBanner request={creator.deletionRequest} />
+      )}
+
       <section className="row">
         <article className="mesh jv-createurs-hero">
           <svg className="grain" aria-hidden="true">
@@ -1249,6 +1253,40 @@ function Chiffre({
           {detail && <span className="tg jv-createurs-tn">{detail}</span>}
         </span>
       )}
+    </div>
+  );
+}
+
+/**
+ * La créatrice a demandé la suppression de son compte depuis l'app (variante
+ * B, cf convex/accountDeletion.ts) : plus de nouvelle mission, on lui verse
+ * son dernier paiement, puis la fiche s'efface seule. Passé la date limite,
+ * c'est qu'il reste un paiement à marquer payé : le cron attend.
+ */
+function DeletionRequestBanner({
+  request,
+}: {
+  request: { requestedAt: number; payoutAt: number; deleteBy: number };
+}) {
+  const tA = useTranslations("admin.creators.CreatorDetailView");
+  const loc = useIntlLocale();
+  const [now] = useState(() => Date.now());
+  const d = (ts: number) => formatDateFr(ts, loc);
+  return (
+    <div className="ban" role="status" data-testid="creator-deletion-banner">
+      <span className="bic" aria-hidden="true">!</span>
+      <p>
+        {now > request.deleteBy
+          ? tA("suppressionDemandeeEnRetard", {
+              requested: d(request.requestedAt),
+              deleteBy: d(request.deleteBy),
+            })
+          : tA("suppressionDemandee", {
+              requested: d(request.requestedAt),
+              payout: d(request.payoutAt),
+              deleteBy: d(request.deleteBy),
+            })}
+      </p>
     </div>
   );
 }

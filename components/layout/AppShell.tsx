@@ -37,6 +37,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.endsWith("/login") ||
     pathname.startsWith("/join") ||
     pathname.startsWith("/reset-password") ||
+    // Fin d'une suppression de compte : la session vient de disparaître.
+    pathname === "/compte-supprime" ||
     // Lien public d'un dashboard : aucune session, par construction.
     pathname.startsWith("/s/")
   ) {

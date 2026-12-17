@@ -20,6 +20,8 @@ import { resolveCreatorLocale } from "./i18n";
 import { getProjectBySlug, REPACKIT_SLUG } from "./projects";
 import { isFileDropEnabled } from "./fileDrop";
 import { deleteAuthDataOfUser } from "./authCleanup";
+import { pendingDeletionOf } from "./accountDeletionGuard";
+import { deleteByOf } from "./accountDeletionRules";
 import {
   MEMBERSHIP_ROLES,
   PORTAL_ROLES,
@@ -405,6 +407,10 @@ export const getCreator = permissionQuery("creators.read")({
     if (!isInCreatorScope(scope, id)) return null;
     const inv =
       creator.status === "invited" ? await activeInvitation(ctx, id) : null;
+    const deletion =
+      creator.userId !== undefined && resolveCreatorKind(creator.kind) === "partner"
+        ? await pendingDeletionOf(ctx, creator.userId)
+        : null;
     // PROJECTION EXPLICITE (pas de spread). Les champs de RÉMUNÉRATION ne
     // sortent PLUS d'ici : ils ont leur propre query, `getCreatorPayTerms`,
     // gardée par le bloc `creators.pay_terms`. C'est ce découpage qui fait
@@ -444,6 +450,15 @@ export const getCreator = permissionQuery("creators.read")({
       // circuit, pas de l'argent.
       skipVideoReview: creator.skipVideoReview === true,
       invitation: inv ? { token: inv.token, expiresAt: inv.expiresAt } : null,
+      // Fermeture demandée depuis l'app (convex/accountDeletion.ts) : l'équipe
+      // doit le voir avant d'assigner, et savoir quand la fiche disparaîtra.
+      deletionRequest: deletion
+        ? {
+            requestedAt: deletion.requestedAt,
+            payoutAt: deletion.payoutAt,
+            deleteBy: deleteByOf(deletion.payoutAt),
+          }
+        : null,
     };
   },
 });
@@ -1174,186 +1189,207 @@ export const deleteCreator = permissionMutation("creators.delete")({
     // Refus EXPLICITE, jamais `alreadyGone` : répondre « déjà supprimée » sur une
     // fiche bien vivante mentirait sur l'opération la plus destructrice de l'app.
     await requireCreatorInScope(ctx, ctx.userId, ctx.projectId, creator._id);
-    const name = creator.name;
-    const projectId = creator.projectId;
-
-    // Handles de compte AVANT suppression → compte les publications conservées.
-    const comptes = await ctx.db
-      .query("comptes")
-      .withIndex("by_project_creator", (q) =>
-        q.eq("projectId", projectId).eq("creatorId", id),
-      )
-      .collect();
-    const handles = new Set(comptes.map((c) => c.handle));
-    let keptPublications = 0;
-    if (handles.size > 0) {
-      const pubs = await ctx.db
-        .query("publications")
-        .withIndex("by_project", (q) => q.eq("projectId", projectId))
-        .collect();
-      keptPublications = pubs.filter((p) => handles.has(p.compte)).length;
-    }
-
-    // 1. Figer le nom sur les paiements CONSERVÉS (tous).
-    const payments = await ctx.db
-      .query("payments")
-      .withIndex("by_creator", (q) => q.eq("creatorId", id))
-      .collect();
-    for (const p of payments) {
-      await ctx.db.patch(p._id, { creatorNameSnapshot: name });
-    }
-
-    // 2. Assignments : supprimer les opérationnels (combo libéré + purge vidéo),
-    //    figer le nom sur les conservés (published/paid/validated).
-    const assignments = await ctx.db
-      .query("assignments")
-      .withIndex("by_creator", (q) => q.eq("creatorId", id))
-      .collect();
-    let deletedAssignments = 0;
-    let freedCombos = 0;
-    let keptAssignments = 0;
-    let unpaidPosts = 0;
-    for (const a of assignments) {
-      if (DELETABLE_STATUSES.has(a.status)) {
-        if (a.comboKey !== undefined) freedCombos++;
-        await archiveAndDeleteAssignment(ctx, a);
-        deletedAssignments++;
-      } else {
-        await ctx.db.patch(a._id, { creatorNameSnapshot: name });
-        keptAssignments++;
-        // Ce qui n'est pas encore payé ne le sera plus : ses posts sortent de la
-        // paie (cf unpayPostsOfDeletedCreator). Un cycle déjà PAYÉ garde tout.
-        if (!assignmentCycleIsPaid(creator.firstPostAt, a, payments)) {
-          unpaidPosts += await unpayPostsOfDeletedCreator(ctx, a, ctx.userId);
-        }
-      }
-    }
-    // Le cumul payable vient de baisser : les paliers qu'il ne tient plus sont
-    // révoqués TANT QUE la fiche existe (le resync la relit, cf syncBonusUnlocks).
-    if (unpaidPosts > 0) await syncBonusUnlocks(ctx, projectId, id);
-
-    // 3. Supprimer les comptes (opérationnels). Les publications gardent leur
-    //    handle (string) → restent lisibles sans la row compte. La photo de
-    //    profil recopiée part avec : plus aucun écran ne la désignerait.
-    for (const c of comptes) {
-      await purgeCompteAvatar(ctx, c);
-      await ctx.db.delete(c._id);
-    }
-
-    // 4. Supprimer les invitations (tokens one-shot, sans valeur historique).
-    const invitations = await ctx.db
-      .query("invitations")
-      .withIndex("by_creator", (q) => q.eq("creatorId", id))
-      .collect();
-    for (const inv of invitations) {
-      await ctx.db.delete(inv._id);
-    }
-
-    // 4bis. Contrats : row ET blob. Sans cette purge, le PDF resterait dans le
-    //       storage sans plus aucune row pour le désigner — introuvable, et
-    //       pourtant toujours là.
-    const contracts = await ctx.db
-      .query("creatorContracts")
-      .withIndex("by_creator", (q) => q.eq("creatorId", id))
-      .collect();
-    for (const c of contracts) {
-      await ctx.db.delete(c._id);
-      await ctx.storage.delete(c.storageId);
-    }
-
-    // 4ter. Mode tournage : ses fichiers figés (row ET blob). Les liens BLUSH,
-    //       eux, s'arrêtent dans BLUSH.
-    await supprimerTournages(
-      ctx,
-      await ctx.db
-        .query("scenarioTournages")
-        .withIndex("by_creator_scenario", (q) => q.eq("creatorId", id))
-        .collect(),
-    );
-
-    // 5. Révoquer l'accès : supprimer le membership creator de CE projet. Le
-    //    compte user partagé n'est supprimé que s'il devient totalement orphelin.
-    const userId = creator.userId;
-    if (userId) {
-      const memberships = await ctx.db
-        .query("memberships")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .collect();
-      const remaining: typeof memberships = [];
-      for (const m of memberships) {
-        if (m.projectId !== projectId || !hasRole(m, "creator")) {
-          remaining.push(m);
-          continue;
-        }
-        // Le membership peut porter D'AUTRES rôles (une créatrice-manager) :
-        // on retire SON rôle de portail, on ne supprime la ligne que s'il ne
-        // reste rien. Supprimer d'office rendrait le retrait d'une fiche
-        // créatrice équivalent à un renvoi de l'équipe.
-        const restants = withPortalRole(rolesOf(m), null);
-        if (restants.length === 0) {
-          await ctx.db.delete(m._id);
-        } else {
-          await ctx.db.patch(m._id, { roles: restants, role: undefined });
-          remaining.push(m);
-        }
-      }
-      const otherFiches = await ctx.db
-        .query("creators")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .collect();
-      const hasOtherFiche = otherFiches.some((f) => f._id !== id);
-      if (remaining.length === 0 && !hasOtherFiche) {
-        const resets = await ctx.db
-          .query("passwordResetTokens")
-          .withIndex("by_user", (q) => q.eq("userId", userId))
-          .collect();
-        for (const r of resets) await ctx.db.delete(r._id);
-        await deleteAuthDataOfUser(ctx, userId);
-        await ctx.db.delete(userId);
-      }
-    }
-
-    // 5 bis. Retirer la fiche des PÉRIMÈTRES des managers du projet. Sinon l'id
-    //    reste dans leur liste, invisible à l'écran (plus de fiche à afficher),
-    //    et fait refuser le prochain enregistrement de cette liste. Le taux de
-    //    CPM (`managerCpms`), lui, est CONSERVÉ : les vidéos gardées de cette
-    //    créatrice ont déjà rapporté au manager, l'historique ne doit pas fondre.
-    const projectMemberships = await ctx.db
-      .query("memberships")
-      .withIndex("by_project", (q) => q.eq("projectId", projectId))
-      .collect();
-    for (const m of projectMemberships) {
-      if (m.creatorScope?.includes(id)) {
-        await ctx.db.patch(m._id, {
-          creatorScope: m.creatorScope.filter((c) => c !== id),
-        });
-      }
-    }
-
-    // 6. Supprimer la fiche créateur (hard-delete).
-    await ctx.db.delete(id);
-
-    return {
-      ok: true as const,
-      alreadyGone: false as const,
-      name,
-      deleted: {
-        comptes: comptes.length,
-        assignments: deletedAssignments,
-        invitations: invitations.length,
-        contracts: contracts.length,
-        freedCombos,
-      },
-      kept: {
-        publications: keptPublications,
-        // Posts de ces publications sortis de la paie (cycle non payé).
-        unpaidPosts,
-        payments: payments.length,
-        assignments: keptAssignments,
-      },
-    };
+    return hardDeleteCreatorFiche(ctx, creator, ctx.userId);
   },
 });
+
+
+/**
+ * Le cœur de `deleteCreator`, sans ses contrôles d'accès : la cascade décrite
+ * au-dessus de la mutation, pour UNE fiche déjà lue.
+ *
+ * Deux appelants : l'équipe (`deleteCreator`, après permission et périmètre) et
+ * la créatrice qui ferme son compte (convex/accountDeletion.ts, une fois tout ce
+ * qu'on lui doit versé). `actorUserId` signe les posts sortis de la paie : la
+ * personne de l'équipe, ou la créatrice elle-même quand c'est elle qui a demandé.
+ */
+export async function hardDeleteCreatorFiche(
+  ctx: MutationCtx,
+  creator: Doc<"creators">,
+  actorUserId: Id<"users">,
+) {
+  const id = creator._id;
+  const name = creator.name;
+  const projectId = creator.projectId;
+  // La vidéo archivée est signée par celle ou celui qui supprime.
+  const actorCtx = { ...ctx, userId: actorUserId };
+
+  // Handles de compte AVANT suppression → compte les publications conservées.
+  const comptes = await ctx.db
+    .query("comptes")
+    .withIndex("by_project_creator", (q) =>
+      q.eq("projectId", projectId).eq("creatorId", id),
+    )
+    .collect();
+  const handles = new Set(comptes.map((c) => c.handle));
+  let keptPublications = 0;
+  if (handles.size > 0) {
+    const pubs = await ctx.db
+      .query("publications")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .collect();
+    keptPublications = pubs.filter((p) => handles.has(p.compte)).length;
+  }
+
+  // 1. Figer le nom sur les paiements CONSERVÉS (tous).
+  const payments = await ctx.db
+    .query("payments")
+    .withIndex("by_creator", (q) => q.eq("creatorId", id))
+    .collect();
+  for (const p of payments) {
+    await ctx.db.patch(p._id, { creatorNameSnapshot: name });
+  }
+
+  // 2. Assignments : supprimer les opérationnels (combo libéré + purge vidéo),
+  //    figer le nom sur les conservés (published/paid/validated).
+  const assignments = await ctx.db
+    .query("assignments")
+    .withIndex("by_creator", (q) => q.eq("creatorId", id))
+    .collect();
+  let deletedAssignments = 0;
+  let freedCombos = 0;
+  let keptAssignments = 0;
+  let unpaidPosts = 0;
+  for (const a of assignments) {
+    if (DELETABLE_STATUSES.has(a.status)) {
+      if (a.comboKey !== undefined) freedCombos++;
+      await archiveAndDeleteAssignment(actorCtx, a);
+      deletedAssignments++;
+    } else {
+      await ctx.db.patch(a._id, { creatorNameSnapshot: name });
+      keptAssignments++;
+      // Ce qui n'est pas encore payé ne le sera plus : ses posts sortent de la
+      // paie (cf unpayPostsOfDeletedCreator). Un cycle déjà PAYÉ garde tout.
+      if (!assignmentCycleIsPaid(creator.firstPostAt, a, payments)) {
+        unpaidPosts += await unpayPostsOfDeletedCreator(ctx, a, actorUserId);
+      }
+    }
+  }
+  // Le cumul payable vient de baisser : les paliers qu'il ne tient plus sont
+  // révoqués TANT QUE la fiche existe (le resync la relit, cf syncBonusUnlocks).
+  if (unpaidPosts > 0) await syncBonusUnlocks(ctx, projectId, id);
+
+  // 3. Supprimer les comptes (opérationnels). Les publications gardent leur
+  //    handle (string) → restent lisibles sans la row compte. La photo de
+  //    profil recopiée part avec : plus aucun écran ne la désignerait.
+  for (const c of comptes) {
+    await purgeCompteAvatar(ctx, c);
+    await ctx.db.delete(c._id);
+  }
+
+  // 4. Supprimer les invitations (tokens one-shot, sans valeur historique).
+  const invitations = await ctx.db
+    .query("invitations")
+    .withIndex("by_creator", (q) => q.eq("creatorId", id))
+    .collect();
+  for (const inv of invitations) {
+    await ctx.db.delete(inv._id);
+  }
+
+  // 4bis. Contrats : row ET blob. Sans cette purge, le PDF resterait dans le
+  //       storage sans plus aucune row pour le désigner — introuvable, et
+  //       pourtant toujours là.
+  const contracts = await ctx.db
+    .query("creatorContracts")
+    .withIndex("by_creator", (q) => q.eq("creatorId", id))
+    .collect();
+  for (const c of contracts) {
+    await ctx.db.delete(c._id);
+    await ctx.storage.delete(c.storageId);
+  }
+
+  // 4ter. Mode tournage : ses fichiers figés (row ET blob). Les liens BLUSH,
+  //       eux, s'arrêtent dans BLUSH.
+  await supprimerTournages(
+    ctx,
+    await ctx.db
+      .query("scenarioTournages")
+      .withIndex("by_creator_scenario", (q) => q.eq("creatorId", id))
+      .collect(),
+  );
+
+  // 5. Révoquer l'accès : supprimer le membership creator de CE projet. Le
+  //    compte user partagé n'est supprimé que s'il devient totalement orphelin.
+  const userId = creator.userId;
+  if (userId) {
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    const remaining: typeof memberships = [];
+    for (const m of memberships) {
+      if (m.projectId !== projectId || !hasRole(m, "creator")) {
+        remaining.push(m);
+        continue;
+      }
+      // Le membership peut porter D'AUTRES rôles (une créatrice-manager) :
+      // on retire SON rôle de portail, on ne supprime la ligne que s'il ne
+      // reste rien. Supprimer d'office rendrait le retrait d'une fiche
+      // créatrice équivalent à un renvoi de l'équipe.
+      const restants = withPortalRole(rolesOf(m), null);
+      if (restants.length === 0) {
+        await ctx.db.delete(m._id);
+      } else {
+        await ctx.db.patch(m._id, { roles: restants, role: undefined });
+        remaining.push(m);
+      }
+    }
+    const otherFiches = await ctx.db
+      .query("creators")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    const hasOtherFiche = otherFiches.some((f) => f._id !== id);
+    if (remaining.length === 0 && !hasOtherFiche) {
+      const resets = await ctx.db
+        .query("passwordResetTokens")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect();
+      for (const r of resets) await ctx.db.delete(r._id);
+      await deleteAuthDataOfUser(ctx, userId);
+      await ctx.db.delete(userId);
+    }
+  }
+
+  // 5 bis. Retirer la fiche des PÉRIMÈTRES des managers du projet. Sinon l'id
+  //    reste dans leur liste, invisible à l'écran (plus de fiche à afficher),
+  //    et fait refuser le prochain enregistrement de cette liste. Le taux de
+  //    CPM (`managerCpms`), lui, est CONSERVÉ : les vidéos gardées de cette
+  //    créatrice ont déjà rapporté au manager, l'historique ne doit pas fondre.
+  const projectMemberships = await ctx.db
+    .query("memberships")
+    .withIndex("by_project", (q) => q.eq("projectId", projectId))
+    .collect();
+  for (const m of projectMemberships) {
+    if (m.creatorScope?.includes(id)) {
+      await ctx.db.patch(m._id, {
+        creatorScope: m.creatorScope.filter((c) => c !== id),
+      });
+    }
+  }
+
+  // 6. Supprimer la fiche créateur (hard-delete).
+  await ctx.db.delete(id);
+
+  return {
+    ok: true as const,
+    alreadyGone: false as const,
+    name,
+    deleted: {
+      comptes: comptes.length,
+      assignments: deletedAssignments,
+      invitations: invitations.length,
+      contracts: contracts.length,
+      freedCombos,
+    },
+    kept: {
+      publications: keptPublications,
+      // Posts de ces publications sortis de la paie (cycle non payé).
+      unpaidPosts,
+      payments: payments.length,
+      assignments: keptAssignments,
+    },
+  };
+}
 
 // ─── Public (pré-session) ────────────────────────────────────────────────────
 
