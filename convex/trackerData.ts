@@ -347,34 +347,81 @@ export const listTrackerPosts = permissionQuery("content.analytics")({
 });
 
 /**
+ * Une borne de date du filtre, telle que `publishedAndMatches` l'applique :
+ * `NaN` n'écarte rien (`datePubli < NaN` est faux), donc pas de borne.
+ */
+const borneDeDate = (ms: number | undefined) =>
+  ms === undefined || Number.isNaN(ms) ? undefined : ms;
+
+/**
  * Cœur de `listTrackerPosts` — partagé avec l'outil MCP `meilleurs_posts` (convex/mcpTools) : mêmes posts, mêmes métriques.
+ *
+ * LECTURES (facture Convex, 17/12/2026). Elle relisait toutes les publications
+ * ET toutes les missions du projet à chaque appel, même pour une période de
+ * deux semaines. Deux raccourcis, même sortie :
+ *   - la période filtrée est lue par l'index `by_project_datePubli` : le filtre
+ *     de dates de `publishedAndMatches` n'en garde pas une de plus ;
+ *   - le créateur et le format nommé viennent du lien publication → mission
+ *     (`refsParLiens`) pour les seuls posts qui passent les premiers contrôles
+ *     (publié, pas en double, période, warmup) — les seuls dont la ref est
+ *     consultée. Un lien absent, `null` ou faux ⇒ la lecture de toutes les
+ *     missions, comme avant, sans rien lire de plus (cf missionsParLiens).
  */
 export async function listTrackerPostsCore(
   ctx: ProjectQueryCtx,
   args: FilterArgs,
 ) {
-  const refs = await buildPublicationAssignmentMap(ctx);
-  // Noms INTERNES des campagnes du projet — une seule lecture, comme les
-  // formats plus haut. Le graphe « Vues par campagne » et le multi-select de
-  // la barre de filtres lisent ainsi la même source.
+  const du = borneDeDate(args.dateFrom);
+  const au = borneDeDate(args.dateTo);
+  const [creators, formats, campaigns, pubs] = await Promise.all([
+    ctx.db
+      .query("creators")
+      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+      .collect(),
+    ctx.db
+      .query("formats")
+      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+      .collect(),
+    // Noms INTERNES des campagnes du projet — une seule lecture, comme les
+    // formats. Le graphe « Vues par campagne » et le multi-select de la barre
+    // de filtres lisent ainsi la même source.
+    ctx.db
+      .query("scriptCampaigns")
+      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+      .collect(),
+    // datePubli desc → ordre stable par défaut (le client re-trie selon la
+    // colonne choisie, défaut vues desc). Lecture latest = champs dénormalisés.
+    ctx.db
+      .query("publications")
+      .withIndex("by_project_datePubli", (q) => {
+        const projet = q.eq("projectId", ctx.projectId);
+        if (du !== undefined && au !== undefined) {
+          return projet.gte("datePubli", du).lte("datePubli", au);
+        }
+        if (du !== undefined) return projet.gte("datePubli", du);
+        if (au !== undefined) return projet.lte("datePubli", au);
+        return projet;
+      })
+      .order("desc")
+      .collect(),
+  ]);
   const campaignNameById = new Map(
-    (
-      await ctx.db
-        .query("scriptCampaigns")
-        .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-        .collect()
-    ).map((c) => [c._id as string, c.name]),
+    campaigns.map((c) => [c._id as string, c.name]),
   );
 
-  // datePubli desc → ordre stable par défaut (le client re-trie selon la
-  // colonne choisie, défaut vues desc). Lecture latest = champs dénormalisés.
-  const pubs = await ctx.db
-    .query("publications")
-    .withIndex("by_project_datePubli", (q) =>
-      q.eq("projectId", ctx.projectId),
-    )
-    .order("desc")
-    .collect();
+  // Sans filtre de dimension, `publishedAndMatches` ne garde que les premiers
+  // contrôles : ce sont exactement les posts dont il consulte la ref.
+  const premiersControles: FilterArgs = {
+    dateFrom: args.dateFrom,
+    dateTo: args.dateTo,
+    warmup: args.warmup,
+  };
+  const aNommer = pubs.filter((p) =>
+    publishedAndMatches(p, premiersControles, () => undefined),
+  );
+  const refs =
+    (await refsParLiens(ctx, ctx.projectId, aNommer, creators, formats)) ??
+    (await loadPublicationAssignmentIndex(ctx, { creators, formats })).refs;
 
   const rows = [];
   for (const p of pubs) {
