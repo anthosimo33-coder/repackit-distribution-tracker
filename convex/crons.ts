@@ -340,6 +340,19 @@ crons.hourly(
   {},
 );
 
+// NUMÉRO DANS LE COMPTEUR D'ID (`publications.idNum`) des publications qui ne
+// l'ont pas — toutes les heures, minute 23. Rattrape celles d'avant le champ
+// (lots de 500 qui s'enchaînent) puis tout chemin qui l'oublierait. Lit les
+// plages SANS numéro de l'index : vides, elles ne coûtent rien. Le prochain id
+// est juste avant comme après (cf publications.prochainIdPublication). :23 —
+// clair des crons horaires posés à :00, :15, :17, :20, :30, :41, :45 et :50.
+crons.hourly(
+  "backfill-publication-id-num",
+  { minuteUTC: 23 },
+  internal.publications.remplirIdNum,
+  {},
+);
+
 // LIEN PUBLICATION → MISSION (`publications.assignmentId`) des publications qui
 // ne l'ont pas — toutes les heures, minute 41. Rattrape celles d'avant le champ
 // (≈ 3 200 au déploiement, par lots de 1 000 qui s'enchaînent, un projet à la

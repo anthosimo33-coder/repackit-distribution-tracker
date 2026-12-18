@@ -109,8 +109,9 @@ Ce fichier liste les anti-patterns repérés dans la zone touchée par chaque fe
 ## Détecté en rétablissant le filet e2e (août 2026)
 
 ### TD-021 — `carouselId` réutilisé après suppression (rattaché à TD-004)
-- **Constat** : `getNextCarouselId` / `computeNextPublicationId` dérivent le
-  prochain identifiant du **maximum des lignes existantes** du projet. Supprimer
+- **Constat** : `getNextCarouselId` / `prochainIdPublication` dérivent le
+  prochain identifiant du **maximum des lignes existantes** du projet (lu par
+  l'index `by_project_mediaType_idNum` depuis décembre 2026, même résultat). Supprimer
   une publication fait donc **redescendre le compteur**, et la création suivante
   **réutilise** un identifiant déjà porté par une ligne **publiée** subsistante
   (`carouselId` n'est pas unique en base : plusieurs lignes le partagent, une par
@@ -130,7 +131,7 @@ Ce fichier liste les anti-patterns repérés dans la zone touchée par chaque fe
   du projet plutôt que de le recalculer depuis les lignes (le déduire du max
   historique, pas du max vivant). Alternative plus légère : refuser la création
   quand l'id calculé existe déjà, au lieu de le réutiliser en silence.
-- **Où** : `convex/publications.ts` (`computeNextPublicationId`,
+- **Où** : `convex/publications.ts` (`prochainIdPublication`,
   `getNextCarouselId`, `getNextPublicationId`, garde `updateDraft:1266`).
   Parent : TD-004 (`carouselId` est une string libre, pas un identifiant typé).
 
