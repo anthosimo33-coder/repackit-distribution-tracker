@@ -25,6 +25,7 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { effectiveStatus } from "./compteStatut";
+import { patcherMission } from "./creatorActivity";
 
 /**
  * Au plus 50 posts par appel : le journal garde chaque post et chaque mission
@@ -116,6 +117,6 @@ export async function deplacerPostsCore(
   const ids = new Set<string>(posts.map((p) => p._id));
   for (const m of missions) {
     const patch = cibleDeplacee(m, ids, depart, arrivee._id);
-    if (patch !== null) await ctx.db.patch(m._id, patch);
+    if (patch !== null) await patcherMission(ctx, m._id, patch);
   }
 }

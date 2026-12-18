@@ -86,6 +86,8 @@ describe("deplacerPostsCore", () => {
     ]);
     const origine = JSON.stringify([...docs.values()]);
     const db = {
+      // Relue par `patcherMission` (suivi de l'activité des créateurs).
+      get: async (id: string) => docs.get(id) ?? null,
       patch: async (id: string, patch: Record<string, unknown>) => {
         docs.set(id, { ...docs.get(id), ...patch });
       },

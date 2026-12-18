@@ -50,6 +50,10 @@ import { normalizeRef } from "./conversionAttribution";
 import { isSupportedTimezone, resolveCreatorTimezone } from "./creatorDay";
 import {
   EMPTY_ACTIVITY,
+  activiteTenue,
+  oublierActivite,
+  curseurRemplissage,
+  remplirActivite,
   summarizeCreatorActivity,
 } from "./creatorActivity";
 import { creatorZone } from "./creatorTimezone";
@@ -231,10 +235,12 @@ export async function listCreatorsCore(
  * comptes ET des assignments du projet ralentirait les quatre qui n'en ont que
  * faire. Cette query-ci n'est appelée que par l'écran Créateurs.
  *
- * ─── CE QUI EST BALAYÉ ──────────────────────────────────────────────────────
- * Deux `collect()` par projet, regroupés en un passage par
- * `summarizeCreatorActivity` — pas une requête par créatrice. À dix-sept fiches
- * la différence est invisible, à deux cents elle ne l'est plus.
+ * ─── CE QUI EST LU ──────────────────────────────────────────────────────────
+ * Les comptes du projet, et l'activité TENUE (table `creatorActivity`, une
+ * petite ligne par créatrice) au lieu de toutes les missions du projet — elles
+ * pesaient l'essentiel de la lecture. Une créatrice sans ligne (pas encore
+ * remplie) est recalculée depuis SES missions : la sortie ne dépend pas du
+ * remplissage (cf convex/creatorActivity.ts).
  *
  * Rend UNE LIGNE PAR CRÉATRICE, y compris celles qui n'ont rien : c'est ici, et
  * pas dans le module pur, qu'on décide qu'« aucun compte » s'écrit zéro.
@@ -281,7 +287,7 @@ export const listVisages = permissionQuery("creators.read")({
 export async function listCreatorActivityCore(
   ctx: ProjectQueryCtx,
 ) {
-  const [creators, comptes, assignments] = await Promise.all([
+  const [creators, comptes, lignes] = await Promise.all([
     ctx.db
       .query("creators")
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
@@ -291,12 +297,19 @@ export async function listCreatorActivityCore(
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
       .collect(),
     ctx.db
-      .query("assignments")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
+      .query("creatorActivity")
+      .withIndex("by_project_creator", (q) => q.eq("projectId", ctx.projectId))
       .collect(),
   ]);
-  const parCreatrice = summarizeCreatorActivity({ comptes, assignments });
+  const comptesParCreatrice = summarizeCreatorActivity({ comptes, assignments: [] });
+  const tenues = new Map(lignes.map((l) => [l.creatorId, l]));
   const scope = await creatorScopeFor(ctx, ctx.userId, ctx.projectId);
+  const visibles = filterByCreatorScope(creators, (c) => c._id, scope);
+  // Une créatrice sans ligne est recalculée depuis ses missions — en parallèle,
+  // et seulement pour celles qu'on rend.
+  const activites = await Promise.all(
+    visibles.map((c) => activiteTenue(ctx, ctx.projectId, c._id, tenues.get(c._id))),
+  );
 
   // ─── FUSEAU EFFECTIF, celui qui sert vraiment ────────────────────────────
   // `listCreators` sert le fuseau STOCKÉ. Grouper là-dessus mettrait dans
@@ -326,7 +339,7 @@ export async function listCreatorActivityCore(
   // `listCreators`.
   const visages = await faceUrlsByCreator(ctx, comptes);
 
-  return filterByCreatorScope(creators, (c) => c._id, scope).map((c) => {
+  return visibles.map((c, i) => {
     const zone = resolveCreatorTimezone(c, paysParCreatrice.get(c._id) ?? []);
     return {
       creatorId: c._id,
@@ -336,7 +349,9 @@ export async function listCreatorActivityCore(
        * c'est un état normal (compte sans post relevé, compte non-TikTok).
        */
       avatarUrl: visages.get(c._id) ?? null,
-      ...(parCreatrice.get(c._id) ?? EMPTY_ACTIVITY),
+      comptes: comptesParCreatrice.get(c._id)?.comptes ?? 0,
+      publications: activites[i].publications,
+      lastPostAt: activites[i].lastPostAt,
       /** Fuseau EFFECTIF (fiche, sinon déduit du pays des comptes). */
       zone: zone.timezone,
       /** Provenance — « confirmed » est un fait, le reste une supposition. */
@@ -393,6 +408,74 @@ export const getCreatorActivity = permissionQuery("creators.read")({
       /** Sa photo de profil TikTok, ou null → initiales (cf listCreatorActivity). */
       avatarUrl: visages.get(id) ?? null,
     };
+  },
+});
+
+/** Fiches remplies par passage : le recalcul de chacune lit ses missions. */
+const REMPLISSAGE_LOT = 20;
+/**
+ * Le passage horaire repart une minute AVANT la fiche la plus récente déjà
+ * remplie : une fiche reçoit son `_creationTime` dans sa transaction, qui peut
+ * valider après un passage déjà lancé. Sans cette marge elle resterait sans
+ * ligne — juste quand même (la lecture la recalcule), mais plus chère.
+ */
+const REMPLISSAGE_MARGE_MS = 60_000;
+
+/**
+ * REMPLISSAGE de l'activité tenue (table `creatorActivity`) — une ligne par
+ * fiche, recalculée depuis ses missions. Lancé chaque heure par le cron
+ * `activite-createurs-remplissage`, sans argument : il reprend à la fiche la
+ * plus récente déjà remplie, enchaîne les pages tant qu'il en reste, et ne
+ * coûte ensuite qu'une ligne et une plage quasi vide par heure. Les fiches
+ * créées depuis le dernier passage sont prises au suivant ; d'ici là, la
+ * lecture les recalcule.
+ *
+ * Idempotent : une ligne déjà posée n'est pas récrite (une lecture d'index).
+ * Le curseur est pris en `gte`, avec une marge, et les pages s'enchaînent par
+ * le curseur de pagination Convex : deux fiches nées à la même milliseconde ne
+ * peuvent être ni sautées ni relues sans fin.
+ *
+ * À la main, `{"depuis":0}` repasse sur toutes les fiches (une ligne effacée
+ * à la main est reposée), et `{"depuis":0,"recalculer":true}` compare chaque
+ * ligne à un recalcul et corrige l'écart — le contrôle de l'invariant en
+ * production, ou la réparation après une retouche de mission faite depuis le
+ * tableau de bord Convex (elle ne passe pas par le code, donc pas par le
+ * suivi). Le nombre de lignes corrigées est journalisé : il doit être 0.
+ */
+export const remplirActiviteCreatrices = internalMutation({
+  args: {
+    depuis: v.optional(v.number()),
+    page: v.optional(v.string()),
+    recalculer: v.optional(v.boolean()),
+  },
+  handler: async (
+    ctx,
+    { depuis, page, recalculer },
+  ): Promise<{ fiches: number; posees: number; corrigees: number }> => {
+    const curseur =
+      depuis ?? Math.max(0, (await curseurRemplissage(ctx)) - REMPLISSAGE_MARGE_MS);
+    const lot = await ctx.db
+      .query("creators")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", curseur))
+      .paginate({ cursor: page ?? null, numItems: REMPLISSAGE_LOT });
+    let posees = 0;
+    let corrigees = 0;
+    for (const fiche of lot.page) {
+      const fait = await remplirActivite(ctx, fiche, { recalculer });
+      if (fait === "posee") posees += 1;
+      if (fait === "corrigee") corrigees += 1;
+    }
+    if (corrigees > 0) {
+      console.warn(`creatorActivity : ${corrigees} ligne(s) corrigée(s) au recalcul.`);
+    }
+    if (!lot.isDone) {
+      await ctx.scheduler.runAfter(0, internal.creators.remplirActiviteCreatrices, {
+        depuis: curseur,
+        page: lot.continueCursor,
+        recalculer,
+      });
+    }
+    return { fiches: lot.page.length, posees, corrigees };
   },
 });
 
@@ -1367,7 +1450,8 @@ export async function hardDeleteCreatorFiche(
     }
   }
 
-  // 6. Supprimer la fiche créateur (hard-delete).
+  // 6. Supprimer la fiche créateur (hard-delete), et son activité tenue.
+  await oublierActivite(ctx, projectId, id);
   await ctx.db.delete(id);
 
   return {
@@ -2113,6 +2197,7 @@ export const cleanupTestCreators = e2eMutation({
         .withIndex("by_talent", (q) => q.eq("talentId", c._id))
         .collect();
       for (const r of rushes) await ctx.db.delete(r._id);
+      await oublierActivite(ctx, c.projectId, c._id);
       await ctx.db.delete(c._id);
       deleted++;
     }

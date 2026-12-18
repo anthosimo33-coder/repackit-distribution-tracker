@@ -3152,6 +3152,27 @@ export default defineSchema({
     // Défis — le score lit toutes les vidéos d'un défi, toutes créatrices.
     .index("by_challenge", ["challengeId"]),
 
+  // ─── ACTIVITÉ D'UNE CRÉATRICE, TENUE À L'ÉCRITURE ─────────────────────────
+  // Posts publiés et date du dernier post, par (projet, créatrice) : ce que
+  // `listCreatorActivity` calculait en relisant TOUTES les missions du projet
+  // à chaque ouverture de l'écran Créateurs. Une ligne n'existe que si elle est
+  // JUSTE : posée par le remplissage (`creators.remplirActiviteCreatrices`),
+  // puis ajustée à chaque écriture de mission qui touche une date de
+  // publication (convex/creatorActivity.ts). Ligne absente ⇒ la lecture
+  // recalcule cette créatrice depuis ses missions, comme avant.
+  creatorActivity: defineTable({
+    projectId: v.id("projects"),
+    creatorId: v.id("creators"),
+    /** Posts publiés (une cible publiée = un post ; legacy : la mission). */
+    publications: v.number(),
+    /** Date du post le plus récent, `null` si elle n'a jamais publié. */
+    lastPostAt: v.union(v.number(), v.null()),
+    /** `_creationTime` de la fiche au remplissage : le curseur du cron. */
+    remplissage: v.number(),
+  })
+    .index("by_project_creator", ["projectId", "creatorId"])
+    .index("by_remplissage", ["remplissage"]),
+
   // ─── P7 — « Comment ça marche » (guide projet, éditable admin) ────────────
   // Un seul guide markdown par projet (le SYSTÈME, pas un format). Lu par les
   // créateurs (creatorQuery), édité par l'admin. Upsert (≤ 1 row/projet).

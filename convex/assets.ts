@@ -5,6 +5,7 @@ import {
   type ProjectQueryCtx,
 } from "./functions";
 import type { Id } from "./_generated/dataModel";
+import type { PatchMissionNeutre } from "./creatorActivity";
 import { v } from "convex/values";
 import { purgeAssetBlobs } from "./storageCleanup";
 import { urlSelonType } from "./r2";
@@ -156,7 +157,7 @@ export const deleteAssetFolder = permissionMutation("library.manage")({
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
       .collect();
     for (const asg of assignments) {
-      const patch: Record<string, unknown> = {};
+      const patch: Pick<PatchMissionNeutre, "assetFolderIds" | "assetFolderId"> = {};
       if (asg.assetFolderIds?.includes(args.id)) {
         patch.assetFolderIds = asg.assetFolderIds.filter((f) => f !== args.id);
       }

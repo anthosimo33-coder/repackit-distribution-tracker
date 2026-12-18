@@ -41,6 +41,7 @@ export const TABLES_PURGEES = [
   "creators",
   "creatorContracts",
   "creatorConversions",
+  "creatorActivity",
   "rushes",
   "bonusUnlocks",
   "payments",

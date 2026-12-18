@@ -322,6 +322,15 @@ const ETAPES: Record<TablePurgee, Etape> = {
       .withIndex("by_project_date", (q) => q.eq("projectId", pid))
       .take(n),
   ),
+  // Activité tenue des créatrices : APRÈS les missions (chaque suppression de
+  // mission ajuste encore sa ligne) et après les fiches (le remplissage horaire
+  // ne pose de ligne que pour une fiche qui existe).
+  creatorActivity: etape((ctx, pid, n) =>
+    ctx.db
+      .query("creatorActivity")
+      .withIndex("by_project_creator", (q) => q.eq("projectId", pid))
+      .take(n),
+  ),
   rushes: etape((ctx, pid, n) =>
     ctx.db.query("rushes").withIndex("by_project_status", (q) => q.eq("projectId", pid)).take(n),
   ),

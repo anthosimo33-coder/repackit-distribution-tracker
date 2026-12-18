@@ -122,6 +122,7 @@ import {
 import { delierPublicationsDe } from "./publicationLinks";
 import { assertAcceptsNewMissions } from "./accountDeletionGuard";
 import { urlSelonType, urlVideo } from "./r2";
+import { insererMission, patcherMission, supprimerMission } from "./creatorActivity";
 
 /**
  * P7 Portail créateur — assignments. ISOLATION serveur non négociable : toutes
@@ -491,7 +492,7 @@ export const assignFormat = permissionMutation("assignments.manage")({
     let created = 0;
     let firstAssignmentId: Id<"assignments"> | null = null;
     for (let i = 0; i < args.postsPerCreator; i++) {
-      const insertedId = await ctx.db.insert("assignments", {
+      const insertedId = await insererMission(ctx, {
         projectId: ctx.projectId,
         creatorId: args.creatorId,
         formatId: args.formatId,
@@ -880,7 +881,7 @@ export async function setAssignmentTargetAccountCore(
       "Un compte géré par l'équipe ne remplace pas un compte du créateur, ni l'inverse : cela changerait qui publie. Crée une nouvelle assignation.",
     );
   }
-  await ctx.db.patch(id, {
+  await patcherMission(ctx, id, {
     targets: targets.map((t) =>
       t.platform === platform ? { ...t, accountId } : t,
     ),
@@ -933,7 +934,7 @@ export async function addAssignmentTargetCore(
     );
   }
   const { platform } = await assertTargetAddable(ctx, a, accountId);
-  await ctx.db.patch(id, {
+  await patcherMission(ctx, id, {
     targets: [...(a.targets ?? []), { platform, accountId }],
   });
   return { platform };
@@ -1479,7 +1480,7 @@ export async function archiveAndDeleteAssignment(
   await deleteStatusEvents(ctx, a._id);
   // Ses posts éventuels ne sont plus cités par personne (cf convex/publicationLinks).
   await delierPublicationsDe(ctx, a);
-  await ctx.db.delete(a._id);
+  await supprimerMission(ctx, a._id);
 }
 
 /** Les traces de la mission partent avec elle : abandons (`assignmentStatusEvents`),
@@ -1516,7 +1517,7 @@ export async function purgeAndDeleteAssignment(
   // Pas de `delierPublicationsDe` ici : la purge d'un projet efface aussi ses
   // publications, et un lien qui ne mène plus nulle part ne se vérifie pas — la
   // lecture reprend alors l'ancien chemin (cf convex/publicationLinks).
-  await ctx.db.delete(a._id);
+  await supprimerMission(ctx, a._id);
 }
 
 /**
@@ -2788,7 +2789,7 @@ export const migrateAssignmentStatuses = internalMutation({
         patch.publishedAt = a.submittedAt ?? a.createdAt;
         fieldsAligned++;
       }
-      if (Object.keys(patch).length > 0) await ctx.db.patch(a._id, patch);
+      if (Object.keys(patch).length > 0) await patcherMission(ctx, a._id, patch);
     }
     return { submitted, validated, rejected, fieldsAligned };
   },
@@ -2826,7 +2827,7 @@ export const migrateAssignmentsToTargets = internalMutation({
         skipped++;
         continue;
       }
-      await ctx.db.patch(a._id, {
+      await patcherMission(ctx, a._id, {
         targets: [
           {
             platform,
@@ -4279,7 +4280,7 @@ async function confirmPublicationCore(
     );
   }
 
-  await ctx.db.patch(a._id, {
+  await patcherMission(ctx, a._id, {
     // Publiée : la retouche a servi (ou pas), il n'en reste rien à montrer.
     ...(await clearRetouch(ctx, a)),
     status: "published",
@@ -4583,7 +4584,7 @@ export const publishOneTarget = creatorMutation({
       clean,
       now,
     );
-    await ctx.db.patch(a._id, {
+    await patcherMission(ctx, a._id, {
       targets: targets.map((t) =>
         t.platform === platform
           ? {
@@ -4770,7 +4771,7 @@ export const addPublishedTarget = permissionMutation("review.manage")({
       { effectiveDate: date.at, now, dateLabel: formatDayMonthFr(date.at) },
       format,
     );
-    await ctx.db.patch(id, { targets: [...(a.targets ?? []), published] });
+    await patcherMission(ctx, id, { targets: [...(a.targets ?? []), published] });
 
     // Modèle PRICING : mêmes suites que la sortie (confirmPublicationCore) —
     // une row de paiement pour la période, et les paliers recalculés avec ce
@@ -4873,7 +4874,7 @@ export const correctPublishedUrl = permissionMutation("review.manage")({
     }
 
     const before = target.publishedUrl;
-    await ctx.db.patch(id, {
+    await patcherMission(ctx, id, {
       targets: targets.map((t) =>
         t.platform === platform ? { ...t, publishedUrl: clean } : t,
       ),

@@ -327,6 +327,19 @@ crons.hourly(
   {},
 );
 
+// ACTIVITÉ TENUE DES CRÉATRICES (table `creatorActivity`) — toutes les heures,
+// minute 53. Pose la ligne des fiches qui n'en ont pas encore (≈ toutes au
+// déploiement, par lots de 20 qui s'enchaînent ; ensuite, les fiches créées
+// dans l'heure). Une fois à jour : une ligne et une plage vide lues. Tant
+// qu'une fiche n'a pas de ligne, l'écran Créateurs la recalcule — la sortie
+// est la même, seule la lecture coûte plus. Cf convex/creatorActivity.ts.
+crons.hourly(
+  "activite-createurs-remplissage",
+  { minuteUTC: 53 },
+  internal.creators.remplirActiviteCreatrices,
+  {},
+);
+
 // LIEN PUBLICATION → MISSION (`publications.assignmentId`) des publications qui
 // ne l'ont pas — toutes les heures, minute 41. Rattrape celles d'avant le champ
 // (≈ 3 200 au déploiement, par lots de 1 000 qui s'enchaînent, un projet à la
