@@ -366,4 +366,16 @@ crons.hourly(
   {},
 );
 
+// TOTAUX DE L'ÉCRAN « CONVERSION » (all-time) — tous les jours à 05:10 UTC.
+// Démarre le remplissage des projets qui n'en ont pas, relance une chaîne de
+// remplissage restée en plan, refait la partie Whop si les comptes internes ont
+// changé. Rempli, il lit une ligne d'état par projet. Cf convex/conversionSync.ts,
+// « Totaux all-time ».
+crons.daily(
+  "totaux-conversion",
+  { hourUTC: 5, minuteUTC: 10 },
+  internal.conversionSync.relancerTotaux,
+  {},
+);
+
 export default crons;

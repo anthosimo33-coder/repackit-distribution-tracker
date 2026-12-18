@@ -22,6 +22,7 @@ import { projectFx,
   summarizeWhopRevenue } from "./whopRevenue";
 import { monthKeyParis } from "./dateFr";
 import { changedFields } from "./changedFields";
+import { majTotauxWhop, panierWhop } from "./conversionSync";
 import {
   shouldNotifyDispute,
   shouldNotifyRenewalFailure,
@@ -187,6 +188,9 @@ async function upsertWhopPaymentsCore(
   let unchanged = 0;
   let skipped = 0;
   const now = Date.now();
+  // Paniers des totaux de conversion touchés (cf conversionSync, « Totaux ») :
+  // celui d'avant ET celui d'après, l'abonnement d'un paiement peut changer.
+  const paniers = new Set<string>();
   for (const p of payments) {
     const existing = await ctx.db
       .query("whopPayments")
@@ -282,9 +286,11 @@ async function upsertWhopPaymentsCore(
         continue;
       }
       await ctx.db.patch(existing._id, { ...diff, updatedAt: now });
+      paniers.add(panierWhop(existing._id, existing.membershipId));
+      paniers.add(panierWhop(existing._id, p.membershipId));
       updated += 1;
     } else {
-      await ctx.db.insert("whopPayments", {
+      const id = await ctx.db.insert("whopPayments", {
         projectId,
         whopId: p.whopId,
         status: p.status,
@@ -308,9 +314,11 @@ async function upsertWhopPaymentsCore(
         importedAt: now,
         updatedAt: now,
       });
+      paniers.add(panierWhop(id, p.membershipId));
       inserted += 1;
     }
   }
+  await majTotauxWhop(ctx, projectId, paniers);
   return { inserted, updated, unchanged, skipped };
 }
 
@@ -362,8 +370,8 @@ export const e2eSeedWhopPayment = e2eMutation({
     billingCountry: v.optional(v.string()),
     billingReason: v.optional(v.string()),
   },
-  handler: async (ctx, a): Promise<Id<"whopPayments">> =>
-    await ctx.db.insert("whopPayments", {
+  handler: async (ctx, a): Promise<Id<"whopPayments">> => {
+    const id = await ctx.db.insert("whopPayments", {
       projectId: a.projectId,
       whopId: a.whopId,
       status: a.status,
@@ -380,7 +388,10 @@ export const e2eSeedWhopPayment = e2eMutation({
       billingReason: a.billingReason,
       updatedAt: Date.now(),
       importedAt: Date.now(),
-    }),
+    });
+    await majTotauxWhop(ctx, a.projectId, [panierWhop(id, a.membershipId)]);
+    return id;
+  },
 });
 
 /**
@@ -414,8 +425,8 @@ export const e2eSeedWhopMembership = e2eMutation({
     /** Lien de parrainage (ref snytch.co/<ref>) posé dans la metadata. */
     ref: v.optional(v.string()),
   },
-  handler: async (ctx, a): Promise<Id<"whopMemberships">> =>
-    await ctx.db.insert("whopMemberships", {
+  handler: async (ctx, a): Promise<Id<"whopMemberships">> => {
+    const id = await ctx.db.insert("whopMemberships", {
       projectId: a.projectId,
       whopMembershipId: a.whopMembershipId,
       status: a.status ?? "active",
@@ -429,7 +440,10 @@ export const e2eSeedWhopMembership = e2eMutation({
       ref: a.ref,
       importedAt: Date.now(),
       updatedAt: Date.now(),
-    }),
+    });
+    await majTotauxWhop(ctx, a.projectId, [`m:${a.whopMembershipId}`]);
+    return id;
+  },
 });
 
 /**
@@ -580,6 +594,9 @@ export const upsertWhopMemberships = internalMutation({
   handler: async (ctx, { projectId, memberships }): Promise<{ upserted: number }> => {
     const now = Date.now();
     let upserted = 0;
+    // Une `ref` posée ou changée déplace les ventes de l'abonnement d'une ligne
+    // de l'écran « conversion » à l'autre (cf conversionSync, « Totaux »).
+    const paniers = new Set<string>();
     for (const m of memberships) {
       const existing = await ctx.db
         .query("whopMemberships")
@@ -607,6 +624,7 @@ export const upsertWhopMemberships = internalMutation({
         const diff = changedFields(existing, fields);
         if (diff === null) continue;
         await ctx.db.patch(existing._id, { ...diff, updatedAt: now });
+        if ("ref" in diff) paniers.add(`m:${m.whopMembershipId}`);
       } else {
         await ctx.db.insert("whopMemberships", {
           projectId,
@@ -615,9 +633,11 @@ export const upsertWhopMemberships = internalMutation({
           updatedAt: now,
           importedAt: now,
         });
+        paniers.add(`m:${m.whopMembershipId}`);
       }
       upserted += 1;
     }
+    await majTotauxWhop(ctx, projectId, paniers);
     return { upserted };
   },
 });
