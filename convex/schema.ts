@@ -657,6 +657,13 @@ export default defineSchema({
         v.literal("screenrecorder"),
       ),
     ),
+    // Numéro de `carouselId` dans le compteur de son format (« C037 » → 37),
+    // posé à l'insert : le prochain id se lit par l'index
+    // by_project_mediaType_idNum au lieu de tout le projet. `null` = l'id ne
+    // compte pas (saisi à la main, autre préfixe). Absent = pas encore
+    // numérotée (tâche horaire publications.remplirIdNum). Cf
+    // publications.prochainIdPublication.
+    idNum: v.optional(v.union(v.number(), v.null())),
     // Batch D — ScreenRecorder uniquement (carousel/short ignorent ces
     // champs). titre et image sont optional au schéma ; leur exigence est
     // imposée serveur dans createPublication selon le mediaType.
@@ -998,6 +1005,9 @@ export default defineSchema({
     // matin les lit seules, au lieu de tout le projet et de ses relevés.
     .index("by_project_latestSnapshotAt", ["projectId", "latestSnapshotAt"])
     .index("by_project_carouselId", ["projectId", "carouselId"])
+    // Le plus haut numéro d'un format dans un projet (prochain id), et les
+    // lignes pas encore numérotées (`idNum` absent).
+    .index("by_project_mediaType_idNum", ["projectId", "mediaType", "idNum"])
     .index("by_project_plateforme", ["projectId", "plateforme"])
     .index("by_project_hookId", ["projectId", "hookId"])
     .index("by_project_parentCarouselId", ["projectId", "parentCarouselId"])

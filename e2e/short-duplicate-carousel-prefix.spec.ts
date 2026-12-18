@@ -37,7 +37,7 @@ async function ensureCompte(
 
 /**
  * Bug fix duplicateCarousel — un Short dupliqué reçoit un ID préfixé S###
- * (mediaType source), PAS C### (ancien hardcode). cf computeNextPublicationId.
+ * (mediaType source), PAS C### (ancien hardcode). cf prochainIdPublication.
  *
  * Test serveur : crée un Short, le duplique vers une autre plateforme, vérifie
  * le préfixe. Cleanup explicite (le duplicat a notes:"" → hors marker E2E).
