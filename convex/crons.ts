@@ -106,6 +106,16 @@ crons.daily(
   {},
 );
 
+// Copie des vidéos vers Cloudflare R2, d'où elles sont servies (convex/r2.ts).
+// Chaque passage copie la suivante et s'enchaîne tant qu'il en reste ; sans
+// configuration R2, il ne fait rien. 5 min : une vidéo envoyée est servie par R2
+// avant que la relecture commence, le plus souvent.
+crons.interval("copie-videos-r2", { minutes: 5 }, internal.r2.copierSuivant, {});
+
+// Copies R2 dont la vidéo a été supprimée de Convex — après les purges de 04:10
+// à 04:25 UTC.
+crons.daily("nettoyer-copies-r2", { hourUTC: 4, minuteUTC: 40 }, internal.r2.nettoyerR2, {});
+
 // Vidéos des missions SUPPRIMÉES — gardées 30 jours en archive, puis purgées
 // (fichier Convex + copie Stream). Cf convex/deletedVideos.ts. 04:10 UTC, heure
 // creuse.

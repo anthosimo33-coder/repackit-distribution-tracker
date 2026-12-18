@@ -9,10 +9,12 @@ import {
   revocation,
   serveurAutorisation,
 } from "./mcpOAuthHttp";
+import { servirFichier } from "./r2";
 
 /**
  * Routes HTTP : celles de Convex Auth (vérification JWT, refresh de session), le
- * serveur MCP (convex/mcpHttp.ts) et son connecteur OAuth (convex/mcpOAuthHttp.ts).
+ * serveur MCP (convex/mcpHttp.ts), son connecteur OAuth (convex/mcpOAuthHttp.ts) et
+ * /fichier, qui redirige une vidéo vers sa copie Cloudflare R2 (convex/r2.ts).
  * Sur /mcp, GET et DELETE répondent 405 — le transport est sans état, seul POST
  * porte des messages ; les déclarer évite un 404 muet à un client qui les tente.
  */
@@ -46,4 +48,6 @@ for (const [path, handler] of [
   http.route({ path, method: "POST", handler });
   http.route({ path, method: "OPTIONS", handler: preflight });
 }
+// Lien des vidéos quand R2 est configuré (convex/r2.ts).
+http.route({ path: "/fichier", method: "GET", handler: servirFichier });
 export default http;

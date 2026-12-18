@@ -7,6 +7,7 @@ import {
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { purgeAssetBlobs } from "./storageCleanup";
+import { urlSelonType } from "./r2";
 import { ERR, err } from "./errorCodes";
 
 /**
@@ -197,7 +198,7 @@ export async function listAssetsCore(ctx: ProjectQueryCtx, folderId: Id<"assetFo
   return await Promise.all(
     assets
       .sort((a, b) => a.createdAt - b.createdAt)
-      .map(async (a) => ({ ...a, url: await ctx.storage.getUrl(a.storageId) })),
+      .map(async (a) => ({ ...a, url: await urlSelonType(ctx, a.storageId, a.contentType) })),
   );
 }
 

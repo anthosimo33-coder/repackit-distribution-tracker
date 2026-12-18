@@ -32,6 +32,7 @@ import {
 import { STREAM_PUBLIC_BASE } from "./mcpVideo";
 import { deleteStorageBestEffort } from "./storageCleanup";
 import { isRetouchStale } from "./videoRetouchPlan";
+import { urlVideo } from "./r2";
 
 const retouchModeV = v.union(v.literal("cut"), v.literal("speed"), v.literal("both"));
 
@@ -172,7 +173,7 @@ export const retouchJob = permissionQuery("review.manage")({
     return {
       mode: a.retouchMode,
       hlsUrl,
-      fileUrl: await ctx.storage.getUrl(a.submittedVideoStorageId),
+      fileUrl: await urlVideo(ctx, a.submittedVideoStorageId),
     };
   },
 });

@@ -13,6 +13,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { ERR, err } from "./errorCodes";
+import { urlVideo } from "./r2";
 
 /**
  * P6 Formats — bibliothèque de briefs par projet (CRUD admin). Les vidéos
@@ -84,7 +85,7 @@ export async function withResolvedExamples(ctx: QueryCtx, format: Doc<"formats">
   const exampleVideos = await Promise.all(
     format.exampleVideos.map(async (e) =>
       e.kind === "file"
-        ? { ...e, url: await ctx.storage.getUrl(e.storageId) }
+        ? { ...e, url: await urlVideo(ctx, e.storageId) }
         : e,
     ),
   );
