@@ -121,6 +121,7 @@ import {
 } from "./assignmentScriptText";
 import { delierPublicationsDe } from "./publicationLinks";
 import { assertAcceptsNewMissions } from "./accountDeletionGuard";
+import { urlSelonType, urlVideo } from "./r2";
 
 /**
  * P7 Portail créateur — assignments. ISOLATION serveur non négociable : toutes
@@ -2520,7 +2521,7 @@ export async function listVideoSubmittedCore(ctx: ProjectQueryCtx) {
             inReviewSince: a.inReviewSince ?? null,
             videoStorageId: a.submittedVideoStorageId ?? null,
             videoUrl: a.submittedVideoStorageId
-              ? await ctx.storage.getUrl(a.submittedVideoStorageId)
+              ? await urlVideo(ctx, a.submittedVideoStorageId)
               : null,
             videoMimeType: a.submittedVideoMimeType ?? "video/mp4",
             // Cloudflare Stream : UID + état du transcoding. "ready" → la carte
@@ -2537,7 +2538,7 @@ export async function listVideoSubmittedCore(ctx: ProjectQueryCtx) {
               mode: a.retouchMode ?? null,
               status: a.retouchStatus ?? null,
               startedAt: a.retouchStartedAt ?? null,
-              url: a.retouchStorageId ? await ctx.storage.getUrl(a.retouchStorageId) : null,
+              url: a.retouchStorageId ? await urlVideo(ctx, a.retouchStorageId) : null,
               sourceSec: a.retouchSourceSec ?? null,
               outputSec: a.retouchOutputSec ?? null,
               blanksRemoved: a.retouchBlanksRemoved ?? null,
@@ -3075,7 +3076,7 @@ async function resolveAssignmentAssets(
           id: asset._id,
           fileName: asset.fileName,
           contentType: asset.contentType,
-          url: await ctx.storage.getUrl(asset.storageId),
+          url: await urlSelonType(ctx, asset.storageId, asset.contentType),
         })),
     );
     folders.push({ folderId: fid, name: folder.name, items });
@@ -3617,7 +3618,7 @@ async function clipDetailFor(
   // SA vidéo soumise, URL signée résolue serveur (le blob n'est lisible que
   // par lui et par l'admin qui la relit).
   const submittedVideoUrl = a.submittedVideoStorageId
-    ? await ctx.storage.getUrl(a.submittedVideoStorageId)
+    ? await urlVideo(ctx, a.submittedVideoStorageId)
     : null;
   const assets = await resolveAssignmentAssets(ctx, a);
   const valeurs = await valeursDuScenario(ctx, a.scenarioId);
@@ -3703,7 +3704,7 @@ async function assignmentDetailFor(
   // ISOLATION : SA vidéo soumise, résolue côté serveur (URL signée). Le blob
   // n'est jamais lisible que par le créateur (ici) et l'admin (listVideoSubmitted).
   const submittedVideoUrl = a.submittedVideoStorageId
-    ? await ctx.storage.getUrl(a.submittedVideoStorageId)
+    ? await urlVideo(ctx, a.submittedVideoStorageId)
     : null;
   const submittedVideoMimeType = a.submittedVideoMimeType ?? "video/mp4";
   // Assets liés (images à télécharger) — dossier de SON assignment uniquement.

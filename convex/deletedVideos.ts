@@ -24,6 +24,7 @@ import { ERR, err } from "./errorCodes";
 import { deleteStorageBestEffort } from "./storageCleanup";
 import { missionAvecTexte } from "./assignmentScriptText";
 import { poserVideoSoumise } from "./videoSubmission";
+import { urlVideo } from "./r2";
 
 const DAY_MS = 86_400_000;
 /** Lignes purgées par passage : un passage reste léger, le suivant reprend. */
@@ -152,7 +153,7 @@ export const listDeletedVideos = permissionQuery("assignments.manage")({
           deletedByName: auteur?.name?.trim() || auteur?.email || null,
           purgeAfter: d.purgeAfter,
           storageId: d.storageId ?? null,
-          url: d.storageId ? await ctx.storage.getUrl(d.storageId) : null,
+          url: d.storageId ? await urlVideo(ctx, d.storageId) : null,
           mimeType: d.mimeType ?? null,
           streamUid: d.streamUid ?? null,
           streamStatus: m.submittedVideoStreamStatus ?? null,

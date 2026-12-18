@@ -4708,4 +4708,31 @@ export default defineSchema({
     /** Case cochée au moment de l'envoi (la mutation refuse sans elle). */
     consentAt: v.number(),
   }).index("by_email", ["email"]),
+
+  /**
+   * Copies Cloudflare R2 des vidéos (convex/r2.ts). Le blob Convex reste la
+   * source : `storageId` est volontairement une simple chaîne et non un id de
+   * stockage typé, pour qu'une copie ne compte JAMAIS comme une référence qui
+   * garderait le blob en vie (cf storageCleanup.collecterStorageIdsReferences).
+   * Une copie dont le blob a disparu est supprimée de R2 par le cron
+   * `nettoyer-copies-r2`.
+   */
+  fichiersR2: defineTable({
+    storageId: v.string(),
+    /** Clé de l'objet dans le bucket (fichiers/<storageId>). */
+    cle: v.string(),
+    taille: v.number(),
+    copieLe: v.number(),
+  }).index("by_storageId", ["storageId"]),
+
+  /** Avancement de la copie vers R2 : une seule ligne. */
+  r2Copie: defineTable({
+    /** `_creationTime` du dernier blob traité (copié, sauté ou abandonné). */
+    curseur: v.number(),
+    /** Blob en cours de copie, ses tentatives et le bail du copieur. */
+    enCours: v.optional(v.string()),
+    tentatives: v.optional(v.number()),
+    bailJusqua: v.optional(v.number()),
+    derniereErreur: v.optional(v.string()),
+  }),
 });
