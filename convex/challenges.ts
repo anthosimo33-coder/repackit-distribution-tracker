@@ -47,6 +47,7 @@ import {
 } from "./challengeScriptRules";
 import type { Plateforme } from "./platforms";
 import { assertAcceptsNewMissions } from "./accountDeletionGuard";
+import { insererMission } from "./creatorActivity";
 
 /**
  * DÉFIS — administration : création, matériel, ciblage nominatif, lecture.
@@ -975,7 +976,7 @@ export async function createChallengeAssignment(
   );
 
   const now = Date.now();
-  const assignmentId = await ctx.db.insert("assignments", {
+  const assignmentId = await insererMission(ctx, {
     projectId: ctx.projectId,
     creatorId: input.creatorId,
     challengeId: challenge._id,

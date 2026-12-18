@@ -27,6 +27,7 @@ import { buildPricingSnapshotFor, type PricingSnapshot } from "./pricing";
 import { poserVideoSoumise } from "./videoSubmission";
 import { deleteStorageBestEffort } from "./storageCleanup";
 import { assertAcceptsNewMissions } from "./accountDeletionGuard";
+import { insererMission } from "./creatorActivity";
 
 /** Longueur maximale du hook tapé par le créateur. */
 export const EXTRA_VIDEO_HOOK_MAX = 200;
@@ -136,7 +137,7 @@ export const create = creatorMutation({
         : await buildPricingSnapshotFor(ctx, ctx.projectId, bareme.pricingId, creator);
 
     const now = Date.now();
-    const assignmentId = await ctx.db.insert("assignments", {
+    const assignmentId = await insererMission(ctx, {
       projectId: ctx.projectId,
       creatorId: ctx.creatorId,
       initiative: "creator",

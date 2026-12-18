@@ -12,6 +12,7 @@ import {
 } from "./storageCleanup";
 import { hasRole } from "./roles";
 import { supprimerTexteDuCombo } from "./assignmentScriptText";
+import { insererMission, supprimerMission } from "./creatorActivity";
 
 /**
  * Seed de DÉMO MULTI-PROJETS — cible un COMPTE CRÉATEUR EXISTANT (par email,
@@ -143,7 +144,7 @@ async function cleanupProjectDemo(
     // TD-011 — voir demoSeed : une soumission réelle sur une mission démo.
     await deleteStorageBestEffort(ctx, a.submittedVideoStorageId);
     await supprimerTexteDuCombo(ctx, a._id);
-    await ctx.db.delete(a._id);
+    await supprimerMission(ctx, a._id);
     counts.assignments += 1;
   }
 
@@ -392,7 +393,7 @@ async function seedProject(
     videoReviewFeedback?: string;
   }): Promise<Id<"assignments">> => {
     counts.assignments += 1;
-    return ctx.db.insert("assignments", {
+    return insererMission(ctx, {
       projectId,
       creatorId,
       formatId,

@@ -15,6 +15,7 @@ import {
   purgePublicationImage,
 } from "./storageCleanup";
 import { comboSansTexte, ecrireTexteDuCombo, supprimerTexteDuCombo } from "./assignmentScriptText";
+import { insererMission, oublierActivite, supprimerMission } from "./creatorActivity";
 
 /**
  * Seed de DÉMO RÉVERSIBLE — peuple le projet repackit d'un créateur de test
@@ -460,7 +461,7 @@ export const seedDemoCreator = internalMutation({
       counts.assignments += 1;
       // Le texte du combo vit hors du document (convex/assignmentScriptText).
       const { scriptCombo, ...reste } = fields;
-      const id = await ctx.db.insert("assignments", {
+      const id = await insererMission(ctx, {
         projectId,
         creatorId,
         rateSnapshot: DEMO_RATE,
@@ -815,7 +816,7 @@ export const cleanupDemoData = internalMutation({
         // faite depuis le portail sur une mission démo en laisserait une.
         await deleteStorageBestEffort(ctx, a.submittedVideoStorageId);
         await supprimerTexteDuCombo(ctx, a._id);
-        await ctx.db.delete(a._id);
+        await supprimerMission(ctx, a._id);
         counts.assignments += 1;
       }
 
@@ -850,6 +851,7 @@ export const cleanupDemoData = internalMutation({
 
       if (creator.userId) demoUserIds.add(creator.userId);
 
+      await oublierActivite(ctx, projectId, creator._id);
       await ctx.db.delete(creator._id);
       counts.creators += 1;
     }

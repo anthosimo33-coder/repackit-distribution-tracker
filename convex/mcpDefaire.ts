@@ -100,6 +100,7 @@ import { empreinteTermes, termesDe, termesDepuisEmpreinte, versChampsPricing } f
 import { basculer } from "./mcpNotifications";
 import { NOTIFICATION_EVENTS, sanitizeEnabledEvents } from "./notificationEvents";
 import { setNotifySettingsCore } from "./notifications";
+import { patcherMission } from "./creatorActivity";
 
 const FENETRE_MS = 30 * 86_400_000;
 const LIMITE = 30;
@@ -542,7 +543,7 @@ async function annuler(
       if (isTargetAccountLocked(m.status, cible)) throw refus(`Le post ${a.platform} est déjà publié : il reste.`);
       const restantes = targets.filter((t) => t !== cible);
       if (restantes.length === 0) throw refus("C'est la seule cible de cette mission : elle reste.");
-      await ctx.db.patch(m._id, { targets: restantes });
+      await patcherMission(ctx, m._id, { targets: restantes });
       const compte = await ctx.db.get(a.accountId);
       return `${a.platform} retiré de la mission${compte ? ` (${compte.handle})` : ""}.`;
     }

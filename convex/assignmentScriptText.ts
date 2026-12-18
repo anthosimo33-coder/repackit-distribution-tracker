@@ -25,6 +25,7 @@
  */
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { PatchMissionNeutre } from "./creatorActivity";
 import { hookDuTexte } from "./missionHook";
 
 type Combo = NonNullable<Doc<"assignments">["scriptCombo"]>;
@@ -149,7 +150,9 @@ export async function ecrireCombo(
   ctx: Ecrivain,
   a: Pick<Doc<"assignments">, "_id" | "projectId" | "scriptCombo">,
   combo: ComboStocke | Combo,
-  patch: Partial<Omit<Doc<"assignments">, "_id" | "_creationTime" | "scriptCombo">> = {},
+  // Jamais un champ d'activité (créatrice, projet, dates de publication) :
+  // ceux-là passent par `patcherMission` (convex/creatorActivity.ts).
+  patch: Omit<PatchMissionNeutre, "scriptCombo"> = {},
 ): Promise<void> {
   const texte =
     (combo as Combo).assembledScript ?? (await texteDuCombo(ctx, a));

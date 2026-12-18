@@ -75,6 +75,7 @@ import {
   texteDuCombo,
 } from "./assignmentScriptText";
 import { assertAcceptsNewMissions } from "./accountDeletionGuard";
+import { insererMission } from "./creatorActivity";
 
 /**
  * S1 — Système de scripts combinatoire (fondation). Refonte 3 briques : une
@@ -2140,7 +2141,7 @@ export async function assignScriptCampaignCore(
     if (postWindow !== undefined && !isValidPostWindow(postWindow)) {
       throw err(ERR.TIME_WINDOW_INVALID, "Plage horaire invalide : l'heure de début doit précéder l'heure de fin, dans la même journée.");
     }
-    const insertedId = await ctx.db.insert("assignments", {
+    const insertedId = await insererMission(ctx, {
       projectId: ctx.projectId,
       creatorId: args.creatorId,
       scriptCombo: verbatimCombo
@@ -3130,7 +3131,7 @@ export const assignScriptToRush = permissionMutation("assignments.manage")({
     });
 
     const now = Date.now();
-    const assignmentId = await ctx.db.insert("assignments", {
+    const assignmentId = await insererMission(ctx, {
       projectId: ctx.projectId,
       creatorId: talent.clipperId,
       scriptCombo: {

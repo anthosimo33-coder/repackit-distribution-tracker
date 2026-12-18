@@ -22,6 +22,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { PatchMissionNeutre } from "./creatorActivity";
 import { ERR, err } from "./errorCodes";
 import {
   e2eMutation,
@@ -73,7 +74,7 @@ export async function clearRetouch(
 export async function applyRetouch(
   ctx: MutationCtx,
   a: Doc<"assignments">,
-): Promise<Partial<Doc<"assignments">>> {
+): Promise<PatchMissionNeutre> {
   if (a.retouchStatus !== "ready" || !a.retouchStorageId) {
     throw err(ERR.RETOUCH_NOT_READY, "La version retouchée n'est pas prête.");
   }
