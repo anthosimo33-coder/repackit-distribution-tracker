@@ -1254,7 +1254,11 @@ export default defineSchema({
     revenue: v.optional(v.number()),
     currency: v.optional(v.string()),
     updatedAt: v.number(),
-  }).index("by_project_date", ["projectId", "date"]),
+  })
+    .index("by_project_date", ["projectId", "date"])
+    // Premier et dernier jour d'UNE ref, en lisant une ligne de chaque bout —
+    // tenue des totaux all-time (`conversionTotauxRef`, convex/conversionSync).
+    .index("by_project_ref_date", ["projectId", "ref", "date"]),
 
   comptes: defineTable({
     // P2 — scope projet.
@@ -3722,7 +3726,10 @@ export default defineSchema({
     // Les DEVISES d'un projet, lues une par une en sautant d'une valeur à la
     // suivante (cf convex/compta `whopCurrenciesOf`) : la fin de chaque passage
     // compta relisait tous les paiements pour en tirer trois devises.
-    .index("by_project_currency", ["projectId", "currency"]),
+    .index("by_project_currency", ["projectId", "currency"])
+    // Les paiements d'UN abonnement, et les abonnements d'un projet un par un :
+    // tenue des totaux all-time de conversion (convex/conversionSync).
+    .index("by_project_membership", ["projectId", "membershipId"]),
 
   // Libellés des offres Whop (cache d'un appel /plans). L'ID `plan_22OfkN5xAE13m`
   // ne dit rien ; « Hebdo 3 cibles » oui. Récupéré au cron whopSync, tolérant à
@@ -3799,6 +3806,98 @@ export default defineSchema({
   })
     .index("by_project", ["projectId"])
     .index("by_whopMembershipId", ["whopMembershipId"]),
+
+  // ─── Totaux all-time de conversion (bloc « Ce que ça a rapporté ») ────────
+  // L'écran sommait À CHAQUE LECTURE tout `creatorConversions`, tous les
+  // `whopPayments` et tous les `whopMemberships` du projet. Ces trois tables
+  // tiennent les mêmes sommes À L'ÉCRITURE : chaque écriture des sources met à
+  // jour ses totaux, et la lecture ne lit plus que les totaux. Tant qu'ils ne
+  // sont pas remplis (`pret`), la lecture refait l'ancien calcul — la sortie
+  // est la même dans les deux cas. Cf convex/conversionSync (« Totaux »).
+
+  /** Une ligne par projet : où en est le remplissage, et sur quelle config A4. */
+  conversionTotauxEtat: defineTable({
+    projectId: v.id("projects"),
+    /** Tout est compté : la lecture peut se servir des totaux. */
+    pret: v.boolean(),
+    /** Comptes internes (A4) avec lesquels les totaux Whop ont été faits. */
+    sig: v.optional(v.string()),
+    /** Les mêmes, pour le passage Whop en cours. */
+    sigEnCours: v.optional(v.string()),
+    phase: v.union(
+      v.literal("purge"),
+      v.literal("jours"),
+      v.literal("membres"),
+      v.literal("sansMembre"),
+      v.literal("membreVide"),
+      v.literal("fini"),
+    ),
+    /** Dernier jour de `creatorConversions` compté ; tout jour ≤ est tenu. */
+    curseurJour: v.optional(v.string()),
+    /** Dernier abonnement Whop passé en revue. */
+    curseurMembre: v.optional(v.string()),
+    /** Dernier paiement sans abonnement passé en revue (`_creationTime`). */
+    curseurCt: v.optional(v.number()),
+    /** Jours portant au moins une ligne de conversion (`collectedDays`). */
+    joursCollectes: v.number(),
+    majAt: v.number(),
+  }).index("by_project", ["projectId"]),
+
+  /** Les totaux d'une clé de l'écran (`ref`, "" = sans source). */
+  conversionTotauxRef: defineTable({
+    projectId: v.id("projects"),
+    cle: v.string(),
+    // Part `creatorConversions` (visiteurs, inscrits).
+    ccLignes: v.number(),
+    visiteurs: v.number(),
+    /** Lignes portant `visitors` : 0 ⇒ « jamais collecté », pas zéro. */
+    visiteursN: v.number(),
+    inscrits: v.number(),
+    inscritsN: v.number(),
+    /** Lignes que la somme exacte ne sait pas tenir (ref "", non entier) : > 0
+     *  ⇒ la lecture refait l'ancien calcul. */
+    ccAnomalies: v.number(),
+    ccPremier: v.optional(v.string()),
+    ccPremierCt: v.optional(v.number()),
+    ccDernier: v.optional(v.string()),
+    // Part Whop (ventes, revenu) — somme des paniers de la clé.
+    ventes: v.number(),
+    /** Revenu net en CENTIMES entiers : une somme exacte, sans dérive. */
+    centimes: v.number(),
+    whopAnomalies: v.number(),
+    jourMin: v.optional(v.string()),
+    jourMax: v.optional(v.string()),
+    premierCt: v.optional(v.number()),
+    devise: v.optional(v.string()),
+  }).index("by_project_cle", ["projectId", "cle"]),
+
+  /**
+   * Les paiements Whop d'UN abonnement (`m:<membershipId>`), ou un paiement
+   * sans abonnement (`p:<id>`), réduits à ce que l'écran en tire. Un abonnement
+   * change de ref d'un coup : le panier se recompte seul et passe d'une clé à
+   * l'autre. N'existe que s'il porte au moins un paiement non interne.
+   */
+  conversionTotauxPanier: defineTable({
+    projectId: v.id("projects"),
+    panier: v.string(),
+    cle: v.string(),
+    ventes: v.number(),
+    centimes: v.number(),
+    anomalies: v.number(),
+    jourMin: v.optional(v.string()),
+    jourMax: v.optional(v.string()),
+    premierCt: v.optional(v.number()),
+    deviseCt: v.optional(v.number()),
+    devise: v.optional(v.string()),
+    /** `updatedAt` le plus récent, tous statuts — fraîcheur des ventes. */
+    maxMaj: v.number(),
+  })
+    .index("by_project_panier", ["projectId", "panier"])
+    .index("by_project_cle_jourMin", ["projectId", "cle", "jourMin"])
+    .index("by_project_cle_jourMax", ["projectId", "cle", "jourMax"])
+    .index("by_project_cle_premierCt", ["projectId", "cle", "premierCt"])
+    .index("by_project_cle_deviseCt", ["projectId", "cle", "deviseCt"])
+    .index("by_project_maxMaj", ["projectId", "maxMaj"]),
 
   // ─── COMPTA (onglet Compta) — grand livre Whop + charges ──────────────────
   // Cf convex/compta.ts (import, lectures, écritures) et convex/comptaMath.ts

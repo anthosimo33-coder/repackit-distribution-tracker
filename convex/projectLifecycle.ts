@@ -520,6 +520,24 @@ const ETAPES: Record<TablePurgee, Etape> = {
       .withIndex("by_project_source", (q) => q.eq("projectId", pid))
       .take(n),
   ),
+  conversionTotauxEtat: etape((ctx, pid, n) =>
+    ctx.db
+      .query("conversionTotauxEtat")
+      .withIndex("by_project", (q) => q.eq("projectId", pid))
+      .take(n),
+  ),
+  conversionTotauxRef: etape((ctx, pid, n) =>
+    ctx.db
+      .query("conversionTotauxRef")
+      .withIndex("by_project_cle", (q) => q.eq("projectId", pid))
+      .take(n),
+  ),
+  conversionTotauxPanier: etape((ctx, pid, n) =>
+    ctx.db
+      .query("conversionTotauxPanier")
+      .withIndex("by_project_panier", (q) => q.eq("projectId", pid))
+      .take(n),
+  ),
   leaderboardCache: etape((ctx, pid, n) =>
     ctx.db.query("leaderboardCache").withIndex("by_project", (q) => q.eq("projectId", pid)).take(n),
   ),
