@@ -104,32 +104,82 @@ const ID_PREFIX: Record<MediaTypeServer, string> = {
 };
 
 /**
- * Calcule le prochain carouselId pour un mediaType : max des numéros des
- * publications de ce format (parsés via le préfixe ancré) + 1, padding 3
- * chiffres. Helper pur partagé par getNextPublicationId, getNextCarouselId
- * (alias) et migrateLegacyCarouselIds.
+ * Le NUMÉRO d'une publication dans le compteur de son format, rangé sur la
+ * ligne à l'écriture (`publications.idNum`) : « C037 » → 37 pour un carrousel.
+ * `null` = son id ne compte pas (saisi à la main, autre préfixe, ou un
+ * « C037 » legacy sur un short). Ne dépend QUE de `carouselId` et du
+ * mediaType (absent = carrousel), qu'aucun chemin ne modifie après l'insert
+ * (garde : lib/lectures-id-publication.test.ts).
  *
  * Regex ancré : `^S(\d+)$` ne matche PAS "SR001" (R après S) → pas de
- * collision S/SR. Le filtre mediaType garantit qu'on ne compte que les ids
- * du bon format (un Short legacy "C037" non migré est ignoré par le compteur
- * short → d'où l'exigence "migration avant nouveaux créés").
+ * collision S/SR.
  */
-function computeNextPublicationId(
-  pubs: { carouselId: string; mediaType?: MediaTypeServer }[],
+export function idNumDePublication(
+  carouselId: string,
+  mediaType: MediaTypeServer | undefined,
+): number | null {
+  const m = carouselId.match(new RegExp(`^${ID_PREFIX[mediaType ?? "carousel"]}(\\d+)$`));
+  return m ? parseInt(m[1], 10) : null;
+}
+
+// Les valeurs STOCKÉES de `mediaType` qui comptent pour un format : les lignes
+// d'avant les Shorts n'en ont pas, et ce sont des carrousels.
+const MEDIA_TYPES_STOCKES: Record<MediaTypeServer, readonly (MediaTypeServer | undefined)[]> = {
+  carousel: ["carousel", undefined],
+  short: ["short"],
+  screenrecorder: ["screenrecorder"],
+};
+
+/**
+ * Prochain carouselId d'un format dans un projet : plus grand numéro des
+ * publications de ce format + 1, sur 3 chiffres au moins (C001, S042, SR100).
+ * Compteur PAR PROJET et PAR FORMAT ; le numéro de la plus haute publication
+ * supprimée redevient libre.
+ *
+ * Ne relit plus toutes les publications du projet à chaque appel. Par
+ * l'index (projet, mediaType, idNum) : la ligne au plus haut numéro, plus les
+ * lignes pas encore numérotées (`idNum` absent : celles d'avant le champ, que
+ * la tâche horaire `remplirIdNum` numérote, ou tout chemin qui l'oublierait),
+ * dont le numéro se calcule ici. Même résultat que l'ancien calcul sur tout
+ * le projet, déployé ou non le remplissage (lib/lectures-id-publication.test.ts).
+ */
+export async function prochainIdPublication(
+  ctx: { db: QueryCtx["db"] },
+  projectId: Id<"projects">,
   mediaType: MediaTypeServer,
-): string {
-  const prefix = ID_PREFIX[mediaType];
-  const re = new RegExp(`^${prefix}(\\d+)$`);
+): Promise<string> {
+  const parValeur = await Promise.all(
+    MEDIA_TYPES_STOCKES[mediaType].map((stocke) =>
+      Promise.all([
+        ctx.db
+          .query("publications")
+          .withIndex("by_project_mediaType_idNum", (q) =>
+            q.eq("projectId", projectId).eq("mediaType", stocke),
+          )
+          .order("desc")
+          .first(),
+        ctx.db
+          .query("publications")
+          .withIndex("by_project_mediaType_idNum", (q) =>
+            q.eq("projectId", projectId).eq("mediaType", stocke).eq("idNum", undefined),
+          )
+          .collect(),
+      ]),
+    ),
+  );
   let max = 0;
-  for (const p of pubs) {
-    if ((p.mediaType ?? "carousel") !== mediaType) continue;
-    const m = p.carouselId.match(re);
-    if (m) {
-      const n = parseInt(m[1], 10);
-      if (n > max) max = n;
+  for (const [plusHaute, nonNumerotees] of parValeur) {
+    // Ordre de l'index : absent < null < nombre. En tête à l'envers, un nombre
+    // s'il en existe un ; sinon rien à compter.
+    const numeros = [
+      plusHaute?.idNum,
+      ...nonNumerotees.map((p) => idNumDePublication(p.carouselId, p.mediaType)),
+    ];
+    for (const n of numeros) {
+      if (typeof n === "number" && n > max) max = n;
     }
   }
-  return `${prefix}${String(max + 1).padStart(3, "0")}`;
+  return `${ID_PREFIX[mediaType]}${String(max + 1).padStart(3, "0")}`;
 }
 
 // ─── Anti-shadowban Shorts — sourceId ────────────────────────────────────────
@@ -336,6 +386,8 @@ export const createPublication = permissionMutation("tracker.manage")({
         // Saisie à la main : aucune mission ne la cite (cf convex/publicationLinks).
         assignmentId: null,
         carouselId: args.carouselId,
+        // Son numéro dans le compteur de son format (cf prochainIdPublication).
+        idNum: idNumDePublication(args.carouselId, mediaType),
         hookId: args.hookId,
         hookText: args.hookText,
         mecanique: args.mecanique,
@@ -445,15 +497,12 @@ export const createFromAssignment = internalMutation({
       );
     }
     // Compteur d'ID PAR PROJET, identique à getNextPublicationId.
-    const all = await ctx.db
-      .query("publications")
-      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .collect();
-    const carouselId = computeNextPublicationId(all, args.mediaType);
+    const carouselId = await prochainIdPublication(ctx, args.projectId, args.mediaType);
 
     const id = await ctx.db.insert("publications", {
       projectId: args.projectId,
       carouselId,
+      idNum: idNumDePublication(carouselId, args.mediaType),
       // Pas de hook éditorial pour un post créateur matérialisé.
       hookId: null,
       hookText: "",
@@ -508,11 +557,7 @@ export const getNextPublicationId = permissionQuery("tracker.manage")({
   args: { mediaType: v.optional(mediaTypeValidator) },
   handler: async (ctx, args) => {
     // A2 — compteur PAR PROJET : on ne compte que les publications du projet.
-    const all = await ctx.db
-      .query("publications")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect();
-    return computeNextPublicationId(all, args.mediaType ?? "carousel");
+    return await prochainIdPublication(ctx, ctx.projectId, args.mediaType ?? "carousel");
   },
 });
 
@@ -525,11 +570,58 @@ export const getNextPublicationId = permissionQuery("tracker.manage")({
 export const getNextCarouselId = permissionQuery("legacy.access")({
   args: {},
   handler: async (ctx) => {
-    const all = await ctx.db
-      .query("publications")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect();
-    return computeNextPublicationId(all, "carousel");
+    return await prochainIdPublication(ctx, ctx.projectId, "carousel");
+  },
+});
+
+/** Publications numérotées par passage : borne d'une mutation. */
+export const LOT_ID_NUM = 500;
+
+/**
+ * UN passage : au plus `lot` publications pas encore numérotées (`idNum`
+ * absent) d'un projet et d'une valeur de mediaType, par l'index, et leur
+ * numéro posé — `null` compris (« ne compte pas »), qui les sort de la plage
+ * des absentes. Idempotent. `0` = plus rien à numéroter.
+ */
+export async function remplirIdNumUnLot(
+  ctx: MutationCtx,
+  lot: number = LOT_ID_NUM,
+): Promise<number> {
+  const projects = await ctx.db.query("projects").collect();
+  for (const project of projects) {
+    for (const stocke of [undefined, "carousel", "short", "screenrecorder"] as const) {
+      const aNumeroter = await ctx.db
+        .query("publications")
+        .withIndex("by_project_mediaType_idNum", (q) =>
+          q.eq("projectId", project._id).eq("mediaType", stocke).eq("idNum", undefined),
+        )
+        .take(lot);
+      if (aNumeroter.length === 0) continue;
+      for (const p of aNumeroter) {
+        await ctx.db.patch(p._id, { idNum: idNumDePublication(p.carouselId, p.mediaType) });
+      }
+      return aNumeroter.length;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Tâche HORAIRE (convex/crons.ts) : numérote les publications qui n'ont pas
+ * `idNum`, un lot par passage, et se replanifie tant qu'elle trouve du
+ * travail. Au premier passage après le déploiement, tout l'existant y passe
+ * en quelques passages ; ensuite elle ne lit que des plages vides. Avant
+ * comme après, prochainIdPublication rend le même id : une ligne non
+ * numérotée y est lue et calculée.
+ */
+export const remplirIdNum = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<{ numerotees: number }> => {
+    const numerotees = await remplirIdNumUnLot(ctx);
+    if (numerotees > 0) {
+      await ctx.scheduler.runAfter(0, internal.publications.remplirIdNum, {});
+    }
+    return { numerotees };
   },
 });
 
@@ -1537,13 +1629,9 @@ export const duplicateCarousel = permissionMutation("legacy.access")({
 
     // 🔴 Bug fix ID-prefix : le préfixe d'ID doit suivre le mediaType source
     // (S### pour un Short, SR### pour un SR), pas un "C" hardcodé. On réutilise
-    // computeNextPublicationId (déjà ancré par préfixe + filtré par mediaType),
+    // prochainIdPublication (déjà ancré par préfixe + filtré par mediaType),
     // identique à getNextPublicationId. TD-004 (race condition) inchangé.
-    const all = await ctx.db
-      .query("publications")
-      .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
-      .collect();
-    const nextCarouselId = computeNextPublicationId(all, sourceMediaType);
+    const nextCarouselId = await prochainIdPublication(ctx, ctx.projectId, sourceMediaType);
 
     await ctx.db.insert("publications", {
       projectId: ctx.projectId,
@@ -1552,6 +1640,7 @@ export const duplicateCarousel = permissionMutation("legacy.access")({
       // Neuve : aucune mission ne la cite (cf convex/publicationLinks).
       assignmentId: null,
       carouselId: nextCarouselId,
+      idNum: idNumDePublication(nextCarouselId, sourceMediaType),
       hookId: source.hookId,
       hookText: source.hookText,
       mecanique: source.mecanique,
