@@ -49,6 +49,7 @@ import {
   adoptablePayCurrencies,
   creatorPayCurrency,
   ensureCreatorPayCurrency,
+  payCurrencyConflict,
   pricingPayCurrency,
 } from "./creatorPayCurrency";
 
@@ -2834,9 +2835,65 @@ const PRICING_ARGS = {
 };
 
 /**
+ * Un DÉFI n'engage de l'argent qu'à sa première vidéo (ou victoire, même
+ * annulée). Avant, son barème n'a rien payé : sa devise peut encore se corriger.
+ * Sans ça, un défi créé avec la devise du projet par défaut, alors que ses
+ * participants sont payés dans une autre, restait bloqué pour de bon : personne
+ * ne pouvait s'y inscrire, et rien ne permettait d'en changer le barème.
+ */
+async function challengeHasMoney(
+  ctx: QueryCtx | MutationCtx,
+  challengeId: Id<"challenges">,
+): Promise<boolean> {
+  const video = await ctx.db
+    .query("assignments")
+    .withIndex("by_challenge", (q) => q.eq("challengeId", challengeId))
+    .first();
+  if (video !== null) return true;
+  const win = await ctx.db
+    .query("challengeWins")
+    .withIndex("by_challenge", (q) => q.eq("challengeId", challengeId))
+    .first();
+  return win !== null;
+}
+
+/**
+ * Le participant d'un défi sur ce barème qui ne pourrait PAS être payé dans
+ * `currency` (cf payCurrencyConflict), s'il y en a un. Changer la devise du
+ * barème le laisserait dans l'impasse inverse : inscrit, mais refusé à sa
+ * première vidéo.
+ */
+async function challengeParticipantOutOfCurrency(
+  ctx: QueryCtx | MutationCtx,
+  project: Doc<"projects">,
+  pricingId: Id<"pricings">,
+  currency: string,
+): Promise<{ name: string; creatorCurrency: string; pricingCurrency: string } | null> {
+  const challenges = await ctx.db
+    .query("challenges")
+    .withIndex("by_project", (q) => q.eq("projectId", project._id))
+    .collect();
+  for (const c of challenges) {
+    if (c.pricingId !== pricingId) continue;
+    const rows = await ctx.db
+      .query("challengeParticipants")
+      .withIndex("by_challenge", (q) => q.eq("challengeId", c._id))
+      .collect();
+    for (const row of rows) {
+      const creator = await ctx.db.get(row.creatorId);
+      if (!creator) continue;
+      const conflict = await payCurrencyConflict(ctx, creator, project, currency);
+      if (conflict) return { name: creator.name, ...conflict };
+    }
+  }
+  return null;
+}
+
+/**
  * Un barème dont la devise ne peut PLUS changer : une vidéo l'a figé, une
  * créatrice l'a pour grille de paliers (ou l'hérite du défaut projet), un défi
- * le porte, ou un palier a été débloqué dessus. Changer sa devise réinterpréterait
+ * qui a déjà une vidéo ou une victoire le porte, ou un palier a été débloqué
+ * dessus. Changer sa devise réinterpréterait
  * en euros des montants pensés en dollars — pour ses paliers lus en direct, et
  * pour toutes les vidéos à venir des créatrices déjà payées dans l'autre devise.
  * On crée un nouveau barème à la place (même doctrine que pour le fixe et le CPM).
@@ -2862,7 +2919,10 @@ async function pricingCurrencyLocked(
     .query("challenges")
     .withIndex("by_project", (q) => q.eq("projectId", project._id))
     .collect();
-  return challenges.some((c) => c.pricingId === pricingId);
+  for (const c of challenges) {
+    if (c.pricingId === pricingId && (await challengeHasMoney(ctx, c._id))) return true;
+  }
+  return false;
 }
 
 /**
@@ -2930,6 +2990,15 @@ export async function updatePricingCore(
         throw err(
           ERR.PRICING_CURRENCY_LOCKED,
           "Ce barème est déjà utilisé : sa devise ne change plus. Crée un nouveau barème dans la nouvelle devise.",
+        );
+      }
+      const out = await challengeParticipantOutOfCurrency(ctx, project, id, wanted);
+      if (out) {
+        throw err(
+          ERR.PRICING_CURRENCY_CHALLENGE_PARTICIPANT,
+          `${out.name} participe à un défi sur ce barème et il est payé en ${out.creatorCurrency} : ` + // i18n-exempt: repli FR du code ERR_PRICING_CURRENCY_CHALLENGE_PARTICIPANT
+            `le barème ne peut pas passer en ${out.pricingCurrency}.`, // i18n-exempt: repli FR du code ERR_PRICING_CURRENCY_CHALLENGE_PARTICIPANT
+          { name: out.name, creatorCurrency: out.creatorCurrency, pricingCurrency: out.pricingCurrency },
         );
       }
       // Barème inutilisé (vérifié juste au-dessus) : s'il est le seul du projet,
@@ -3107,7 +3176,9 @@ export const listPricings = permissionQuery("pricing.manage")({
     }
 
     // Le reste de ce qui fige une devise (cf pricingCurrencyLocked) : paliers
-    // déjà débloqués et défis. Un balayage chacun, hors de toute boucle.
+    // déjà débloqués, et défis qui ont déjà une vidéo ou une victoire. Un
+    // balayage chacun ; pour les défis, deux lectures indexées de plus par défi
+    // (une poignée par projet).
     const lockedByOther = new Set<string>();
     for (const u of await ctx.db
       .query("bonusUnlocks")
@@ -3119,7 +3190,8 @@ export const listPricings = permissionQuery("pricing.manage")({
       .query("challenges")
       .withIndex("by_project", (q) => q.eq("projectId", ctx.projectId))
       .collect()) {
-      lockedByOther.add(c.pricingId);
+      if (lockedByOther.has(c.pricingId)) continue;
+      if (await challengeHasMoney(ctx, c._id)) lockedByOther.add(c.pricingId);
     }
     if (defaultBonusId) lockedByOther.add(defaultBonusId);
 

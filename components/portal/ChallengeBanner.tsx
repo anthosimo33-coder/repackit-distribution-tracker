@@ -8,7 +8,7 @@ import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { convexErrorMessage } from "@/lib/convex-error";
+import { useConvexError } from "@/lib/use-convex-error";
 import {
   ChevronDownIcon,
   InfoIcon,
@@ -92,6 +92,8 @@ function ChallengeCard({
   // ailleurs côté portail (cf AssignmentActions). Sans ça, le bloc fait planter
   // le dashboard — constaté à l'aperçu, pas au typage.
   const submit = useMutation(api.challengePortal.startChallengeVideo);
+  // Le refus serveur dans la langue du créateur (code + paramètres), pas son repli français.
+  const errorMessage = useConvexError();
   const [showRules, setShowRules] = useState(false);
   // REPLIÉ par défaut, délibérément : ce qu'elle doit voir d'abord, c'est SON
   // score et le temps qu'il reste — pas la place des autres. Le classement est
@@ -147,7 +149,7 @@ function ChallengeCard({
       toast.success(t("missionCreated"));
       setConfirmOpen(false);
     } catch (e) {
-      toast.error(convexErrorMessage(e, "—"));
+      toast.error(errorMessage(e, "—"));
     } finally {
       setBusy(false);
     }

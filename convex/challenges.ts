@@ -8,7 +8,7 @@ import {
 } from "./functions";
 import { isInCreatorScope } from "./creatorScope";
 import { buildPricingSnapshotFor } from "./pricing";
-import { pricingPayCurrency } from "./creatorPayCurrency";
+import { payCurrencyConflict, pricingPayCurrency } from "./creatorPayCurrency";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -816,9 +816,30 @@ export const setChallengeParticipants = permissionMutation("challenges.run")({
       await ctx.db.delete(row._id);
     }
 
+    // UNE DEVISE PAR CRÉATEUR (cf convex/creatorPayCurrency) : un participant
+    // payé dans une autre devise que le barème du défi serait refusé à sa
+    // première vidéo, avec un message qu'il ne peut pas suivre. On le refuse
+    // ici, à l'inscription. Seuls les AJOUTS sont contrôlés : un participant
+    // déjà inscrit ne doit pas empêcher d'enregistrer la liste.
+    const pricing = await ctx.db.get(c.pricingId);
+    const project = await ctx.db.get(ctx.projectId);
+    const challengeCurrency =
+      pricing && project ? pricingPayCurrency(pricing, project) : null;
+
     const already = new Set(existing.map((r) => r.creatorId as string));
     for (const creatorId of wanted) {
       if (already.has(creatorId)) continue;
+      const creator = (await ctx.db.get(creatorId as Id<"creators">))!;
+      const conflict = project
+        ? await payCurrencyConflict(ctx, creator, project, challengeCurrency)
+        : null;
+      if (conflict) {
+        throw err(
+          ERR.CHALLENGE_PARTICIPANT_CURRENCY_MISMATCH,
+          `${creator.name} est payé en ${conflict.creatorCurrency} : il ne peut pas participer à un défi dont le barème est en ${conflict.pricingCurrency}.`, // i18n-exempt: repli FR du code ERR_CHALLENGE_PARTICIPANT_CURRENCY_MISMATCH
+          { name: creator.name, creatorCurrency: conflict.creatorCurrency, pricingCurrency: conflict.pricingCurrency },
+        );
+      }
       await ctx.db.insert("challengeParticipants", {
         projectId: c.projectId,
         challengeId: id,

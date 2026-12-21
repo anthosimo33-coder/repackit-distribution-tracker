@@ -308,6 +308,28 @@ export async function isCreatorPayVirgin(
 }
 
 /**
+ * Le CONFLIT de devise qu'`ensureCreatorPayCurrency` refuserait, SANS rien
+ * écrire : null si elle est déjà dans `currency`, ou encore vierge (elle la
+ * prendrait). Sert à refuser en amont, avant que l'argent soit engagé :
+ * l'entrée dans un défi, le changement de devise du barème d'un défi.
+ */
+export async function payCurrencyConflict(
+  ctx: QueryCtx,
+  creator: Doc<"creators">,
+  project: Pick<Doc<"projects">, "payCurrency">,
+  currency: string | null,
+): Promise<{ creatorCurrency: string; pricingCurrency: string } | null> {
+  const wanted = normalizeCurrency(currency);
+  const current = creatorPayCurrency(creator, project);
+  if (wanted === null || wanted === current) return null;
+  if (await isCreatorPayVirgin(ctx, creator)) return null;
+  return {
+    creatorCurrency: (current ?? "—").toUpperCase(),
+    pricingCurrency: wanted.toUpperCase(),
+  };
+}
+
+/**
  * GARANTIT que la créatrice est payée dans `currency` avant qu'on lui engage de
  * l'argent dans cette devise :
  *  - c'est déjà sa devise → rien ;

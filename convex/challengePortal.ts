@@ -20,6 +20,7 @@ import {
   type WinnerRule,
 } from "./challengeScore";
 import { NIGHTLY_HOUR_PARIS, NIGHTLY_MINUTE_PARIS } from "./syncScope";
+import { ERR, err, type ErrParams } from "./errorCodes";
 import {
   creatorsTodayByScript,
   effectiveScripts,
@@ -375,11 +376,30 @@ export const startChallengeVideo = creatorMutation({
     if (args.targets.length === 0) {
       throw new ConvexError("Choisis au moins un compte pour publier.");
     }
-    return createChallengeAssignment(ctx as MutationCtx & { projectId: Id<"projects"> }, {
-      challenge,
-      creatorId: ctx.creatorId,
-      targets: args.targets,
-      scriptId: args.scriptId,
-    });
+    try {
+      return await createChallengeAssignment(ctx as MutationCtx & { projectId: Id<"projects"> }, {
+        challenge,
+        creatorId: ctx.creatorId,
+        targets: args.targets,
+        scriptId: args.scriptId,
+      });
+    } catch (e) {
+      // Le cœur refuse un barème dans une autre devise que la sienne avec le
+      // message de l'ADMIN (« Choisis un barème en … »). Le créateur ne choisit
+      // pas le barème d'un défi : on lui dit qui peut le corriger. Le refus
+      // annule la mutation entière, rien de ce que le cœur a écrit ne reste.
+      const data = e instanceof ConvexError ? (e.data as { code?: unknown; params?: ErrParams }) : null;
+      if (data?.code === ERR.CREATOR_PAY_CURRENCY_MISMATCH && data.params) {
+        const creatorCurrency = String(data.params.creatorCurrency);
+        const pricingCurrency = String(data.params.pricingCurrency);
+        throw err(
+          ERR.CHALLENGE_CURRENCY_ASK_TEAM,
+          `Ce défi paie en ${pricingCurrency} et tu es payé en ${creatorCurrency}. ` + // i18n-exempt: repli FR du code ERR_CHALLENGE_CURRENCY_ASK_TEAM
+            "Préviens l'équipe pour qu'elle corrige le défi.", // i18n-exempt: repli FR du code ERR_CHALLENGE_CURRENCY_ASK_TEAM
+          { creatorCurrency, pricingCurrency },
+        );
+      }
+      throw e;
+    }
   },
 });
