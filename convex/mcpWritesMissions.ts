@@ -50,6 +50,7 @@ import {
   refusDe,
   resultatEcriture,
   scriptDeMission,
+  scriptDePublication,
   texteArg,
   textesArg,
   type CibleEcriture,
@@ -66,6 +67,7 @@ import {
 import { assembleNoLabels, assignScriptCampaignCore, previewCombosCore, replaySourceCore } from "./scripts";
 import {
   cancelAssignmentCore,
+  comboDePublication,
   nudgeAssignmentCore,
   setAssignmentTargetAccountCore,
   addAssignmentTargetCore,
@@ -93,6 +95,7 @@ import { isAccountAvailable, warmupTargetDaysOf } from "./warmup";
 import { plateformeValidator, type Plateforme } from "./platforms";
 import { formatPostWindow } from "./postWindow";
 import { comboAvecTexte, ecrireCombo, texteDuCombo } from "./assignmentScriptText";
+import { publicationsDeMission } from "./publicationLinks";
 import { PILOTE } from "./pilotePlan";
 import type { FunctionReturnType } from "convex/server";
 
@@ -343,7 +346,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
     name: "reecrire_mission",
     title: "Réécrire le script d'une mission",
     description:
-      "MODIFIE les missions : remplace le script d'une mission PAS ENCORE TOURNÉE (à faire ou en cours — ou « à publier » d'office chez un créateur qui publie sans validation, la réponse le signale car rien ne dit s'il a déjà filmé —, aucune vidéo envoyée, pas publiée) ou À RETOURNER (« vidéo à refaire » après un refus en validation, la réponse le signale) — hook, flux, légende, notif et/ou consigne —, sans email. Les briques se désignent par libellé ou morceau de texte, dans la campagne de la mission, ou dans « campagne_briques » (alors hook, flux et légende sont requis, et les « vidéos à reproduire » de la mission deviennent celles de la nouvelle campagne : les autres — ancien format, vidéo rejouée — sont RETIRÉES, sauf « garder_videos_exemples »). Une brique désactivée est acceptée et reste hors du tirage. Le texte est monté depuis les briques, comme à l'assignation. Journalisé ; `defaire` remet le script d'avant. Désignation comme dans `planning`.",
+      "MODIFIE les missions : remplace le script d'une mission PAS ENCORE TOURNÉE (à faire ou en cours — ou « à publier » d'office chez un créateur qui publie sans validation, la réponse le signale car rien ne dit s'il a déjà filmé —, aucune vidéo envoyée, pas publiée) ou À RETOURNER (« vidéo à refaire » après un refus en validation, la réponse le signale) — hook, flux, légende, notif et/ou consigne —, sans email. Les briques se désignent par libellé ou morceau de texte, dans la campagne de la mission, ou dans « campagne_briques » (alors hook, flux et légende sont requis, et les « vidéos à reproduire » de la mission deviennent celles de la nouvelle campagne : les autres — ancien format, vidéo rejouée — sont RETIRÉES, sauf « garder_videos_exemples »). Une brique désactivée est acceptée et reste hors du tirage. Le texte est monté depuis les briques, comme à l'assignation. Avec « aligner_sur_video » (et un « motif »), elle accepte aussi une mission dont la vidéo est envoyée, tournée ou publiée, pour remettre le script que le créateur a vraiment tourné : rien d'autre ne bouge (statut, vidéo, dates, vues, paie, vidéos à reproduire), et le combo de ses publications (TikTok et Instagram) suit, pour que les stats par script comptent ses vues au bon script. Journalisé ; `defaire` remet le script d'avant. Désignation comme dans `planning`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -356,6 +359,12 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
         notif: { type: "string", description: "La notif : libellé ou morceau de texte, ou « aucune » pour la retirer." },
         consigne: { type: "string", description: "Consigne de tournage de la mission (texte vide = l'effacer)." },
         garder_videos_exemples: { type: "boolean", description: "Avec « campagne_briques » : true = garde aussi les vidéos à reproduire d'avant (par défaut, seules celles de la nouvelle campagne restent)." },
+        aligner_sur_video: {
+          type: "boolean",
+          description:
+            "Admin : true = la vidéo est déjà envoyée, tournée ou publiée, et on remet le script qu'elle dit vraiment. Recopie aussi le combo sur ses publications (crossposts compris) ; garde les vidéos à reproduire. Seulement pour une mission qui a sa vidéo.",
+        },
+        motif: { type: "string", description: "Requis avec « aligner_sur_video » : pourquoi le script change après le tournage (noté au journal)." },
       },
       required: ["createatrice", "jour"],
       additionalProperties: false,
@@ -1166,25 +1175,47 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
     notif: v.optional(v.string()),
     consigne: v.optional(v.string()),
     garderVideos: v.optional(v.boolean()),
+    alignerSurVideo: v.optional(v.boolean()),
+    motif: v.optional(v.string()),
   },
-  handler: async (ctx, a) => {
+  handler: async (ctx, a): Promise<{ summary: string; publicationsCorrigees?: PublicationCorrigee[] }> => {
     if ([a.hook, a.flux, a.legende, a.notif, a.consigne].every((x) => x === undefined)) {
       throw err(ERR.MCP_DESIGNATION, "Rien à réécrire : donne hook, flux, legende, notif et/ou consigne.");
     }
+    // Aligner sur la vidéo : le créateur a tourné un AUTRE script que celui de
+    // sa mission (changé sans le prévenir, incident Deeja du 18/12/2026). La
+    // mission et ses publications reprennent celui qu'il a tourné, pour que les
+    // stats par script comptent ses vues au bon script. Rien d'autre ne bouge.
+    const aligner = a.alignerSurVideo === true;
+    const motif = (a.motif ?? "").trim();
+    if (aligner && motif === "") {
+      throw err(ERR.MCP_DESIGNATION, "« aligner_sur_video » : donne le « motif » (pourquoi le script change après le tournage).");
+    }
+    if (!aligner && a.motif !== undefined) {
+      throw err(ERR.MCP_DESIGNATION, "« motif » ne sert qu'avec « aligner_sur_video ».");
+    }
     const m = await trouverMission(ctx, a, (x) => {
       const publiee = pasPubliee(x);
-      if (publiee) return publiee;
       // Vidéo à refaire : elle sera retournée, le script change (la vidéo
       // refusée encore jointe n'y fait rien). Chez une créatrice qui publie sans
       // validation, la mission naît « à publier » : c'est son statut d'avant la
       // confiance qui dit si elle attend encore le tournage (cf etatScriptMission).
       const etat = etatScriptMission(x);
+      if (aligner) {
+        if (publiee || etat === "video_envoyee" || etat === "tournee") return null;
+        return etat === "a_refaire"
+          ? "vidéo refusée, à refaire : pas de vidéo à laquelle s'aligner (réécris sans « aligner_sur_video »)"
+          : `${STATUTS[x.status] ?? x.status} : pas encore tournée, rien à quoi s'aligner (réécris sans « aligner_sur_video »)`;
+      }
+      if (publiee) return publiee;
       if (etat === "video_envoyee") return `vidéo déjà envoyée (statut ${STATUTS[x.status] ?? x.status}) : déjà tournée`;
       return etat === "tournee" ? `${STATUTS[x.status] ?? x.status} : déjà tournée` : null;
     });
     // Le combo d'avant AVEC son texte (il vit hors du document).
     const avant = await comboAvecTexte(ctx, m.a);
     if (!avant) throw err(ERR.MCP_DESIGNATION, `${m.libelle} : pas de script de campagne à réécrire.`);
+    // Ses publications (une par compte visé : crossposts TikTok et Instagram).
+    const pubs = aligner ? await publicationsDeMission(ctx, m.a) : [];
 
     const campagnes = await ctx.db
       .query("scriptCampaigns")
@@ -1226,7 +1257,10 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
       }
     }
 
-    const photos = await photographier(ctx, "assignments", [m.a._id]);
+    const photos = [
+      ...(await photographier(ctx, "assignments", [m.a._id])),
+      ...(await photographier(ctx, "publications", pubs.map((p) => p._id))),
+    ];
     const scriptAvant = await scriptDeMission(ctx, m.a);
     // Le texte remonté se remplit avec la fiche du scénario de la mission.
     const valeurs = texteChange || autreCampagne ? await valeursDuScenario(ctx, m.a.scenarioId) : null;
@@ -1265,11 +1299,12 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
     // comme à l'assignation. Les autres montrent l'ancien format (copiées de
     // l'ancienne campagne, ou la vidéo rejouée par `rejouer_script`) : la
     // créatrice risquerait de refaire celle-là. Retirées, sauf
-    // « garder_videos_exemples ». Celles déjà là gardent leur id.
+    // « garder_videos_exemples ». Celles déjà là gardent leur id. Pas quand on
+    // s'aligne sur la vidéo : elle est tournée, ses exemples d'alors restent.
     const videosAvant = m.a.modelVideos ?? [];
     let videosApres = videosAvant;
     let videosPlafond = false;
-    if (cible && autreCampagne) {
+    if (cible && autreCampagne && !aligner) {
       const deLaCampagne = new Set((cible.modelVideos ?? []).map((mv) => mv.url));
       const base = a.garderVideos === true ? videosAvant : videosAvant.filter((mv) => deLaCampagne.has(mv.url));
       const complete = mergeModelVideosServer(base, cible.modelVideos ?? []);
@@ -1283,7 +1318,36 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
 
     const apres = (await ctx.db.get(m.a._id))!;
     const scriptApres = await scriptDeMission(ctx, apres);
-    if (scriptApres === scriptAvant) return { summary: `${m.libelle} : déjà ce script — rien n'a changé` };
+
+    // Les publications prennent le combo de la mission réalignée : c'est lui
+    // que lisent scriptAnalytics et `hookRunsOf`. Elles ne recopient aucun
+    // texte du script (cf `scriptDePublication`) : seul le combo change.
+    const corrigees: PublicationCorrigee[] = [];
+    const pubsAnnulation: { publicationId: Id<"publications">; avant: string; apres: string }[] = [];
+    if (aligner && pubs.length > 0) {
+      const combo = comboDePublication(apres);
+      if (!combo) throw err(ERR.MCP_DESIGNATION, `${m.libelle} : combinaison incomplète, ses publications ne peuvent pas la suivre.`);
+      for (const p of pubs) {
+        const avantPub = scriptDePublication(p);
+        const apresPub = scriptDePublication({ scriptCombo: combo });
+        if (avantPub === apresPub) continue;
+        await ctx.db.patch(p._id, { scriptCombo: combo });
+        pubsAnnulation.push({ publicationId: p._id, avant: avantPub, apres: apresPub });
+        corrigees.push({
+          plateforme: p.plateforme,
+          compte: p.compte,
+          publieeLe: parisDayKey(p.datePubli),
+          ...(p.postUrl ? { lien: p.postUrl } : {}),
+        });
+      }
+    }
+
+    if (scriptApres === scriptAvant && corrigees.length === 0) {
+      return {
+        summary: `${m.libelle} : déjà ce script — rien n'a changé`,
+        ...(aligner ? { publicationsCorrigees: corrigees } : {}),
+      };
+    }
     const extrait = (t: string) => {
       const x = t.replace(/\s+/g, " ").trim();
       return x.length > 50 ? `${x.slice(0, 47)}…` : x;
@@ -1299,10 +1363,22 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
         : []),
       ...(videosPlafond ? ["vidéos à reproduire de la campagne NON ajoutées : la mission en aurait plus de 20"] : []),
     ];
-    const sansValidation = m.a.status === "to_publish" && m.a.reviewSkippedFrom !== undefined;
+    const sansValidation = !aligner && m.a.status === "to_publish" && m.a.reviewSkippedFrom !== undefined;
     const aRefaire = etatScriptMission(m.a) === "a_refaire";
+    const alignement = !aligner
+      ? ""
+      : ` — aligné sur la vidéo tournée (motif : ${motif}) : ` +
+        (corrigees.length > 0
+          ? `${corrigees.length} publication${corrigees.length > 1 ? "s" : ""} corrigée${corrigees.length > 1 ? "s" : ""} (${corrigees
+              .map((c) => `${c.plateforme} ${c.compte} du ${jourTexte(c.publieeLe)}`)
+              .join(", ")})`
+          : pubs.length > 0
+            ? "ses publications portaient déjà ce script"
+            : "pas encore publiée") +
+        " ; statut, vidéo, dates, vues, paie et vidéos à reproduire inchangés, sans email";
     const summary =
-      `${m.libelle} : ${faits.join(", ")}` +
+      `${m.libelle} : ${faits.length > 0 ? faits.join(", ") : "script de la mission déjà celui-là"}` +
+      alignement +
       (sansValidation ? " — publie sans validation : rien ne dit s'il l'avait déjà tournée" : "") +
       (aRefaire
         ? " — mission « vidéo à refaire » : le créateur retourne sur ce script, pas prévenu par email (la vidéo refusée reste jointe jusqu'à son renvoi)"
@@ -1320,12 +1396,16 @@ export const ecrireReecriture = mcpWriteMutation("assignments.manage", "missions
         ...(videosChangent
           ? { videos: { avant: jsonCanonique(m.a.modelVideos ?? null), apres: jsonCanonique(videosApres.length > 0 ? videosApres : null) } }
           : {}),
+        ...(aligner ? { aligne: true, publications: pubsAnnulation } : {}),
       },
       etats: await etatsApres(ctx, photos),
     });
-    return { summary };
+    return { summary, ...(aligner ? { publicationsCorrigees: corrigees } : {}) };
   },
 });
+
+/** Une publication dont `reecrire_mission` (aligner_sur_video) a corrigé le combo. */
+export type PublicationCorrigee = { plateforme: string; compte: string; publieeLe: string; lien?: string };
 
 // ─── Lier des dossiers d'Assets ─────────────────────────────────────────────
 
@@ -1602,7 +1682,7 @@ const OU_DEFAIRE: Record<string, string> = {
   consigne_mission: "`defaire`, ou Assignments › la mission › consigne.",
   annuler_mission:
     "`defaire` la remet dans son statut d'avant (tant qu'elle n'a pas été supprimée). Une vidéo envoyée est conservée. L'email « mission annulée », s'il est parti, ne se reprend pas.",
-  reecrire_mission: "`defaire` remet le script d'avant, et ses vidéos à reproduire d'avant si le changement de campagne les a changées (tant que la mission n'a pas changé depuis).",
+  reecrire_mission: "`defaire` remet le script d'avant, et ses vidéos à reproduire d'avant si le changement de campagne les a changées ; avec « aligner_sur_video », aussi le combo d'avant de chaque publication corrigée (tant que ni la mission ni ces publications n'ont changé depuis).",
   videos_exemples_mission:
     "`defaire` remet les vidéos à reproduire d'avant (tant qu'elles n'ont pas changé depuis), ou Assignments › la mission › bouton clap.",
   changer_compte_cible: "`defaire`, ou Assignments › la mission › Compte.",
@@ -1963,7 +2043,7 @@ async function appelerEcritureMissions(
   if (name === "videos_exemples_mission") return await videosExemples(ctx, args, cible, projet);
 
   const d = designationDepuis(args);
-  let r: { summary: string };
+  let r: { summary: string; publicationsCorrigees?: PublicationCorrigee[] };
   if (name === "replanifier_mission") {
     const nj = texteArg(args, "nouveau_jour");
     const p = plage("plage");
@@ -2030,12 +2110,19 @@ async function appelerEcritureMissions(
         ...opt("notif", "notif"),
         ...opt("consigne", "consigne"),
         ...(args.garder_videos_exemples === true ? { garderVideos: true } : {}),
+        ...(args.aligner_sur_video === true ? { alignerSurVideo: true } : {}),
+        ...opt("motif", "motif"),
       }),
     );
   } else {
     throw new ToolError(`Outil inconnu : ${name}.`);
   }
-  return resultatEcriture(projet, r.summary, OU_DEFAIRE[name]);
+  return resultatEcriture(
+    projet,
+    r.summary,
+    OU_DEFAIRE[name],
+    r.publicationsCorrigees ? { publicationsCorrigees: r.publicationsCorrigees } : {},
+  );
 }
 
 /** Le domaine « missions » : interrupteur « Peut modifier les missions ». */

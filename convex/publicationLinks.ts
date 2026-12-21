@@ -40,6 +40,20 @@ export function publicationsCitees(a: Citante): Id<"publications">[] {
   return [...ids];
 }
 
+/**
+ * Les publications d'UNE mission, lues par ce qu'elle cite (la source de vérité ;
+ * le raccourci `assignmentId` ne s'y ajoute pas) : un post par cible, crossposts
+ * TikTok et Instagram compris. Une publication supprimée depuis, ou d'un autre
+ * projet, est sautée.
+ */
+export async function publicationsDeMission(
+  ctx: { db: QueryCtx["db"] },
+  a: Pick<Doc<"assignments">, "projectId" | "publicationId" | "targets">,
+): Promise<Doc<"publications">[]> {
+  const lues = await Promise.all(publicationsCitees(a).map((id) => ctx.db.get(id)));
+  return lues.filter((p): p is Doc<"publications"> => p !== null && p.projectId === a.projectId);
+}
+
 /** La mission cite-t-elle cette publication ? */
 export function citePublication(a: Citante, publicationId: string): boolean {
   if (a.publicationId === publicationId) return true;

@@ -113,6 +113,10 @@ export const annulationValidator = v.union(
    * consigne), avant et après, en JSON (cf `scriptDeMission`). Défaire remet
    * l'avant si la mission montre encore exactement l'après. `videos` : ses
    * vidéos exemples, quand le changement de campagne les a remplacées (JSON).
+   * `aligne` : réécrite APRÈS le tournage (« aligner_sur_video ») — défaire
+   * passe outre « publiée depuis ». `publications` : le combo de chaque
+   * publication de la mission recopié à cette occasion, avant et après (JSON
+   * `{ scriptCombo }`) ; défaire le remet si chacune montre encore l'après.
    */
   v.object({
     type: v.literal("combo"),
@@ -120,6 +124,10 @@ export const annulationValidator = v.union(
     avant: v.string(),
     apres: v.string(),
     videos: v.optional(v.object({ avant: v.string(), apres: v.string() })),
+    aligne: v.optional(v.boolean()),
+    publications: v.optional(
+      v.array(v.object({ publicationId: v.id("publications"), avant: v.string(), apres: v.string() })),
+    ),
   }),
   /**
    * lier_assets : les dossiers d'Assets de chaque mission touchée, avant et
