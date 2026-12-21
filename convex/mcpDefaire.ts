@@ -33,6 +33,7 @@ import {
   refusDe,
   resultatEcriture,
   scriptDeMission,
+  scriptDePublication,
   texteArg,
   type CibleEcriture,
 } from "./mcpWriteCommon";
@@ -398,8 +399,21 @@ async function annuler(
     case "combo": {
       const m = await ctx.db.get(a.assignmentId);
       if (!m) throw refus("Cette mission a été supprimée depuis : rien à remettre.");
-      if (representativePostedAt(m) !== null) throw refus("Publiée depuis : son script ne se réécrit plus.");
+      // Réécrite APRÈS le tournage (« aligner_sur_video ») : elle l'était déjà
+      // quand on l'a réalignée, défaire remet le script d'avant quand même.
+      if (!a.aligne && representativePostedAt(m) !== null) throw refus("Publiée depuis : son script ne se réécrit plus.");
       if ((await scriptDeMission(ctx, m)) !== a.apres) throw refus("Le script de la mission a changé depuis : rien n'a été écrasé.");
+      // Ses publications réalignées : toutes vérifiées AVANT d'écrire quoi que
+      // ce soit. Une supprimée depuis est sautée (rien à remettre).
+      const pubs = await Promise.all(
+        (a.publications ?? []).map(async (l) => ({ l, p: await ctx.db.get(l.publicationId) })),
+      );
+      const bougee = pubs.find(({ l, p }) => p !== null && scriptDePublication(p) !== l.apres);
+      if (bougee) {
+        throw refus(
+          `Le combo de la publication ${bougee.p!.plateforme} ${bougee.p!.compte} a changé depuis : rien n'a été écrasé.`,
+        );
+      }
       const avant = JSON.parse(a.avant) as {
         scriptCombo: Doc<"assignments">["scriptCombo"] | null;
         comboKey: string | null;
@@ -419,15 +433,29 @@ async function annuler(
         await ctx.db.patch(a.assignmentId, { scriptCombo: undefined, ...champs });
         await supprimerTexteDuCombo(ctx, a.assignmentId);
       }
-      if (!a.videos) return "Script d'avant remis (combinaison, texte, notif, consigne).";
+      let remises = 0;
+      for (const { l, p } of pubs) {
+        if (p === null) continue;
+        const pubAvant = JSON.parse(l.avant) as { scriptCombo: Doc<"publications">["scriptCombo"] | null };
+        await ctx.db.patch(l.publicationId, { scriptCombo: pubAvant.scriptCombo ?? undefined });
+        remises += 1;
+      }
+      const supprimees = pubs.length - remises;
+      const surPubs =
+        pubs.length === 0
+          ? ""
+          : ` Combo d'avant remis sur ${remises} publication${remises > 1 ? "s" : ""}` +
+            (supprimees > 0 ? ` (${supprimees} supprimée${supprimees > 1 ? "s" : ""} depuis)` : "") +
+            ".";
+      if (!a.videos) return `Script d'avant remis (combinaison, texte, notif, consigne).${surPubs}`;
       // Vidéos exemples remplacées par le changement de campagne : remises
       // seulement si personne n'y a touché depuis — le script, lui, revient.
       if (jsonCanonique(m.modelVideos ?? null) !== a.videos.apres) {
-        return "Script d'avant remis (combinaison, texte, notif, consigne). Vidéos exemples laissées telles quelles : elles ont changé depuis.";
+        return `Script d'avant remis (combinaison, texte, notif, consigne). Vidéos exemples laissées telles quelles : elles ont changé depuis.${surPubs}`;
       }
       const videosAvant = JSON.parse(a.videos.avant) as Doc<"assignments">["modelVideos"] | null;
       await ctx.db.patch(a.assignmentId, { modelVideos: videosAvant ?? undefined });
-      return "Script d'avant remis (combinaison, texte, notif, consigne), avec ses vidéos exemples.";
+      return `Script d'avant remis (combinaison, texte, notif, consigne), avec ses vidéos exemples.${surPubs}`;
     }
     case "assets": {
       const missions = await Promise.all(a.lignes.map((l) => ctx.db.get(l.assignmentId)));

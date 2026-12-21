@@ -2075,6 +2075,27 @@ function scenarioOfAssignment(a: Doc<"assignments">): {
 }
 
 /**
+ * Le combo que porte la PUBLICATION d'une mission de script : ce que lisent les
+ * analytics par script (convex/scriptAnalytics.ts, `hookRunsOf`). `null` sans
+ * combo ou sans `comboKey`. Écrit à la publication, et réaligné par
+ * `reecrire_mission` avec `aligner_sur_video` quand le script de la mission ne
+ * disait pas ce que la créatrice a tourné.
+ */
+export function comboDePublication(a: Pick<Doc<"assignments">, "scriptCombo" | "comboKey" | "scenarioId">) {
+  if (!a.scriptCombo || a.comboKey === undefined) return null;
+  return {
+    campaignId: a.scriptCombo.campaignId,
+    hookBrickId: a.scriptCombo.hookBrickId,
+    ...(a.scriptCombo.corpsBrickId ? { corpsBrickId: a.scriptCombo.corpsBrickId } : {}),
+    fluxBrickId: a.scriptCombo.fluxBrickId,
+    ctaBrickId: a.scriptCombo.ctaBrickId,
+    comboKey: a.comboKey,
+    ...notifOfCombo(a.scriptCombo),
+    ...(a.scenarioId ? { scenarioId: a.scenarioId } : {}),
+  };
+}
+
+/**
  * Matérialise la publication d'un assignment de SCRIPT et y RACCORDE le combo
  * (analytics S3). Un script = vidéo verticale → mediaType "short". `opts` porte
  * l'URL/plateforme/date du POST PUBLIÉ (résolus à l'étape `published`).

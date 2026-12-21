@@ -97,6 +97,16 @@ export async function scriptDeMission(
   });
 }
 
+/**
+ * Le script d'une PUBLICATION : son combo, ce que lisent les stats par script.
+ * Elle ne recopie aucun texte du script (`hookText` vide à la publication, cf
+ * publications.createFromAssignment). Ce que `reecrire_mission` avec
+ * `aligner_sur_video` écrit et ce que `defaire` remet.
+ */
+export function scriptDePublication(p: Pick<Doc<"publications">, "scriptCombo">): string {
+  return jsonCanonique({ scriptCombo: p.scriptCombo ?? null });
+}
+
 /** Un document touché par une écriture : en entier (JSON), avant et après. */
 export type Etat = { table: string; id: string; avant: string | null; apres: string | null };
 /** Un document photographié AVANT l'écriture, à compléter par `etatsApres`. */
