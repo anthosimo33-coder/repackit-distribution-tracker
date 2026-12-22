@@ -109,6 +109,14 @@ const ARGS_DESIGNATION = {
   script: { type: "string", description: "Un morceau du texte du script, pour départager." },
 } as const;
 
+/**
+ * Sans « plateformes », une vidéo part sur les DEUX : une mission posée sur
+ * TikTok seul ne demande jamais le reel, et rien ne le signale. Une plateforme
+ * sans compte disponible est écartée par `resoudre`, et la réponse la nomme
+ * (`sansCompteDisponible`). TikTok en premier : c'est la cible représentative.
+ */
+const PLATEFORMES_PAR_DEFAUT: readonly Plateforme[] = ["TikTok", "Instagram"];
+
 const ARGS_ASSIGNATION = {
   createatrices: {
     type: "array",
@@ -128,7 +136,7 @@ const ARGS_ASSIGNATION = {
   plateformes: {
     type: "array",
     description:
-      "Plateformes visées (défaut : TikTok). Chaque créateur est assigné sur SON premier compte disponible de chaque plateforme (ordre alphabétique des handles), comme l'assignation en masse.",
+      "Plateformes visées (défaut : TikTok ET Instagram). Chaque créateur est assigné sur SON premier compte disponible de chaque plateforme (ordre alphabétique des handles). Une plateforme où il n'a pas de compte disponible est laissée de côté, et la réponse la nomme (« sansCompteDisponible ») : dis-le. Pour n'en viser qu'une, nomme-la.",
     items: { type: "string" },
   },
   comptes: {
@@ -186,7 +194,7 @@ export const OUTILS_ECRITURE_MISSIONS: readonly McpTool[] = [
   {
     name: "assigner_scripts",
     title: "Assigner une campagne de scripts",
-    description: `MODIFIE les missions : assigne une campagne de scripts à un ou plusieurs créateurs, une vidéo par jour de publication. Chaque vidéo reçoit un script tiré comme à l'écran : d'abord un script que le créateur n'a jamais fait sur cette plateforme, sinon celui qu'il a fait il y a le plus longtemps (un script peut lui revenir) ; jamais un script programmé dans le délai du projet entre deux usages ; si ce délai ou les exclusions vident la campagne pour un jour, moins de vidéos sont créées et la réponse le dit. ${EMAIL} Utilise d'abord « simuler » pour montrer les scripts, puis « exclure » ceux à écarter.`,
+    description: `MODIFIE les missions : assigne une campagne de scripts à un ou plusieurs créateurs, une vidéo par jour de publication. Chaque vidéo reçoit un script tiré comme à l'écran : d'abord un script que le créateur n'a jamais fait sur les plateformes visées, sinon celui qu'il a fait il y a le plus longtemps (un script peut lui revenir) ; jamais un script programmé dans le délai du projet entre deux usages ; si ce délai ou les exclusions vident la campagne pour un jour, moins de vidéos sont créées et la réponse le dit. ${EMAIL} Utilise d'abord « simuler » pour montrer les scripts, puis « exclure » ceux à écarter.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -1968,7 +1976,7 @@ async function appelerEcritureMissions(
       createatrice,
       // Le décalage de l'assignation en masse : la n-ième créatrice, +n jours.
       jours: jours.map((j) => shiftDay(j, rang)),
-      plateformes: plateformes.length > 0 ? plateformes : (["TikTok"] as Plateforme[]),
+      plateformes: plateformes.length > 0 ? plateformes : [...PLATEFORMES_PAR_DEFAUT],
       comptes,
       ...(texteArg(args, "bareme") ? { bareme: texteArg(args, "bareme") } : {}),
       ...(rejeu ? { rejeu } : {}),
