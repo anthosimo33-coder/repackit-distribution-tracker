@@ -10,7 +10,9 @@
  *  - `experiences` (lecture, droit `content.analytics`) : les vues à J+7 de
  *    chaque mission (le même calcul que l'outil `scripts`), et le verdict de
  *    convex/experienceStats : gagnante seulement si p < 0,05 sur au moins 3
- *    créatrices complètes.
+ *    créatrices complètes. Une mission part sur plusieurs plateformes, mais le
+ *    verdict n'en lit qu'UNE par créatrice (`plateformeDuVerdict`) : un TikTok
+ *    comparé à un reel mesurerait la plateforme, pas le hook.
  *
  * Les missions d'une expérience sont des missions comme les autres : combo
  * IMPOSÉ (comme « Rejouer ce script »), barème de chaque créatrice, journal,
@@ -48,7 +50,7 @@ import { shiftDay } from "./analyticsDates";
 import { parisDayKey } from "./comptaMath";
 import { findMatchingSnapshot } from "./snapshotMatching";
 import { analyserExperience, BLOCS_MIN, varianteDe } from "./experienceStats";
-import { plateformeValidator, type Plateforme } from "./platforms";
+import { PLATEFORMES_PAR_DEFAUT, plateformeValidator, type Plateforme } from "./platforms";
 
 // ─── Déclaration des outils ─────────────────────────────────────────────────
 
@@ -56,7 +58,7 @@ export const OUTIL_LANCER_EXPERIENCE: McpTool = {
   name: "lancer_experience",
   title: "Lancer un test A/B de hooks",
   description:
-    "MODIFIE les missions : monte un test A/B de 2 à 4 hooks d'une campagne, avec le MÊME flux et le MÊME cta, chez 2 à 10 créateurs. Chaque créateur tourne TOUTES les variantes, une par jour (un jour par hook, dans « jours »), en carré latin : chaque jour voit chaque variante. Les hooks doivent être ACTIFS (sinon `activer_briques` d'abord — ils entrent alors aussi au tirage normal). Tout est créé en une fois ou rien ; ENVOIE un email « nouvelle mission » par créateur (dis-le avant). Utilise « simuler » pour montrer le plan. Le verdict se lit avec `experiences`, à J+7 de la dernière publication. Pour conclure, il faut au moins 3 créateurs qui publient TOUTES leurs variantes ; 6 ou plus pour espérer un verdict net avec 2 hooks.",
+    "MODIFIE les missions : monte un test A/B de 2 à 4 hooks d'une campagne, avec le MÊME flux et le MÊME cta, chez 2 à 10 créateurs. Chaque créateur tourne TOUTES les variantes, une par jour (un jour par hook, dans « jours »), en carré latin : chaque jour voit chaque variante. Chaque vidéo part sur TikTok ET Instagram par défaut ; le verdict se lit sur UNE seule plateforme par créateur, la même pour toutes ses variantes (TikTok s'il y est). Les hooks doivent être ACTIFS (sinon `activer_briques` d'abord — ils entrent alors aussi au tirage normal). Tout est créé en une fois ou rien ; ENVOIE un email « nouvelle mission » par créateur (dis-le avant). Utilise « simuler » pour montrer le plan. Le verdict se lit avec `experiences`, à J+7 de la dernière publication. Pour conclure, il faut au moins 3 créateurs qui publient TOUTES leurs variantes ; 6 ou plus pour espérer un verdict net avec 2 hooks.",
   inputSchema: {
     type: "object",
     properties: {
@@ -68,7 +70,7 @@ export const OUTIL_LANCER_EXPERIENCE: McpTool = {
       cta: { type: "string", description: "Le cta commun (libellé). Facultatif si la campagne n'en a qu'un actif." },
       createatrices: { type: "array", description: "Les créateurs (2 à 10), par leur nom.", items: { type: "string" }, minItems: 2, maxItems: 10 },
       jours: { type: "array", description: "Un jour de publication par hook, AAAA-MM-JJ (Paris), pas de jour passé.", items: { type: "string" }, minItems: 2, maxItems: 4 },
-      plateformes: { type: "array", description: "Plateformes visées (défaut : TikTok) — premier compte disponible de chaque créateur.", items: { type: "string" } },
+      plateformes: { type: "array", description: "Plateformes visées (défaut : TikTok ET Instagram) — premier compte disponible de chaque créateur. Une plateforme où il n'a pas de compte disponible est laissée de côté, et le plan la nomme (« sansCompteDisponible ») : dis-le. La PREMIÈRE de la liste est celle du verdict. Pour n'en viser qu'une, nomme-la.", items: { type: "string" } },
       bareme: { type: "string", description: "Nom du barème. Défaut : celui de chaque créateur." },
       plage: { type: "string", description: "Plage horaire commune : « 21h-23h », midi, après-midi, soir." },
       consigne: { type: "string", description: "Consigne de tournage commune." },
@@ -88,7 +90,7 @@ export const OUTIL_EXPERIENCES: McpTool = {
   name: "experiences",
   title: "Tests A/B de hooks",
   description:
-    "Les tests A/B de hooks du projet. Sans « experience » : la liste (statut, variantes, missions publiées et mesurées). Avec : par hook, les vues à J+7 de chaque créateur (le même calcul que l'outil `scripts`), et le VERDICT — une gagnante seulement si le hasard l'explique mal (p < 0,05, test de permutation apparié par créateur, sur le logarithme des vues) avec au moins 3 créateurs dont TOUTES les variantes sont mesurées. Sinon : « pas de gagnant démontré » ou « trop tôt ».",
+    "Les tests A/B de hooks du projet. Sans « experience » : la liste (statut, variantes, missions publiées et mesurées sur la plateforme du verdict). Avec : par hook, les vues à J+7 de chaque créateur (le même calcul que l'outil `scripts`), lues pour toutes ses variantes sur la même plateforme (« plateforme »), et le VERDICT — une gagnante seulement si le hasard l'explique mal (p < 0,05, test de permutation apparié par créateur, sur le logarithme des vues) avec au moins 3 créateurs dont TOUTES les variantes sont mesurées. Sinon : « pas de gagnant démontré » ou « trop tôt ».",
   inputSchema: {
     type: "object",
     properties: {
@@ -178,7 +180,14 @@ export const ecrireExperience = mcpWriteMutation("assignments.manage", "missions
     const contentType = a.type ?? campagne.defaultContentType;
     const remunerated = a.remuneree ?? campagne.defaultRemunerated;
 
-    const plan: { createatrice: string; comptes: string[]; bareme: string; jours: { jour: string; hook: string }[] }[] = [];
+    const plan: {
+      createatrice: string;
+      comptes: string[];
+      /** Les plateformes demandées où ce créateur n'a aucun compte disponible. */
+      sansCompteDisponible?: Plateforme[];
+      bareme: string;
+      jours: { jour: string; hook: string }[];
+    }[] = [];
     const cellules: { creatorId: Id<"creators">; assignmentId: Id<"assignments">; variante: number; jour: string }[] = [];
     // Les missions du projet, lues UNE fois : relues à chaque mission (douze par
     // tour), elles dépassaient les 16 Mo qu'une mutation peut lire (04/10, 727
@@ -199,6 +208,7 @@ export const ecrireExperience = mcpWriteMutation("assignments.manage", "missions
       plan.push({
         createatrice: r.creatrice.name,
         comptes: r.handles,
+        ...(r.manquantes.length > 0 ? { sansCompteDisponible: r.manquantes } : {}),
         bareme: r.bareme.nom,
         jours: a.jours.map((jour, j) => ({ jour, hook: hooks[varianteDe(i, j, k)].label })),
       });
@@ -341,7 +351,7 @@ async function appelerLancement(
       ...(texteArg(args, "cta") ? { cta: texteArg(args, "cta") } : {}),
       createatrices,
       jours,
-      plateformes: plateformes.length > 0 ? plateformes : (["TikTok"] as Plateforme[]),
+      plateformes: plateformes.length > 0 ? plateformes : [...PLATEFORMES_PAR_DEFAUT],
       ...(texteArg(args, "bareme") ? { bareme: texteArg(args, "bareme") } : {}),
       echeance,
       ...(plage ? { plage } : {}),
@@ -378,6 +388,20 @@ export const DOMAINE_EXPERIENCES: DomaineEcriture = {
 
 // ─── Lire ───────────────────────────────────────────────────────────────────
 
+/**
+ * La plateforme sur laquelle un créateur est comparé à lui-même : la première
+ * que visent TOUTES ses missions, dans l'ordre de leurs cibles.
+ *
+ * Elle se décide sur ce qui était PRÉVU, jamais sur ce qui est publié ou mesuré :
+ * prendre « la première publication trouvée » comparerait un reel à un TikTok
+ * dès que l'un des deux sort en retard, et le verdict changerait en route.
+ * `null` : aucune plateforme commune, ce créateur ne peut pas être comparé.
+ */
+function plateformeDuVerdict(missions: Doc<"assignments">[]): Plateforme | null {
+  const visees = missions.map((m) => (m.targets ?? []).map((t) => t.platform));
+  return visees[0]?.find((pf) => visees.every((v) => v.includes(pf))) ?? null;
+}
+
 export const lireExperiences = mcpPermissionQuery("content.analytics")({
   args: { nom: v.optional(v.string()) },
   handler: async (ctx, { nom }) => {
@@ -390,18 +414,42 @@ export const lireExperiences = mcpPermissionQuery("content.analytics")({
     const campagne = async (id: Id<"scriptCampaigns">) => (await ctx.db.get(id))?.name ?? "campagne supprimée";
     const createatrice = async (id: Id<"creators">) => (await ctx.db.get(id))?.name ?? "créateur supprimé";
 
-    /** Vues à J+7 de la mission (null tant que pas publiée ou pas mesurée), et sa date de publication. */
-    const mesure = async (assignmentId: Id<"assignments">) => {
-      const m = await ctx.db.get(assignmentId);
-      if (!m) return { statut: "supprimée", vues: null as number | null, publieeLe: null as number | null };
-      const pubId = m.publicationId ?? m.targets?.find((t) => t.publicationId)?.publicationId;
+    /** Vues à J+7 de la mission sur `plateforme` (null tant que pas publiée ou pas mesurée), et sa date de publication. */
+    const mesure = async (m: Doc<"assignments">, plateforme: Plateforme) => {
+      const pubId = m.targets?.find((t) => t.platform === plateforme)?.publicationId;
       const pub = pubId ? await ctx.db.get(pubId) : null;
-      if (!pub) return { statut: m.status, vues: null, publieeLe: null };
+      if (!pub) return { vues: null, publieeLe: null };
       const releves = await ctx.db
         .query("metricSnapshots")
         .withIndex("by_publication", (q) => q.eq("publicationId", pub._id))
         .collect();
-      return { statut: m.status, vues: findMatchingSnapshot(releves, "j7")?.vues ?? null, publieeLe: pub.datePubli };
+      return { vues: findMatchingSnapshot(releves, "j7")?.vues ?? null, publieeLe: pub.datePubli };
+    };
+
+    /** Une expérience, créateur par créateur : la liste et le détail lisent la même chose. */
+    const lireLignes = async (x: Doc<"hookExperiments">) => {
+      const parCreateur = new Map<Id<"creators">, { variante: number; mission: Doc<"assignments"> }[]>();
+      for (const c of x.cellules) {
+        const siennes = parCreateur.get(c.creatorId) ?? [];
+        parCreateur.set(c.creatorId, siennes);
+        const mission = await ctx.db.get(c.assignmentId);
+        if (mission) siennes.push({ variante: c.variante, mission });
+      }
+      return await Promise.all(
+        [...parCreateur].map(async ([creatorId, siennes]) => {
+          const plateforme = plateformeDuVerdict(siennes.map((s) => s.mission));
+          const vues: (number | null)[] = x.variantes.map(() => null);
+          const publieeLe: (number | null)[] = x.variantes.map(() => null);
+          if (plateforme !== null) {
+            for (const { variante, mission } of siennes) {
+              const m = await mesure(mission, plateforme);
+              vues[variante] = m.vues;
+              publieeLe[variante] = m.publieeLe;
+            }
+          }
+          return { creatorId, plateforme, comparable: plateforme !== null || siennes.length === 0, vues, publieeLe };
+        }),
+      );
     };
 
     if (nom === undefined) {
@@ -409,37 +457,30 @@ export const lireExperiences = mcpPermissionQuery("content.analytics")({
         kind: "liste" as const,
         experiences: await Promise.all(
           toutes.map(async (x) => {
-            const mesures = await Promise.all(x.cellules.map((c) => mesure(c.assignmentId)));
+            const lignes = await lireLignes(x);
             return {
               nom: x.nom,
               campagne: await campagne(x.campaignId),
               statut: x.statut,
               variantes: x.variantes.map((h) => h.label),
               missions: x.cellules.length,
-              publiees: mesures.filter((m) => m.publieeLe !== null).length,
-              mesureesJ7: mesures.filter((m) => m.vues !== null).length,
+              publiees: lignes.flatMap((l) => l.publieeLe).filter((d) => d !== null).length,
+              mesureesJ7: lignes.flatMap((l) => l.vues).filter((v) => v !== null).length,
             };
           }),
         ),
       };
     }
     const choisie = designerOuRefuser(toutes, (x) => x.nom, nom, "expériences");
-    const parCreatrice = new Map<string, { nom: string; vues: (number | null)[]; publieeLe: (number | null)[] }>();
-    for (const c of choisie.cellules) {
-      const cle = c.creatorId as string;
-      if (!parCreatrice.has(cle)) {
-        parCreatrice.set(cle, {
-          nom: await createatrice(c.creatorId),
-          vues: choisie.variantes.map(() => null),
-          publieeLe: choisie.variantes.map(() => null),
-        });
-      }
-      const m = await mesure(c.assignmentId);
-      const ligne = parCreatrice.get(cle)!;
-      ligne.vues[c.variante] = m.vues;
-      ligne.publieeLe[c.variante] = m.publieeLe;
-    }
-    const lignes = [...parCreatrice.values()];
+    const lignes = await Promise.all(
+      (await lireLignes(choisie)).map(async (l) => ({
+        nom: await createatrice(l.creatorId),
+        plateforme: l.plateforme,
+        comparable: l.comparable,
+        vues: l.vues,
+        publieeLe: l.publieeLe,
+      })),
+    );
     return {
       kind: "detail" as const,
       nom: choisie.nom,
@@ -492,11 +533,17 @@ export async function appelerExperiences(
         })),
         parCreatrice: r.lignes.map((l) => ({
           createatrice: l.nom,
+          plateforme: l.plateforme,
           vuesJ7: Object.fromEntries(r.variantes.map((h, i) => [h, l.vues[i]])),
-          ...(l.publieeLe.some((x) => x === null) ? { enAttente: "pas encore publiée partout" } : {}),
+          ...(!l.comparable
+            ? { nonCompare: "ses variantes ne visent aucune plateforme commune" }
+            : l.publieeLe.some((x) => x === null)
+              ? { enAttente: `toutes les variantes ne sont pas publiées${l.plateforme ? ` sur ${l.plateforme}` : ""}` }
+              : {}),
         })),
         lecture: [
           "Vues à J+7 après publication, comme l'outil `scripts` (fenêtre j7). Chaque créateur est comparé à lui-même : seul l'effet du hook reste.",
+          "Pour un créateur, toutes les variantes sont lues sur la même « plateforme » : la première que visent toutes ses missions. Ses vidéos sur les autres plateformes n'entrent pas dans le verdict.",
           "Une gagnante n'est annoncée que si p < 0,05 (permutation appariée sur le logarithme des vues) avec au moins 3 créateurs complets ; une vidéo virale ne décide pas seule.",
           "Après un verdict : couper le perdant (`activer_briques`), graduer le gagnant (`graduer_hook`) — sur accord.",
         ],

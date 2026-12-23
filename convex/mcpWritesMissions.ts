@@ -92,7 +92,7 @@ import { shiftDay } from "./analyticsDates";
 import { parisDayKey } from "./comptaMath";
 import { isStrictAccountValidationFor } from "./projects";
 import { isAccountAvailable, warmupTargetDaysOf } from "./warmup";
-import { plateformeValidator, type Plateforme } from "./platforms";
+import { PLATEFORMES_PAR_DEFAUT, plateformeValidator, type Plateforme } from "./platforms";
 import { formatPostWindow } from "./postWindow";
 import { comboAvecTexte, ecrireCombo, texteDuCombo } from "./assignmentScriptText";
 import { publicationsDeMission } from "./publicationLinks";
@@ -108,14 +108,6 @@ const ARGS_DESIGNATION = {
   campagne: { type: "string", description: "Nom de la campagne, pour départager." },
   script: { type: "string", description: "Un morceau du texte du script, pour départager." },
 } as const;
-
-/**
- * Sans « plateformes », une vidéo part sur les DEUX : une mission posée sur
- * TikTok seul ne demande jamais le reel, et rien ne le signale. Une plateforme
- * sans compte disponible est écartée par `resoudre`, et la réponse la nomme
- * (`sansCompteDisponible`). TikTok en premier : c'est la cible représentative.
- */
-const PLATEFORMES_PAR_DEFAUT: readonly Plateforme[] = ["TikTok", "Instagram"];
 
 const ARGS_ASSIGNATION = {
   createatrices: {

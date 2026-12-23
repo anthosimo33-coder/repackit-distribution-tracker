@@ -53,7 +53,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useConvexError } from "@/lib/use-convex-error";
-import type { Plateforme } from "@/convex/platforms";
+import { PLATEFORMES_PAR_DEFAUT, type Plateforme } from "@/convex/platforms";
 import { PlatformLabel, PlatformLogo } from "@/components/PlatformLogo";
 
 /**
@@ -284,7 +284,7 @@ export function AssignScriptCampaignDialog({
   // sur SON compte disponible — sinon il faudrait 3 sélecteurs × 30 créateurs.
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [bulkPlatforms, setBulkPlatforms] = useState<Set<Platform>>(
-    new Set<Platform>(["TikTok"]),
+    new Set<Platform>(PLATEFORMES_PAR_DEFAUT),
   );
   const [selectedCreators, setSelectedCreators] = useState<Set<string>>(
     new Set(),
@@ -315,7 +315,7 @@ export function AssignScriptCampaignDialog({
       setSelectedFolderIds(new Set());
       setSelectedVideoIds(new Set());
       setMode("single");
-      setBulkPlatforms(new Set<Platform>(["TikTok"]));
+      setBulkPlatforms(new Set<Platform>(PLATEFORMES_PAR_DEFAUT));
       setSelectedCreators(new Set());
       setConfirmOpen(false);
       // Combo : pré-rempli en « Combinaison choisie » si on rejoue une source,

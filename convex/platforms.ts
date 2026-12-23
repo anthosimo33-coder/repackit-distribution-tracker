@@ -30,6 +30,17 @@ export const PLATEFORMES = [
 
 export type Plateforme = (typeof PLATEFORMES)[number];
 
+/**
+ * Où part une vidéo quand personne n'a choisi — outils d'assignation, tests A/B
+ * et assignation en masse à l'écran.
+ *
+ * Les DEUX : une mission posée sur TikTok seul ne demande jamais le reel, et
+ * rien ne le signale. Une plateforme sans compte disponible est écartée créateur
+ * par créateur, et l'appelant la nomme. TikTok en premier : c'est la cible
+ * représentative d'une mission.
+ */
+export const PLATEFORMES_PAR_DEFAUT: readonly Plateforme[] = ["TikTok", "Instagram"];
+
 export const plateformeValidator = v.union(
   v.literal("TikTok"),
   v.literal("Instagram"),
