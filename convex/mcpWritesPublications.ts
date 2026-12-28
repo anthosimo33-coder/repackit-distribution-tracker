@@ -55,6 +55,7 @@ import {
 } from "./mcpWriteCommon";
 import { cleDeLienPost, designer, jourTexte, plierTexte } from "./mcpWriteArgs";
 import { designationDepuis, designationValidator, publicationParLien, trouverMission } from "./mcpWritesMissions";
+import { appelerReglerReleves, OUTIL_REGLER_RELEVES } from "./mcpReleves";
 import { confirmPublicationAsAdminCore, reviewVideoApproveCore, reviewVideoRejectCore } from "./assignments";
 import { setPublicationWarmupCore } from "./publications";
 import { representativePostedAt } from "./calendarStatus";
@@ -647,6 +648,7 @@ async function appelerEcriturePublications(
   cible: CibleEcriture,
   projet: string,
 ): Promise<ToolResult> {
+  if (name === "regler_releves") return appelerReglerReleves(ctx, args, cible, projet);
   if (name === "confirmer_publication") {
     const createatrice = texteArg(args, "createatrice");
     if (createatrice === "") throw new ToolError("« createatrice » : son nom, comme dans l'outil `planning`.");
@@ -794,7 +796,7 @@ async function appelerEcriturePublications(
 /** Le domaine « publications » : interrupteur « Peut modifier les publications ». */
 export const DOMAINE_PUBLICATIONS: DomaineEcriture = {
   scope: "publications",
-  outils: [...OUTILS_REVUE_VIDEO, ...OUTILS_ECRITURE_PUBLICATIONS],
+  outils: [...OUTILS_REVUE_VIDEO, ...OUTILS_ECRITURE_PUBLICATIONS, OUTIL_REGLER_RELEVES],
   droits: {
     valider_video: "review.manage",
     refuser_video: "review.manage",
@@ -803,6 +805,7 @@ export const DOMAINE_PUBLICATIONS: DomaineEcriture = {
     deplacer_posts: "accounts.manage",
     marquer_doublons: "tracker.manage",
     publier_sans_validation: "review.manage",
+    regler_releves: "project.settings",
   },
   appeler: appelerEcriturePublications,
 };

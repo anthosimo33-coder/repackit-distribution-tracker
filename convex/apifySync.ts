@@ -31,7 +31,8 @@ import {
   rescueWithScrapeCreators,
 } from "./tiktokInternal";
 import { recomputeLatestMetrics } from "./metricSnapshots";
-import { TRACKING_WINDOW_DAYS, planLots, selectDueOnManualSync } from "./syncScope";
+import { TRACKING_WINDOW_DAYS, horsProjetsArretes, planLots, selectDueOnManualSync } from "./syncScope";
+import { projetsSansReleves } from "./viewReadingsStop";
 import { needsLinkResolution, unmatchableUrlReason } from "./postUrlShape";
 import { syncBonusForPublication } from "./pricing";
 import { syncBonusAfterReleves } from "./bonusSync";
@@ -364,7 +365,7 @@ export const listActiveApifyPublications = internalQuery({
           .query("publications")
           .withIndex("by_plateforme", (q) => q.eq("plateforme", plateforme))
           .collect();
-    return pubs
+    return horsProjetsArretes(pubs, await projetsSansReleves(ctx, projectId))
       .filter(
         (p) =>
           typeof p.postUrl === "string" &&
@@ -578,7 +579,10 @@ export const listComptesForProfiles = internalQuery({
       plateforme: Plateforme;
       url: string | null;
     }[] = [];
-    for (const c of await ctx.db.query("comptes").collect()) {
+    // Un même pseudo peut vivre dans deux projets : relevé pour l'un, son profil
+    // ne doit pas l'être aussi pour celui dont les relevés sont arrêtés.
+    const arretes = await projetsSansReleves(ctx);
+    for (const c of horsProjetsArretes(await ctx.db.query("comptes").collect(), arretes)) {
       if (!wanted.has(c.handle)) continue;
       out.push({
         _id: c._id,

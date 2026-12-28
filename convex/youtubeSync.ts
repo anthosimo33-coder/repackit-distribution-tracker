@@ -14,7 +14,8 @@ import type { Id } from "./_generated/dataModel";
 import { extractYouTubeId, fetchYouTubeViews } from "./youtubeApi";
 import { recomputeLatestMetrics } from "./metricSnapshots";
 import { syncBonusForPublication } from "./pricing";
-import { TRACKING_WINDOW_DAYS } from "./syncScope";
+import { TRACKING_WINDOW_DAYS, horsProjetsArretes } from "./syncScope";
+import { projetsSansReleves } from "./viewReadingsStop";
 
 /**
  * S — Tracking AUTO des vues YouTube. Un cron quotidien (convex/crons.ts) relève
@@ -185,7 +186,7 @@ export const listActiveYouTubePublications = internalQuery({
           .query("publications")
           .withIndex("by_plateforme", (q) => q.eq("plateforme", "YouTube"))
           .collect();
-    return pubs
+    return horsProjetsArretes(pubs, await projetsSansReleves(ctx, projectId))
       .filter(
         (p) =>
           typeof p.postUrl === "string" &&

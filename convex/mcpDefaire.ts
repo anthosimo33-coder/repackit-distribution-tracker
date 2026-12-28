@@ -174,6 +174,7 @@ export const OUTILS_DEFAISABLES: ReadonlySet<string> = new Set([
   "modifier_bareme",
   "regler_taux",
   "regler_notifications",
+  "regler_releves",
   "creer_campagne",
   "ajouter_hooks",
   "ajouter_flux_cta",
@@ -899,6 +900,15 @@ async function annuler(
         ...(notify.eveningHourParis !== undefined ? { eveningHourParis: notify.eveningHourParis } : {}),
       });
       return `${a.evenements.length} notification(s) ${a.allumees ? "éteinte(s)" : "rallumée(s)"}, comme avant.`;
+    }
+    case "relevesProjet": {
+      const project = await ctx.db.get(ctx.projectId);
+      if (!project) throw refus("Projet introuvable.");
+      if ((project.viewReadingsStoppedAt ?? null) !== a.apres) {
+        throw refus("Les relevés ont été arrêtés ou rallumés depuis : rien n'a été écrasé.");
+      }
+      await ctx.db.patch(ctx.projectId, { viewReadingsStoppedAt: a.avant ?? undefined });
+      return a.avant === null ? "Relevés de vues rallumés, comme avant." : "Relevés de vues de nouveau arrêtés, comme avant.";
     }
     case "scenarioCree": {
       const sc = await ctx.db.get(a.scenarioId);

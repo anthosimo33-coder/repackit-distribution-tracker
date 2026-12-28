@@ -202,6 +202,15 @@ export const annulationValidator = v.union(
     evenements: v.array(v.string()),
     allumees: v.boolean(),
   }),
+  /**
+   * regler_releves : depuis quand les relevés étaient arrêtés, avant et après
+   * (`null` = en marche). Défaire remet l'avant si le projet montre encore l'après.
+   */
+  v.object({
+    type: v.literal("relevesProjet"),
+    avant: v.union(v.number(), v.null()),
+    apres: v.union(v.number(), v.null()),
+  }),
   /** creer_campagne : la campagne créée (et ses briques). */
   v.object({ type: v.literal("campagneCreee"), campaignId: v.id("scriptCampaigns") }),
   /** ajouter_hooks, ajouter_flux_cta, ajouter_notifs : les briques créées. */

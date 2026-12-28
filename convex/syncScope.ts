@@ -71,6 +71,17 @@ export type ScopedPublication = {
   lastSyncAt?: number;
 };
 
+/**
+ * Écarte ce qui appartient à un projet dont les relevés sont arrêtés
+ * (`projects.viewReadingsStoppedAt`). L'ordre d'entrée est conservé.
+ */
+export function horsProjetsArretes<T extends { projectId: string }>(
+  lignes: readonly T[],
+  arretes: ReadonlySet<string>,
+): T[] {
+  return lignes.filter((l) => !arretes.has(l.projectId));
+}
+
 /** Comptes ayant AU MOINS une publication dans les 30 derniers jours. */
 export function activeComptes(
   pubs: readonly ScopedPublication[],

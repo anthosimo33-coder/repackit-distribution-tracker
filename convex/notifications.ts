@@ -1247,8 +1247,10 @@ export async function collectDigestCore(ctx: QueryCtx, projectId: Id<"projects">
     // 32 000 documents par exécution : échecs constatés en prod les 06, 07 et
     // 08/11, et le rejeu de l'export situe le premier au 04/11. BLUSH, qui passe
     // après Snytch dans la boucle du cron, ne recevait plus le sien.
+    //
+    // Projet dont les relevés sont arrêtés : rien à rattraper, donc rien à dire.
     const jamaisMesurees: { compte: string; joursDepuisPubli: number }[] = [];
-    {
+    if (project.viewReadingsStoppedAt === undefined) {
       const pubs = await ctx.db
         .query("publications")
         .withIndex("by_project_latestSnapshotAt", (q) =>
