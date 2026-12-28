@@ -14,6 +14,8 @@ import { fetchInstagramViewsSc, releveScKey, scFailureReason } from "./scrapeCre
 import { fetchTikTokPublicStats } from "./tiktokPublicPage";
 import { judgeAndLearnOwner } from "./postOwnerGuard";
 import { ownerIsPubHandle } from "./postOwner";
+import { horsProjetsArretes } from "./syncScope";
+import { projetsSansReleves } from "./viewReadingsStop";
 import {
   BREAKER_CLOSED,
   nextBreaker,
@@ -96,7 +98,7 @@ export const listEarlyCandidates = internalQuery({
       .withIndex("by_datePubli", (q) => q.gte("datePubli", since))
       .collect();
     const out: EarlyCandidate[] = [];
-    for (const p of pubs) {
+    for (const p of horsProjetsArretes(pubs, await projetsSansReleves(ctx))) {
       if (p.plateforme !== "TikTok" && p.plateforme !== "Instagram") continue;
       if (typeof p.postUrl !== "string" || p.postUrl.length === 0) continue;
       if (p.isWarmup === true) continue;

@@ -973,6 +973,7 @@
       "changer_bareme": "Video pay grid changed",
       "regler_taux": "Exchange rate set",
       "regler_notifications": "Notifications switched",
+      "regler_releves": "View readings stopped or resumed",
       "envoyer_telegram": "Telegram message sent",
       "ajouter_notifs": "Notifs added",
       "creer_scenario": "Scenario created",

@@ -152,6 +152,12 @@ export default defineSchema({
     payoutDay: v.number(),
     status: v.union(v.literal("active"), v.literal("archived")),
     createdAt: v.number(),
+    // Relevés de vues ARRÊTÉS sur ce projet, et depuis quand. ABSENT = relevés
+    // normaux (0 migration). Posé : plus aucune vidéo ni aucun profil du projet
+    // n'est relevé (nuit, relevé rapide, bouton « Synchroniser »). La paie garde
+    // les vues du dernier relevé (cf convex/payWindow) : elle se fige, elle ne
+    // tombe pas à zéro. Réglé par l'outil MCP `regler_releves`.
+    viewReadingsStoppedAt: v.optional(v.number()),
     // Branding configurable PAR PROJET (aucun hardcode slug). Tout optionnel →
     // 0 migration ; un projet sans ces champs garde le comportement actuel
     // (initiale colorée dans le switcher, aucune section "Outils").
