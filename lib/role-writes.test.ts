@@ -37,6 +37,7 @@ const ECRITURES_AUTORISEES: Record<string, string> = {
   "memberPermissions.ts": "internalMutation — provisionnement CLI d'un manager",
   "provisionAdmin.ts": "internalMutation — provisionnement CLI d'un admin",
   "migrations.ts": "internalMutation — migrations one-shot",
+  "rattachementFiche.ts": "internalMutation — rattachement d'un historique à une fiche recréée",
   // Seeds et harnais de test — e2eMutation (gate E2E_SECRET, jamais en prod).
   "permissionProbe.ts": "e2eMutation — harnais des tests de rôles",
   "projects.ts": "e2eMutation — seed du projet e2e",
