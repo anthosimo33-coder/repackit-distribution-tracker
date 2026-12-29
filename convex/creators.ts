@@ -2218,7 +2218,7 @@ export const cleanupTestCreators = e2eMutation({
  * Effacer une ref (null/vide) est toujours autorisé, et reposer la MÊME ref sur
  * la même fiche reste idempotent.
  */
-async function assertRefSlugFree(
+export async function assertRefSlugFree(
   ctx: QueryCtx,
   projectId: Id<"projects">,
   refSlug: string | null | undefined,

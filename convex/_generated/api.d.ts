@@ -278,6 +278,7 @@ import type * as quadrantSettings from "../quadrantSettings.js";
 import type * as quadrantSync from "../quadrantSync.js";
 import type * as r2 from "../r2.js";
 import type * as r2Signature from "../r2Signature.js";
+import type * as rattachementFiche from "../rattachementFiche.js";
 import type * as recruitTrial from "../recruitTrial.js";
 import type * as refonteAnalytics from "../refonteAnalytics.js";
 import type * as refonteDashboard from "../refonteDashboard.js";
@@ -648,6 +649,7 @@ declare const fullApi: ApiFromModules<{
   quadrantSync: typeof quadrantSync;
   r2: typeof r2;
   r2Signature: typeof r2Signature;
+  rattachementFiche: typeof rattachementFiche;
   recruitTrial: typeof recruitTrial;
   refonteAnalytics: typeof refonteAnalytics;
   refonteDashboard: typeof refonteDashboard;

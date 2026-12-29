@@ -1502,6 +1502,28 @@ export async function unpayPostsOfDeletedCreator(
   return changed;
 }
 
+/**
+ * CRÉATRICE REVENUE — remet en paie les posts que la suppression de sa fiche en
+ * avait sortis (inverse de `unpayPostsOfDeletedCreator`, même écriture, même
+ * journal). L'appelant (convex/rattachementFiche.ts) ne passe QUE les posts que
+ * le registre désigne : un post sorti de la paie à la main n'a rien à faire ici.
+ */
+export async function repayPostsOfReattachedCreator(
+  ctx: MutationCtx,
+  pubs: readonly Doc<"publications">[],
+  actorUserId: Id<"users">,
+): Promise<number> {
+  let changed = 0;
+  for (const pub of pubs) {
+    const isWarmup = pub.isWarmup === true;
+    if (isRemunerated({ isWarmup, remunere: pub.remunere })) continue;
+    await ctx.db.patch(pub._id, { remunere: normalizeRemunere(isWarmup, true) });
+    await traceFlagChange(ctx, pub.projectId, pub._id, actorUserId, "remunerated", false, true);
+    changed++;
+  }
+  return changed;
+}
+
 export const deletePublication = permissionMutation("tracker.manage")({
   args: { id: v.id("publications") },
   handler: async (ctx, args) => {
