@@ -194,6 +194,7 @@
     "components/comptes/CompteDialog.tsx",
     "components/comptes/CompteReassignDialog.tsx",
     "components/comptes/ComptesAValiderSection.tsx",
+    "components/comptes/ComptesAutreProjetDialog.tsx",
     "components/comptes/CountryPicker.tsx",
     "components/comptes/ManagedCompteDialog.tsx",
     "components/comptes/PdpCompte.tsx",

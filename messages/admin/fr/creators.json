@@ -39,8 +39,19 @@
     "copierLeLien": "Copier le lien",
     "lienDInvitation": "Lien d'invitation"
   },
+  "ComptesAutreProjetDialog": {
+    "titre": "Ajouter ses comptes d'un autre projet",
+    "rienARessaisir": "Ils arrivent dans son espace sur ce projet, sans rien à ressaisir.",
+    "toutCocher": "Tout cocher",
+    "gere": "Géré",
+    "passerEnActif": "Passer en actif tout de suite",
+    "annuler": "Annuler",
+    "ajouter": "{n, plural, =0 {Ajouter} one {Ajouter # compte} other {Ajouter # comptes}}",
+    "comptesAjoutes": "{n, plural, one {# compte ajouté} other {# comptes ajoutés}}"
+  },
   "CreatorComptesSection": {
     "comptes": "Comptes",
+    "depuisUnAutreProjet": "Depuis un autre projet",
     "compteGere": "Compte géré",
     "aucunCompteDeclareParCe": "Aucun compte déclaré par ce créateur.",
     "gere": "Géré",

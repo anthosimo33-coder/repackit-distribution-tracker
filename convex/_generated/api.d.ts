@@ -67,6 +67,7 @@ import type * as comptaMath from "../comptaMath.js";
 import type * as compteAvatar from "../compteAvatar.js";
 import type * as compteStatut from "../compteStatut.js";
 import type * as comptes from "../comptes.js";
+import type * as comptesAutreProjet from "../comptesAutreProjet.js";
 import type * as conversionAttribution from "../conversionAttribution.js";
 import type * as conversionSync from "../conversionSync.js";
 import type * as countries from "../countries.js";
@@ -439,6 +440,7 @@ declare const fullApi: ApiFromModules<{
   compteAvatar: typeof compteAvatar;
   compteStatut: typeof compteStatut;
   comptes: typeof comptes;
+  comptesAutreProjet: typeof comptesAutreProjet;
   conversionAttribution: typeof conversionAttribution;
   conversionSync: typeof conversionSync;
   countries: typeof countries;

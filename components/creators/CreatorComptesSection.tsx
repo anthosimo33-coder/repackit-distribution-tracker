@@ -16,6 +16,7 @@ import { warmupProgress } from "@/lib/warmup";
 import CompteDialog, { type Compte } from "@/components/comptes/CompteDialog";
 import { CompteAdminActions } from "@/components/comptes/CompteAdminActions";
 import { ManagedCompteDialog } from "@/components/comptes/ManagedCompteDialog";
+import { ComptesAutreProjetDialog } from "@/components/comptes/ComptesAutreProjetDialog";
 import { countryLabel } from "@/lib/countries";
 import { useTranslations } from "next-intl";
 import { useIntlLocale } from "@/lib/use-intl-locale";
@@ -39,6 +40,12 @@ export function CreatorComptesSection({
   const mine = (comptes ?? []).filter((c) => c.creatorId === creatorId);
   const [editTarget, setEditTarget] = useState<Compte | null>(null);
   const [managedOpen, setManagedOpen] = useState(false);
+  // Ses comptes sur les autres projets, pas encore ici. Vide ⇒ pas de bouton.
+  const ailleurs = useProjectQueryEnVeille(
+    api.comptesAutreProjet.listComptesAutresProjets,
+    { creatorId },
+  );
+  const [repriseOpen, setRepriseOpen] = useState(false);
 
   return (
     <section className="card">
@@ -52,6 +59,17 @@ export function CreatorComptesSection({
           )}
         </h2>
         <div className="ca">
+          {ailleurs !== undefined && ailleurs.length > 0 && (
+            <button
+              type="button"
+              className="ol"
+              onClick={() => setRepriseOpen(true)}
+              data-testid="reprendre-comptes"
+            >
+              <PlusIcon aria-hidden />
+              {tr("depuisUnAutreProjet")}
+            </button>
+          )}
           {/* Créer un compte GÉRÉ par l'équipe (rattaché à cette créatrice) :
               l'équipe le tient, elle ne fait que suivre. */}
           <button
@@ -148,6 +166,13 @@ export function CreatorComptesSection({
         open={managedOpen}
         onOpenChange={setManagedOpen}
         creatorId={creatorId}
+      />
+
+      <ComptesAutreProjetDialog
+        open={repriseOpen}
+        onOpenChange={setRepriseOpen}
+        creatorId={creatorId}
+        projets={ailleurs ?? []}
       />
     </section>
   );

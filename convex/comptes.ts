@@ -1280,7 +1280,7 @@ export const restartWarmup = permissionMutation("accounts.manage")({
 });
 
 /** Normalise un handle : trim + préfixe @ (convention CompteDialog). */
-function normalizeHandle(h: string): string {
+export function normalizeHandle(h: string): string {
   const t = h.trim();
   if (!t) return "";
   return t.startsWith("@") ? t : `@${t}`;
@@ -1595,6 +1595,8 @@ export const listComptesAsAdmin = adminViewAsQuery({
  * Cœur de la DÉCLARATION d'un compte — PARTAGÉ par les trois points d'entrée :
  * la créatrice partenaire (`declareCompte`), l'admin sur un compte tenu par
  * l'équipe (`declareManagedCompte`) et le clippeur (`declareClipperCompte`).
+ * La reprise d'un compte d'un autre projet (convex/comptesAutreProjet) part du
+ * même document, puis y ajoute ce que l'autre projet sait déjà.
  *
  * POURQUOI UN CŒUR. Les deux premiers étaient déjà des quasi-copies ; en écrire
  * une troisième garantissait la divergence. Le document produit doit rester
@@ -1614,7 +1616,7 @@ export const listComptesAsAdmin = adminViewAsQuery({
  * par `owner`. `managedByAdmin` est ajouté par spread CONDITIONNEL : poser la clé
  * à `undefined` n'est pas la même chose que ne pas la poser.
  */
-async function declareCompteCore(
+export async function declareCompteCore(
   ctx: MutationCtx,
   projectId: Id<"projects">,
   args: {
