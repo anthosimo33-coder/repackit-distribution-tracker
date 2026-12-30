@@ -4522,6 +4522,14 @@ export default defineSchema({
     pendingCount: v.number(),
   }).index("by_project_kind", ["projectId", "kind"]),
 
+  /**
+   * Dernier email « Telegram refuse les notifications » (convex/notifyRefus.ts) :
+   * une seule ligne, tous projets confondus. Elle borne l'alerte à un email par 24 h.
+   */
+  notifyRefusAlertes: defineTable({
+    envoyeeLe: v.number(),
+  }),
+
   // ─── DÉFIS — opérations exceptionnelles, limitées dans le temps ────────────
   // Un défi est attribué NOMINATIVEMENT (challengeParticipants) à un
   // sous-ensemble de créatrices, avec son propre matériel et son propre

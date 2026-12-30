@@ -169,7 +169,7 @@ export const notifyApplication = internalAction({
       exclusiveWith: a.exclusiveWith,
       accounts: a.accounts,
     });
-    return deliver(nctx.cfg, "job_application", text);
+    return deliver(ctx, nctx.cfg, "job_application", text);
   },
 });
 

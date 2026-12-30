@@ -78,6 +78,7 @@ import {
   sanitizeEnabledEvents,
   type NotificationEventKey,
 } from "./notificationEvents";
+import { estUnRefus } from "./notifyRefus";
 import {
   claimed,
   decideOnEvent,
@@ -141,8 +142,13 @@ export function warnDisabled(event: string): Outcome {
   return DISABLED;
 }
 
-/** Envoie + logge l'échec sans jamais jeter. */
+/**
+ * Envoie + logge l'échec sans jamais jeter. Un REFUS de Telegram (jeton mort,
+ * bot retiré du groupe…) prévient en plus les superadmins par email : sans ça,
+ * la panne ne se lit que dans les journaux (cf convex/notifyRefus.ts).
+ */
 export async function deliver(
+  ctx: Pick<ActionCtx, "scheduler">,
   cfg: NotifyConfig,
   event: string,
   text: string,
@@ -150,6 +156,19 @@ export async function deliver(
   const res = await sendNotification(cfg, text);
   if (!res.ok) {
     console.error(`[notifications] échec d'envoi « ${event} » : ${res.error}`);
+    if (res.status !== undefined && estUnRefus(res.status)) {
+      try {
+        await ctx.scheduler.runAfter(0, internal.notifyRefus.alerterRefus, {
+          projet: cfg.projectName,
+          slug: cfg.projectSlug,
+          evenement: event,
+          status: res.status,
+          erreur: res.error ?? "",
+        });
+      } catch (e) {
+        console.error("[notifications] alerte de refus non planifiée :", e);
+      }
+    }
     return { ok: false, reason: "send-failed", error: res.error };
   }
   return { ok: true };
@@ -200,7 +219,7 @@ export async function resolveNotifyContext(
     projectId,
   });
   if (p === null) return null;
-  const cfg = notifyConfig(p.notify, p.name);
+  const cfg = notifyConfig(p.notify, p.name, p.slug);
   if (cfg === null) {
     warnDisabled(wanted.join("/"));
     return null;
@@ -504,6 +523,7 @@ export const flushWindow = internalAction({
     if (nctx === null) return DISABLED;
 
     return deliver(
+      ctx,
       nctx.cfg,
       groupe.label,
       groupe.build({
@@ -607,6 +627,7 @@ export const notifySubmission = internalAction({
     if (!lead) return { ok: true };
 
     return deliver(
+      ctx,
       nctx.cfg,
       event,
       buildSubmissionMessage({
@@ -735,6 +756,7 @@ export const notifyPublication = internalAction({
     if (!lead) return { ok: true };
 
     return deliver(
+      ctx,
       nctx.cfg,
       "publication_confirmed",
       buildPublicationMessage({
@@ -804,6 +826,7 @@ export const notifyLatePublication = internalAction({
     if (!lead) return { ok: true };
 
     return deliver(
+      ctx,
       nctx.cfg,
       "publication_late",
       buildLatePublicationMessage({
@@ -910,7 +933,7 @@ export const notifyVideoReviewed = internalAction({
             appBaseUrl: nctx.cfg.appBaseUrl,
             projectSlug: nctx.projectSlug,
           });
-    return deliver(nctx.cfg, event, text);
+    return deliver(ctx, nctx.cfg, event, text);
   },
 });
 
@@ -944,7 +967,7 @@ export const notifyCreatorMessage = internalAction({
       projectSlug: nctx.projectSlug,
       creatorId: d.creatorId,
     });
-    return deliver(nctx.cfg, "creator_message", text);
+    return deliver(ctx, nctx.cfg, "creator_message", text);
   },
 });
 
@@ -973,6 +996,7 @@ export const notifyWhopDispute = internalAction({
     const nctx = await resolveNotifyContext(ctx, projectId, "whop_dispute");
     if (nctx === null) return { ok: false, reason: "event-off" };
     return deliver(
+      ctx,
       nctx.cfg,
       "litige Whop",
       buildDisputeMessage({
@@ -1011,6 +1035,7 @@ export const notifyWhopRenewalFailed = internalAction({
     );
     if (nctx === null) return { ok: false, reason: "event-off" };
     return deliver(
+      ctx,
       nctx.cfg,
       "renouvellement échoué",
       buildRenewalFailedMessage({
@@ -1433,7 +1458,7 @@ export const runEveningReports = internalAction({
           projectSlug: nctx.projectSlug,
           creatorId: r.creatorId,
         }),
-      send: (nctx, text) => deliver(nctx.cfg, "bilan de fin de journée", text),
+      send: (nctx, text) => deliver(ctx, nctx.cfg, "bilan de fin de journée", text),
     });
   },
 });
@@ -1479,7 +1504,7 @@ export const runDailyDigest = internalAction({
         const p = await ctx.runQuery(internal.notifications.getProjectNotify, {
           projectId,
         });
-        const cfg = p === null ? null : notifyConfig(p.notify, p.name);
+        const cfg = p === null ? null : notifyConfig(p.notify, p.name, p.slug);
         if (cfg === null) warnDisabled("digest quotidien");
         return cfg;
       },
@@ -1489,7 +1514,7 @@ export const runDailyDigest = internalAction({
           appBaseUrl: cfg.appBaseUrl,
           projectSlug: data.projectSlug,
         }),
-      send: (cfg, text) => deliver(cfg, "digest quotidien", text),
+      send: (cfg, text) => deliver(ctx, cfg, "digest quotidien", text),
     });
   },
 });

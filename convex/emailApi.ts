@@ -137,7 +137,7 @@ const BTN_STYLE =
 const MUTED_STYLE = "color:#64748b;font-size:13px;margin:20px 0 0";
 const SIGNATURE_STYLE = "margin:20px 0 0;color:#0f172a";
 
-/** Signature de TOUS les emails. Ces mails partent au nom d'Anthony. */
+/** Signature des emails : ils partent au nom d'Anthony (sauf `sansSignature`). */
 const SIGNATURE = "Anthony";
 
 /**
@@ -153,6 +153,8 @@ export function renderEmail(params: {
   cta: { label: string; url: string };
   /** Note discrète APRÈS le bouton et AVANT la signature (ex. validité du lien). */
   footerNote?: string;
+  /** Alerte technique envoyée par Jarvia, pas par Anthony : aucune signature. */
+  sansSignature?: boolean;
 }): string {
   return [
     `<div style="${WRAP_STYLE}">`,
@@ -162,7 +164,7 @@ export function renderEmail(params: {
     params.footerNote
       ? `<p style="${MUTED_STYLE}">${escapeHtml(params.footerNote)}</p>`
       : "",
-    `<p style="${SIGNATURE_STYLE}">${SIGNATURE}</p>`,
+    params.sansSignature ? "" : `<p style="${SIGNATURE_STYLE}">${SIGNATURE}</p>`,
     `</div>`,
   ].join("");
 }

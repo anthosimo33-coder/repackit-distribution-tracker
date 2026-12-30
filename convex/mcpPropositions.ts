@@ -475,6 +475,6 @@ export const notifierPropositions = internalAction({
       "",
       `<a href="${url}">Appliquer ou écarter dans Jarvia</a>`,
     ].join("\n");
-    return deliver(nctx.cfg, "claude_propositions", texte);
+    return deliver(ctx, nctx.cfg, "claude_propositions", texte);
   },
 });
