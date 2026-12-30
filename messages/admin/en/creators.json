@@ -39,8 +39,19 @@
     "copierLeLien": "Copy the link",
     "lienDInvitation": "Invite link"
   },
+  "ComptesAutreProjetDialog": {
+    "titre": "Add their accounts from another project",
+    "rienARessaisir": "They show up in their space on this project, with nothing to re-enter.",
+    "toutCocher": "Select all",
+    "gere": "Managed",
+    "passerEnActif": "Set to active right away",
+    "annuler": "Cancel",
+    "ajouter": "{n, plural, =0 {Add} one {Add # account} other {Add # accounts}}",
+    "comptesAjoutes": "{n, plural, one {# account added} other {# accounts added}}"
+  },
   "CreatorComptesSection": {
     "comptes": "Accounts",
+    "depuisUnAutreProjet": "From another project",
     "compteGere": "Managed account",
     "aucunCompteDeclareParCe": "No account declared by this creator.",
     "gere": "Managed",
