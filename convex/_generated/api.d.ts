@@ -221,6 +221,7 @@ import type * as notificationWindow from "../notificationWindow.js";
 import type * as notifications from "../notifications.js";
 import type * as notifyApi from "../notifyApi.js";
 import type * as notifyProjectLoop from "../notifyProjectLoop.js";
+import type * as notifyRefus from "../notifyRefus.js";
 import type * as opsDigest from "../opsDigest.js";
 import type * as passwordReset from "../passwordReset.js";
 import type * as passwordResetRequest from "../passwordResetRequest.js";
@@ -592,6 +593,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   notifyApi: typeof notifyApi;
   notifyProjectLoop: typeof notifyProjectLoop;
+  notifyRefus: typeof notifyRefus;
   opsDigest: typeof opsDigest;
   passwordReset: typeof passwordReset;
   passwordResetRequest: typeof passwordResetRequest;

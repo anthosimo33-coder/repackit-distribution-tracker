@@ -164,6 +164,7 @@ export const veillerReleveDeNuit = internalAction({
       const nctx = await resolveNotifyContext(ctx, projectId, "sync_failures");
       if (nctx === null) continue;
       await deliver(
+        ctx,
         nctx.cfg,
         "relevé de vues interrompu",
         buildSyncInterruptedMessage({

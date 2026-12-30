@@ -46,6 +46,8 @@ export type NotifyConfig = {
    * lui, « Nouvelle vidéo à valider » ne dit pas pour quel projet.
    */
   projectName: string;
+  /** Slug du projet, pour le lien de l'alerte de refus (convex/notifyRefus.ts). */
+  projectSlug?: string;
 };
 
 /**
@@ -68,6 +70,7 @@ export const NOTIFY_ENV_HINT =
 export function notifyConfig(
   notify: { chatId?: string; tokenEnvVar?: string } | undefined | null,
   projectName: string,
+  projectSlug?: string,
 ): NotifyConfig | null {
   if (!notify) return null;
   const chatId = notify.chatId?.trim();
@@ -81,6 +84,7 @@ export function notifyConfig(
     chatId,
     appBaseUrl: appBaseUrl.replace(/\/+$/, ""),
     projectName,
+    projectSlug,
   };
 }
 
@@ -118,7 +122,12 @@ export function clampToTelegramLimit(text: string): string {
   );
 }
 
-export type SendResult = { ok: boolean; error?: string };
+export type SendResult = {
+  ok: boolean;
+  error?: string;
+  /** Statut HTTP d'un envoi refusé. Absent : Telegram n'a pas répondu. */
+  status?: number;
+};
 
 /**
  * Envoi unitaire. NE JETTE JAMAIS : toute erreur (réseau, 4xx/5xx, timeout) est
@@ -151,7 +160,11 @@ export async function sendNotification(
     );
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      return { ok: false, error: `HTTP ${res.status} ${body.slice(0, 300)}` };
+      return {
+        ok: false,
+        error: `HTTP ${res.status} ${body.slice(0, 300)}`,
+        status: res.status,
+      };
     }
     return { ok: true };
   } catch (e) {

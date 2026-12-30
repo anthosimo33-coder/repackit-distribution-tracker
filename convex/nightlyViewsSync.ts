@@ -992,6 +992,7 @@ export const finishNightlyRun = internalAction({
       );
       if (nctx === null) continue;
       await deliver(
+        ctx,
         nctx.cfg,
         "relevé de vues en panne",
         buildSyncFailureMessage({
