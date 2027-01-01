@@ -279,7 +279,9 @@ function apercuMessage(p: Doc<"mcpPropositions">): { genre: "message" | "fiche";
   try {
     const a = JSON.parse(p.argumentsJson) as Record<string, unknown>;
     if (p.outil === "envoyer_message_createatrice") {
-      return typeof a.objet === "string" && typeof a.message === "string" ? { genre: "message", objet: a.objet, message: a.message } : null;
+      // Un envoi forcé se voit avant d'appliquer : il passe outre « un tous les 3 jours ».
+      const force = a.forcer === true ? " · envoi forcé, même à moins de 3 jours du dernier" : "";
+      return typeof a.objet === "string" && typeof a.message === "string" ? { genre: "message", objet: a.objet + force, message: a.message } : null;
     }
     const texte = (k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
     const liste = (k: string) => (Array.isArray(a[k]) ? (a[k] as unknown[]).filter((x) => typeof x === "string") : []);

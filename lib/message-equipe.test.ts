@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { DELAI_ENTRE_MESSAGES_MS, messageVersHtml, prochainMessagePossible, verifierMessage } from "../convex/messageEquipe";
+import {
+  DELAI_ENTRE_MESSAGES_MS,
+  messageDejaSigne,
+  messageVersHtml,
+  prochainMessagePossible,
+  rendreMessageEquipe,
+  verifierMessage,
+} from "../convex/messageEquipe";
 
 /**
  * Le message du coach part par email à une créatrice. Son texte vient d'un
@@ -24,6 +31,25 @@ describe("message de l'équipe", () => {
     expect(verifierMessage("", "Salut Léa, ta vidéo de mardi a fait 8 300 vues à J+7, ton record.")).toContain("objet");
     expect(verifierMessage("Ta semaine", "Bravo !")).toContain("quelques phrases");
     expect(verifierMessage("Ta semaine", "x".repeat(2501))).toContain("2500 caractères");
+  });
+
+  it("une seule signature : celle du message s'il en a une, sinon celle du gabarit", () => {
+    const cta = { label: "Ouvrir mon espace", url: "https://exemple.test/app" };
+    const fois = (html: string) => html.split("Anthony").length - 1;
+    const signe = rendreMessageEquipe("Bonne année !", "Salut à tous,\n\nBonne année !\n\nÀ très vite,\n\nAnthony et Kevin", cta);
+    expect(fois(signe)).toBe(1);
+    expect(signe).toContain("Anthony et Kevin");
+    const nonSigne = rendreMessageEquipe("Ta semaine", "Salut Léa,\n\nTa vidéo a fait 8 300 vues.", cta);
+    expect(fois(nonSigne)).toBe(1);
+  });
+
+  it("reconnaît une signature, pas une phrase qui cite Anthony", () => {
+    for (const fin of ["Anthony", "Anthony et Kevin", "Kevin & Anthony", "— Anthony", "Kevin, Anthony et Léa", "Anthony and Kevin"]) {
+      expect(messageDejaSigne(`Salut Léa,\n\nÀ jeudi !\n\n${fin}\n`), fin).toBe(true);
+    }
+    for (const fin of ["À jeudi !", "Kevin", "Demande à Anthony", "Anthony te rappelle demain", "Bravo Anthony !"]) {
+      expect(messageDejaSigne(`Salut Léa,\n\n${fin}`), fin).toBe(false);
+    }
   });
 
   it("une créatrice n'est pas réécrite avant 3 jours", () => {

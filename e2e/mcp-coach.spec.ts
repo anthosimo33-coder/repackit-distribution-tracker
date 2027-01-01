@@ -170,6 +170,10 @@ test.describe("MCP — le coach", () => {
     const encore = await appel("envoyer_message_createatrice", { createatrice: nom, objet: "Encore moi", message });
     expect(encore.erreur).toBe(true);
     expect(encore.texte).toContain("un tous les 3 jours");
+    // Le même, forcé : il part, et le journal le dit.
+    const force = await appel("envoyer_message_createatrice", { createatrice: nom, objet: "Encore moi", message, forcer: true });
+    expect(force.erreur, force.texte).toBe(false);
+    expect(JSON.parse(force.texte).fait).toContain("(forcé, avant les 3 jours)");
     // Trop court : refusé, rien n'est envoyé.
     expect((await appel("envoyer_message_createatrice", { createatrice: nomInes, objet: "Coucou", message: "Salut Inès !" })).texte).toContain("quelques phrases");
     const ines = await appel("envoyer_message_createatrice", {
@@ -180,10 +184,10 @@ test.describe("MCP — le coach", () => {
     expect(ines.erreur, ines.texte).toBe(false);
     expect(JSON.parse(ines.texte).fait).toContain(`${nomInes} : « Bienvenue Inès ${ts} »`);
 
-    // ── Le journal : les deux envois, aucun ne se défait ──────────────────────
+    // ── Le journal : les trois envois, aucun ne se défait ──────────────────────
     const modifs = JSON.parse((await appel("modifications", { limite: 30 })).texte).modifications as { rang: number; outil: string; fait: string; etat: string }[];
     const envois = modifs.filter((x) => x.outil === "envoyer_message_createatrice" && x.fait.includes(String(ts)));
-    expect(envois).toHaveLength(2);
+    expect(envois).toHaveLength(3);
     expect(envois.every((x) => x.etat !== "se défait")).toBe(true);
     expect((await appel("defaire", { rang: envois[0].rang, outil: "envoyer_message_createatrice" })).texte).toContain("un message envoyé ne se reprend pas");
   });
