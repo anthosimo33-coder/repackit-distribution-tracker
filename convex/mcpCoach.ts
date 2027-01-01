@@ -69,7 +69,7 @@ export const OUTIL_BILAN: McpTool = {
 export const OUTIL_MESSAGE: McpTool = {
   name: "envoyer_message_createatrice",
   title: "Écrire à un créateur",
-  description: `ENVOIE UN EMAIL à un créateur, au nom de l'équipe (le gabarit ajoute la signature et un bouton vers son espace) : un retour personnel — le coach. Écris dans SA langue (\`bilan_createatrice\` la donne), en le tutoyant, sans signature, sans chiffre qui ne vienne pas de ses données, sans parler d'un autre créateur ni promettre de l'argent. Paragraphes séparés par une ligne vide. Objet : ${OBJET_MAX} caractères au plus ; message : ${MESSAGE_MAX}. Un message ne se reprend pas — montre-le et attends l'accord avant d'appeler. Un créateur n'en reçoit pas plus d'un tous les 3 jours.`,
+  description: `ENVOIE UN EMAIL à un créateur, au nom de l'équipe (le gabarit ajoute la signature et un bouton vers son espace) : un retour personnel — le coach. Écris dans SA langue (\`bilan_createatrice\` la donne), en le tutoyant, sans signature (sauf à plusieurs : « Anthony et Kevin » seul sur la dernière ligne remplace celle du gabarit), sans chiffre qui ne vienne pas de ses données, sans parler d'un autre créateur ni promettre de l'argent. Paragraphes séparés par une ligne vide. Objet : ${OBJET_MAX} caractères au plus ; message : ${MESSAGE_MAX}. Un message ne se reprend pas — montre-le et attends l'accord avant d'appeler. Un créateur n'en reçoit pas plus d'un tous les 3 jours, sauf « forcer », à la demande EXPRESSE de la personne.`,
   inputSchema: {
     type: "object",
     properties: {
@@ -77,6 +77,10 @@ export const OUTIL_MESSAGE: McpTool = {
       createatrice: { type: "string", description: "Nom du créateur." },
       objet: { type: "string", description: "Objet de l'email." },
       message: { type: "string", description: "Le message, dans sa langue ; paragraphes séparés par une ligne vide." },
+      forcer: {
+        type: "boolean",
+        description: "Envoyer même si le dernier message a moins de 3 jours. Jamais de ta propre initiative : seulement si la personne l'a demandé pour CE créateur (défaut : non).",
+      },
     },
     required: ["createatrice", "objet", "message"],
     additionalProperties: false,
@@ -264,7 +268,7 @@ export async function appelerBilan(
 // ─── Écrire ─────────────────────────────────────────────────────────────────
 
 export const ecrireMessage = mcpWriteMutation("creators.manage", "messages")({
-  args: { createatrice: v.string(), objet: v.string(), message: v.string() },
+  args: { createatrice: v.string(), objet: v.string(), message: v.string(), forcer: v.optional(v.boolean()) },
   handler: async (ctx, a) => {
     const creatrices = filterByCreatorScope(
       await ctx.db
@@ -288,7 +292,7 @@ export const ecrireMessage = mcpWriteMutation("creators.manage", "messages")({
       .order("desc")
       .first();
     const prochain = prochainMessagePossible(dernier?.envoyeLe ?? null, maintenant);
-    if (prochain !== null) {
+    if (prochain !== null && a.forcer !== true) {
       throw err(
         ERR.MCP_DESIGNATION,
         `${c.name} a reçu un message le ${jourTexte(parisDayKey(dernier!.envoyeLe))} : le prochain est possible à partir du ${jourTexte(parisDayKey(prochain))} (un tous les 3 jours).`,
@@ -306,7 +310,8 @@ export const ecrireMessage = mcpWriteMutation("creators.manage", "messages")({
     });
     await ctx.scheduler.runAfter(0, internal.emails.sendTeamMessage, { messageId });
     const extrait = a.message.trim().replace(/\s+/g, " ");
-    const summary = `${c.name} : « ${a.objet.trim()} » — ${extrait.length > 90 ? `${extrait.slice(0, 87)}…` : extrait}`;
+    const force = prochain !== null ? " (forcé, avant les 3 jours)" : "";
+    const summary = `${c.name} : « ${a.objet.trim()} »${force} — ${extrait.length > 90 ? `${extrait.slice(0, 87)}…` : extrait}`;
     await journaliser(ctx, {
       tool: "envoyer_message_createatrice",
       summary,
@@ -333,6 +338,7 @@ async function appelerMessage(
       createatrice: texteArg(args, "createatrice"),
       objet: texteArg(args, "objet"),
       message: typeof args.message === "string" ? args.message : "",
+      forcer: args.forcer === true,
     }),
   );
   return resultatEcriture(projet, r.summary, "Un email envoyé ne se reprend pas. Pour corriger, écris-lui un nouveau message dans 3 jours, ou réponds-lui directement.", {

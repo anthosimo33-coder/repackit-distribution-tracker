@@ -138,7 +138,7 @@ const MUTED_STYLE = "color:#64748b;font-size:13px;margin:20px 0 0";
 const SIGNATURE_STYLE = "margin:20px 0 0;color:#0f172a";
 
 /** Signature des emails : ils partent au nom d'Anthony (sauf `sansSignature`). */
-const SIGNATURE = "Anthony";
+export const SIGNATURE = "Anthony";
 
 /**
  * Gabarit commun. `bodyHtml` est déjà échappé par l'appelant s'il contient de
@@ -153,7 +153,8 @@ export function renderEmail(params: {
   cta: { label: string; url: string };
   /** Note discrète APRÈS le bouton et AVANT la signature (ex. validité du lien). */
   footerNote?: string;
-  /** Alerte technique envoyée par Jarvia, pas par Anthony : aucune signature. */
+  /** Aucune signature : alerte technique envoyée par Jarvia, ou message déjà
+   *  signé par son auteur (convex/messageEquipe). */
   sansSignature?: boolean;
 }): string {
   return [

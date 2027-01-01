@@ -1,6 +1,7 @@
 /**
  * MESSAGE DE L'ÉQUIPE À UNE CRÉATRICE — le coach : un retour personnel écrit par
- * Claude, relu, puis envoyé par email au nom de l'équipe (le gabarit signe).
+ * Claude, relu, puis envoyé par email au nom de l'équipe (le gabarit signe,
+ * sauf si le message l'est déjà).
  * Module PUR, testé par Vitest (lib/message-equipe.test.ts).
  *
  * Le texte vient d'un modèle : il est ÉCHAPPÉ (jamais de HTML injecté), coupé en
@@ -9,7 +10,7 @@
  * les jours devient du bruit.
  */
 
-import { escapeHtml, p } from "./emailApi";
+import { escapeHtml, p, renderEmail, SIGNATURE } from "./emailApi";
 
 export const OBJET_MAX = 120;
 export const MESSAGE_MAX = 2500;
@@ -36,6 +37,27 @@ export function messageVersHtml(message: string): string {
     .filter((para) => para !== "")
     .map((para) => p(escapeHtml(para).replace(/\n/g, "<br>")))
     .join("");
+}
+
+// Un ou plusieurs noms, rien d'autre : « Anthony », « Anthony et Kevin », « — Kevin & Anthony ».
+const NOM = String.raw`\p{Lu}[\p{L}'’-]*(?:[ \u00a0]+\p{Lu}[\p{L}'’-]*)*`;
+const LIGNE_DE_NOMS = new RegExp(String.raw`^(?:[—–-]\s*)?${NOM}(?:\s*(?:,|&|\s(?:et|and|y|e)\s)\s*${NOM})*$`, "u");
+
+/** La dernière ligne signe-t-elle déjà au nom d'Anthony (seul ou à plusieurs) ?
+ *  Le gabarit n'ajoute alors pas la sienne : « Anthony et Kevin », puis « Anthony ». */
+export function messageDejaSigne(message: string): boolean {
+  const derniere = message.trim().split("\n").at(-1)?.trim() ?? "";
+  return LIGNE_DE_NOMS.test(derniere) && derniere.split(/[^\p{L}]+/u).includes(SIGNATURE);
+}
+
+/** L'email entier : objet en titre, message, bouton, et une seule signature. */
+export function rendreMessageEquipe(objet: string, message: string, cta: { label: string; url: string }): string {
+  return renderEmail({
+    title: objet,
+    bodyHtml: messageVersHtml(message),
+    cta,
+    sansSignature: messageDejaSigne(message),
+  });
 }
 
 /** Peut-on écrire à nouveau ? `null` = oui, sinon l'instant à partir duquel. */

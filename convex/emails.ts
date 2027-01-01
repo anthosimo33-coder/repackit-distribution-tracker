@@ -33,7 +33,7 @@ import {
   teamMessageCopy,
   missionReplyEmailCopy,
 } from "./emailMessages";
-import { messageVersHtml } from "./messageEquipe";
+import { rendreMessageEquipe } from "./messageEquipe";
 import {
   buildReminderEmail,
   groupRemindersByRecipient,
@@ -636,7 +636,8 @@ export const getTeamMessage = internalQuery({
 
 /**
  * Le message écrit par Claude et relu par l'équipe (convex/mcpCoach). Le texte
- * est ÉCHAPPÉ et mis en paragraphes (convex/messageEquipe) ; le gabarit signe.
+ * est ÉCHAPPÉ et mis en paragraphes (convex/messageEquipe) ; le gabarit signe,
+ * sauf si le message l'est déjà.
  */
 export const sendTeamMessage = internalAction({
   args: { messageId: v.id("creatorMessages") },
@@ -646,10 +647,9 @@ export const sendTeamMessage = internalAction({
     const d = await ctx.runQuery(internal.emails.getTeamMessage, { messageId });
     if (!d) return { ok: false, reason: "not-found" };
     if (isNonNotifiableRecipient(d.email, d.name)) return { ok: false, reason: "test-recipient" };
-    const html = renderEmail({
-      title: d.objet,
-      bodyHtml: messageVersHtml(d.message),
-      cta: { label: teamMessageCopy(d.locale).ctaLabel, url: `${cfg.appBaseUrl}/app` },
+    const html = rendreMessageEquipe(d.objet, d.message, {
+      label: teamMessageCopy(d.locale).ctaLabel,
+      url: `${cfg.appBaseUrl}/app`,
     });
     return deliver(cfg, "message de l'équipe", d.email, d.objet, html);
   },
